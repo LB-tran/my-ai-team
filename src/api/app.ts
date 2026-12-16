@@ -76,6 +76,10 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use('/api', csrfProtection, enforcePasswordChange(), createApiRouter());
   app.use('/api', apiNotFound);
+  // Ngoài /api: không khớp tệp tĩnh/SPA → 404 văn bản thuần (không dùng trang lỗi mặc định).
+  app.use((_req, res) => {
+    res.status(404).type('text/plain; charset=utf-8').send('Không tìm thấy.');
+  });
   app.use(errorHandler);
   return app;
 }

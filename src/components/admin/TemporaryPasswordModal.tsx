@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Alert, Button, FormField, Input, Modal } from '@/components/ui';
 
@@ -17,6 +17,7 @@ type Props = {
  */
 export function TemporaryPasswordModal({ username, password, mode, onClose }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
 
   async function copy() {
@@ -45,26 +46,26 @@ export function TemporaryPasswordModal({ username, password, mode, onClose }: Pr
           Mật khẩu tạm này chỉ hiển thị một lần duy nhất. Hãy chuyển cho người dùng qua kênh an toàn. Người dùng phải đổi mật
           khẩu khi đăng nhập lần đầu.
         </Alert>
-        <FormField label="Mật khẩu tạm">
-          <div className="flex gap-2">
-            <Input
-              ref={inputRef}
-              readOnly
-              value={password}
-              autoComplete="off"
-              spellCheck={false}
-              className="font-mono"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <Button
-              variant="outline"
-              onClick={() => void copy()}
-              leftIcon={copyState === 'copied' ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
-            >
-              {copyState === 'copied' ? 'Đã sao chép' : 'Sao chép'}
-            </Button>
-          </div>
+        <FormField label="Mật khẩu tạm" htmlFor={inputId}>
+          <Input
+            ref={inputRef}
+            readOnly
+            value={password}
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono"
+            onFocus={(event) => event.currentTarget.select()}
+          />
         </FormField>
+        <div>
+          <Button
+            variant="outline"
+            onClick={() => void copy()}
+            leftIcon={copyState === 'copied' ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+          >
+            {copyState === 'copied' ? 'Đã sao chép' : 'Sao chép mật khẩu'}
+          </Button>
+        </div>
         <p role="status" className="min-h-5 text-sm text-neutral-700">
           {copyState === 'manual' && 'Không tự sao chép được. Mật khẩu đã được chọn sẵn, hãy nhấn Ctrl+C để sao chép.'}
         </p>

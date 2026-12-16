@@ -23,6 +23,7 @@ export function securityHeaders(): RequestHandler {
     referrerPolicy: { policy: 'no-referrer' },
     strictTransportSecurity: env.isProduction ? { maxAge: 31_536_000, includeSubDomains: true } : false,
     xContentTypeOptions: true,
+    xFrameOptions: { action: 'deny' },
     xPoweredBy: false,
   });
 }
