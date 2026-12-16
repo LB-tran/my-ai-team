@@ -184,3 +184,68 @@ export function dueInfo(dueAt: string, now: Date = new Date()): DueInfo {
   const days = Math.floor(diffMs / 86_400_000);
   return { overdue: false, days, text: days === 0 ? 'Hạn nộp hôm nay' : `Còn ${days} ngày` };
 }
+
+// ---------- Bổ sung gói C2-B ----------
+const ROMAN = ['I', 'II', 'III', 'IV'];
+
+/** Danh sách lựa chọn chỉ số kỳ theo loại kỳ (khớp src/core/period.ts). */
+export function periodIndexOptions(type: PeriodType): Array<{ value: number; label: string }> {
+  switch (type) {
+    case 'MONTH':
+      return Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Tháng ${i + 1}` }));
+    case 'QUARTER':
+      return ROMAN.map((r, i) => ({ value: i + 1, label: `Quý ${r}` }));
+    case 'HALF_YEAR':
+      return [
+        { value: 1, label: '6 tháng đầu năm' },
+        { value: 2, label: '6 tháng cuối năm' },
+      ];
+    case 'NINE_MONTHS':
+      return [{ value: 1, label: '9 tháng' }];
+    default:
+      return [{ value: 1, label: 'Cả năm' }];
+  }
+}
+
+/** Số có dấu: +12,5 / −3 / 0. null -> "—". */
+export function formatSigned(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  const text = numberFormat.format(Math.abs(value));
+  if (value > 0) return `+${text}`;
+  if (value < 0) return `−${text}`;
+  return text;
+}
+
+/** Phần trăm có dấu, 1 số lẻ. null -> "—". */
+export function formatPercentSigned(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  const text = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(Math.abs(value));
+  if (value > 0) return `+${text}%`;
+  if (value < 0) return `−${text}%`;
+  return `${text}%`;
+}
+
+/** Chênh lệch tuyệt đối và % so với `base`. Thiếu số hoặc base = 0 -> null ở phần không tính được. */
+export function computeDelta(current: number | null, base: number | null): { abs: number | null; pct: number | null } {
+  if (current === null || base === null) return { abs: null, pct: null };
+  const abs = Math.round((current - base) * 100) / 100;
+  return { abs, pct: base === 0 ? null : (abs / base) * 100 };
+}
+
+const VN_OFFSET = '+07:00';
+
+/** ISO -> giá trị cho <input type="datetime-local"> (giờ Việt Nam). */
+export function toDateTimeLocal(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const p = partsOf(date);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Giá trị datetime-local (giờ Việt Nam) -> ISO UTC. Không hợp lệ -> null. */
+export function fromDateTimeLocal(local: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const date = new Date(`${local}:00${VN_OFFSET}`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

@@ -721,3 +721,22 @@ Client: `fetch` cùng origin kèm cookie; tự gắn `X-CSRF-Token`; `401` → v
 | D | Leader + `ops-docs` | build, chạy thử end-to-end, sửa lỗi tích hợp; README, hướng dẫn | C |
 | E | `security-qa` | kiểm toán theo mục 8, viết & chạy test, ghi `AUDIT.md` | D |
 | F | Leader | lặp sửa lỗi đến khi `PASSED`, báo cáo tổng kết | E |
+
+---
+
+## 13. Quyết định bổ sung trong quá trình thực thi (Leader đã duyệt)
+
+Các điểm dưới đây làm rõ những chỗ thiết kế ban đầu chưa nêu; mọi sub-agent tuân theo.
+
+1. **`version` của báo cáo tăng sau MỌI thay đổi** (lưu, gửi, rút, duyệt, trả). Client luôn dùng `version` trong `ReportDetail` vừa nhận.
+2. Khi **gửi**: xóa `reviewedAt/reviewedById/reviewNote` (lý do trả lại vẫn nằm trong `history`). Khi **rút**: xóa `submittedAt/submittedById`, đặt `isLate = false`.
+3. `PeriodProgress.late` đếm báo cáo `SUBMITTED/APPROVED` có `isLate`. `Dashboard.stats.lateReports` = báo cáo `DRAFT/RETURNED` thuộc kỳ `OPEN` đã quá hạn. Dashboard đơn vị chỉ tính trên kỳ `OPEN`.
+4. **Mở kỳ** chỉ chụp chỉ tiêu `isActive`; từ chối bằng `409 CONFLICT` khi biểu mẫu ngừng hoạt động, không có chỉ tiêu hoặc không có đơn vị. Đồng bộ đơn vị chỉ khi kỳ `OPEN`. Không sửa được kỳ `CLOSED` (`INVALID_STATE`). Đổi hạn nộp không tính lại `isLate`.
+5. Đơn vị bị vô hiệu hóa **sau khi** mở kỳ: báo cáo đã tạo vẫn giữ, vẫn tính trong tiến độ và tổng hợp.
+6. **Tổng hợp**: `SUM` khi không có giá trị nào → `null` (không phải 0); `AVERAGE` làm tròn 2 chữ số; phương thức tổng hợp và `cumulative` lấy theo danh mục hiện tại; lũy kế và xu hướng chỉ gồm kỳ `OPEN/CLOSED`; khối đơn vị lấy theo khối hiện tại của đơn vị.
+7. **Xuất Excel**: sheet chi tiết luôn theo đơn vị (bỏ qua `groupBy`).
+8. **Đổi mật khẩu sai mật khẩu hiện tại** → `400 VALIDATION_ERROR` với `details[{ path: 'currentPassword' }]` (không trả 401 để client không bị đẩy về trang đăng nhập); lần sai được tính vào bộ đếm khóa tài khoản.
+9. `csrfProtection` kiểm tra thêm `Origin`/`Sec-Fetch-Site` cho mọi request thay đổi dữ liệu. Sai `Content-Type` ở đăng nhập → `403 CSRF_INVALID`.
+10. `resetPassword` đồng thời mở khóa tài khoản. Không tạo được người dùng gắn với đơn vị đã ngừng hoạt động.
+11. **Tên đăng nhập** theo mẫu `^[a-z0-9][a-z0-9._-]{2,49}$` (`USERNAME_PATTERN` trong `src/core/domain.ts`).
+12. Danh sách phân trang: service trả sẵn `{ data, meta }` — controller trả nguyên, không bọc thêm.
