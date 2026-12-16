@@ -46,68 +46,80 @@ export type LoginResult = { token: string; auth: AuthPayload; sessionId: string;
 // ---------------------------------------------------------------------------------------------
 // Khóa tài khoản — quyết định 26 (SEC-005): GIỮ CHỖ lượt thử nguyên tử TRƯỚC khi xác minh mật khẩu.
 //
-// Mỗi bước là MỘT lệnh UPDATE có điều kiện (PostgreSQL khóa dòng và đánh giá lại WHERE trên phiên bản
-// dòng mới nhất), nên không có kiểu đọc-rồi-ghi và không cần khóa trong bộ nhớ tiến trình:
-//   (R) giữ chỗ : WHERE chưa khóa AND failedLoginCount < MAX            SET failedLoginCount += 1
-//   (L) khóa    : WHERE chưa khóa AND failedLoginCount >= MAX           SET lockedUntil = now+T, failedLoginCount = 0
-//   (S) đúng    : WHERE chưa khóa [AND isActive]                        SET failedLoginCount = 0, lockedUntil = null …
-//   (H) tự phục hồi: WHERE chưa khóa AND failedLoginCount >= MAX AND updatedAt < now − STALE  SET như (L)
-// "chưa khóa" = lockedUntil IS NULL OR lockedUntil <= now.
+// Mỗi bước là lệnh UPDATE có điều kiện trên đúng một dòng User. PostgreSQL khóa dòng và đánh giá lại
+// WHERE trên phiên bản dòng mới nhất (READ COMMITTED), nên không có kiểu đọc-rồi-ghi và không cần khóa
+// trong bộ nhớ tiến trình. "chưa khóa" = lockedUntil IS NULL OR lockedUntil <= now.
+//   (R) giữ chỗ : WHERE chưa khóa AND failedLoginCount < MAX   SET failedLoginCount += 1  RETURNING giá trị mới
+//   (H) tự phục hồi (cùng câu lệnh với R, chỉ khi R không khớp):
+//                 WHERE chưa khóa AND failedLoginCount >= MAX AND updatedAt < now − STALE   SET khóa như (L)
+//   (L) khóa    : chỉ yêu cầu có (R) trả về đúng MAX, sau lần xác minh SAI:
+//                 WHERE chưa khóa AND failedLoginCount >= MAX   SET lockedUntil = now+T, failedLoginCount = 0
+//   (S) đúng    : WHERE chưa khóa AND isActive                   SET failedLoginCount = 0, lockedUntil = null …
 //
-// Bất biến: chỉ yêu cầu giữ được chỗ (R thành công) mới được xác minh mật khẩu với kết quả được dùng.
-// Bộ đếm chỉ tăng qua (R), chỉ giảm về 0 qua (L)/(H) — đồng thời đặt khóa — hoặc qua (S) — chỉ khi có
-// lần xác minh ĐÚNG. Vì (R) yêu cầu bộ đếm < MAX, trong một chu kỳ không có lần xác minh đúng thì tối đa
-// MAX lần (R) thành công; khi bộ đếm chạm MAX, mọi (R) sau đó thất bại cho tới khi (L)/(H) đặt khóa rồi
-// khóa hết hạn. Do đó số lần xác minh mang kết quả giữa hai lần mở khóa ≤ MAX với mọi cách đan xen.
+// Bất biến (≤ MAX lần xác minh mang kết quả giữa hai lần mở khóa, với mọi cách đan xen):
+//   - Chỉ yêu cầu có (R) thành công mới xác minh mật khẩu với kết quả được dùng.
+//   - failedLoginCount chỉ tăng qua (R); chỉ về 0 qua (L)/(H) — đồng thời đặt khóa — hoặc qua (S), mà (S)
+//     chỉ chạy sau một lần xác minh ĐÚNG (người gọi đã biết mật khẩu, đó là "thành công", không phải lần đoán).
+//   - (R) đòi hỏi failedLoginCount < MAX nên giữa hai lần bộ đếm về 0 có tối đa MAX lần (R) thành công.
+//     Khi bộ đếm = MAX, mọi (R) thất bại cho tới khi yêu cầu giữ lượt thứ MAX chạy (L) (nếu sai) hoặc (S)
+//     (nếu đúng); nếu yêu cầu đó chết giữa chừng thì (H) đặt khóa sau STALE — không bao giờ kẹt vĩnh viễn.
+//   - (L) và (H) đặt khóa nên các (R) tiếp theo thất bại cho tới khi khóa hết hạn ("mở khóa").
+//   - (S) có điều kiện "chưa khóa" nên một lần đúng tới muộn không xóa được khóa vừa đặt.
 // ---------------------------------------------------------------------------------------------
 
 /** Lượt giữ chỗ "treo" (tiến trình dừng giữa chừng) lâu hơn ngưỡng này thì được coi là kẹt. */
 const STALE_RESERVATION_MS = 2 * 60_000;
-/** id không bao giờ khớp (cuid không rỗng) — dùng cho lệnh ghi rỗng giữ số vòng CSDL đồng nhất (INFO-17). */
+/** id không bao giờ khớp (cuid không rỗng) — lệnh ghi rỗng giữ số vòng CSDL đồng nhất giữa các nhánh (INFO-17). */
 const NO_ROW_ID = '';
 
 const notLocked = (now: Date): Prisma.UserWhereInput => ({ OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] });
-const lockData = (now: Date) => ({ failedLoginCount: 0, lockedUntil: new Date(now.getTime() + env.LOGIN_LOCK_MINUTES * 60_000) });
 
-/** (R) Giữ chỗ một lượt thử. true = được phép xác minh mật khẩu. */
-async function reserveAttempt(userId: string): Promise<boolean> {
+/**
+ * (R)+(H) trong MỘT câu lệnh. Trả giá trị bộ đếm sau khi giữ chỗ, hoặc null nếu không giữ được
+ * (đang khóa / đã hết lượt trong chu kỳ). Tham số Date được adapter gửi dạng UTC không múi giờ → ép
+ * `::timestamp(3)` để so khớp đúng với các cột DateTime của Prisma (timestamp(3) lưu UTC).
+ * Hai CTE loại trừ nhau theo điều kiện bộ đếm và `NOT EXISTS (SELECT 1 FROM r)`; PostgreSQL cũng bỏ qua
+ * việc cập nhật lần hai một dòng đã được chính câu lệnh cập nhật.
+ */
+async function reserveAttempt(userId: string): Promise<number | null> {
   const now = new Date();
-  const r = await prisma.user.updateMany({
-    where: { id: userId, failedLoginCount: { lt: env.LOGIN_MAX_FAILURES }, ...notLocked(now) },
-    data: { failedLoginCount: { increment: 1 } },
-  });
-  return r.count === 1;
+  const stale = new Date(now.getTime() - STALE_RESERVATION_MS);
+  const until = new Date(now.getTime() + env.LOGIN_LOCK_MINUTES * 60_000);
+  const max = env.LOGIN_MAX_FAILURES;
+  const rows = await prisma.$queryRaw<Array<{ c: number | null }>>`
+    WITH r AS (
+      UPDATE "User"
+         SET "failedLoginCount" = "failedLoginCount" + 1, "updatedAt" = ${now}::timestamp(3)
+       WHERE "id" = ${userId}
+         AND "failedLoginCount" < ${max}::int
+         AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now}::timestamp(3))
+      RETURNING "failedLoginCount"
+    ), h AS (
+      UPDATE "User"
+         SET "failedLoginCount" = 0, "lockedUntil" = ${until}::timestamp(3), "updatedAt" = ${now}::timestamp(3)
+       WHERE "id" = ${userId}
+         AND NOT EXISTS (SELECT 1 FROM r)
+         AND "failedLoginCount" >= ${max}::int
+         AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now}::timestamp(3))
+         AND "updatedAt" < ${stale}::timestamp(3)
+      RETURNING 1
+    )
+    SELECT (SELECT "failedLoginCount" FROM r) AS c`;
+  const c = rows[0]?.c;
+  return typeof c === 'number' ? c : null;
 }
 
-/** (L) Sau lần xác minh SAI: khóa nếu bộ đếm đã chạm ngưỡng. true = chính lần này kích hoạt khóa. */
+/** (L) Sau lần xác minh SAI của yêu cầu giữ lượt thứ MAX. true = chính lần này kích hoạt khóa. */
 async function lockIfThresholdReached(userId: string): Promise<boolean> {
   const now = new Date();
   const r = await prisma.user.updateMany({
     where: { id: userId, failedLoginCount: { gte: env.LOGIN_MAX_FAILURES }, ...notLocked(now) },
-    data: lockData(now),
+    data: { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + env.LOGIN_LOCK_MINUTES * 60_000) },
   });
   return r.count === 1;
 }
 
-/**
- * (H) Khi không giữ được chỗ: nếu bộ đếm chạm ngưỡng mà không có khóa và không có lượt giữ chỗ nào trong
- * STALE_RESERVATION_MS (tức không còn yêu cầu nào đang xác minh) → đặt khóa có thời hạn như bình thường,
- * để tài khoản không kẹt vĩnh viễn. Điều kiện `updatedAt` tránh khóa nhầm khi các lượt hợp lệ còn đang chạy.
- */
-async function healStuckCounter(userId: string): Promise<void> {
-  const now = new Date();
-  await prisma.user.updateMany({
-    where: {
-      id: userId,
-      failedLoginCount: { gte: env.LOGIN_MAX_FAILURES },
-      updatedAt: { lt: new Date(now.getTime() - STALE_RESERVATION_MS) },
-      ...notLocked(now),
-    },
-    data: lockData(now),
-  });
-}
-
-/** Lệnh ghi không khớp dòng nào — để mọi nhánh thất bại có cùng số vòng CSDL (INFO-17). */
+/** Lệnh ghi không khớp dòng nào — thay cho (R) ở các nhánh không đủ điều kiện giữ chỗ (INFO-17). */
 async function noopWrite(): Promise<void> {
   await prisma.user.updateMany({ where: { id: NO_ROW_ID }, data: { failedLoginCount: 0 } });
 }
@@ -117,7 +129,8 @@ class LostRaceError extends Error {}
 /**
  * Đăng nhập. Mọi thất bại (sai tài khoản, sai mật khẩu, bị khóa, bị vô hiệu, đơn vị ngừng) đều ném
  * INVALID_CREDENTIALS giống hệt nhau; lý do thật chỉ ghi vào AuditLog.
- * Mọi nhánh: 1 lần đọc người dùng, 2 lệnh ghi có điều kiện, ĐÚNG 1 lần verify argon2, 1 bản ghi nhật ký.
+ * Mọi nhánh thất bại: 1 lần đọc người dùng, 1 lệnh ghi có điều kiện (R hoặc lệnh rỗng), ĐÚNG 1 lần verify
+ * argon2, 1 bản ghi nhật ký; riêng lần sai chạm ngưỡng có thêm (L).
  * Controller: set cookie bằng `setSessionCookie(res, result.token)` và trả `{ data: result.auth }`.
  */
 export async function login(input: LoginInput, meta: RequestMeta): Promise<LoginResult> {
@@ -155,21 +168,20 @@ export async function login(input: LoginInput, meta: RequestMeta): Promise<Login
   if (!user || !user.isActive || (user.role === 'UNIT_USER' && (!user.unit || !user.unit.isActive))) {
     await noopWrite();
     await dummyVerify();
-    await noopWrite();
     if (!user) return fail(wellFormed ? 'UNKNOWN_USER' : 'MALFORMED', null);
     if (!user.isActive) return fail('INACTIVE', user.id);
     return fail(user.unit ? 'UNIT_INACTIVE' : 'NO_UNIT', user.id);
   }
 
-  if (!(await reserveAttempt(user.id))) {
+  const slot = await reserveAttempt(user.id);
+  if (slot === null) {
     // Đang khóa hoặc đã hết lượt trong chu kỳ: không có lần xác minh nào mang kết quả.
     await dummyVerify();
-    await healStuckCounter(user.id);
     return fail('LOCKED', user.id);
   }
 
   if (!(await verifyPassword(user.passwordHash, password))) {
-    const lockedNow = await lockIfThresholdReached(user.id);
+    const lockedNow = slot >= env.LOGIN_MAX_FAILURES ? await lockIfThresholdReached(user.id) : false;
     return fail('BAD_PASSWORD', user.id, lockedNow ? { locked: true } : {});
   }
 
@@ -246,13 +258,11 @@ export async function changePassword(auth: AuthContext, input: ChangePasswordInp
   const current = typeof input.currentPassword === 'string' ? input.currentPassword : '';
   const next = typeof input.newPassword === 'string' ? input.newPassword : '';
 
-  if (!(await reserveAttempt(user.id))) {
-    await healStuckCounter(user.id);
-    throw lockedError();
-  }
+  const slot = await reserveAttempt(user.id);
+  if (slot === null) throw lockedError();
 
   if (!(await verifyPassword(user.passwordHash, current))) {
-    if (await lockIfThresholdReached(user.id)) await revokeUserSessions(user.id);
+    if (slot >= env.LOGIN_MAX_FAILURES && (await lockIfThresholdReached(user.id))) await revokeUserSessions(user.id);
     throw validationError([{ path: 'currentPassword', message: 'Mật khẩu hiện tại không đúng.' }], 'Mật khẩu hiện tại không đúng.');
   }
 
