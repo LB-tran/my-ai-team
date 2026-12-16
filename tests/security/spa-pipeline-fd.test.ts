@@ -14,11 +14,20 @@
  *     phản hồi, không log mức error. Bộ đếm dùng WeakMap theo socket (không giữ tham chiếu mạnh) và không gắn
  *     listener lên socket (tránh cảnh báo MaxListeners ra stderr).
  *
+ * Phần sót tìm thấy ở lần 6 và ĐÃ SỬA ở lần 7 (bổ sung quyết định 13.34, hàm `isApiPath` dùng chung cho bộ hoãn, phần
+ * phục vụ tệp tĩnh và fallback SPA): đường dẫn bắt đầu bằng `/api` nhưng được thư viện `send` chuẩn hóa về một tệp có
+ * thật (`/api/../assets/x`, `/api/..%2Fassets/x`…) từng được bộ hoãn bỏ qua (coi là `/api`) mà `express.static` vẫn
+ * phục vụ → vẫn rò. Nay đường dẫn bắt đầu bằng `/api` KHÔNG BAO GIỜ được phục vụ như tệp tĩnh.
+ *
  * Các test dưới đây là HỒI QUY cho bất biến của quyết định 13.34:
  *   (A) sau khi client ngắt, KHÔNG còn mô tả tệp nào của thư mục tĩnh bị giữ, kể cả khi nối ống + không đọc + ngắt;
  *   (B) ngưỡng hoãn mỗi kết nối là 16: trong ngưỡng nhận đủ phản hồi ĐÚNG THỨ TỰ; vượt ngưỡng thì kết nối bị đóng;
  *   (C) bộ đếm giảm lại sau mỗi đợt (nhiều đợt ≤ ngưỡng trên cùng kết nối vẫn chạy được) — không rò theo kết nối;
- *   (D) toàn bộ không sinh log từ mức error và không in gì ra stderr.
+ *   (D) toàn bộ không sinh log từ mức error và không in gì ra stderr;
+ *   (E) đường dẫn bắt đầu bằng `/api` mà `send` sẽ phân giải về tệp có thật: nhận đúng lỗi của một đường `/api` không
+ *       tồn tại, KHÔNG có nội dung tệp, không mở tệp nào (0 mô tả tệp cả khi kết nối còn mở lẫn sau khi ngắt);
+ *   (F) cách viết KHÔNG bắt đầu bằng `/api` theo `req.path` nhưng phân giải về tệp có thật (`/%61pi/../…`, `//api/../…`):
+ *       là yêu cầu tệp tĩnh thông thường nên PHẢI chịu bộ hoãn — phản hồi xếp hàng không giữ tệp, vượt ngưỡng bị đóng.
  *
  * Đo mô tả tệp bằng cách đếm các liên kết trong /proc/self/fd trỏ vào thư mục tĩnh tạm. Tải ở mức vừa phải.
  */
@@ -41,6 +50,8 @@ type Ctx = {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const NUM_FILES = 24;
+const BIG_MARKER = '/*TEP_LON_R7*/';
+const BIG_SIZE = 8 * 1024 * 1024;
 
 /** Đếm mô tả tệp đang mở trỏ vào thư mục tĩnh `root` (qua /proc/self/fd). */
 function heldStaticFds(root: string): number {
@@ -65,6 +76,8 @@ async function withServer(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   for (let i = 0; i < NUM_FILES; i++) {
     fs.writeFileSync(path.join(dir, 'assets', `f${i}.js`), `/*F${i}*/` + 'y'.repeat(200_000));
   }
+  // Tệp LỚN: phản hồi đầu hàng không thể gửi hết khi client không đọc, nên các phản hồi sau chắc chắn còn xếp hàng.
+  fs.writeFileSync(path.join(dir, 'assets', 'lon.js'), Buffer.concat([Buffer.from(BIG_MARKER), Buffer.alloc(BIG_SIZE, 0x61)]));
   const lines: string[] = [];
   const errLines: string[] = [];
   let carry = '';
@@ -156,6 +169,22 @@ function parseResponses(buf: Buffer, methods: string[]): { status: number; body:
   }
   return res;
 }
+/** Gửi MỘT yêu cầu (Connection: close) và trả mã trạng thái, header, 64 byte đầu của thân. */
+async function single(port: number, method: string, target: string): Promise<{ status: number; headers: Record<string, string>; bodyStart: string }> {
+  const c = await openConn(port, true);
+  await write(c, `${method} ${target} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n`);
+  await waitFor(() => c.closed || Buffer.concat(c.chunks).indexOf('\r\n\r\n') >= 0, 5000);
+  await sleep(30);
+  const buf = Buffer.concat(c.chunks);
+  c.s.destroy();
+  const end = buf.indexOf('\r\n\r\n');
+  if (end < 0) return { status: 0, headers: {}, bodyStart: '' };
+  const lines = buf.subarray(0, end).toString('latin1').split('\r\n');
+  const headers: Record<string, string> = {};
+  for (const l of lines.slice(1)) headers[l.slice(0, l.indexOf(':')).toLowerCase()] = l.slice(l.indexOf(':') + 1).trim();
+  return { status: Number((lines[0] ?? '').split(' ')[1]), headers, bodyStart: buf.subarray(end + 4, end + 4 + 64).toString('latin1') };
+}
+
 async function waitFor(cond: () => boolean, ms: number): Promise<void> {
   const t0 = Date.now();
   while (!cond() && Date.now() - t0 < ms) await sleep(10);
@@ -187,6 +216,21 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
             await waitFor(() => ctx.heldStaticFds() === 0, 4000);
             expect(ctx.heldStaticFds(), `sau khi ngắt (${url}, ${kill}) không được giữ mô tả tệp`).toBe(0);
           }
+        }
+        // Tệp LỚN, giữ kết nối 250 ms rồi mới ngắt: đầu hàng không gửi hết được nên 9 phản hồi sau chắc chắn còn xếp
+        // hàng. Khi kết nối còn mở, mỗi kết nối chỉ được giữ tối đa MỘT mô tả tệp (phản hồi đang tới lượt).
+        for (const url of ['/assets/lon.js', '/assets/lon.js?v=1']) {
+          const conns: Conn[] = [];
+          for (let i = 0; i < 4; i++) {
+            const c = await openConn(ctx.port, false);
+            conns.push(c);
+            await write(c, reqLine('GET', url).repeat(10));
+          }
+          await sleep(250);
+          expect(ctx.heldStaticFds(), `${url}: phản hồi còn xếp hàng không được mở tệp`).toBeLessThanOrEqual(conns.length);
+          conns.forEach((c, i) => (i % 2 === 0 ? c.s.destroy() : c.s.resetAndDestroy()));
+          await waitFor(() => ctx.heldStaticFds() === 0, 4000);
+          expect(ctx.heldStaticFds(), `${url}: sau khi ngắt không được giữ mô tả tệp`).toBe(0);
         }
         expect(ctx.errorEntries(), 'client tự ngắt không phải lỗi máy chủ').toEqual([]);
         expect(ctx.stderr()).toBe('');
@@ -290,5 +334,124 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
       });
     },
     60_000,
+  );
+
+  it(
+    '(E) đường dẫn bắt đầu bằng /api mà `send` sẽ phân giải về tệp có thật: lỗi như /api không tồn tại, không có nội dung tệp, không mở tệp nào',
+    async () => {
+      await withServer(async (ctx) => {
+        const control = await single(ctx.port, 'GET', '/api/khong-ton-tai');
+        expect(control.status, 'đối chứng: /api không tồn tại → 404').toBe(404);
+        expect(control.headers['content-type'] ?? '').toContain('application/json');
+        expect(control.headers['cache-control']).toBe('no-store');
+        // Đối chứng: cùng tệp đó qua đường dẫn bình thường thì được phục vụ.
+        const direct = await single(ctx.port, 'GET', '/assets/lon.js');
+        expect(direct.status).toBe(200);
+        expect(direct.bodyStart.startsWith(BIG_MARKER)).toBe(true);
+
+        const targets = [
+          '/api/../assets/lon.js',
+          '/api/..%2Fassets/lon.js',
+          '/api/..%2fassets%2flon.js',
+          '/api/x/../../assets/lon.js',
+          '/API/../assets/lon.js',
+          '/aPi/../assets/lon.js',
+          '/Api/%2e%2e/assets/lon.js',
+          '/api/%2E%2E%2Fassets/lon.js',
+          '/api/./../assets/lon.js',
+          '/api//../assets/lon.js',
+          '/api/..;/assets/lon.js',
+          '/api/../assets/lon.js?x=1',
+          'http://localhost/api/../assets/lon.js',
+          '/api/../index.html',
+          '/api/../bao-cao',
+          '/api/..',
+          '/api',
+        ];
+        for (const target of targets) {
+          for (const method of ['GET', 'HEAD']) {
+            const r = await single(ctx.port, method, target);
+            expect(r.status, `${method} ${target}: phải là lỗi của /api không tồn tại`).toBe(control.status);
+            expect(r.headers['content-type'] ?? '', `${method} ${target}: không phải kiểu nội dung của tệp`).toContain('application/json');
+            expect(r.headers['cache-control'], `${method} ${target}: không mang header lưu đệm của tệp`).toBe('no-store');
+            expect(r.headers['accept-ranges'], `${method} ${target}: không mang header của tệp tĩnh`).toBeUndefined();
+            expect(r.bodyStart.includes(BIG_MARKER), `${method} ${target}: không được trả nội dung tệp`).toBe(false);
+            expect(r.bodyStart.includes('SPA_PIPE'), `${method} ${target}: không được trả index.html`).toBe(false);
+          }
+          // Nối ống 10 yêu cầu trên 4 kết nối, KHÔNG đọc, giữ 250 ms: không tệp nào được mở (kể cả khi còn mở).
+          const conns: Conn[] = [];
+          for (let i = 0; i < 4; i++) {
+            const c = await openConn(ctx.port, false);
+            conns.push(c);
+            await write(c, reqLine('GET', target).repeat(10));
+          }
+          await sleep(250);
+          expect(ctx.heldStaticFds(), `${target}: yêu cầu /api không được mở tệp của thư mục tĩnh`).toBe(0);
+          conns.forEach((c, i) => (i % 2 === 0 ? c.s.destroy() : c.s.resetAndDestroy()));
+          await sleep(60);
+          expect(ctx.heldStaticFds(), `${target}: sau khi ngắt không được giữ mô tả tệp`).toBe(0);
+        }
+        await sleep(300);
+        expect(ctx.heldStaticFds()).toBe(0);
+        expect(ctx.errorEntries(), 'yêu cầu /api không tồn tại và việc client ngắt không sinh log mức error').toEqual([]);
+        expect(ctx.stderr()).toBe('');
+      });
+    },
+    120_000,
+  );
+
+  it(
+    '(F) cách viết không bắt đầu bằng /api nhưng phân giải về tệp có thật: chịu bộ hoãn như tệp tĩnh thường (phản hồi xếp hàng không giữ tệp, vượt ngưỡng bị đóng), API không lộ qua cách viết đó',
+    async () => {
+      await withServer(async (ctx) => {
+        const targets = [
+          '/%61pi/../assets/lon.js',
+          '//api/../assets/lon.js',
+          '/x/../api/../assets/lon.js',
+          '/./api/../assets/lon.js',
+          '/api./../assets/lon.js',
+          '/api%2f../assets/lon.js',
+          '/api;x/../assets/lon.js',
+          '/%2fapi/../assets/lon.js',
+          'http://localhost/%61pi/../assets/lon.js',
+          // Đường không có đuôi → fallback SPA (`sendFile`), cũng phải chịu bộ hoãn.
+          '/%61pi/bao-cao',
+          '//api/bao-cao',
+        ];
+        for (const target of targets) {
+          const conns: Conn[] = [];
+          for (let i = 0; i < 4; i++) {
+            const c = await openConn(ctx.port, false);
+            conns.push(c);
+            await write(c, reqLine('GET', target).repeat(10));
+          }
+          await sleep(250);
+          // Mỗi kết nối chỉ có phản hồi ĐẦU HÀNG được mở tệp; 9 phản hồi xếp hàng thì không.
+          expect(ctx.heldStaticFds(), `${target}: phản hồi còn xếp hàng không được mở tệp`).toBeLessThanOrEqual(conns.length);
+          conns.forEach((c, i) => (i % 2 === 0 ? c.s.destroy() : c.s.resetAndDestroy()));
+          await waitFor(() => ctx.heldStaticFds() === 0, 4000);
+          expect(ctx.heldStaticFds(), `${target}: sau khi ngắt không được giữ mô tả tệp`).toBe(0);
+          // 18 yêu cầu nối ống (có đọc) → vượt ngưỡng hoãn 16 → máy chủ đóng kết nối: chứng tỏ yêu cầu đi qua bộ hoãn.
+          const c18 = await openConn(ctx.port, true);
+          await write(c18, reqLine('GET', target).repeat(18));
+          await waitFor(() => c18.closed, 4000);
+          expect(c18.closed, `${target}: 18 yêu cầu nối ống phải bị bộ hoãn đóng kết nối`).toBe(true);
+          c18.s.destroy();
+          await waitFor(() => ctx.heldStaticFds() === 0, 4000);
+          expect(ctx.heldStaticFds()).toBe(0);
+        }
+        // API không truy cập được qua cách viết "gần giống /api": nhận trang SPA (HTML), không phải JSON của API.
+        for (const target of ['/%61pi/healthz', '//api/healthz', '/api%2fhealthz', '/%61pi/auth/me']) {
+          const r = await single(ctx.port, 'GET', target);
+          expect(r.headers['content-type'] ?? '', `${target}: không phải phản hồi của API`).toContain('text/html');
+          expect(r.bodyStart.includes('"status"'), `${target}: không lộ nội dung /api/healthz`).toBe(false);
+        }
+        await sleep(300);
+        expect(ctx.heldStaticFds()).toBe(0);
+        expect(ctx.errorEntries()).toEqual([]);
+        expect(ctx.stderr()).toBe('');
+      });
+    },
+    120_000,
   );
 });
