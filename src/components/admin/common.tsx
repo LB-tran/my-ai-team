@@ -222,12 +222,6 @@ export function useSearchInput(filters: ReturnType<typeof useUrlFilters>, delayM
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
-  // Đồng bộ ngược khi URL bị đặt lại từ ngoài (nút "Xóa bộ lọc").
-  useEffect(() => {
-    if (urlValue === '' && text.trim() !== '' && debounced.trim() === '') setText('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlValue]);
-
   return { text, setText, reset: () => setText('') };
 }
 

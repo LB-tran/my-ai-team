@@ -53,7 +53,7 @@ function PeriodRow({ period }: { period: Period }) {
             tone={progress.late > 0 ? 'warning' : 'primary'}
             label={`${formatNumber(done)}/${formatNumber(progress.total)} đơn vị đã nộp`}
           />
-          {progress.late > 0 && <Badge tone="danger">{formatNumber(progress.late)} trễ hạn</Badge>}
+          {progress.late > 0 && <Badge tone="danger">{formatNumber(progress.late)} nộp muộn</Badge>}
         </div>
       </Link>
     </li>
@@ -106,7 +106,7 @@ function BncView({ data }: { data: BncDashboard }) {
         <StatCard label="Đơn vị hoạt động" value={formatNumber(stats.activeUnits)} tone="primary" icon={<Building2 className="size-5" aria-hidden="true" />} />
         <StatCard label="Kỳ đang mở" value={formatNumber(stats.openPeriods)} tone="info" icon={<CalendarClock className="size-5" aria-hidden="true" />} />
         <StatCard label="Báo cáo chờ duyệt" value={formatNumber(stats.pendingReview)} tone="warning" icon={<ClipboardCheck className="size-5" aria-hidden="true" />} />
-        <StatCard label="Báo cáo trễ hạn" value={formatNumber(stats.lateReports)} tone={stats.lateReports > 0 ? 'danger' : 'success'} icon={<AlertTriangle className="size-5" aria-hidden="true" />} />
+        <StatCard label="Quá hạn chưa nộp" value={formatNumber(stats.lateReports)} tone={stats.lateReports > 0 ? 'danger' : 'success'} icon={<AlertTriangle className="size-5" aria-hidden="true" />} />
       </div>
       <ListCard title="Kỳ báo cáo đang mở" empty="Hiện không có kỳ báo cáo nào đang mở" count={data.openPeriods.length}>
         {data.openPeriods.map((period) => (
