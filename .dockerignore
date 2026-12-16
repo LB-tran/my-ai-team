@@ -1,0 +1,26 @@
+# Thư mục sinh ra hoặc phụ thuộc môi trường — được cài/sinh lại bên trong container
+node_modules
+dist
+prisma/generated
+coverage
+
+# Mã nguồn quản lý phiên bản và bí mật cục bộ
+.git
+.env
+.env.*
+!.env.example
+
+# Kiểm thử không cần trong image
+tests
+
+# Tài liệu: không cần trong image (trừ khi Dockerfile yêu cầu)
+*.md
+
+# Công cụ và tệp cục bộ
+.claude
+.vscode
+.idea
+*.log
+Dockerfile
+docker-compose.yml
+.dockerignore

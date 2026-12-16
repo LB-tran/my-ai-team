@@ -1,0 +1,9 @@
+[
+  { "code": "ANTT", "name": "An ninh, trật tự", "sortOrder": 10 },
+  { "code": "PCTN", "name": "Phòng, chống tham nhũng, lãng phí, tiêu cực", "sortOrder": 20 },
+  { "code": "CCTP", "name": "Cải cách tư pháp", "sortOrder": 30 },
+  { "code": "TCD_KNTC", "name": "Tiếp công dân, giải quyết khiếu nại, tố cáo", "sortOrder": 40 },
+  { "code": "TTKT", "name": "Thanh tra, kiểm tra, giám sát", "sortOrder": 50 },
+  { "code": "THA", "name": "Thi hành án dân sự", "sortOrder": 60 },
+  { "code": "VU_AN_BCD", "name": "Vụ án, vụ việc thuộc diện Ban Chỉ đạo tỉnh theo dõi, chỉ đạo", "sortOrder": 70 }
+]

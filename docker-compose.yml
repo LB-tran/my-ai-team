@@ -1,0 +1,65 @@
+# Chạy: sao chép .env.example thành .env, điền đầy đủ giá trị, rồi: docker compose up -d --build
+# Các biến bắt buộc dùng cú pháp ${BIEN:?thiếu biến}: thiếu thì Compose dừng và báo lỗi.
+
+name: bnc
+
+services:
+  # Cơ sở dữ liệu PostgreSQL. Không mở cổng ra ngoài máy chủ; chỉ các service trong mạng Compose truy cập được.
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?thiếu biến POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?thiếu biến POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu biến POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Áp dụng migration CSDL một lần rồi thoát. App chỉ khởi động khi migrate thành công.
+  migrate:
+    build:
+      context: .
+      target: migrate
+    image: bnc-migrate:local
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?thiếu biến POSTGRES_USER}:${POSTGRES_PASSWORD:?thiếu biến POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?thiếu biến POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Máy chủ ứng dụng (API + giao diện tĩnh). Đặt sau reverse proxy HTTPS.
+  app:
+    build:
+      context: .
+      target: runtime
+    image: bnc-app:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:?thiếu biến POSTGRES_USER}:${POSTGRES_PASSWORD:?thiếu biến POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?thiếu biến POSTGRES_DB}
+      APP_ORIGIN: ${APP_ORIGIN:?thiếu biến APP_ORIGIN}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+      SESSION_ABSOLUTE_HOURS: ${SESSION_ABSOLUTE_HOURS:-8}
+      LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

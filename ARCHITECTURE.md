@@ -264,6 +264,8 @@ model Indicator {             // Chỉ tiêu
   valueType   ValueType         @default(INTEGER)
   aggregation AggregationMethod @default(SUM)
   childRule   ChildRule         @default(NONE)   // quy tắc ràng buộc các chỉ tiêu con của chỉ tiêu này
+  cumulative  Boolean           @default(true)   // true = số phát sinh trong kỳ (cộng dồn qua các kỳ được);
+                                                 // false = số tồn/thời điểm (vd "đang theo dõi") — KHÔNG cộng dồn qua các kỳ
   description String? @db.VarChar(1000)
   sortOrder   Int     @default(0)
   isActive    Boolean @default(true)
@@ -393,7 +395,7 @@ model AuditLog {              // Nhật ký hệ thống (chỉ ghi thêm)
 1. Chỉ nhận `indicatorId` thuộc `PeriodIndicator` của kỳ.
 2. Chỉ tiêu `isRequired` phải có giá trị (0 là hợp lệ).
 3. Đúng kiểu (`INTEGER`/`DECIMAL` 2 số lẻ) và trong khoảng cho phép.
-4. `childRule` của chỉ tiêu cha, chỉ xét các con có trong kỳ và khi cha lẫn con đều có giá trị: `EACH_LE_PARENT` (mỗi con ≤ cha), `SUM_LE_PARENT` (tổng con ≤ cha), `SUM_EQ_PARENT` (tổng con = cha).
+4. `childRule` của chỉ tiêu cha, chỉ xét các con có trong kỳ và khi cha lẫn con đều có giá trị: `EACH_LE_PARENT` (mỗi con ≤ cha), `SUM_LE_PARENT` (tổng con ≤ cha), `SUM_EQ_PARENT` (tổng con = cha). Nếu kỳ **không chứa đủ** mọi chỉ tiêu con đang hoạt động của cha, hoặc có con chưa nhập giá trị, thì `SUM_EQ_PARENT` được nới thành `SUM_LE_PARENT` (tránh báo lỗi sai khi biểu mẫu chỉ lấy một phần chỉ tiêu con).
 Lỗi trả `422 REPORT_INVALID` với `details: [{ indicatorId, code, message }]`.
 
 ### 6.5. Tổng hợp
@@ -402,6 +404,7 @@ Lỗi trả `422 REPORT_INVALID` với `details: [{ indicatorId, code, message }
 - Theo phương thức chỉ tiêu: `SUM` → cộng; `AVERAGE` → trung bình các báo cáo có giá trị; `NONE` → không tính tổng (`total = null`, vẫn có số theo đơn vị khi `groupBy = UNIT`).
 - **Theo kỳ**: kèm `previous` (kỳ liền trước cùng biểu mẫu; tháng 1 → tháng 12 năm trước, tương tự quý/6 tháng; 9 tháng và năm → năm trước) và `samePeriodLastYear`. Không có kỳ tương ứng → `null`.
 - **Lũy kế (nhiều kỳ)**: cùng biểu mẫu, cùng năm, `fromIndex..toIndex`; `SUM` cộng dồn qua các kỳ, `AVERAGE` trung bình trên mọi giá trị, `NONE` → `null`. Danh sách chỉ tiêu = hợp các `PeriodIndicator` của các kỳ trong khoảng.
+  - Chỉ tiêu `cumulative = false` (số tồn/thời điểm): **không cộng dồn** — lấy kết quả tổng hợp của **kỳ muộn nhất trong khoảng có ít nhất một báo cáo được tính** cho chỉ tiêu đó (áp dụng cho cả `total` và `byGroup`). Giao diện đánh dấu các dòng này là "số tại kỳ cuối".
 - **Xu hướng**: tổng của 1 chỉ tiêu qua N kỳ gần nhất của 1 biểu mẫu.
 - **Tiến độ**: số báo cáo theo trạng thái, số nộp muộn, danh sách đơn vị chưa gửi. "Chưa nhập" = `DRAFT` và `firstEditedAt` rỗng.
 - **Xuất Excel**: sheet `Tổng hợp`, `Chi tiết theo đơn vị`, `Tiến độ`. Mọi ô chữ bắt đầu bằng `=`, `+`, `-`, `@`, tab, CR phải được thêm tiền tố `'` (chống formula injection).
@@ -463,7 +466,7 @@ type User = { id: ID; username: string; fullName: string; email: string | null; 
 
 type Field = { id: ID; code: string; name: string; sortOrder: number; isActive: boolean; indicatorCount: number };
 type Indicator = { id: ID; code: string; name: string; field: Ref; parentId: ID | null; unitLabel: string;
-  valueType: ValueType; aggregation: AggregationMethod; childRule: ChildRule;
+  valueType: ValueType; aggregation: AggregationMethod; childRule: ChildRule; cumulative: boolean;
   description: string | null; sortOrder: number; isActive: boolean };
 
 type TemplateSummary = { id: ID; code: string; name: string; description: string | null;
@@ -503,7 +506,7 @@ type ReportDetail = ReportSummary & {
 type AggregationInclude = 'APPROVED' | 'SUBMITTED_AND_APPROVED';
 type AggregationGroupBy = 'NONE' | 'UNIT_TYPE' | 'UNIT';
 type AggregationRow = { indicatorId: ID; code: string; name: string; field: Ref; parentId: ID | null;
-  unitLabel: string; valueType: ValueType; aggregation: AggregationMethod;
+  unitLabel: string; valueType: ValueType; aggregation: AggregationMethod; cumulative: boolean;
   total: number | null; reportCount: number;
   byGroup: Record<ID, number | null>;                 // khóa = groups[].id
   previous: number | null; samePeriodLastYear: number | null };   // luôn null với phạm vi RANGE
@@ -570,7 +573,7 @@ Quy tắc: không tự vô hiệu hóa/hạ quyền chính mình; không vô hi�
 | `GET /fields` | `isActive?` | `{ data: Field[] }` |
 | `POST /fields` · `PATCH /fields/:id` | `{ code, name, sortOrder?, isActive? }` | `{ data: Field }` |
 | `GET /indicators` | `fieldId?, search?, isActive?` | `{ data: Indicator[] }` (không phân trang, sắp theo lĩnh vực + sortOrder) |
-| `POST /indicators` · `PATCH /indicators/:id` | `{ code, name, fieldId, parentId?, unitLabel, valueType, aggregation, childRule, description?, sortOrder?, isActive? }` | `{ data: Indicator }` |
+| `POST /indicators` · `PATCH /indicators/:id` | `{ code, name, fieldId, parentId?, unitLabel, valueType, aggregation, childRule, cumulative?, description?, sortOrder?, isActive? }` | `{ data: Indicator }` |
 | `GET /templates` | `isActive?` | `{ data: TemplateSummary[] }` |
 | `POST /templates` | `{ code, name, description?, periodType }` | `201 { data: TemplateDetail }` |
 | `GET /templates/:id` · `PATCH /templates/:id` | `{ name?, description?, isActive? }` | `{ data: TemplateDetail }` |
@@ -670,7 +673,7 @@ HTTP → src/api (routes, middleware) → src/controllers (zod validate, gọi s
 | `mocks/unit-types.json` | `{ code, name, sortOrder }` |
 | `mocks/units.json` | `{ code, name, shortName, unitTypeCode, sortOrder }` |
 | `mocks/fields.json` | `{ code, name, sortOrder }` |
-| `mocks/indicators.json` | `{ code, name, fieldCode, parentCode: string\|null, unitLabel, valueType, aggregation, childRule, description: string\|null, sortOrder }` |
+| `mocks/indicators.json` | `{ code, name, fieldCode, parentCode: string\|null, unitLabel, valueType, aggregation, childRule, cumulative: boolean, description: string\|null, sortOrder }` |
 | `mocks/templates.json` | `{ code, name, description, periodType, indicators: [{ code, isRequired }], unitTypeCodes: string[], unitCodes: string[] }` |
 
 `code`: chữ hoa, số, gạch nối/gạch dưới, ≤ 32 ký tự, duy nhất trong file. Seed phải **idempotent** (upsert theo `code`).
