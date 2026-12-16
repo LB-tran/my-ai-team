@@ -10,6 +10,8 @@ Tài liệu này dành cho cán bộ đơn vị, chuyên viên tổng hợp, lã
 2. Nhập **tên đăng nhập** (chữ thường, không dấu) và **mật khẩu** được cấp.
 3. Bấm **Đăng nhập**.
 
+Chỉ gõ mật khẩu vào ô **Mật khẩu**. Không gõ mật khẩu vào ô tên đăng nhập; nếu lỡ gõ nhầm, hãy đổi mật khẩu ngay.
+
 Phiên làm việc tự kết thúc khi bạn không thao tác trong 30 phút, hoặc sau 8 giờ kể từ lúc đăng nhập, dù đang thao tác. Khi đó hệ thống đưa bạn về trang đăng nhập; hãy đăng nhập lại. Số liệu đang nhập dở chưa lưu nháp có thể bị mất, nên nên lưu nháp thường xuyên.
 
 ### 1.2. Đổi mật khẩu lần đầu
@@ -27,13 +29,15 @@ Mật khẩu mới phải:
 
 ### 1.4. Đổi mật khẩu khi đang dùng hệ thống
 
-Vào mục **Tài khoản** trong menu người dùng ở thanh trên cùng để xem thông tin cá nhân và đổi mật khẩu. Khi đổi mật khẩu, hệ thống đăng xuất các phiên đăng nhập khác của bạn.
+Vào mục **Tài khoản** trong menu người dùng ở thanh trên cùng để xem thông tin cá nhân và đổi mật khẩu. Khi đổi mật khẩu, hệ thống đăng xuất các phiên đăng nhập khác của bạn. Nhập mật khẩu mới chưa đạt chính sách nhiều lần (khi mật khẩu hiện tại đúng) không làm khóa tài khoản.
 
 Nếu nhập sai **mật khẩu hiện tại** nhiều lần ở màn hình này, các lần sai được tính vào bộ đếm đăng nhập sai. Khi đủ số lần quy định, tài khoản bị khóa tạm (15 phút), hệ thống đăng xuất **mọi phiên** của bạn, kể cả phiên đang dùng. Trong thời gian khóa, hệ thống không cho đổi mật khẩu. Hãy đăng nhập lại sau khi hết thời gian khóa, hoặc nhờ quản trị viên mở khóa.
 
 ### 1.5. Tài khoản bị tạm khóa
 
 Nếu nhập sai mật khẩu **5 lần liên tiếp**, tài khoản bị khóa **15 phút**. Trong thời gian này, hệ thống không cho đăng nhập, kể cả khi nhập đúng mật khẩu, và vẫn báo thông điệp chung như trên. Để bảo mật, hệ thống luôn báo chung "Tên đăng nhập hoặc mật khẩu không đúng.", nên không cho biết tài khoản có tồn tại hay đang bị khóa.
+
+Các lần thử đăng nhập gửi đồng thời cũng được tính vào ngưỡng: mỗi chu kỳ chỉ tính tối đa số lần quy định, và các lần vượt ngưỡng bị từ chối như sai mật khẩu.
 
 Sau 15 phút hãy thử lại. Nếu vẫn không vào được, liên hệ quản trị viên để mở khóa.
 
@@ -245,7 +249,7 @@ Vào **Quản trị > Tài khoản**.
 
 **Đặt lại mật khẩu**: tạo mật khẩu tạm mới, đăng xuất mọi phiên của người đó và buộc đổi mật khẩu lần sau.
 
-**Mở khóa**: dùng khi tài khoản bị khóa do nhập sai nhiều lần (kể cả sai ở màn hình đổi mật khẩu).
+**Mở khóa**: dùng khi tài khoản bị khóa do nhập sai nhiều lần (kể cả sai ở màn hình đổi mật khẩu). Mở khóa xóa trạng thái khóa ngay, không cần đợi hết thời gian khóa.
 
 **Vô hiệu hóa / kích hoạt lại**: tài khoản vô hiệu không đăng nhập được. Nếu **đơn vị** của một tài khoản cán bộ bị ngừng hoạt động, tài khoản đó cũng không đăng nhập được, và phiên đang mở hết hiệu lực ở lần thao tác kế tiếp; kích hoạt lại đơn vị thì tài khoản dùng lại được. Khi vô hiệu hóa, mọi phiên đang chạy của người đó bị kết thúc. Hệ thống không cho phép:
 
@@ -258,7 +262,7 @@ Vào **Quản trị > Tài khoản**.
 
 Vào **Quản trị > Nhật ký hệ thống** để xem lịch sử: đăng nhập thành công và thất bại, đăng xuất, đổi và đặt lại mật khẩu, thay đổi tài khoản, đơn vị, danh mục, biểu mẫu, kỳ báo cáo, gửi/rút/duyệt/trả báo cáo, và xuất Excel. Lọc theo người thực hiện, loại hành động hoặc khoảng thời gian. Nhật ký chỉ đọc, không sửa hay xóa được.
 
-Nhật ký không ghi mật khẩu, mã phiên hay cookie.
+Nhật ký không ghi mật khẩu đăng nhập, mã phiên hay cookie. Các lần đăng nhập bị từ chối vì tài khoản đang khóa được ghi với lý do `LOCKED`. Ngoại lệ: nếu người dùng gõ nhầm mật khẩu vào ô tên đăng nhập, chuỗi đó có thể xuất hiện trong nhật ký đăng nhập thất bại; chỉ quản trị viên xem được.
 
 ## 6. Quy trình mẫu cho một kỳ báo cáo tháng
 
@@ -309,7 +313,7 @@ Liên hệ quản trị viên để đặt lại mật khẩu tạm. Quản tr�
 
 ## 8. Hạn chế đã biết và lộ trình
 
-Một số hạn chế đã biết (ví dụ khóa tài khoản có thể bị lợi dụng để khóa tạm tài khoản khác, mật khẩu tạm chưa có thời hạn) được nêu đầy đủ trong README của dự án, mục "Hạn chế đã biết và lộ trình".
+Một số hạn chế đã biết (ví dụ khóa tài khoản có thể bị lợi dụng để khóa tạm tài khoản khác, mật khẩu tạm chưa có thời hạn, nhật ký đăng nhập thất bại có thể lưu chuỗi gõ nhầm) được nêu đầy đủ trong README của dự án, mục "Hạn chế đã biết và lộ trình".
 
 Lộ trình (chưa có trong phiên bản hiện tại):
 

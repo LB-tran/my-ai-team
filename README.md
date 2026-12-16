@@ -142,14 +142,14 @@ Máy chủ đọc và kiểm tra các biến bằng zod tại `src/models/env.ts
 |---|---|---|
 | `NODE_ENV` | `development` | `development`, `test` hoặc `production`. `production` bật header HSTS và mặc định bật cookie Secure. |
 | `PORT` | `3000` | Cổng của API (1–65535). |
-| `DATABASE_URL` | (bắt buộc) | Chuỗi kết nối PostgreSQL. |
+| `DATABASE_URL` | (bắt buộc) | Chuỗi kết nối PostgreSQL. Khi `NODE_ENV=production`, ứng dụng từ chối khởi động nếu chuỗi còn chứa giá trị giữ chỗ `DOI_MAT_KHAU`. |
 | `TEST_DATABASE_URL` | (trống) | CSDL riêng cho `npm test`. |
 | `APP_ORIGIN` | `http://localhost:5173` | Origin hợp lệ của trang web. Dùng để kiểm tra header `Origin` và CSRF. Phải là URL đầy đủ. |
 | `TRUST_PROXY` | `0` | Số lớp reverse proxy tin cậy, dùng để lấy IP thật của client (0–10). Mã nguồn mặc định `0` cho chạy trực tiếp; `docker-compose.yml` và `.env.example` đặt `1` vì bản triển khai chuẩn đứng sau đúng một reverse proxy HTTPS. |
 | `COOKIE_SECURE` | `true` nếu `NODE_ENV=production`, ngược lại `false` | Cookie phiên có cờ Secure. |
 | `SESSION_IDLE_MINUTES` | `30` | Phiên hết hạn sau bấy nhiêu phút không hoạt động (1–1440). |
 | `SESSION_ABSOLUTE_HOURS` | `8` | Phiên hết hạn tuyệt đối sau bấy nhiêu giờ (1–168). |
-| `LOGIN_MAX_FAILURES` | `5` | Số lần đăng nhập sai liên tiếp trước khi khóa tài khoản (1–100). |
+| `LOGIN_MAX_FAILURES` | `5` | Số lần đăng nhập sai liên tiếp trước khi khóa tài khoản (1–100). Mỗi chu kỳ chỉ xét tối đa số lần này, kể cả khi các lần thử đến đồng thời. |
 | `LOGIN_LOCK_MINUTES` | `15` | Thời gian khóa tài khoản (1–1440 phút). |
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` hoặc `silent`. |
 | `SEED_ADMIN_USERNAME` | (trống) | Tên đăng nhập của quản trị viên đầu tiên khi seed. |
@@ -182,6 +182,7 @@ Chính sách mật khẩu: tối thiểu 12 ký tự, tối đa 128 ký tự; c�
 ## Lưu ý quan trọng
 
 - **`npm run db:reset` xóa toàn bộ dữ liệu** của CSDL đang trỏ tới và tạo lại từ đầu. Chỉ dùng cho môi trường phát triển. Không chạy trên môi trường có dữ liệu thật. Lệnh này cũng chạy lại seed, nên cần cấu hình `SEED_*` đầy đủ. Khi công cụ AI thực hiện lệnh này, cần có xác nhận rõ ràng của người dùng.
+- Khi triển khai bằng Docker, đặt `POSTGRES_PASSWORD` thật trước lần `docker compose up` đầu tiên. Nếu ứng dụng không khởi động, xem [docs/TRIEN_KHAI.md](docs/TRIEN_KHAI.md), mục 5.1.
 - Không commit tệp `.env` và không ghi mật khẩu thật vào mã nguồn, tài liệu hay biến `.env.example`.
 - Dữ liệu trong `mocks/` là dữ liệu mẫu. Danh sách đơn vị, lĩnh vực, chỉ tiêu, biểu mẫu cần Ban Nội chính rà soát trước khi dùng chính thức.
 
@@ -190,6 +191,7 @@ Chính sách mật khẩu: tối thiểu 12 ký tự, tối đa 128 ký tự; c�
 **Hạn chế đã biết (chấp nhận trong phiên bản này):**
 
 - **Khóa tài khoản có thể bị lợi dụng.** Người biết tên đăng nhập có thể cố ý nhập sai để khóa tạm tài khoản của người khác trong `LOGIN_LOCK_MINUTES` phút (mặc định 15). Đây là đánh đổi của yêu cầu chống dò mật khẩu. Giới hạn tần suất theo IP chỉ giảm nhẹ điều này.
+- **Nhật ký đăng nhập thất bại có thể lưu chuỗi gõ nhầm.** Nếu ai đó gõ mật khẩu vào ô tên đăng nhập và chuỗi đó có dạng tên đăng nhập, chuỗi này có thể được lưu trong nhật ký; chỉ quản trị viên xem được. Người dùng không nên gõ mật khẩu vào ô tên đăng nhập, và nếu lỡ gõ nhầm thì nên đổi mật khẩu.
 - **Mật khẩu tạm chưa có thời hạn.** Mật khẩu tạm do quản trị viên cấp không tự hết hạn. Quản trị viên nên giao trực tiếp cho người dùng và yêu cầu đổi ngay lần đăng nhập đầu.
 - **Bộ đếm tần suất lưu trong bộ nhớ tiến trình.** Bộ đếm mất khi khởi động lại và không dùng chung giữa nhiều bản. Vì vậy chỉ chạy **một bản** máy chủ ứng dụng (đúng với cấu hình Compose hiện tại).
 - **Khối `overrides` trong `package.json`** (`effect`, `minimatch`) là biện pháp tạm để `npm audit` sạch. Mỗi lần nâng phiên bản phụ thuộc, chạy lại `npm audit` và gỡ hai ghi đè này khi thư viện gốc đã phát hành bản vá.

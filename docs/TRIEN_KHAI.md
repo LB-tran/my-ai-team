@@ -51,6 +51,7 @@ chmod 600 .env
 
 Lưu ý:
 
+- Đặt `POSTGRES_PASSWORD` thật **trước** lần `docker compose up` đầu tiên. Ứng dụng không khởi động khi `NODE_ENV=production` mà `DATABASE_URL` còn chứa `DOI_MAT_KHAU`. PostgreSQL chỉ áp mật khẩu khi khởi tạo volume `db_data`, nên sửa `.env` sau đó không đổi mật khẩu trong CSDL. Xem mục 5.1 nếu gặp lỗi này.
 - `POSTGRES_PASSWORD` nên chỉ gồm chữ, số, `-` và `_`. Compose ghép mật khẩu vào chuỗi kết nối `DATABASE_URL` mà không mã hóa URL, nên ký tự như `@ : / # ?` sẽ làm hỏng chuỗi kết nối.
 - Với mật khẩu quản trị có ký tự `#`, đặt trong nháy đơn trong `.env`, ví dụ `SEED_ADMIN_PASSWORD='...'`.
 - Không commit `.env` lên kho mã nguồn. Sao lưu `.env` ở nơi an toàn riêng, vì nó chứa bí mật.
@@ -306,6 +307,29 @@ Nếu reverse proxy nằm trên máy khác, đặt `APP_BIND_ADDRESS` thành đ�
 
 **Giới hạn tần suất mặc định** (mã nguồn `src/api/middleware/rate-limit.ts`): đăng nhập tối đa 20 lần thất bại mỗi IP trong 15 phút; các API khác tối đa 600 yêu cầu mỗi IP mỗi phút. Thân yêu cầu JSON tối đa 200 KB.
 
+### 5.1. Xử lý sự cố thường gặp
+
+**Ứng dụng không khởi động, log báo từ chối vì chuỗi kết nối còn `DOI_MAT_KHAU`.** Nghĩa là CSDL đã được khởi tạo khi `.env` còn giá trị giữ chỗ, hoặc `.env` chưa được sửa trước lần up đầu. Ứng dụng từ chối khởi động và không in chuỗi kết nối ra log.
+
+- Nếu CSDL đã có dữ liệu thật, đổi mật khẩu vai trò trong PostgreSQL rồi sửa `.env`. Mở psql trong container và nhập mật khẩu mới bằng lệnh `\password` (không đưa mật khẩu vào dòng lệnh; thay `bnc` bằng `POSTGRES_USER` nếu khác):
+
+  ```bash
+  docker compose exec -it db psql -U bnc -d bnc
+  ```
+
+  Trong psql, gõ `\password bnc`, nhập mật khẩu mới hai lần, rồi gõ `\q`. Sau đó sửa `POSTGRES_PASSWORD` trong `.env` cho khớp và chạy `docker compose up -d` để ứng dụng nhận cấu hình mới.
+- Nếu hệ thống mới, chưa có dữ liệu cần giữ, xóa volume rồi khởi tạo lại. **Lệnh `down -v` xóa toàn bộ dữ liệu trong CSDL**, chỉ dùng khi chắc chắn không có dữ liệu thật:
+
+  ```bash
+  docker compose down -v
+  ```
+
+  Sau đó sửa `.env`, chạy `docker compose up -d` và nạp seed lại theo mục 2.3.
+
+**Trang web trả lỗi 500 và log có dòng mức error "Không phục vụ được index.html".** Thư mục giao diện đã dựng (`dist/client`) thiếu tệp `index.html` khi ứng dụng đang chạy. Với Docker, dựng lại image rồi khởi động lại: `docker compose build app && docker compose up -d app`. Không dùng systemd, chạy `npm run build` rồi `sudo systemctl restart bnc`.
+
+**Tài khoản bị từ chối đăng nhập dù nhập đúng mật khẩu.** Tài khoản có thể đang bị khóa tạm sau nhiều lần nhập sai. Nhật ký ghi lý do `LOCKED`. Chờ hết `LOGIN_LOCK_MINUTES` hoặc quản trị viên bấm **Mở khóa** trong **Quản trị > Tài khoản**.
+
 ## 6. Dữ liệu mẫu trên máy chủ thật
 
 - **Không** đặt `SEED_DEMO_DATA=true` trên máy chủ thật. Chế độ này tạo tài khoản mẫu `chuyenvien`, `lanhdao` và một tài khoản cho mỗi đơn vị, dùng chung một mật khẩu, và các kỳ báo cáo cùng số liệu giả.
@@ -357,7 +381,7 @@ Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằ
 - [ ] `TRUST_PROXY` đúng số lớp reverse proxy.
 - [ ] Mật khẩu quản trị đầu tiên đã được đổi khi đăng nhập lần đầu. Mật khẩu PostgreSQL mạnh, không dùng giá trị mẫu.
 - [ ] `SEED_DEMO_DATA=false` và `SEED_DEMO_ALLOW_PRODUCTION=false`. Không có tài khoản mẫu còn hoạt động trên máy chủ thật.
-- [ ] `POSTGRES_PASSWORD` đã thay khỏi giá trị mẫu. Compose chỉ kiểm tra biến không rỗng, không kiểm tra giá trị. Chạy `grep -n DOI_MAT_KHAU .env` và kết quả phải rỗng.
+- [ ] `POSTGRES_PASSWORD` đã thay khỏi giá trị mẫu. Compose chỉ kiểm tra biến không rỗng, không kiểm tra giá trị. Chạy `grep -n DOI_MAT_KHAU .env` và kết quả phải rỗng. Ứng dụng từ chối khởi động nếu chuỗi kết nối còn `DOI_MAT_KHAU` (xem mục 5.1).
 - [ ] Chỉ chạy một bản máy chủ ứng dụng (bộ đếm tần suất lưu trong bộ nhớ, xem mục 10).
 - [ ] Mật khẩu tạm của người dùng mới được giao trực tiếp, và người dùng đổi ngay ở lần đăng nhập đầu (mật khẩu tạm chưa có thời hạn).
 - [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng 3000 chỉ nhận kết nối từ reverse proxy.
@@ -426,6 +450,7 @@ Danh sách đầy đủ nằm trong [README.md](../README.md), mục "Hạn ch�
 
 - **Chỉ chạy một bản máy chủ ứng dụng.** Bộ đếm tần suất lưu trong bộ nhớ tiến trình, mất khi khởi động lại và không dùng chung giữa các bản. Không tăng số bản `app` (`replicas`) khi chưa có kế hoạch thay bộ đếm.
 - **Mật khẩu tạm không có thời hạn.** Giao trực tiếp cho người dùng và yêu cầu đổi ngay.
-- **Khóa tài khoản có thể bị lợi dụng** để khóa tạm tài khoản khác trong `LOGIN_LOCK_MINUTES` phút. Theo dõi nhật ký đăng nhập thất bại trong **Quản trị > Nhật ký hệ thống** khi có dấu hiệu bất thường.
+- **Nhật ký đăng nhập thất bại có thể lưu chuỗi gõ nhầm** vào ô tên đăng nhập, nếu chuỗi đó có dạng tên đăng nhập. Chỉ quản trị viên xem được. Nhắc người dùng không gõ mật khẩu vào ô tên đăng nhập.
+- **Khóa tài khoản có thể bị lợi dụng** để khóa tạm tài khoản khác trong `LOGIN_LOCK_MINUTES` phút. Ngưỡng áp dụng cả với các lần thử đến đồng thời: mỗi chu kỳ chỉ xét tối đa `LOGIN_MAX_FAILURES` lần. Theo dõi nhật ký đăng nhập thất bại trong **Quản trị > Nhật ký hệ thống** khi có dấu hiệu bất thường.
 - **Khối `overrides` trong `package.json`** (`effect`, `minimatch`): chạy lại `npm audit` sau mỗi lần nâng phiên bản phụ thuộc và gỡ khi thư viện gốc đã vá.
 - **Trạng thái kiểm toán** hiện hành xem trong [AUDIT.md](../AUDIT.md). Chỉ đưa vào vận hành khi AUDIT.md ghi `PASSED`.
