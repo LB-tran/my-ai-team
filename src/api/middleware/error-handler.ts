@@ -1,0 +1,43 @@
+import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { AppError, internalError, isAppError, notFound, validationError } from '@/core/errors';
+
+type HttpLikeError = { status?: number; statusCode?: number; type?: string };
+
+function fromBodyParser(err: unknown): AppError | null {
+  if (!err || typeof err !== 'object') return null;
+  const e = err as HttpLikeError;
+  switch (e.type) {
+    case 'entity.parse.failed':
+      return validationError([], 'Nội dung JSON không hợp lệ.');
+    case 'entity.too.large':
+      return validationError([], 'Nội dung gửi lên quá lớn (tối đa 200 KB).');
+    case 'encoding.unsupported':
+    case 'charset.unsupported':
+    case 'request.aborted':
+    case 'request.size.invalid':
+    case 'stream.encoding.set':
+      return validationError([], 'Nội dung yêu cầu không hợp lệ.');
+    default:
+      return null;
+  }
+}
+
+/** /api không khớp route nào → 404 JSON. */
+export const apiNotFound: RequestHandler = (_req, _res, next) => next(notFound('Không tìm thấy đường dẫn.'));
+
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  let appError: AppError;
+  if (isAppError(err)) {
+    appError = err;
+  } else {
+    const parsed = fromBodyParser(err);
+    if (parsed) appError = parsed;
+    else {
+      appError = internalError();
+      // Chỉ ghi log phía server; không lộ chi tiết cho client.
+      (req as { log?: { error: (o: unknown, m: string) => void } }).log?.error({ err }, 'Lỗi không xác định');
+    }
+  }
+  res.status(appError.httpStatus).json(appError.toJSON());
+};

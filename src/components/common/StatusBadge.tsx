@@ -32,7 +32,7 @@ export function ReportStatusBadge({
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Badge tone={REPORT_TONES[status] ?? 'neutral'}>{notStarted ? 'Chưa nhập' : labelOf(REPORT_STATUS_LABELS, status)}</Badge>
-      {isLate && status !== 'APPROVED' && <Badge tone="danger">Trễ hạn</Badge>}
+      {isLate && status !== 'APPROVED' && <Badge tone="danger">Nộp muộn</Badge>}
     </span>
   );
 }

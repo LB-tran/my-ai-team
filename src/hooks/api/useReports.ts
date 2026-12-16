@@ -4,6 +4,8 @@ import { api } from '@app/lib/api-client';
 import type {
   ApproveReportBody,
   ID,
+  Period,
+  Unit,
   ReportDetail,
   ReportListQuery,
   ReportSummary,
@@ -91,4 +93,22 @@ export function useReturnReport() {
       api.post<ReportDetail>(`/reports/${id}/return`, body),
     onSuccess,
   });
+}
+
+/**
+ * Tùy chọn cho bộ lọc trang /bao-cao (kỳ, đơn vị). Chỉ gọi khi `enabled` (Ban Nội chính có period.read/unit.read).
+ * Dùng chung khóa với usePeriods/useUnits nên tái dụng cache.
+ */
+export function useReportFilterOptions(enabled: boolean) {
+  const periods = useQuery({
+    queryKey: queryKeys.periods.list({ pageSize: 100 }),
+    queryFn: ({ signal }) => api.getPage<Period>('/periods', { pageSize: 100 }, { signal }),
+    enabled,
+  });
+  const units = useQuery({
+    queryKey: queryKeys.units.list({ pageSize: 100, isActive: true }),
+    queryFn: ({ signal }) => api.getPage<Unit>('/units', { pageSize: 100, isActive: true }, { signal }),
+    enabled,
+  });
+  return { periods, units };
 }

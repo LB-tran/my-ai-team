@@ -1,13 +1,81 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import cookieParser from 'cookie-parser';
 import express from 'express';
-import type { Express } from 'express';
+import type { Express, Request, Response } from 'express';
+import type { Logger } from 'pino';
+import { authenticate, csrfProtection, enforcePasswordChange, requireJsonBody, verifyLoginRequest } from '@/auth/middleware';
+import { loginHandler } from '@/controllers/auth-controller';
+import { loginBody } from '@/models/schemas/auth';
+import { validate } from '@/models/schemas/validate';
+import { env } from '@/models/env';
+import { apiNotFound, errorHandler } from './middleware/error-handler';
+import { createLogger, requestLogger } from './middleware/logger';
+import { generalRateLimit, loginRateLimit } from './middleware/rate-limit';
+import type { RateLimitOptions } from './middleware/rate-limit';
+import { noStore, securityHeaders } from './middleware/security';
+import { createApiRouter } from './routes';
 
-export function createApp(): Express {
+export type AppOptions = {
+  /** Ghi đè ngưỡng giới hạn tần suất (dùng cho kiểm thử). */
+  rateLimit?: RateLimitOptions;
+  /** false = tắt log HTTP (kiểm thử). Mặc định true. */
+  logging?: boolean;
+  /** Thư mục SPA đã build. Mặc định `dist/client` tính từ thư mục làm việc. */
+  staticDir?: string;
+  logger?: Logger;
+};
+
+const ONE_YEAR = 31_536_000;
+
+function mountSpa(app: Express, dir: string): void {
+  const indexFile = path.join(dir, 'index.html');
+  app.use(
+    express.static(dir, {
+      index: false,
+      fallthrough: true,
+      setHeaders(res, filePath) {
+        if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+        else if (filePath.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', `public, max-age=${ONE_YEAR}, immutable`);
+        else res.setHeader('Cache-Control', 'public, max-age=3600');
+      },
+    }),
+  );
+  // Fallback cho router phía client: chỉ với GET/HEAD, không thuộc /api, không phải tệp có đuôi.
+  app.use((req: Request, res: Response, next) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api') || path.extname(req.path) !== '') return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(indexFile, (err) => (err ? next(err) : undefined));
+  });
+}
+
+export function createApp(options: AppOptions = {}): Express {
   const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
+
+  const logger = options.logger ?? createLogger(options.logging ?? true);
+  app.use(requestLogger(logger));
+  app.use(securityHeaders());
+  app.use('/api', noStore);
 
   app.get('/api/healthz', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
+  const staticDir = options.staticDir ?? path.resolve(process.cwd(), 'dist', 'client');
+  if (existsSync(path.join(staticDir, 'index.html'))) mountSpa(app, staticDir);
+
+  app.use('/api', generalRateLimit(options.rateLimit?.general));
+  app.use(cookieParser());
+  app.use(express.json({ limit: '200kb' }));
+  app.use('/api', authenticate, requireJsonBody);
+
+  // Đăng nhập: chưa có phiên nên không có CSRF token — dùng verifyLoginRequest (đặt TRƯỚC csrfProtection).
+  app.post('/api/auth/login', loginRateLimit(options.rateLimit?.login), verifyLoginRequest, validate({ body: loginBody }), loginHandler);
+
+  app.use('/api', csrfProtection, enforcePasswordChange(), createApiRouter());
+  app.use('/api', apiNotFound);
+  app.use(errorHandler);
   return app;
 }

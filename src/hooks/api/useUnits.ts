@@ -93,3 +93,22 @@ export function useUpdateUnit() {
     onSuccess: invalidate,
   });
 }
+
+/**
+ * Toàn bộ đơn vị (đã sắp theo máy chủ) để đổ vào ô chọn: gọi GET /units lần lượt từng trang 100 dòng
+ * (tối đa 20 trang) cho tới khi đủ. Dùng cho Select/danh sách chọn; danh sách hiển thị chính dùng `useUnits`.
+ */
+export function useUnitOptions(params: Omit<UnitListQuery, 'page' | 'pageSize'> = {}) {
+  return useQuery({
+    queryKey: [...queryKeys.units.all, 'options', params] as const,
+    queryFn: async ({ signal }) => {
+      const result: Unit[] = [];
+      for (let page = 1; page <= 20; page += 1) {
+        const response = await api.getPage<Unit>('/units', { ...params, page, pageSize: 100 }, { signal });
+        result.push(...response.data);
+        if (result.length >= response.meta.total || response.data.length === 0) break;
+      }
+      return result;
+    },
+  });
+}
