@@ -1,17 +1,21 @@
 /**
- * PHÁT HIỆN SEC-007 (kiểm toán lần 4) — bản sửa SEC-006 (quyết định 13.30) làm `errorHandler` NUỐT IM LẶNG một lớp
- * lỗi phía máy chủ. GIỮ CÁC TEST `[SEC-007]` ĐỎ cho tới khi sửa (src/api/middleware/error-handler.ts và
- * src/api/middleware/client-abort.ts; sub-agent backend).
+ * SEC-007 — ĐÃ SỬA (quyết định 13.32, commit a209340). Các test `[SEC-007 — đã sửa, hồi quy 13.32]` dưới đây nay là
+ * CHỐT HỒI QUY (phải XANH): bảo đảm lỗ hổng không quay lại (src/api/middleware/error-handler.ts và
+ * src/api/middleware/client-abort.ts; sub-agent backend). Lịch sử: kiểm toán lần 4 phát hiện bản sửa SEC-006
+ * (quyết định 13.30) làm `errorHandler` NUỐT IM LẶNG một lớp lỗi phía máy chủ.
  *
- * `errorHandler` gọi `isClientAbort(err)` cho MỌI lỗi của MỌI route và chỉ xét MÃ của lỗi (`ECONNRESET`, `ETIMEDOUT`,
- * `EPIPE`, `ECONNABORTED`, `ERR_STREAM_*`, `ERR_HTTP_REQUEST_TIMEOUT`, hoặc `syscall === 'write'`), không xét lỗi sinh
- * ra ở đâu và kết nối của client còn hay không. Một lỗi phía máy chủ mang một trong các mã đó — ví dụ trình điều
- * khiển PostgreSQL báo `write EPIPE` khi kết nối tới CSDL vừa bị đóng; Prisma giữ nguyên `code` của lỗi này trên
- * đối tượng lỗi nó ném ra — bị coi là "client hủy kết nối": máy chủ đóng kết nối của một client vẫn đang chờ, KHÔNG
- * trả `500`, KHÔNG ghi dòng log nào từ mức warn trở lên (chỉ còn dòng "request aborted" mức info của pino-http).
+ * Lỗ hổng cũ: `errorHandler` gọi `isClientAbort(err)` cho MỌI lỗi của MỌI route và chỉ xét MÃ của lỗi (`ECONNRESET`,
+ * `ETIMEDOUT`, `EPIPE`, `ECONNABORTED`, `ERR_STREAM_*`, `ERR_HTTP_REQUEST_TIMEOUT`, hoặc `syscall === 'write'`), không
+ * xét lỗi sinh ra ở đâu và kết nối của client còn hay không. Một lỗi phía máy chủ mang một trong các mã đó — ví dụ
+ * trình điều khiển PostgreSQL báo `write EPIPE` khi kết nối tới CSDL vừa bị đóng; Prisma giữ nguyên `code` của lỗi này
+ * trên đối tượng lỗi nó ném ra — bị coi là "client hủy kết nối": máy chủ đóng kết nối của một client vẫn đang chờ,
+ * KHÔNG trả `500`, KHÔNG ghi dòng log nào từ mức warn trở lên (chỉ còn dòng "request aborted" mức info của pino-http).
  * Sự cố vận hành thật vì thế biến mất khỏi giám sát. Trái mục 8.13 ("lỗi lạ → 500") và quyết định 13.14 ("mọi lỗi còn
  * lại vẫn phải là 500 INTERNAL_ERROR + log mức error"); quyết định 13.30 chỉ nói về việc client ngắt kết nối khi phục
  * vụ tệp tĩnh/SPA.
+ *
+ * Bản sửa (13.32): chỉ coi là client hủy khi mã thuộc danh sách tường minh VÀ `req.socket.destroyed === true` (hoặc
+ * lỗi bộ đọc thân `type === 'request.aborted'`). Các điều kiện đó được chốt riêng ở tests/unit/client-abort.test.ts.
  *
  * Ba mức mô phỏng, đều với client CÒN KẾT NỐI và đang chờ phản hồi:
  *  (A) lỗi ném từ tầng repository của một route /api (cùng kỹ thuật với ma trận 13.14 trong internal-error.test.ts);
@@ -194,7 +198,7 @@ describe('đối chứng (phải luôn xanh): lỗi máy chủ thông thường 
   });
 });
 
-describe('[SEC-007] (A) lỗi từ tầng repository mang mã lỗi kết nối, client CÒN kết nối → vẫn phải là 500 + log mức error (không bị coi là "client hủy")', () => {
+describe('[SEC-007 — đã sửa, hồi quy 13.32] (A) lỗi từ tầng repository mang mã lỗi kết nối, client CÒN kết nối → vẫn phải là 500 + log mức error (không bị coi là "client hủy")', () => {
   it.each([
     ['read ECONNRESET (mất kết nối tới CSDL)', withProps('read ECONNRESET', { errno: -104, code: 'ECONNRESET', syscall: 'read' })],
     ['connect ETIMEDOUT (không tới được CSDL)', withProps('connect ETIMEDOUT 10.0.0.5:5432', { errno: -110, code: 'ETIMEDOUT', syscall: 'connect' })],
@@ -219,7 +223,7 @@ describe('[SEC-007] (A) lỗi từ tầng repository mang mã lỗi kết nối,
   });
 });
 
-describe('[SEC-007] (B) lỗi ở mức trình điều khiển pg đi qua Prisma và adapter thật', () => {
+describe('[SEC-007 — đã sửa, hồi quy 13.32] (B) lỗi ở mức trình điều khiển pg đi qua Prisma và adapter thật', () => {
   type QueryFn = (this: unknown, ...args: unknown[]) => unknown;
   const proto = pg.Client.prototype as unknown as { query: QueryFn };
 
@@ -284,7 +288,7 @@ describe('[SEC-007] (B) lỗi ở mức trình điều khiển pg đi qua Prisma
   });
 });
 
-describe('[SEC-007] (C) lỗi hệ tệp mang mã "giống ngắt kết nối" khi phục vụ index.html/tệp tĩnh, client CÒN kết nối', () => {
+describe('[SEC-007 — đã sửa, hồi quy 13.32] (C) lỗi hệ tệp mang mã "giống ngắt kết nối" khi phục vụ index.html/tệp tĩnh, client CÒN kết nối', () => {
   type Inject = { stage: 'read' | 'stat'; err: Error } | null;
   type FsFn = (...args: unknown[]) => unknown;
 
