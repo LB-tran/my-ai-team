@@ -262,7 +262,7 @@ Vào **Quản trị > Tài khoản**.
 
 Vào **Quản trị > Nhật ký hệ thống** để xem lịch sử: đăng nhập thành công và thất bại, đăng xuất, đổi và đặt lại mật khẩu, thay đổi tài khoản, đơn vị, danh mục, biểu mẫu, kỳ báo cáo, gửi/rút/duyệt/trả báo cáo, và xuất Excel. Lọc theo người thực hiện, loại hành động hoặc khoảng thời gian. Nhật ký chỉ đọc, không sửa hay xóa được.
 
-Nhật ký không ghi mật khẩu đăng nhập, mã phiên hay cookie. Các lần đăng nhập bị từ chối vì tài khoản đang khóa được ghi với lý do `LOCKED`. Ngoại lệ: nếu người dùng gõ nhầm mật khẩu vào ô tên đăng nhập, chuỗi đó có thể xuất hiện trong nhật ký đăng nhập thất bại; chỉ quản trị viên xem được.
+Nhật ký không ghi mật khẩu đăng nhập, mã phiên hay cookie. Các lần đăng nhập bị từ chối vì tài khoản đang khóa được ghi với lý do `LOCKED`. Lý do này không phải lúc nào cũng nghĩa là tài khoản đang bị khóa: khi nhiều lần đăng nhập đúng của cùng một tài khoản tới cùng lúc, các lần dư có thể bị từ chối tạm thời mà tài khoản không bị khóa. Xem trạng thái hiện tại của tài khoản trong mục Tài khoản để biết. Ngoại lệ: nếu người dùng gõ nhầm mật khẩu vào ô tên đăng nhập, chuỗi đó có thể xuất hiện trong nhật ký đăng nhập thất bại; chỉ quản trị viên xem được.
 
 ## 6. Quy trình mẫu cho một kỳ báo cáo tháng
 

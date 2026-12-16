@@ -326,9 +326,11 @@ Nếu reverse proxy nằm trên máy khác, đặt `APP_BIND_ADDRESS` thành đ�
 
   Sau đó sửa `.env`, chạy `docker compose up -d` và nạp seed lại theo mục 2.3.
 
-**Trang web trả lỗi 500 và log có dòng mức error "Không phục vụ được index.html".** Thư mục giao diện đã dựng (`dist/client`) thiếu tệp `index.html` khi ứng dụng đang chạy. Với Docker, dựng lại image rồi khởi động lại: `docker compose build app && docker compose up -d app`. Không dùng systemd, chạy `npm run build` rồi `sudo systemctl restart bnc`.
+**Trang web trả lỗi 500 và log có dòng mức error "Không phục vụ được index.html".** Thư mục giao diện đã dựng (`dist/client`) thiếu tệp `index.html` khi ứng dụng đang chạy. Dòng log mức error này **chỉ** xuất hiện khi tệp thật sự thiếu hoặc không đọc được. Việc người dùng đóng thẻ hay tải lại trang giữa chừng **không** sinh log mức error. Với Docker, dựng lại image rồi khởi động lại: `docker compose build app && docker compose up -d app`. Không dùng systemd, chạy `npm run build` rồi `sudo systemctl restart bnc`.
 
 **Tài khoản bị từ chối đăng nhập dù nhập đúng mật khẩu.** Tài khoản có thể đang bị khóa tạm sau nhiều lần nhập sai. Nhật ký ghi lý do `LOCKED`. Chờ hết `LOGIN_LOCK_MINUTES` hoặc quản trị viên bấm **Mở khóa** trong **Quản trị > Tài khoản**.
+
+Lý do `LOCKED` trong nhật ký không phải lúc nào cũng nghĩa là tài khoản đang bị khóa. Khi rất nhiều lần đăng nhập đúng của cùng một tài khoản tới cùng lúc, hoặc hai lần đúng cùng lúc khi tài khoản vừa nhập sai gần chạm ngưỡng, các lần dư bị từ chối tạm thời nhưng tài khoản **không** bị khóa. Trường hợp này: đăng nhập lại ngay. Muốn biết tình trạng thực tế, xem trạng thái hiện tại của tài khoản trong **Quản trị > Tài khoản**; nếu tài khoản không bị khóa thì không cần mở khóa.
 
 ## 6. Dữ liệu mẫu trên máy chủ thật
 
@@ -451,6 +453,7 @@ Danh sách đầy đủ nằm trong [README.md](../README.md), mục "Hạn ch�
 - **Chỉ chạy một bản máy chủ ứng dụng.** Bộ đếm tần suất lưu trong bộ nhớ tiến trình, mất khi khởi động lại và không dùng chung giữa các bản. Không tăng số bản `app` (`replicas`) khi chưa có kế hoạch thay bộ đếm.
 - **Mật khẩu tạm không có thời hạn.** Giao trực tiếp cho người dùng và yêu cầu đổi ngay.
 - **Nhật ký đăng nhập thất bại có thể lưu chuỗi gõ nhầm** vào ô tên đăng nhập, nếu chuỗi đó có dạng tên đăng nhập. Chỉ quản trị viên xem được. Nhắc người dùng không gõ mật khẩu vào ô tên đăng nhập.
-- **Khóa tài khoản có thể bị lợi dụng** để khóa tạm tài khoản khác trong `LOGIN_LOCK_MINUTES` phút. Ngưỡng áp dụng cả với các lần thử đến đồng thời: mỗi chu kỳ chỉ xét tối đa `LOGIN_MAX_FAILURES` lần. Theo dõi nhật ký đăng nhập thất bại trong **Quản trị > Nhật ký hệ thống** khi có dấu hiệu bất thường.
+- **Khóa tài khoản có thể bị lợi dụng** để khóa tạm tài khoản khác trong `LOGIN_LOCK_MINUTES` phút. Ngưỡng áp dụng cả với các lần thử đến đồng thời: mỗi chu kỳ chỉ xét tối đa `LOGIN_MAX_FAILURES` lần.
+- **Đăng nhập đúng đồng thời có thể bị từ chối tạm thời** (quyết định 31): các lần dư không khóa tài khoản và đăng nhập lại ngay được. Nhật ký ghi lý do `LOCKED` cho các lần này, nên đừng coi mọi `LOCKED` là tài khoản đang khóa; xem trạng thái tài khoản để biết. Theo dõi nhật ký đăng nhập thất bại trong **Quản trị > Nhật ký hệ thống** khi có dấu hiệu bất thường.
 - **Khối `overrides` trong `package.json`** (`effect`, `minimatch`): chạy lại `npm audit` sau mỗi lần nâng phiên bản phụ thuộc và gỡ khi thư viện gốc đã vá.
 - **Trạng thái kiểm toán** hiện hành xem trong [AUDIT.md](../AUDIT.md). Chỉ đưa vào vận hành khi AUDIT.md ghi `PASSED`.

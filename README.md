@@ -191,6 +191,7 @@ Chính sách mật khẩu: tối thiểu 12 ký tự, tối đa 128 ký tự; c�
 **Hạn chế đã biết (chấp nhận trong phiên bản này):**
 
 - **Khóa tài khoản có thể bị lợi dụng.** Người biết tên đăng nhập có thể cố ý nhập sai để khóa tạm tài khoản của người khác trong `LOGIN_LOCK_MINUTES` phút (mặc định 15). Đây là đánh đổi của yêu cầu chống dò mật khẩu. Giới hạn tần suất theo IP chỉ giảm nhẹ điều này.
+- **Đăng nhập đúng đồng thời có thể bị từ chối tạm thời.** Khi rất nhiều lần đăng nhập đúng của cùng một tài khoản tới cùng lúc (nhiều hơn `LOGIN_MAX_FAILURES`), hoặc hai lần đúng cùng lúc khi tài khoản vừa nhập sai gần chạm ngưỡng, các lần dư có thể bị từ chối với thông báo sai tên đăng nhập hoặc mật khẩu. Tài khoản **không** bị khóa; đăng nhập lại ngay là được. Nhật ký ghi các lần này với lý do `LOCKED`.
 - **Nhật ký đăng nhập thất bại có thể lưu chuỗi gõ nhầm.** Nếu ai đó gõ mật khẩu vào ô tên đăng nhập và chuỗi đó có dạng tên đăng nhập, chuỗi này có thể được lưu trong nhật ký; chỉ quản trị viên xem được. Người dùng không nên gõ mật khẩu vào ô tên đăng nhập, và nếu lỡ gõ nhầm thì nên đổi mật khẩu.
 - **Mật khẩu tạm chưa có thời hạn.** Mật khẩu tạm do quản trị viên cấp không tự hết hạn. Quản trị viên nên giao trực tiếp cho người dùng và yêu cầu đổi ngay lần đăng nhập đầu.
 - **Bộ đếm tần suất lưu trong bộ nhớ tiến trình.** Bộ đếm mất khi khởi động lại và không dùng chung giữa nhiều bản. Vì vậy chỉ chạy **một bản** máy chủ ứng dụng (đúng với cấu hình Compose hiện tại).
