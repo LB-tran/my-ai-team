@@ -1,0 +1,161 @@
+/*
+ * Bộ giao diện nền — Ban Nội chính Tỉnh ủy Thanh Hóa.
+ * Tailwind CSS 4 (CSS-first): không có tailwind.config.
+ * Import một lần ở điểm vào ứng dụng: import "@/styles/index.css";
+ */
+@import "tailwindcss";
+/* Inter tự host (không CDN). wght.css gồm các subset, có subset tiếng Việt (unicode-range). */
+@import "@fontsource-variable/inter/wght.css";
+
+/* Quét class Tailwind trong /app (Vite root) và /src (component). Đường dẫn tương đối file này. */
+@source "../../app";
+@source "..";
+
+@theme {
+  --font-sans: "Inter Variable", "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Đỏ trầm — màu chủ đạo. primary-600 ≈ #B4232A */
+  --color-primary-50: #fdf3f3;
+  --color-primary-100: #fbe4e4;
+  --color-primary-200: #f5c6c7;
+  --color-primary-300: #ec9a9c;
+  --color-primary-400: #de686c;
+  --color-primary-500: #c9383e;
+  --color-primary-600: #b4232a;
+  --color-primary-700: #961c22;
+  --color-primary-800: #7a171c;
+  --color-primary-900: #5c1216;
+
+  /* Vàng — điểm nhấn, dùng tiết chế (viền, nền, trang trí). accent-500 ≈ #D4A017 */
+  --color-accent-50: #fdf9ea;
+  --color-accent-100: #fbf0c8;
+  --color-accent-200: #f6e08f;
+  --color-accent-300: #efcb55;
+  --color-accent-400: #e0b530;
+  --color-accent-500: #d4a017;
+  --color-accent-600: #a87c0e;
+  --color-accent-700: #855f0b;
+  --color-accent-800: #634609;
+  --color-accent-900: #422e06;
+
+  /* Xám — nền trang rất nhạt (neutral-50), chữ xám đậm (neutral-800) */
+  --color-neutral-50: #f6f7f8;
+  --color-neutral-100: #edeff2;
+  --color-neutral-200: #dde0e5;
+  --color-neutral-300: #c5cad2;
+  --color-neutral-400: #9aa1ac;
+  --color-neutral-500: #737b87;
+  --color-neutral-600: #5b626e;
+  --color-neutral-700: #444b56;
+  --color-neutral-800: #2d333c;
+  --color-neutral-900: #1a1f26;
+
+  /* Trạng thái */
+  --color-info-50: #eef5fc;
+  --color-info-100: #dcebf9;
+  --color-info-200: #b5d3f2;
+  --color-info-600: #1f5fad;
+  --color-info-700: #184c8a;
+  --color-info-800: #123b6b;
+
+  --color-success-50: #eff7f0;
+  --color-success-100: #daefdd;
+  --color-success-200: #a9d8b0;
+  --color-success-600: #2e7d35;
+  --color-success-700: #24662b;
+  --color-success-800: #1b4f21;
+
+  --color-warning-50: #fff8eb;
+  --color-warning-100: #fdebc6;
+  --color-warning-200: #f7d589;
+  --color-warning-600: #a15c07;
+  --color-warning-700: #855004;
+  --color-warning-800: #6a3f03;
+
+  --color-danger-50: #fdf2f2;
+  --color-danger-100: #fbe0e0;
+  --color-danger-200: #f5b8b8;
+  --color-danger-600: #c62828;
+  --color-danger-700: #a81e1e;
+  --color-danger-800: #861818;
+
+  /* Vòng focus bàn phím (xanh dương để nổi trên cả nền đỏ lẫn nền trắng) */
+  --color-focus: #1f5fad;
+
+  --shadow-card: 0 1px 2px rgb(26 31 38 / 0.06), 0 1px 3px rgb(26 31 38 / 0.08);
+  --shadow-overlay: 0 20px 40px -12px rgb(26 31 38 / 0.35);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-neutral-50 font-sans text-neutral-800 antialiased;
+    font-variant-numeric: normal;
+  }
+
+  /* Vòng focus rõ cho mọi phần tử tương tác (zero-specificity, dễ ghi đè khi cần). */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  :where(table) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* In ấn: ẩn khung điều hướng, nút; bảng in gọn. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+    font-size: 10.5pt;
+  }
+
+  .no-print,
+  aside,
+  header,
+  nav,
+  button,
+  [role="dialog"],
+  [role="tablist"] {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    position: static !important;
+  }
+
+  table {
+    font-size: 9pt;
+    width: 100%;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  img {
+    break-inside: avoid;
+  }
+
+  th,
+  td {
+    border-color: #999 !important;
+  }
+}
