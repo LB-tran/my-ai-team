@@ -29,6 +29,8 @@ Mật khẩu mới phải:
 
 Vào mục **Tài khoản** trong menu người dùng ở thanh trên cùng để xem thông tin cá nhân và đổi mật khẩu. Khi đổi mật khẩu, hệ thống đăng xuất các phiên đăng nhập khác của bạn.
 
+Nếu nhập sai **mật khẩu hiện tại** nhiều lần ở màn hình này, các lần sai được tính vào bộ đếm đăng nhập sai. Khi đủ số lần quy định, tài khoản bị khóa tạm (15 phút), hệ thống đăng xuất **mọi phiên** của bạn, kể cả phiên đang dùng. Trong thời gian khóa, hệ thống không cho đổi mật khẩu. Hãy đăng nhập lại sau khi hết thời gian khóa, hoặc nhờ quản trị viên mở khóa.
+
 ### 1.5. Tài khoản bị tạm khóa
 
 Nếu nhập sai mật khẩu **5 lần liên tiếp**, tài khoản bị khóa **15 phút**. Trong thời gian này, hệ thống không cho đăng nhập, kể cả khi nhập đúng mật khẩu, và vẫn báo thông điệp chung như trên. Để bảo mật, hệ thống luôn báo chung "Tên đăng nhập hoặc mật khẩu không đúng.", nên không cho biết tài khoản có tồn tại hay đang bị khóa.
@@ -38,6 +40,8 @@ Sau 15 phút hãy thử lại. Nếu vẫn không vào được, liên hệ qu�
 ## 2. Cán bộ đơn vị
 
 Bạn dùng hệ thống để nhập số liệu báo cáo của **đơn vị mình**. Bạn không thấy và không sửa được báo cáo của đơn vị khác.
+
+Nếu đơn vị của bạn bị ngừng hoạt động, tài khoản không đăng nhập được và phiên đang mở sẽ hết hiệu lực ở lần thao tác kế tiếp. Báo cáo đã có vẫn được giữ nguyên và vẫn được tính trong tiến độ và tổng hợp. Khi đơn vị được kích hoạt lại, bạn dùng lại được tài khoản như trước.
 
 ### 2.1. Xem việc cần làm
 
@@ -130,6 +134,8 @@ Vào **Danh mục > Chỉ tiêu** để tạo và sửa chỉ tiêu. Khi tạo h
 - **Hướng dẫn ghi số liệu**: câu ngắn hướng dẫn đơn vị nhập, hiện dưới tên chỉ tiêu.
 
 Thay đổi chỉ tiêu chỉ ảnh hưởng đến các kỳ **chưa mở**. Kỳ đã mở giữ nguyên danh sách chỉ tiêu tại thời điểm mở.
+
+**Kiểu giá trị** (số nguyên hoặc số thập phân) **không đổi được** nếu chỉ tiêu đã có số liệu của đơn vị, hoặc đã được đưa vào một kỳ đã mở. Hệ thống báo xung đột và không lưu thay đổi. Khi cần đổi, hãy tạo chỉ tiêu mới và điều chỉnh biểu mẫu.
 
 #### 3.2.1. Cộng dồn qua các kỳ
 
@@ -234,14 +240,14 @@ Vào **Quản trị > Tài khoản**.
 
 1. Bấm **Tạo tài khoản**.
 2. Nhập tên đăng nhập (3–50 ký tự: chữ thường, số, dấu chấm, gạch dưới, gạch nối; bắt đầu bằng chữ hoặc số), họ và tên, vai trò và đơn vị (bắt buộc với vai trò Cán bộ đơn vị). Có thể nhập email, điện thoại, chức vụ.
-3. Hệ thống tạo **mật khẩu tạm** và hiện **một lần duy nhất**. Hãy trao cho người dùng qua kênh an toàn. Đóng cửa sổ là không xem lại được; khi đó dùng **Đặt lại mật khẩu** để cấp mật khẩu tạm mới.
+3. Hệ thống tạo **mật khẩu tạm** và hiện **một lần duy nhất**. Hãy trao cho người dùng qua kênh an toàn và ngay lập tức. Mật khẩu tạm chưa có thời hạn hiệu lực, nên người dùng cần đổi ngay ở lần đăng nhập đầu. Đóng cửa sổ là không xem lại được; khi đó dùng **Đặt lại mật khẩu** để cấp mật khẩu tạm mới.
 4. Người dùng đăng nhập bằng mật khẩu tạm và phải đổi ngay.
 
 **Đặt lại mật khẩu**: tạo mật khẩu tạm mới, đăng xuất mọi phiên của người đó và buộc đổi mật khẩu lần sau.
 
-**Mở khóa**: dùng khi tài khoản bị khóa do nhập sai nhiều lần.
+**Mở khóa**: dùng khi tài khoản bị khóa do nhập sai nhiều lần (kể cả sai ở màn hình đổi mật khẩu).
 
-**Vô hiệu hóa / kích hoạt lại**: tài khoản vô hiệu không đăng nhập được. Khi vô hiệu hóa, mọi phiên đang chạy của người đó bị kết thúc. Hệ thống không cho phép:
+**Vô hiệu hóa / kích hoạt lại**: tài khoản vô hiệu không đăng nhập được. Nếu **đơn vị** của một tài khoản cán bộ bị ngừng hoạt động, tài khoản đó cũng không đăng nhập được, và phiên đang mở hết hiệu lực ở lần thao tác kế tiếp; kích hoạt lại đơn vị thì tài khoản dùng lại được. Khi vô hiệu hóa, mọi phiên đang chạy của người đó bị kết thúc. Hệ thống không cho phép:
 
 - Tự vô hiệu hóa hoặc hạ quyền chính mình.
 - Vô hiệu hóa quản trị viên đang hoạt động cuối cùng.
@@ -292,13 +298,20 @@ Kỳ trước của đơn vị chưa được gửi hoặc duyệt, hoặc chưa
 **Vì sao chỉ tiêu tôi nhập số 0 mà hệ thống vẫn báo thiếu?**
 Số 0 là giá trị hợp lệ. Hãy kiểm tra xem ô có thật sự được nhập hay còn để trống.
 
+**Ô tìm kiếm có hỗ trợ ký tự đại diện như `%` hoặc `_` không?**
+Không. Tìm kiếm so khớp đúng từng ký tự bạn gõ. Ký tự `%` và `_` được coi là chữ bình thường.
+
 **Tôi quên mật khẩu, làm sao?**
 Liên hệ quản trị viên để đặt lại mật khẩu tạm. Quản trị viên không xem được mật khẩu của bạn, chỉ cấp được mật khẩu tạm mới.
 
 **Tài khoản của tôi bị khóa, làm sao?**
 Đợi 15 phút rồi thử lại. Nếu vẫn không được, liên hệ quản trị viên để mở khóa.
 
-## 8. Lộ trình (chưa có trong phiên bản hiện tại)
+## 8. Hạn chế đã biết và lộ trình
+
+Một số hạn chế đã biết (ví dụ khóa tài khoản có thể bị lợi dụng để khóa tạm tài khoản khác, mật khẩu tạm chưa có thời hạn) được nêu đầy đủ trong README của dự án, mục "Hạn chế đã biết và lộ trình".
+
+Lộ trình (chưa có trong phiên bản hiện tại):
 
 - Xác thực hai lớp (TOTP).
 - Đính kèm tệp vào báo cáo.

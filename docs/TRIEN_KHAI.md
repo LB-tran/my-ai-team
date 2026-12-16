@@ -7,7 +7,7 @@ Tài liệu này dành cho quản trị hạ tầng. Có hai cách triển khai:
 
 Cả hai cách đều đặt máy chủ ứng dụng sau một **reverse proxy HTTPS** trên mạng nội bộ. Mục 4 mô tả reverse proxy.
 
-> **Chưa được kiểm chứng.** Dockerfile và docker-compose.yml chưa được build thử và chưa được chạy thử trên máy chủ thật. Môi trường phát triển hiện tại không có Docker daemon. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật, và kiểm tra các bước seed, healthcheck và sao lưu/phục hồi. Xem thêm mục 9.
+> **Trạng thái kiểm chứng.** Leader đã kiểm chứng bằng mô phỏng ngoài Docker hai điều: (a) `prisma generate` chạy được khi không có `DATABASE_URL`, như ở tầng build; (b) bố cục runtime `npm ci --omit=dev` cùng `dist/` khởi động được với `NODE_ENV=production`, trả đủ header bảo mật và cookie `HttpOnly; Secure; SameSite=Strict`. **Chưa kiểm chứng:** dựng image và chạy `docker compose` thật, HTTPS và reverse proxy thật, thử tải. Chi tiết ở mục 9. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật.
 
 ## 1. Yêu cầu
 
@@ -46,6 +46,7 @@ chmod 600 .env
 | `APP_PORT` | `3000` (mặc định) |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (chỉ cần cho lần seed đầu) |
 | `SEED_DEMO_DATA` | `false` |
+| `SEED_DEMO_ALLOW_PRODUCTION` | `false` (không bao giờ đặt `true` trên hệ thống thật) |
 | `SEED_DEMO_PASSWORD` | Để trống |
 
 Lưu ý:
@@ -95,7 +96,7 @@ Kết quả mong đợi trong log:
 - Nếu đã có quản trị viên: `Đã có tài khoản ADMIN — bỏ qua bước tạo quản trị viên.`
 - Nếu `SEED_DEMO_DATA` không bật: `SEED_DEMO_DATA không bật — bỏ qua dữ liệu mẫu.`
 
-Seed có thể chạy lại mà không tạo trùng. Trên máy chủ thật, **không bật** `SEED_DEMO_DATA`. Xem mục 6.
+Seed có thể chạy lại mà không tạo trùng. Trên máy chủ thật, **không bật** `SEED_DEMO_DATA`. Khi `NODE_ENV=production`, seed từ chối `SEED_DEMO_DATA=true` trừ khi `SEED_DEMO_ALLOW_PRODUCTION=true`; cờ này chỉ dành cho bản trình diễn. Xem mục 6.
 
 Sau khi seed xong, đăng nhập bằng tài khoản quản trị và đổi mật khẩu ngay theo yêu cầu của hệ thống.
 
@@ -165,6 +166,7 @@ LOGIN_MAX_FAILURES=5
 LOGIN_LOCK_MINUTES=15
 LOG_LEVEL=info
 SEED_DEMO_DATA=false
+SEED_DEMO_ALLOW_PRODUCTION=false
 ```
 
 systemd đọc `EnvironmentFile` khi khởi động với quyền root, nên tệp `root:root` quyền `600` là đủ. Dịch vụ chạy bằng `bnc` không cần quyền đọc tệp này.
@@ -282,7 +284,7 @@ server {
 
 Cấu hình phải khớp với ứng dụng:
 
-- `TRUST_PROXY=1`: máy chủ tin một lớp proxy, lấy IP client từ `X-Forwarded-For`. Nếu có nhiều lớp proxy, đặt đúng số lớp. Đặt sai có thể làm giới hạn đăng nhập theo IP không đúng.
+- `TRUST_PROXY=1`: máy chủ tin một lớp proxy, lấy IP client từ `X-Forwarded-For`. Nếu có nhiều lớp proxy, đặt đúng số lớp. Đặt sai có thể làm giới hạn đăng nhập theo IP không đúng. Compose và `.env.example` mặc định `1`. Chỉ đặt `0` khi client truy cập thẳng vào ứng dụng (không khuyến nghị); khi đó mọi người dùng sau cùng một proxy sẽ chung một IP với bộ đếm tần suất.
 - `APP_ORIGIN` là đúng địa chỉ HTTPS người dùng gõ vào trình duyệt. Sai giá trị này khiến đăng nhập và các thao tác ghi bị chặn với lỗi CSRF.
 - `COOKIE_SECURE=true`: cookie phiên chỉ gửi qua HTTPS.
 - Với `NODE_ENV=production`, máy chủ gửi header HSTS. Chỉ bật khi HTTPS đã hoạt động ổn định.
@@ -307,6 +309,7 @@ Nếu reverse proxy nằm trên máy khác, đặt `APP_BIND_ADDRESS` thành đ�
 ## 6. Dữ liệu mẫu trên máy chủ thật
 
 - **Không** đặt `SEED_DEMO_DATA=true` trên máy chủ thật. Chế độ này tạo tài khoản mẫu `chuyenvien`, `lanhdao` và một tài khoản cho mỗi đơn vị, dùng chung một mật khẩu, và các kỳ báo cáo cùng số liệu giả.
+- Khi `NODE_ENV=production`, seed từ chối `SEED_DEMO_DATA=true` (thoát mã lỗi, không ghi gì) trừ khi đặt `SEED_DEMO_ALLOW_PRODUCTION=true`. Cờ này không được đặt trên hệ thống thật; nó chỉ tồn tại cho bản trình diễn có chủ ý.
 - Nếu từng bật chế độ này trên một môi trường thử rồi chuyển dữ liệu sang máy chủ thật, cần vô hiệu hóa hoặc xóa các tài khoản mẫu, hoặc dựng lại CSDL sạch.
 - Danh mục đơn vị, lĩnh vực, chỉ tiêu, biểu mẫu trong `mocks/` là dữ liệu mẫu. Ban Nội chính cần rà soát và điều chỉnh trong giao diện quản trị trước khi dùng chính thức.
 
@@ -353,7 +356,10 @@ Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằ
 - [ ] `NODE_ENV=production`, `COOKIE_SECURE=true`, `APP_ORIGIN` là địa chỉ HTTPS thật.
 - [ ] `TRUST_PROXY` đúng số lớp reverse proxy.
 - [ ] Mật khẩu quản trị đầu tiên đã được đổi khi đăng nhập lần đầu. Mật khẩu PostgreSQL mạnh, không dùng giá trị mẫu.
-- [ ] `SEED_DEMO_DATA=false`. Không có tài khoản mẫu còn hoạt động trên máy chủ thật.
+- [ ] `SEED_DEMO_DATA=false` và `SEED_DEMO_ALLOW_PRODUCTION=false`. Không có tài khoản mẫu còn hoạt động trên máy chủ thật.
+- [ ] `POSTGRES_PASSWORD` đã thay khỏi giá trị mẫu. Compose chỉ kiểm tra biến không rỗng, không kiểm tra giá trị. Chạy `grep -n DOI_MAT_KHAU .env` và kết quả phải rỗng.
+- [ ] Chỉ chạy một bản máy chủ ứng dụng (bộ đếm tần suất lưu trong bộ nhớ, xem mục 10).
+- [ ] Mật khẩu tạm của người dùng mới được giao trực tiếp, và người dùng đổi ngay ở lần đăng nhập đầu (mật khẩu tạm chưa có thời hạn).
 - [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng 3000 chỉ nhận kết nối từ reverse proxy.
 - [ ] Tệp `.env` hoặc `/etc/bnc/bnc.env` có quyền `600`, không nằm trong kho mã nguồn.
 - [ ] Tường lửa chỉ mở cổng HTTPS (443) cho người dùng trong mạng nội bộ hoặc mạng truyền số liệu chuyên dùng.
@@ -365,11 +371,51 @@ Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằ
 
 ## 9. Mục chưa được kiểm chứng
 
-Các điểm sau chưa được xác minh trong môi trường phát triển:
+### 9.1. Đã kiểm chứng bằng mô phỏng (ngoài Docker)
 
-- **Dockerfile và docker-compose.yml chưa được build thử.** Môi trường phát triển không có Docker daemon. Chỉ đã kiểm tra cú pháp Compose và cơ chế báo thiếu biến bắt buộc.
-- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) chưa được chạy thử. Lệnh dựa trên việc tầng `migrate` có đủ devDependencies, `src/`, `prisma/`, `mocks/` và `tsconfig.json` (đã kiểm tra trong Dockerfile và `.dockerignore`).
-- **Build Prisma trong tầng build.** `prisma.config.ts` đọc `DATABASE_URL` lúc build, và lệnh build chạy `prisma generate` mà không có CSDL thật. Cần kiểm chứng `npm run build` trong container.
-- **Tầng runtime chỉ chạy `npm ci --omit=dev`.** Client Prisma sinh ra dùng gói `@prisma/client` (là dependency thật) và wasm đi kèm, nên về lý thuyết không cần thêm tệp. Vẫn cần kiểm chứng khi chạy thật.
-- **Các lệnh nêu trong tài liệu này** đã được đối chiếu với `package.json` và mã nguồn. Các đoạn cấu hình nginx và systemd là khung, cần kiểm chứng trên máy chủ thật.
-- **Bộ kiểm thử** (`npm test`) chưa có trong mã nguồn tại thời điểm viết tài liệu. Trạng thái kiểm toán xem trong [AUDIT.md](../AUDIT.md).
+- `prisma generate` chạy được khi không có `DATABASE_URL`, như ở tầng build của Dockerfile.
+- Bố cục runtime `npm ci --omit=dev` cùng thư mục `dist/` khởi động được với `NODE_ENV=production`. Máy chủ trả đủ header bảo mật, và cookie phiên có `HttpOnly; Secure; SameSite=Strict`.
+
+### 9.2. Chưa kiểm chứng
+
+- **Dựng image và chạy `docker compose` thật.** Môi trường phát triển không có Docker daemon. Chỉ đã kiểm tra cú pháp Compose và cơ chế báo thiếu biến bắt buộc.
+- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) chưa chạy thử. Lệnh dựa trên việc tầng `migrate` có đủ devDependencies, `src/`, `prisma/`, `mocks/` và `tsconfig.json`.
+- **Quyền của user `node` ở tầng `migrate`.** Tầng này nay chạy bằng `USER node`. Chưa kiểm chứng `migrate deploy` và `db:seed` không cần quyền ghi vào mã nguồn.
+- **HTTPS và reverse proxy thật**, cookie `Secure` trên trình duyệt thật, HSTS.
+- **Thử tải** và từ chối dịch vụ.
+- **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử.
+- **Cấu hình nginx và systemd** trong tài liệu này là khung, cần kiểm chứng trên máy chủ thật.
+
+### 9.3. Tùy chọn tăng cường Docker (chưa chạy thử)
+
+Các tùy chọn sau đã được thêm vào `docker-compose.yml` và `Dockerfile` ở mức an toàn cao hơn. Chưa được chạy thử trên Docker thật. Nếu gây lỗi khi triển khai, gỡ từng tùy chọn như sau:
+
+| Tùy chọn | Vị trí | Gỡ bằng cách |
+|---|---|---|
+| `read_only: true` và `tmpfs: [/tmp]` (service `app`) | `docker-compose.yml` | Xóa hai khối này. Nếu ứng dụng cần ghi vào một thư mục khác, thêm `tmpfs` cho thư mục đó. |
+| `cap_drop: [ALL]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `cap_drop`. |
+| `security_opt: [no-new-privileges:true]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `security_opt`. |
+| `USER node` ở tầng `migrate` | `Dockerfile` | Xóa dòng `USER node` (khi đó migrate chạy bằng root như trước). |
+
+Nếu một tùy chọn gây lỗi, gỡ đúng tùy chọn đó, giữ các tùy chọn còn lại, rồi chạy lại `docker compose up -d --build`.
+
+### 9.4. Khuyến nghị: ghim digest image nền
+
+Image nền trong `Dockerfile` (`node:22-bookworm-slim`) và trong `docker-compose.yml` (`postgres:16-alpine`) **chưa được ghim digest**. Tài liệu chỉ khuyến nghị ghim, không tự điền giá trị. Cách làm trên máy có quyền truy cập registry:
+
+```bash
+docker pull node:22-bookworm-slim
+docker inspect --format='{{index .RepoDigests 0}}' node:22-bookworm-slim
+```
+
+Sau khi kiểm tra digest theo quy trình của đơn vị, thay tham chiếu thành `node:22-bookworm-slim@sha256:...` (tương tự cho `postgres`). Ghi lại digest đã dùng trong sổ vận hành.
+
+## 10. Hạn chế đã biết (liên quan vận hành)
+
+Danh sách đầy đủ nằm trong [README.md](../README.md), mục "Hạn chế đã biết và lộ trình". Các điểm cần chú ý khi vận hành:
+
+- **Chỉ chạy một bản máy chủ ứng dụng.** Bộ đếm tần suất lưu trong bộ nhớ tiến trình, mất khi khởi động lại và không dùng chung giữa các bản. Không tăng số bản `app` (`replicas`) khi chưa có kế hoạch thay bộ đếm.
+- **Mật khẩu tạm không có thời hạn.** Giao trực tiếp cho người dùng và yêu cầu đổi ngay.
+- **Khóa tài khoản có thể bị lợi dụng** để khóa tạm tài khoản khác trong `LOGIN_LOCK_MINUTES` phút. Theo dõi nhật ký đăng nhập thất bại trong **Quản trị > Nhật ký hệ thống** khi có dấu hiệu bất thường.
+- **Khối `overrides` trong `package.json`** (`effect`, `minimatch`): chạy lại `npm audit` sau mỗi lần nâng phiên bản phụ thuộc và gỡ khi thư viện gốc đã vá.
+- **Trạng thái kiểm toán** hiện hành xem trong [AUDIT.md](../AUDIT.md). Chỉ đưa vào vận hành khi AUDIT.md ghi `PASSED`.
