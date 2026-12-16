@@ -129,7 +129,7 @@ export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionStrin
 | `DATABASE_URL` | — (bắt buộc) | Postgres |
 | `TEST_DATABASE_URL` | — | chỉ dùng cho `npm test` |
 | `APP_ORIGIN` | `http://localhost:5173` | origin hợp lệ để kiểm tra `Origin` |
-| `TRUST_PROXY` | `0` | số lớp proxy tin cậy (lấy IP thật) |
+| `TRUST_PROXY` | `0` | số lớp proxy tin cậy (lấy IP thật). Mặc định của mã nguồn là `0` (chạy trực tiếp khi phát triển); bản triển khai sau reverse proxy HTTPS (Compose, `.env.example`) đặt `1` — xem mục 13.19 |
 | `COOKIE_SECURE` | `true` nếu production | |
 | `SESSION_IDLE_MINUTES` | `30` | hết hạn do không hoạt động |
 | `SESSION_ABSOLUTE_HOURS` | `8` | hết hạn tuyệt đối |
@@ -138,6 +138,7 @@ export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionStrin
 | `LOG_LEVEL` | `info` | |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD` | — | tài khoản quản trị đầu tiên (seed) |
 | `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD` | `false`, — | nạp dữ liệu mẫu + tài khoản mẫu |
+| `SEED_DEMO_ALLOW_PRODUCTION` | `false` | chỉ đọc bởi `prisma/seed.ts`: bắt buộc `true` thì mới nạp dữ liệu mẫu khi `NODE_ENV=production` (mục 13.18) |
 
 Môi trường phát triển cục bộ (đã có sẵn Postgres 16; nếu chưa chạy: `pg_ctlcluster 16 main start`):
 CSDL phát triển `bnc_dev` và CSDL kiểm thử `bnc_test` (role `bnc`). Chuỗi kết nối thật nằm trong file `.env` cục bộ (không commit) dưới biến `DATABASE_URL` và `TEST_DATABASE_URL`; mẫu: `postgresql://bnc:<mật khẩu>@localhost:5432/bnc_dev`.
@@ -740,3 +741,19 @@ Các điểm dưới đây làm rõ những chỗ thiết kế ban đầu chưa 
 10. `resetPassword` đồng thời mở khóa tài khoản. Không tạo được người dùng gắn với đơn vị đã ngừng hoạt động.
 11. **Tên đăng nhập** theo mẫu `^[a-z0-9][a-z0-9._-]{2,49}$` (`USERNAME_PATTERN` trong `src/core/domain.ts`).
 12. Danh sách phân trang: service trả sẵn `{ data, meta }` — controller trả nguyên, không bọc thêm.
+
+### 13.A. Quyết định sau đợt kiểm toán lần 1 (xử lý `AUDIT.md` SEC-001..004 và các mục INFO)
+
+13. **Ký tự NUL (SEC-001):** mọi chuỗi đầu vào (thân JSON, query, tham số đường dẫn — kể cả lồng trong mảng/đối tượng) chứa U+0000 → `400 VALIDATION_ERROR`, xử lý tập trung ở tầng kiểm tra dữ liệu (`src/models/schemas/validate.ts`), trước khi chạm CSDL. Áp dụng cả cho đăng nhập (trả `400`, không phải `500`).
+14. **Lỗi 4xx của framework (SEC-002):** trong `errorHandler`, lỗi không phải `AppError` nhưng mang `status`/`statusCode` trong khoảng 400–499 (URI hỏng, thân không giải nén được, …) → `400 VALIDATION_ERROR` với thông báo chung "Yêu cầu không hợp lệ."; không đưa `err.message` ra ngoài, không ghi log mức `error`. Chỉ lỗi còn lại mới là `500 INTERNAL_ERROR`.
+15. **Khóa tài khoản áp dụng cho cả đổi mật khẩu (SEC-003):** `changePassword` từ chối ngay khi `lockedUntil > now` — **không** xác minh mật khẩu, **không** đổi bộ đếm — trả `400 VALIDATION_ERROR` tại `currentPassword` với thông báo tài khoản đang tạm khóa. Khi lần nhập sai ở endpoint này làm **kích hoạt** khóa: thu hồi **mọi** phiên của người dùng (kể cả phiên hiện tại); lần đó vẫn trả `400`, các request sau nhận `401` và `authenticate` xóa cookie. Không thêm mã hành động nhật ký mới (thao tác thất bại không ghi nhật ký, giữ nguyên danh sách ở mục 8). Chỉ hết thời gian khóa hoặc quản trị viên đặt lại mật khẩu mới mở khóa.
+16. **Đơn vị bị vô hiệu hóa (INFO-07):** tài khoản `UNIT_USER` thuộc đơn vị `isActive = false` **không đăng nhập được** (cùng `401 INVALID_CREDENTIALS` như các nhánh thất bại khác, vẫn đúng một lần xác minh mật khẩu; lý do thật `UNIT_INACTIVE` chỉ ghi ở `detail.reason` của nhật ký) và phiên đang mở **mất hiệu lực ở request kế tiếp** (`validateSession` nạp lại người dùng kèm đơn vị, thu hồi phiên). Dữ liệu tài khoản không bị sửa: kích hoạt lại đơn vị thì tài khoản dùng lại được. Báo cáo đã có giữ nguyên theo 13.5. Tài khoản của Ban (không gắn đơn vị) không bị ảnh hưởng.
+17. **Đổi kiểu giá trị chỉ tiêu (INFO-12):** không đổi được `valueType` của chỉ tiêu đã có số liệu (`ReportValue`) hoặc đã nằm trong ảnh chụp của một kỳ (`PeriodIndicator`) → `409 CONFLICT`. `PATCH` không tạo thay đổi vẫn ghi nhật ký (giữ nguyên, chấp nhận).
+18. **Dữ liệu mẫu ở môi trường thật (INFO-06):** `prisma/seed.ts` **từ chối** (thoát mã khác 0, không ghi gì) khi `SEED_DEMO_DATA=true` và `NODE_ENV=production`, trừ khi có thêm `SEED_DEMO_ALLOW_PRODUCTION=true`. Tài khoản quản trị ban đầu không bị ảnh hưởng bởi quy tắc này.
+19. **`TRUST_PROXY` (INFO-05):** mã nguồn mặc định `0`. Bản triển khai chuẩn đứng sau đúng một reverse proxy HTTPS và chỉ mở cổng ứng dụng trên loopback, nên `docker-compose.yml` và `.env.example` cùng mặc định `1`. Chỉ đặt `0` khi cho client truy cập thẳng vào ứng dụng (không khuyến nghị).
+20. **Tìm kiếm (INFO-02):** từ khóa tìm kiếm và bộ lọc tiền tố được so khớp **theo nghĩa đen** — escape `\`, `%`, `_` trước khi đưa vào `contains`/`startsWith`.
+21. **Tên đăng nhập trong nhật ký đăng nhập thất bại (INFO-14):** chỉ lưu `actorUsername` khi chuỗi (sau chuẩn hóa) khớp `USERNAME_PATTERN`; ngược lại lưu `null` (giữ nguyên `detail.reason` hiện có) — tránh lưu mật khẩu gõ nhầm vào ô tên đăng nhập.
+22. **Bộ lọc khóa nhạy cảm của nhật ký (INFO-01):** không được loại các khóa chỉ là số đếm như `revokedSessions`; vẫn phải loại mọi khóa chứa mật khẩu, token, hash, cookie, mã phiên.
+23. **Đường dẫn `/api` không phân biệt hoa thường (INFO-11):** yêu cầu tới `/API/...` không khớp route nào → `404` JSON, không rơi về `index.html`.
+24. **Chấp nhận, không sửa trong phiên bản này** (ghi vào tài liệu vận hành): INFO-04 (người biết tên đăng nhập có thể làm khóa tài khoản 15 phút — đánh đổi của 8.4, đã có giới hạn theo IP); INFO-08 (mật khẩu tạm chưa có thời hạn — đưa vào lộ trình); INFO-13 (tiền tố cookie `__Host-` — lộ trình); INFO-15 (bộ đếm tần suất trong bộ nhớ — phù hợp triển khai một bản); INFO-10 (khối `overrides` trong `package.json` — gỡ khi thư viện gốc cập nhật, kiểm tra bằng `npm audit` mỗi lần nâng phiên bản).
+25. **Mật khẩu CSDL cục bộ từng lọt vào lịch sử git (SEC-004):** đã đổi mật khẩu vai trò CSDL cục bộ và cập nhật `.env` (không được theo dõi); giá trị trong lịch sử hết hiệu lực. Không viết lại lịch sử git khi chưa có sự đồng ý của người dùng. Quy tắc: không ghi bất kỳ mật khẩu nào (kể cả mật khẩu phát triển) vào tệp được theo dõi.
