@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import pg from 'pg';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = process.cwd();
@@ -215,6 +216,102 @@ describe('Bí mật & kho mã', () => {
   });
 });
 
+/**
+ * SEC-004 (kiểm toán lần 1): mật khẩu vai trò CSDL cục bộ từng nằm trong một tệp được theo dõi và còn trong lịch sử git.
+ * ĐÃ SỬA ở lần 2 theo quyết định 13.25: đã ĐỔI mật khẩu (giá trị trong lịch sử hết hiệu lực); lịch sử git chưa viết lại
+ * (cần người dùng đồng ý). Các test dưới đây là test HỒI QUY: lấy giá trị cũ TỪ lịch sử git lúc chạy (không chép vào tệp
+ * test), và chỉ khẳng định bằng giá trị đúng/sai — không in mật khẩu hay chuỗi kết nối ra thông báo lỗi.
+ */
+describe('[SEC-004 — đã sửa, hồi quy 13.25] mật khẩu CSDL trong lịch sử git đã hết hiệu lực', () => {
+  const PLACEHOLDER = /^(DOI_MAT_KHAU|\$\{[^}]+\}.*|<[^>]+>|\*+|\.\.\.|mat-khau[-a-z]*|password|secret|pw|xxx+|MAT_KHAU.*|\[.*\])$/i;
+  const CONN = /postgres(?:ql)?:\/\/([^:@\s/'"`]+):([^@\s'"`]+)@/g;
+
+  /** Mọi mật khẩu (không phải giá trị giữ chỗ) từng xuất hiện trong chuỗi kết nối ở BẤT KỲ commit nào. */
+  function historicPasswords(): { leaked: string[]; placeholders: number } {
+    const log = git('log', '--all', '-p', '--no-color', '--format=', '-G', 'postgres(ql)?://[^:@/ ]+:[^@ ]+@');
+    const leaked = new Set<string>();
+    let placeholders = 0;
+    for (const line of log.split('\n')) {
+      if (!/^[+-]/.test(line) || /^(\+\+\+|---) /.test(line)) continue;
+      for (const m of line.matchAll(CONN)) {
+        if (PLACEHOLDER.test(m[2]!)) placeholders += 1;
+        else leaked.add(m[2]!);
+      }
+    }
+    return { leaked: [...leaked], placeholders };
+  }
+
+  /** Thử kết nối CSDL kiểm thử bằng mật khẩu cho trước. Trả mã lỗi PostgreSQL (hoặc 'OK'). Không ném lỗi chứa bí mật. */
+  async function tryConnect(password: string): Promise<string> {
+    const url = new URL(process.env.DATABASE_URL ?? '');
+    const client = new pg.Client({ host: url.hostname, port: Number(url.port || 5432), user: decodeURIComponent(url.username), password, database: decodeURIComponent(url.pathname.slice(1)), connectionTimeoutMillis: 5000 });
+    try {
+      await client.connect();
+      await client.query('SELECT 1');
+      return 'OK';
+    } catch (e) {
+      return String((e as { code?: string }).code ?? 'ERR');
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  }
+
+  const currentPassword = (): string => decodeURIComponent(new URL(process.env.DATABASE_URL ?? '').password);
+
+  it('đối chứng: phép quét lịch sử hoạt động (thấy các chuỗi kết nối giữ chỗ) và xác thực CSDL thật sự kiểm tra mật khẩu', async () => {
+    expect(historicPasswords().placeholders).toBeGreaterThan(0);
+    expect(await tryConnect(currentPassword())).toBe('OK');
+    // Mật khẩu sai bất kỳ bị từ chối với mã 28P01 (invalid_password) → máy chủ không ở chế độ "trust".
+    expect(await tryConnect(`sai-${Date.now().toString(36)}-khong-dung`)).toBe('28P01');
+  });
+
+  it('mọi mật khẩu từng lọt vào lịch sử git đều KHÁC mật khẩu hiện tại và KHÔNG còn đăng nhập được CSDL', async () => {
+    const { leaked } = historicPasswords();
+    const current = currentPassword();
+    // (Nếu sau này lịch sử được viết lại thì danh sách rỗng — test vẫn đạt.)
+    for (let i = 0; i < leaked.length; i++) {
+      const old = leaked[i]!;
+      expect(old === current, `giá trị lịch sử #${i + 1} trùng mật khẩu đang dùng`).toBe(false);
+      expect(current.includes(old) || old.includes(current), `giá trị lịch sử #${i + 1} là một phần của mật khẩu đang dùng`).toBe(false);
+      const result = await tryConnect(old);
+      expect(result === 'OK', `giá trị lịch sử #${i + 1} vẫn đăng nhập được CSDL`).toBe(false);
+      expect(result).toBe('28P01');
+    }
+  });
+
+  it('mật khẩu CSDL đang dùng không nằm trong bất kỳ tệp được theo dõi nào, ở bất kỳ commit nào; đủ mạnh (≥ 24 ký tự)', () => {
+    const current = currentPassword();
+    expect(current.length).toBeGreaterThanOrEqual(24);
+    const revs = git('rev-list', '--all').split('\n').filter(Boolean);
+    expect(revs.length).toBeGreaterThan(0);
+    // Truyền mẫu qua stdin (-f -) để bí mật không xuất hiện trong tham số dòng lệnh.
+    let found = false;
+    try {
+      execFileSync('git', ['grep', '-q', '-F', '-f', '-', ...revs], { cwd: ROOT, input: `${current}\n`, stdio: ['pipe', 'ignore', 'ignore'] });
+      found = true; // mã thoát 0 = có khớp
+    } catch (e) {
+      // mã thoát 1 = không khớp; mã khác = lỗi thật của git.
+      expect((e as { status?: number }).status).toBe(1);
+    }
+    expect(found, 'mật khẩu CSDL đang dùng xuất hiện trong kho mã').toBe(false);
+  });
+
+  it('tệp đang được theo dõi ở HEAD không còn chuỗi kết nối nào mang mật khẩu thật (kể cả tài liệu kiến trúc)', () => {
+    const tracked = git('ls-files').split('\n').filter((f) => f && !/\.(png|jpg|jpeg|gif|ico|woff2?|xlsx)$/.test(f) && !f.endsWith('package-lock.json'));
+    const offenders: string[] = [];
+    for (const f of tracked) {
+      let content: string;
+      try {
+        content = read(path.join(ROOT, f));
+      } catch {
+        continue;
+      }
+      for (const m of content.matchAll(CONN)) if (!PLACEHOLDER.test(m[2]!)) offenders.push(f);
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe('Vận hành', () => {
   it('Dockerfile: image chạy thật dùng user không phải root, không COPY .env, cài bằng npm ci', () => {
     const docker = read(path.join(ROOT, 'Dockerfile'));
@@ -245,3 +342,92 @@ describe('Vận hành', () => {
     expect(appBlock).not.toMatch(/SEED_/);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Kiểm toán lần 2 — cấu hình triển khai theo các quyết định 13.18, 13.19 và phần tăng cường container (INFO-09).
+// Lưu ý: đây là kiểm tra TĨNH trên tệp cấu hình. Docker thật chưa được dựng trong môi trường kiểm toán.
+describe('Vận hành (lần 2): mặc định an toàn của docker-compose / Dockerfile / .env.example', () => {
+  const compose = read(path.join(ROOT, 'docker-compose.yml'));
+  const block = (name: string, next: string): string => compose.slice(compose.indexOf(`\n  ${name}:`), compose.indexOf(next));
+  const migrate = block('migrate', '\n  app:');
+  const appBlock = block('app', '\nvolumes:');
+  const envExample = Object.fromEntries(
+    read(path.join(ROOT, '.env.example'))
+      .split('\n')
+      .filter((l) => /^[A-Z_]+=/.test(l))
+      .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+  );
+
+  it('13.19: TRUST_PROXY mặc định 1 ở docker-compose và .env.example; mặc định trong mã nguồn vẫn là 0', () => {
+    expect(appBlock).toContain('TRUST_PROXY: ${TRUST_PROXY:-1}');
+    expect(envExample.TRUST_PROXY).toBe('1');
+    const envSrc = read(path.join(ROOT, 'src', 'models', 'env.ts'));
+    expect(envSrc).toMatch(/TRUST_PROXY: intFromString\(0, 0, 10\)/);
+    // Cổng ứng dụng mặc định chỉ bind loopback → client không thể tự gửi X-Forwarded-For thẳng tới ứng dụng.
+    expect(appBlock).toContain('"${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"');
+    expect(envExample.APP_BIND_ADDRESS).toBe('127.0.0.1');
+  });
+
+  it('13.18: service migrate chạy với NODE_ENV=production và SEED_DEMO_ALLOW_PRODUCTION mặc định false; .env.example mặc định false', () => {
+    expect(migrate).toMatch(/^\s+NODE_ENV: production$/m);
+    expect(migrate).toContain('SEED_DEMO_ALLOW_PRODUCTION: ${SEED_DEMO_ALLOW_PRODUCTION:-false}');
+    expect(migrate).toContain('SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}');
+    expect(envExample.SEED_DEMO_ALLOW_PRODUCTION).toBe('false');
+    expect(envExample.SEED_DEMO_DATA).toBe('false');
+    const envSrc = read(path.join(ROOT, 'src', 'models', 'env.ts'));
+    expect(envSrc).toMatch(/SEED_DEMO_ALLOW_PRODUCTION: boolFromString\.default\(false\)/);
+    // Seed kiểm tra điều kiện từ chối TRƯỚC mọi thao tác ghi (đầu hàm main).
+    const seed = read(path.join(ROOT, 'prisma', 'seed.ts'));
+    const main = seed.slice(seed.indexOf('async function main()'));
+    const guard = main.indexOf('env.SEED_DEMO_DATA && env.isProduction && !env.SEED_DEMO_ALLOW_PRODUCTION');
+    expect(guard).toBeGreaterThan(0);
+    expect(guard).toBeLessThan(main.indexOf('await seedAdmin()'));
+    expect(main).toMatch(/process\.exitCode = 1/);
+    // Lệnh `up` thông thường không chạy seed: CMD của tầng migrate chỉ là migrate deploy.
+    const docker = read(path.join(ROOT, 'Dockerfile'));
+    const migrateStage = docker.slice(docker.indexOf('AS migrate'), docker.indexOf('AS runtime'));
+    expect(migrateStage).toMatch(/^CMD \["npx", "prisma", "migrate", "deploy"\]$/m);
+    expect(migrateStage).not.toMatch(/seed|migrate reset|db push/);
+  });
+
+  it('INFO-09: service app chạy với hệ tệp gốc chỉ đọc, /tmp là tmpfs, bỏ mọi capability, chặn leo quyền', () => {
+    expect(appBlock).toMatch(/^\s{4}read_only: true$/m);
+    expect(appBlock).toMatch(/^\s{4}tmpfs:\n\s{6}- \/tmp$/m);
+    expect(appBlock).toMatch(/^\s{4}cap_drop:\n\s{6}- ALL$/m);
+    expect(appBlock).toMatch(/^\s{4}security_opt:\n\s{6}- no-new-privileges:true$/m);
+    expect(migrate).toMatch(/^\s{4}cap_drop:\n\s{6}- ALL$/m);
+    expect(migrate).toMatch(/^\s{4}security_opt:\n\s{6}- no-new-privileges:true$/m);
+  });
+
+  it('INFO-09: tầng migrate của Dockerfile chạy bằng user không phải root', () => {
+    const docker = read(path.join(ROOT, 'Dockerfile'));
+    const migrateStage = docker.slice(docker.indexOf('AS migrate'), docker.indexOf('AS runtime'));
+    expect(migrateStage).toMatch(/^USER node$/m);
+    expect(migrateStage.indexOf('USER node')).toBeLessThan(migrateStage.indexOf('CMD ['));
+    expect(docker).not.toMatch(/^USER (root|0)\b/m);
+  });
+
+  it('không có cấu hình nới lỏng container: privileged, cap_add, host network/pid, mount docker.sock, hay tắt seccomp/apparmor', () => {
+    const active = compose
+      .split('\n')
+      .filter((l) => !/^\s*#/.test(l))
+      .join('\n');
+    expect(active).not.toMatch(/privileged:\s*true|cap_add:|network_mode:\s*["']?host|pid:\s*["']?host|docker\.sock|seccomp[:=]unconfined|apparmor[:=]unconfined|userns_mode:\s*["']?host/);
+    // Chỉ service app publish cổng; migrate không publish và không tự khởi động lại.
+    expect(migrate).not.toMatch(/^\s+ports:/m);
+    expect(migrate).toMatch(/restart: "no"/);
+    expect((active.match(/^\s+ports:/gm) ?? []).length).toBe(1);
+  });
+
+  it('tài liệu vận hành nhắc đúng tên biến mới và cảnh báo liên quan (đối chiếu chéo với cấu hình)', () => {
+    const deploy = read(path.join(ROOT, 'docs', 'TRIEN_KHAI.md'));
+    const readme = read(path.join(ROOT, 'README.md'));
+    for (const name of ['SEED_DEMO_ALLOW_PRODUCTION', 'TRUST_PROXY']) {
+      expect(deploy, name).toContain(name);
+      expect(`${readme}\n${deploy}`, name).toContain(name);
+    }
+    // Tài liệu không hướng dẫn lệnh phá dữ liệu trên hệ thống thật như một bước thường quy, và không chứa mật khẩu mẫu dùng được.
+    expect(deploy).not.toMatch(/SEED_DEMO_ALLOW_PRODUCTION=true[^\n]*(khuyến nghị|nên đặt)/i);
+  });
+});
+

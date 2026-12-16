@@ -275,6 +275,136 @@ describe('Phục vụ SPA tĩnh', () => {
       expect(res.text ?? '', url).not.toContain('DOTFILE_SECRET_MARKER');
     }
   });
+
+  // ----- Quyết định 13.23 (xử lý INFO-11): /API/... (khác hoa thường) không rơi về index.html -----
+  it.each([['/API/khong-co'], ['/Api/khong-co'], ['/aPi'], ['/API'], ['/API/'], ['/API/users/x/y/z'], ['/Api/Auth/Khong-Co']])(
+    '13.23: GET %s (không khớp route) → 404 JSON no-store, KHÔNG trả index.html',
+    async (url) => {
+      const a = spa();
+      for (const sess of [sAdmin, null]) {
+        const res = await call(a, 'GET', url, { sess });
+        expect(res.status, url).toBe(404);
+        expect(res.headers['content-type']).toBe('application/json; charset=utf-8');
+        expect(errorCode(res)).toBe('NOT_FOUND');
+        expect(res.text).not.toContain('SPA_INDEX_MARKER');
+        expect(res.headers['cache-control']).toBe('no-store');
+        expectSecurityHeaders(res, `13.23 ${url}`);
+      }
+      const head = await request(a).head(url);
+      expect(head.status).toBe(404);
+      expect(head.headers['content-type']).toBe('application/json; charset=utf-8');
+    },
+  );
+
+  it('13.23: /API/... khớp route thật vẫn qua đủ xác thực, phân quyền và CSRF như /api/... (định tuyến không phân biệt hoa thường)', async () => {
+    const a = spa();
+    // Chưa đăng nhập → 401 JSON (không phải index.html, không phải dữ liệu).
+    for (const url of ['/API/users', '/Api/Reports', '/aPi/auth/me', '/API/AUDIT-LOGS']) {
+      const res = await call(a, 'GET', url);
+      expect(res.status, url).toBe(401);
+      expect(errorCode(res)).toBe('UNAUTHENTICATED');
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.text).not.toContain('SPA_INDEX_MARKER');
+    }
+    // Cán bộ đơn vị không có quyền quản lý người dùng → 403 dù viết hoa đường dẫn.
+    const forbidden = await call(a, 'GET', '/API/USERS', { sess: sA });
+    expect(forbidden.status).toBe(403);
+    expect(errorCode(forbidden)).toBe('FORBIDDEN');
+    // Phương thức ghi qua /API vẫn cần CSRF token.
+    const noCsrf = await call(a, 'POST', '/API/fields', { sess: sAdmin, csrf: false, body: { code: 'API_HOA', name: 'x' } });
+    expect(noCsrf.status).toBe(403);
+    expect(errorCode(noCsrf)).toBe('CSRF_INVALID');
+    expect(await prisma.field.count({ where: { code: 'API_HOA' } })).toBe(0);
+    // Quản trị viên: cùng dữ liệu như /api, có no-store.
+    const ok = await call(a, 'GET', '/API/users', { sess: sAdmin });
+    expect(ok.status).toBe(200);
+    expect(ok.headers['cache-control']).toBe('no-store');
+    expect(ok.headers['content-type']).toBe('application/json; charset=utf-8');
+    // Đăng nhập qua /API/auth/login vẫn bị giới hạn bởi cùng các kiểm tra (Content-Type JSON bắt buộc).
+    const badType = await request(a).post('/API/auth/login').set('Content-Type', 'text/plain').send(`{"username":"quantri.test","password":"${TEST_PASSWORD}"}`);
+    expect(badType.status).toBe(403);
+    expect(errorCode(badType)).toBe('CSRF_INVALID');
+    expect(badType.headers['set-cookie']).toBeUndefined();
+    // Origin lạ cũng bị chặn như ở /api/auth/login.
+    const badOrigin = await request(a).post('/API/Auth/Login').set('Origin', 'https://evil.example').send({ username: 'quantri.test', password: TEST_PASSWORD });
+    expect(badOrigin.status).toBe(403);
+    expect(badOrigin.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('13.23: đường dẫn chỉ BẮT ĐẦU bằng chữ "api" nhưng không phải tiền tố /api/ (vd /apix, /api-docs, /apis/x) vẫn là đường dẫn của SPA', async () => {
+    const a = spa();
+    for (const url of ['/apix', '/api-docs', '/apis/x', '/APIx', '/bao-cao/api']) {
+      const res = await request(a).get(url);
+      expect(res.status, url).toBe(200);
+      expect(res.text).toContain('SPA_INDEX_MARKER');
+      expect(res.headers['cache-control']).toBe('no-cache');
+    }
+  });
+
+  // ----- Hồi quy 13.14 trên tệp tĩnh: lỗi 4xx do thư viện phục vụ tệp phát sinh không còn thành 500 -----
+  it.each([
+    ['Range không thỏa mãn', { Range: 'bytes=99999999-' }],
+    ['If-Match không khớp', { 'If-Match': '"khong-khop"' }],
+    ['If-Unmodified-Since trong quá khứ', { 'If-Unmodified-Since': 'Mon, 01 Jan 1990 00:00:00 GMT' }],
+  ])('13.14: %s trên index.html và tài nguyên tĩnh → 4xx, không phải 500; không lộ nội dung ngoài thông báo chung', async (_name, headers) => {
+    const a = spa();
+    for (const url of ['/', '/bao-cao/abc', '/assets/app-abc123.js', '/favicon.ico']) {
+      let t = request(a).get(url);
+      for (const [k, v] of Object.entries(headers)) t = t.set(k, v);
+      const res = await t;
+      const text = res.text ?? (Buffer.isBuffer(res.body) ? (res.body as Buffer).toString('utf8') : '');
+      expect(res.status, url).toBeGreaterThanOrEqual(400);
+      expect(res.status, url).toBeLessThan(500);
+      expect(text).not.toMatch(/Range Not Satisfiable|Precondition Failed|stack|node_modules|\/tmp\//);
+      expect(text).not.toContain('SPA_INDEX_MARKER');
+      expect(text).not.toContain('ASSET_MARKER');
+      expect(text).not.toContain('ICON');
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+    }
+    // Yêu cầu hợp lệ ngay sau đó vẫn được phục vụ bình thường; Range hợp lệ trả 206.
+    expect((await request(a).get('/')).status).toBe(200);
+    const partial = await request(a).get('/assets/app-abc123.js').set('Range', 'bytes=0-6');
+    expect(partial.status).toBe(206);
+    expect(partial.text).toBe('console');
+  });
+
+  it('[INFO-16] ghi nhận hành vi hiện tại: phản hồi lỗi của tệp tĩnh giữ Content-Type và Cache-Control của TỆP; thân là JSON tĩnh, không chứa dữ liệu từ yêu cầu', async () => {
+    // Không phải lỗ hổng khai thác được (thân phản hồi cố định, có nosniff + CSP) nhưng là điểm cần dọn:
+    // lỗi 400 của tài nguyên /assets mang "public, max-age=31536000, immutable". Xem AUDIT.md mục INFO-16.
+    const a = spa();
+    const marker = 'DAU-VET-TU-YEU-CAU-7731';
+    const res = await request(a).get(`/assets/app-abc123.js?x=${marker}`).set('Range', 'bytes=99999999-').set('X-Thu', marker);
+    expect(res.status).toBe(400);
+    expect(res.text).toBe('{"error":{"code":"VALIDATION_ERROR","message":"Yêu cầu không hợp lệ.","details":[]}}');
+    expect(res.text).not.toContain(marker);
+    expectSecurityHeaders(res, 'INFO-16');
+    // Hành vi hiện tại (chưa lý tưởng) — nếu được sửa, cập nhật hai dòng dưới thành application/json + no-store.
+    expect(res.headers['content-type']).toMatch(/^text\/javascript/);
+    expect(res.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('[INFO-16] index.html biến mất sau khi khởi động: client nhận lỗi chung chung (không lộ đường dẫn tệp), API vẫn hoạt động', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'bnc-static-mat-'));
+    try {
+      const dir = path.join(root, 'client');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>SPA_TAM</title>');
+      const a = makeApp({ staticDir: dir });
+      expect((await request(a).get('/')).status).toBe(200);
+      rmSync(path.join(dir, 'index.html'));
+      for (const url of ['/', '/dang-nhap']) {
+        const res = await request(a).get(url);
+        expect(res.status, url).toBeGreaterThanOrEqual(400);
+        expect(res.text).not.toContain(root);
+        expect(res.text).not.toMatch(/ENOENT|no such file|index\.html|stack/);
+        expect(res.headers['x-content-type-options']).toBe('nosniff');
+      }
+      expect((await call(a, 'GET', '/api/auth/me', { sess: sAdmin })).status).toBe(200);
+      expect((await request(a).get('/api/healthz')).status).toBe(200);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------------------------

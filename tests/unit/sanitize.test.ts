@@ -93,6 +93,98 @@ describe('sanitizeAuditDetail — không ghi dữ liệu nhạy cảm vào nhậ
     expect(sanitizeAuditDetail(null)).toBeNull();
     expect(sanitizeAuditDetail(undefined)).toBeNull();
   });
+
+  // ----- Quyết định 13.22 (xử lý INFO-01): giữ khóa chỉ là SỐ ĐẾM, vẫn loại mọi khóa mang bí mật -----
+  it('13.22: giữ `revokedSessions` / `revokedSessionCount` / `sessionCount` khi giá trị là số nguyên không âm (ở mọi cấp)', () => {
+    expect(sanitizeAuditDetail({ revokedSessions: 3 })).toEqual({ revokedSessions: 3 });
+    expect(sanitizeAuditDetail({ revokedSessions: 0 })).toEqual({ revokedSessions: 0 });
+    expect(sanitizeAuditDetail({ changes: { role: { from: 'ADMIN', to: 'BNC_VIEWER' } }, revokedSessions: 2 })).toEqual({ changes: { role: { from: 'ADMIN', to: 'BNC_VIEWER' } }, revokedSessions: 2 });
+    expect(sanitizeAuditDetail({ a: { b: [{ revokedSessionCount: 7, sessionCount: 1 }] } })).toEqual({ a: { b: [{ revokedSessionCount: 7, sessionCount: 1 }] } });
+  });
+
+  it.each([
+    ['chuỗi (mã phiên)', 'k3Jx-bnc-sid-token-value'],
+    ['chuỗi số', '3'],
+    ['số âm', -1],
+    ['số thập phân', 1.5],
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['bigint', 3n],
+    ['boolean', true],
+    ['mảng', [1, 2]],
+    ['mảng chứa token', ['tok-abc']],
+    ['đối tượng', { token: 'tok-abc', count: 1 }],
+    ['đối tượng Number', Object(3) as unknown],
+    ['Date', new Date('2026-01-01T00:00:00Z')],
+    ['null', null],
+  ])('13.22: ngoại lệ số đếm KHÔNG áp dụng khi giá trị là %s → khóa vẫn bị loại', (_name, value) => {
+    for (const key of ['revokedSessions', 'revokedSessionCount', 'sessionCount']) {
+      const out = sanitizeAuditDetail({ [key]: value, keep: 'x' });
+      expect(out).toEqual({ keep: 'x' });
+      expect(JSON.stringify(out)).not.toContain('tok-abc');
+      expect(JSON.stringify(out)).not.toContain('k3Jx');
+    }
+  });
+
+  it.each([
+    'session',
+    'sessions',
+    'sessionId',
+    'sessionToken',
+    'sessionCounts',
+    'SessionCount',
+    'sessioncount',
+    'REVOKEDSESSIONS',
+    'revokedsessions',
+    'revokedSessions ',
+    'revokedSessionsToken',
+    'revoked_sessions',
+    'sid',
+    'bnc_sid',
+    'SID',
+    'token',
+    'tokenHash',
+    'csrfToken',
+    'csrf',
+    'accessToken',
+    'refresh_token',
+    'cookie',
+    'setCookie',
+    'Set-Cookie',
+    'password',
+    'PASSWORD',
+    'passwd',
+    'pwd',
+    'newPwd',
+    'passwordHash',
+    'hash',
+    'secret',
+    'clientSecret',
+    'authorization',
+    'Authorization',
+    'credential',
+    'credentials',
+    'bearer',
+    'otp',
+    'otpCode',
+  ])('13.22: khóa nhạy cảm "%s" luôn bị loại — kể cả khi giá trị là số nguyên không âm', (key) => {
+    expect(sanitizeAuditDetail({ [key]: 12345, keep: 1 })).toEqual({ keep: 1 });
+    expect(sanitizeAuditDetail({ [key]: 'gia-tri-bi-mat', keep: 1 })).toEqual({ keep: 1 });
+    expect(sanitizeAuditDetail({ nested: [{ [key]: 0 }] })).toEqual({ nested: [{}] });
+  });
+
+  it('13.22: mọi khóa `detail` mà ứng dụng thực sự ghi đều được giữ lại (bộ lọc không loại nhầm dữ liệu nghiệp vụ)', () => {
+    // Danh sách chép từ các lời gọi writeAudit/recordAudit và diffFields trong src/ (rà soát ở kiểm toán lần 2).
+    const keys = [
+      'username', 'fullName', 'role', 'unitId', 'changes', 'wasLocked', 'failedLoginCount', 'reason', 'locked', 'periodId', 'from', 'to', 'isLate', 'kind',
+      'include', 'unitTypeId', 'filename', 'year', 'fromIndex', 'toIndex', 'templateId', 'index', 'name', 'dueAt', 'indicators', 'reportsCreated', 'code',
+      'count', 'unitTypes', 'units', 'periodType', 'fieldId', 'parentId', 'email', 'phone', 'position', 'isActive', 'shortName', 'address', 'sortOrder',
+      'unitLabel', 'valueType', 'aggregation', 'childRule', 'cumulative', 'description', 'isRequired', 'status', 'note', 'version',
+    ];
+    const input = Object.fromEntries(keys.map((k, i) => [k, i]));
+    expect(sanitizeAuditDetail(input)).toEqual(input);
+    expect(sanitizeAuditDetail({ changes: input })).toEqual({ changes: input });
+  });
 });
 
 describe('safeRedirectPath — chuyển hướng sau đăng nhập không tạo open redirect', () => {

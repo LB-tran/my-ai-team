@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Role } from '@/core/domain';
 import { AUDIT_ACTIONS } from '@/core/domain';
+import { validatePasswordPolicy } from '@/auth/password';
 import { TEST_PASSWORD, TEST_PASSWORD_2, actorOf, makeUser, prisma, resetDb, seedWorld, sessionFor } from '../helpers/db';
 import type { Sess, World } from '../helpers/db';
 import { ENDPOINTS, EndpointCtx } from '../helpers/endpoints';
@@ -632,5 +633,168 @@ describe('Log HTTP (pino) không chứa bí mật', () => {
       expect(text).toContain('"url":"/api/khong-co"');
       for (const secret of [QUERY_SECRET, s.token, s.csrf, 'bnc_sid']) expect(text.includes(secret)).toBe(false);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe('13.21 (xử lý INFO-14) — tên đăng nhập trong nhật ký đăng nhập thất bại', () => {
+  /** Chuỗi gõ nhầm (vd mật khẩu gõ vào ô tên đăng nhập) — KHÔNG khớp dạng tên đăng nhập. */
+  const NOT_USERNAMES = [
+    'Mat-Khau#2026 Go Nham!', // có dấu cách và ký tự đặc biệt
+    'Bi-Mat@2026xYz', // có @
+    'P@ssw0rd!2026-Thanh', // có ! và @
+    'mật.khẩu.có.dấu', // chữ có dấu
+    '-batdau-gachnoi', // bắt đầu bằng ký tự không hợp lệ
+    'Z#', // quá ngắn (2 ký tự)
+    "a'b OR 1=1", // mẫu SQLi
+    '<script>alert(1)</script>', // mẫu XSS
+  ];
+
+  it.each(NOT_USERNAMES)('chuỗi không đúng dạng tên đăng nhập "%s" → actorUsername = null; chuỗi không xuất hiện ở bất kỳ cột nào của bản ghi', async (typed) => {
+    const { result, rows } = await newAudits(() => login(app, typed, WRONG_PASSWORD));
+    expect(result.res.status).toBe(401);
+    expect(rows).toHaveLength(1);
+    const row = rows[0]!;
+    expect(row.action).toBe('auth.login.failure');
+    expect(row.actorId).toBeNull();
+    expect(row.actorUsername).toBeNull();
+    expect(row.entityId).toBeNull();
+    // Giữ nguyên detail.reason hiện có (UNKNOWN_USER / MALFORMED), không thêm trường mới chứa chuỗi đã gõ.
+    expect(['UNKNOWN_USER', 'MALFORMED']).toContain((row.detail as { reason: string }).reason);
+    expect(Object.keys(row.detail as object)).toEqual(['reason']);
+    const text = JSON.stringify(row);
+    expect(text).not.toContain(typed);
+    expect(text.toLowerCase()).not.toContain(typed.toLowerCase());
+    // Qua API cũng không lộ.
+    const api = await call(app, 'GET', '/api/audit-logs?action=auth.login.failure&pageSize=100', { sess: sessions.ADMIN });
+    expect(api.status).toBe(200);
+    expect(api.text.toLowerCase()).not.toContain(typed.toLowerCase().replace(/[<>]/g, ''));
+  });
+
+  it('tên đăng nhập đúng dạng nhưng không tồn tại vẫn được lưu (chuẩn hóa chữ thường) để phục vụ điều tra', async () => {
+    const { rows } = await newAudits(() => login(app, '  Can.Bo-Khong_Co01  ', WRONG_PASSWORD));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ action: 'auth.login.failure', actorUsername: 'can.bo-khong_co01', detail: { reason: 'UNKNOWN_USER' } });
+  });
+
+  it('tài khoản có thật: thất bại vẫn lưu tên đăng nhập và mã người dùng (không bị ảnh hưởng bởi 13.21)', async () => {
+    const { rows } = await newAudits(() => login(app, 'LanhDao.Test', WRONG_PASSWORD));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ action: 'auth.login.failure', actorUsername: 'lanhdao.test', entityType: 'User', entityId: w.viewer.id, detail: { reason: 'BAD_PASSWORD' } });
+    await prisma.user.update({ where: { id: w.viewer.id }, data: { failedLoginCount: 0, lockedUntil: null } });
+  });
+
+  it('phản hồi cho chuỗi sai dạng giống hệt phản hồi cho tên đăng nhập đúng dạng nhưng sai (không lộ việc có lưu hay không)', async () => {
+    const a = await login(app, 'Mat-Khau#2026 Go Nham!', WRONG_PASSWORD);
+    const b = await login(app, 'khong.ton.tai.9', WRONG_PASSWORD);
+    expect(a.res.status).toBe(401);
+    expect(a.res.body).toEqual(b.res.body);
+  });
+
+  it('giới hạn còn lại (đã ghi ở AUDIT.md): mật khẩu chỉ gồm chữ thường/số/./_/- gõ nhầm vào ô tên đăng nhập vẫn khớp dạng tên đăng nhập và được lưu', async () => {
+    // Ghi nhận hành vi theo đúng chữ của quyết định 13.21 ("chỉ lưu khi khớp USERNAME_PATTERN") để mọi thay đổi về sau là có chủ đích.
+    const typed = 'matkhau-don-gian.2026';
+    const { rows } = await newAudits(() => login(app, typed, WRONG_PASSWORD));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.actorUsername).toBe(typed);
+  });
+
+  it('giới hạn còn lại (đã ghi ở AUDIT.md): mật khẩu ĐẠT chính sách nhưng chỉ dùng ký tự đặc biệt . _ - bị hạ về chữ thường rồi vẫn được lưu', async () => {
+    // Tên đăng nhập được chuẩn hóa về chữ thường TRƯỚC khi so với USERNAME_PATTERN, nên chữ hoa không làm chuỗi "sai dạng".
+    const typed = 'Mat-Khau.2026xY';
+    expect(validatePasswordPolicy(typed)).toEqual([]);
+    const { rows } = await newAudits(() => login(app, typed, WRONG_PASSWORD));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.actorUsername).toBe(typed.toLowerCase());
+    // Ngược lại, chỉ cần một ký tự đặc biệt nằm ngoài . _ - là chuỗi không còn được lưu.
+    const safer = 'Mat-Khau#2026xY';
+    expect(validatePasswordPolicy(safer)).toEqual([]);
+    const second = await newAudits(() => login(app, safer, WRONG_PASSWORD));
+    expect(second.rows).toHaveLength(1);
+    expect(second.rows[0]!.actorUsername).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe('13.22 (xử lý INFO-01) — số phiên bị thu hồi được ghi lại, bí mật vẫn bị loại', () => {
+  it('đổi mật khẩu: detail = { revokedSessions: <số phiên KHÁC bị thu hồi> } — là số, không phải mã phiên', async () => {
+    const u = await makeUser('BNC_VIEWER');
+    const current = await sessionFor(u);
+    const others = [await sessionFor(u), await sessionFor(u), await sessionFor(u)];
+    const { result, rows } = await newAudits(() => call(app, 'POST', '/api/auth/change-password', { sess: current, body: { currentPassword: TEST_PASSWORD, newPassword: TEST_PASSWORD_2 } }));
+    expect(result.status).toBe(204);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ action: 'auth.password.change', actorId: u.id, entityType: 'User', entityId: u.id });
+    expect(rows[0]!.detail).toEqual({ revokedSessions: 3 });
+    const text = JSON.stringify(rows[0]);
+    for (const s of [current, ...others]) for (const secret of [s.token, s.csrf, s.sessionId]) expect(text).not.toContain(secret);
+    expect(text).not.toContain(TEST_PASSWORD);
+    expect(text).not.toContain(TEST_PASSWORD_2);
+  });
+
+  it('đổi mật khẩu khi không có phiên nào khác: revokedSessions = 0 (vẫn được ghi)', async () => {
+    const u = await makeUser('BNC_VIEWER');
+    const current = await sessionFor(u);
+    const { rows } = await newAudits(() => call(app, 'POST', '/api/auth/change-password', { sess: current, body: { currentPassword: TEST_PASSWORD, newPassword: TEST_PASSWORD_2 } }));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.detail).toEqual({ revokedSessions: 0 });
+  });
+
+  it('đặt lại mật khẩu: detail có username + revokedSessions; KHÔNG có mật khẩu tạm', async () => {
+    const u = await makeUser('BNC_VIEWER');
+    await sessionFor(u);
+    await sessionFor(u);
+    const { result, rows } = await newAudits(() => call(app, 'POST', `/api/users/${u.id}/reset-password`, { sess: sessions.ADMIN, body: {} }));
+    expect(result.status).toBe(200);
+    const temp = (result.body as { data: { temporaryPassword: string } }).data.temporaryPassword;
+    secrets.add(temp);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.action).toBe('user.reset_password');
+    expect(rows[0]!.detail).toEqual({ username: u.username, revokedSessions: 2 });
+    expect(JSON.stringify(rows[0])).not.toContain(temp);
+  });
+
+  it('đổi vai trò / vô hiệu hóa người dùng: detail có changes + revokedSessions đúng số phiên bị thu hồi', async () => {
+    const u = await makeUser('BNC_VIEWER');
+    await sessionFor(u);
+    const role = await newAudits(() => call(app, 'PATCH', `/api/users/${u.id}`, { sess: sessions.ADMIN, body: { role: 'BNC_OFFICER' } }));
+    expect(role.result.status).toBe(200);
+    expect(role.rows).toHaveLength(1);
+    expect(role.rows[0]!.detail).toEqual({ changes: { role: { from: 'BNC_VIEWER', to: 'BNC_OFFICER' } }, revokedSessions: 1 });
+
+    await sessionFor(u);
+    await sessionFor(u);
+    const off = await newAudits(() => call(app, 'PATCH', `/api/users/${u.id}`, { sess: sessions.ADMIN, body: { isActive: false } }));
+    expect(off.rows).toHaveLength(1);
+    expect(off.rows[0]!.detail).toEqual({ changes: { isActive: { from: true, to: false } }, revokedSessions: 2 });
+
+    // Thay đổi không thu hồi phiên (đổi họ tên): revokedSessions = 0.
+    const name = await newAudits(() => call(app, 'PATCH', `/api/users/${u.id}`, { sess: sessions.ADMIN, body: { fullName: 'Tên mới', position: 'Chuyên viên' } }));
+    expect(name.rows).toHaveLength(1);
+    expect(name.rows[0]!.detail).toMatchObject({ revokedSessions: 0, changes: { fullName: { to: 'Tên mới' }, position: { from: null, to: 'Chuyên viên' } } });
+  });
+
+  it('toàn bộ nhật ký (CSDL và API) vẫn không có khóa nhạy cảm nào ngoài ba khóa số đếm được phép', async () => {
+    const all = await prisma.auditLog.findMany();
+    const allowed = new Set(['revokedSessions', 'revokedSessionCount', 'sessionCount']);
+    const sensitive = /pass|pwd|token|secret|cookie|session|sid|csrf|hash|authorization|credential|bearer|otp/i;
+    for (const r of all) {
+      const walk = (v: unknown): void => {
+        if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === 'object') {
+          for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+            if (sensitive.test(k)) {
+              expect(allowed.has(k), `khóa nhạy cảm "${k}" trong nhật ký ${r.action}`).toBe(true);
+              expect(typeof x === 'number' && Number.isInteger(x) && x >= 0, `giá trị của "${k}" phải là số nguyên không âm`).toBe(true);
+            }
+            walk(x);
+          }
+        }
+      };
+      walk(r.detail);
+    }
+    expect(all.some((r) => r.detail && typeof r.detail === 'object' && 'revokedSessions' in (r.detail as object))).toBe(true);
+    const text = JSON.stringify(all);
+    for (const secret of secrets) expect(text.includes(secret), 'bí mật xuất hiện trong nhật ký').toBe(false);
   });
 });
