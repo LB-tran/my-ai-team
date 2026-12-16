@@ -42,7 +42,7 @@ chmod 600 .env
 | `APP_ORIGIN` | Địa chỉ HTTPS thật của trang web, ví dụ `https://bnc.example.gov.vn` |
 | `TRUST_PROXY` | `1` nếu có đúng một reverse proxy phía trước |
 | `COOKIE_SECURE` | `true` |
-| `APP_BIND_ADDRESS` | `127.0.0.1` (mặc định), để ứng dụng chỉ nhận kết nối từ reverse proxy trên cùng máy |
+| `APP_BIND_ADDRESS` | `127.0.0.1` (mặc định), chỉ áp dụng cho Docker Compose: cổng publish chỉ nhận kết nối từ reverse proxy trên cùng máy. Không áp dụng khi chạy không dùng Docker |
 | `APP_PORT` | `3000` (mặc định) |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (chỉ cần cho lần seed đầu) |
 | `SEED_DEMO_DATA` | `false` |
@@ -234,6 +234,76 @@ curl -fsS http://127.0.0.1:3000/api/healthz
 
 Máy chủ phải có `dist/client` (sinh bởi `npm run build`) vì máy chủ phục vụ giao diện từ thư mục làm việc `/opt/bnc`.
 
+### 3.5.1. Chặn cổng ứng dụng bằng tường lửa (bắt buộc khi không dùng Docker)
+
+> **Cảnh báo.** Khi chạy bằng systemd, tiến trình Node lắng nghe trên **mọi giao diện mạng** của máy chủ, ở cổng `PORT` (mặc định 3000). Ứng dụng hiện **không có biến cấu hình địa chỉ lắng nghe**. Vì vậy **bắt buộc** chặn cổng này bằng tường lửa của máy chủ, chỉ cho reverse proxy kết nối (nếu proxy cùng máy thì chỉ cần loopback).
+
+Lý do:
+
+- Truy cập thẳng vào cổng 3000 **bỏ qua HTTPS** của reverse proxy, nên dữ liệu đi qua HTTP thường.
+- Khi `TRUST_PROXY` ≥ 1, client truy cập thẳng có thể tự đặt header `X-Forwarded-For` để né giới hạn tần suất theo IP. Khóa theo tài khoản vẫn có hiệu lực.
+
+Ví dụ với **ufw** (Ubuntu). Giữ quyền SSH trước khi bật tường lửa:
+
+```bash
+sudo ufw allow OpenSSH          # giữ truy cập SSH trước khi bật tường lửa
+sudo ufw allow 443/tcp          # HTTPS cho người dùng
+sudo ufw deny 3000/tcp          # chặn truy cập thẳng vào ứng dụng
+sudo ufw enable
+```
+
+Nếu reverse proxy nằm trên máy khác, thêm quy tắc cho IP của proxy vào **đầu** danh sách. ufw áp dụng quy tắc theo thứ tự, nên `allow` thêm vào sau `deny` sẽ không có tác dụng. Thay `IP_PROXY` bằng địa chỉ thật:
+
+```bash
+sudo ufw insert 1 allow from IP_PROXY to any port 3000 proto tcp
+sudo ufw status numbered   # kiểm tra thứ tự quy tắc
+```
+
+**IPv6.** Tiến trình Node cũng nghe trên IPv6 khi máy chủ có IPv6. ufw áp dụng quy tắc cho IPv6 chỉ khi `IPV6=yes` trong `/etc/default/ufw`. Kiểm tra giá trị này bằng `grep ^IPV6 /etc/default/ufw`. Nếu là `no`, đặt thành `yes` rồi chạy lại `sudo ufw reload` trước khi tin vào các quy tắc trên.
+
+Ví dụ với **iptables** và **ip6tables** (quy tắc không tự lưu sau khi khởi động lại; cách lưu tùy bản phân phối). Quy tắc được đọc theo thứ tự: nếu đã có quy tắc `ACCEPT` tổng quát trước đó, các quy tắc này sẽ không có tác dụng.
+
+**Lưu ý IPv4 và IPv6.** `iptables` chỉ áp dụng cho IPv4. Tiến trình Node cũng nghe trên IPv6 khi máy chủ có IPv6, nên nếu chỉ chạy lệnh `iptables` thì cổng 3000 vẫn truy cập được qua IPv6. Cần chạy cả `ip6tables`. Nếu máy chủ không có IPv6, khối `ip6tables` không gây hại và có thể bỏ qua.
+
+Chặn IPv4 (luôn cần):
+
+```bash
+sudo iptables -A INPUT -i lo -p tcp --dport 3000 -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 3000 -j DROP
+```
+
+Chặn IPv6 (luôn cần khi máy chủ có IPv6):
+
+```bash
+sudo ip6tables -A INPUT -i lo -p tcp --dport 3000 -j ACCEPT
+sudo ip6tables -A INPUT -p tcp --dport 3000 -j DROP
+```
+
+**Chỉ khi reverse proxy nằm trên máy khác**, mới chạy hai lệnh sau. Dùng `-I INPUT 1` để chèn lên đầu danh sách, nên không phụ thuộc thứ tự với quy tắc `DROP`. Thay `IP_PROXY` và `IP_PROXY_IPV6` bằng địa chỉ thật của proxy. Nếu proxy chỉ có IPv4 thì bỏ dòng `ip6tables`:
+
+```bash
+sudo iptables -I INPUT 1 -p tcp --dport 3000 -s IP_PROXY -j ACCEPT
+sudo ip6tables -I INPUT 1 -p tcp --dport 3000 -s IP_PROXY_IPV6 -j ACCEPT
+```
+
+Kiểm tra thứ tự quy tắc bằng `sudo iptables -L INPUT -n --line-numbers` và `sudo ip6tables -L INPUT -n --line-numbers`.
+
+> **Chưa kiểm chứng.** Các ví dụ tường lửa trên **chưa được chạy thử** trong môi trường phát triển. Kiểm tra lại trên máy chủ thật trước khi dựa vào chúng.
+
+Kiểm tra từ **một máy khác trong mạng** (không phải máy chủ ứng dụng). Kết quả phải là hết thời gian chờ hoặc bị từ chối, không được trả về nội dung:
+
+```bash
+curl -m 5 -v http://IP_MAY_CHU:3000/api/healthz
+```
+
+Nếu máy chủ có IPv6, thử thêm qua địa chỉ IPv6 (đặt trong dấu ngoặc vuông). Kết quả phải giống phép thử IPv4:
+
+```bash
+curl -m 5 -v "http://[IP_MAY_CHU_IPV6]:3000/api/healthz"
+```
+
+Và từ chính máy chủ, `curl -fsS http://127.0.0.1:3000/api/healthz` vẫn phải trả về `{"status":"ok"}`.
+
 ### 3.6. Cập nhật phiên bản (không Docker)
 
 ```bash
@@ -290,7 +360,7 @@ Cấu hình phải khớp với ứng dụng:
 - `COOKIE_SECURE=true`: cookie phiên chỉ gửi qua HTTPS.
 - Với `NODE_ENV=production`, máy chủ gửi header HSTS. Chỉ bật khi HTTPS đã hoạt động ổn định.
 
-Nếu reverse proxy nằm trên máy khác, đặt `APP_BIND_ADDRESS` thành địa chỉ IP nội bộ của máy chủ ứng dụng, và chỉ mở cổng 3000 cho IP của proxy trên tường lửa.
+Nếu reverse proxy nằm trên máy khác: với **Docker**, đặt `APP_BIND_ADDRESS` thành địa chỉ IP nội bộ của máy chủ ứng dụng. Biến này **chỉ áp dụng cho Docker Compose**, không có tác dụng khi chạy bằng systemd. Với **Cách B (systemd)**, ứng dụng nghe trên mọi giao diện, nên chặn cổng 3000 bằng tường lửa, chỉ cho IP của proxy (xem mục 3.5.1).
 
 ## 5. Kiểm tra sức khỏe và nhật ký
 
@@ -386,7 +456,7 @@ Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằ
 - [ ] `POSTGRES_PASSWORD` đã thay khỏi giá trị mẫu. Compose chỉ kiểm tra biến không rỗng, không kiểm tra giá trị. Chạy `grep -n DOI_MAT_KHAU .env` và kết quả phải rỗng. Ứng dụng từ chối khởi động nếu chuỗi kết nối còn `DOI_MAT_KHAU` (xem mục 5.1).
 - [ ] Chỉ chạy một bản máy chủ ứng dụng (bộ đếm tần suất lưu trong bộ nhớ, xem mục 10).
 - [ ] Mật khẩu tạm của người dùng mới được giao trực tiếp, và người dùng đổi ngay ở lần đăng nhập đầu (mật khẩu tạm chưa có thời hạn).
-- [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng 3000 chỉ nhận kết nối từ reverse proxy.
+- [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng ứng dụng 3000: với Docker, cổng chỉ publish trên `APP_BIND_ADDRESS` (mặc định loopback); với systemd (Cách B), ứng dụng nghe trên mọi giao diện nên tường lửa **phải** chặn cổng 3000 với mọi nguồn trừ reverse proxy (mục 3.5.1). Kiểm tra từ máy khác, qua cả IPv4 và IPv6 nếu có, rằng cổng 3000 không truy cập được (mục 3.5.1).
 - [ ] Tệp `.env` hoặc `/etc/bnc/bnc.env` có quyền `600`, không nằm trong kho mã nguồn.
 - [ ] Tường lửa chỉ mở cổng HTTPS (443) cho người dùng trong mạng nội bộ hoặc mạng truyền số liệu chuyên dùng.
 - [ ] Đồng bộ giờ NTP đang hoạt động.
@@ -420,6 +490,7 @@ Các mô phỏng này giảm rủi ro của `USER node` và `read_only`, nhưng 
 - **HTTPS và reverse proxy thật**, cookie `Secure` trên trình duyệt thật, HSTS.
 - **Thử tải** và từ chối dịch vụ.
 - **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử trên Docker thật.
+- **Quy tắc tường lửa chặn cổng 3000 và việc reverse proxy thật che chắn cổng ứng dụng** (mục 3.5.1). Các ví dụ ufw, iptables và ip6tables, kể cả phần IPv6, chưa chạy thử.
 - **Cấu hình nginx và systemd** trong tài liệu này là khung, cần kiểm chứng trên máy chủ thật.
 
 ### 9.3. Tùy chọn tăng cường Docker (chưa chạy thử)
@@ -450,6 +521,7 @@ Sau khi kiểm tra digest theo quy trình của đơn vị, thay tham chiếu th
 
 Danh sách đầy đủ nằm trong [README.md](../README.md), mục "Hạn chế đã biết và lộ trình". Các điểm cần chú ý khi vận hành:
 
+- **Ứng dụng nghe trên mọi giao diện mạng khi chạy không dùng Docker** (mục 3.5.1). Ứng dụng chưa có biến cấu hình địa chỉ lắng nghe, nên tường lửa là lớp bắt buộc.
 - **Chỉ chạy một bản máy chủ ứng dụng.** Bộ đếm tần suất lưu trong bộ nhớ tiến trình, mất khi khởi động lại và không dùng chung giữa các bản. Không tăng số bản `app` (`replicas`) khi chưa có kế hoạch thay bộ đếm.
 - **Mật khẩu tạm không có thời hạn.** Giao trực tiếp cho người dùng và yêu cầu đổi ngay.
 - **Nhật ký đăng nhập thất bại có thể lưu chuỗi gõ nhầm** vào ô tên đăng nhập, nếu chuỗi đó có dạng tên đăng nhập. Chỉ quản trị viên xem được. Nhắc người dùng không gõ mật khẩu vào ô tên đăng nhập.

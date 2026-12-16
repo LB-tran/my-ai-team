@@ -206,4 +206,5 @@ Chính sách mật khẩu: tối thiểu 12 ký tự, tối đa 128 ký tự; c�
 - Thông báo qua email.
 - Quy trình duyệt hai cấp trong nội bộ đơn vị.
 - Thời hạn cho mật khẩu tạm.
+- Tùy chọn cấu hình địa chỉ lắng nghe của ứng dụng (hiện tại khi không dùng Docker, ứng dụng nghe trên mọi giao diện mạng; cần tường lửa chặn cổng, xem docs/TRIEN_KHAI.md mục 3.5.1).
 - Tiền tố `__Host-` cho cookie phiên.
