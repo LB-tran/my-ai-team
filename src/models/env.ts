@@ -41,6 +41,11 @@ if (!parsed.success) {
 
 const data = parsed.data;
 
+// Quyết định 13.28: không khởi động production với chuỗi giữ chỗ trong cấu hình (không in chuỗi kết nối).
+if (data.NODE_ENV === 'production' && data.DATABASE_URL.includes('DOI_MAT_KHAU')) {
+  throw new Error('Cấu hình môi trường không hợp lệ: DATABASE_URL còn giá trị giữ chỗ DOI_MAT_KHAU. Hãy đặt mật khẩu CSDL thật trước khi chạy ở chế độ production.');
+}
+
 export const env = {
   ...data,
   COOKIE_SECURE: data.COOKIE_SECURE ?? data.NODE_ENV === 'production',

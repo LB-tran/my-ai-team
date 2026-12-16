@@ -45,7 +45,12 @@ function mountSpa(app: Express, dir: string): void {
   app.use((req: Request, res: Response, next) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || path.extname(req.path) !== '') return next();
     res.setHeader('Cache-Control', 'no-cache');
-    return res.sendFile(indexFile, (err) => (err ? next(err) : undefined));
+    return res.sendFile(indexFile, (err?: NodeJS.ErrnoException & { status?: number }) => {
+      if (!err || res.headersSent) return;
+      // Thiếu/không đọc được index.html là lỗi phía máy chủ (500 + log); tiền điều kiện/Range của client vẫn là 4xx.
+      const clientError = err.code !== 'ENOENT' && typeof err.status === 'number' && err.status >= 400 && err.status <= 499;
+      next(clientError ? err : new Error(`Không phục vụ được index.html (${err.code ?? 'lỗi không rõ'})`));
+    });
   });
 }
 

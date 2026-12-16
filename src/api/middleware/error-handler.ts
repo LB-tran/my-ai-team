@@ -25,6 +25,9 @@ function fromBodyParser(err: unknown): AppError | null {
 /** /api không khớp route nào → 404 JSON. */
 export const apiNotFound: RequestHandler = (_req, _res, next) => next(notFound('Không tìm thấy đường dẫn.'));
 
+/** Header do bước phục vụ tệp tĩnh / sendFile có thể đã đặt trước khi lỗi xảy ra (quyết định 13.27). */
+const STALE_HEADERS = ['Cache-Control', 'ETag', 'Last-Modified', 'Content-Range', 'Accept-Ranges', 'Content-Encoding', 'Content-Length', 'Content-Type', 'Content-Disposition'];
+
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
   let appError: AppError;
@@ -43,5 +46,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
       (req as { log?: { error: (o: unknown, m: string) => void } }).log?.error({ err }, 'Lỗi không xác định');
     }
   }
+  for (const h of STALE_HEADERS) res.removeHeader(h);
+  res.setHeader('Cache-Control', 'no-store');
   res.status(appError.httpStatus).json(appError.toJSON());
 };
