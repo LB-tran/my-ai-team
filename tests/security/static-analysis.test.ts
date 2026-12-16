@@ -45,6 +45,44 @@ function git(...args: string[]): string {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
+/**
+ * Giá trị được coi là "giữ chỗ" ở phần mật khẩu của một chuỗi kết nối: tên giữ chỗ của dự án, biểu thức nội suy
+ * (`${...}` của Compose hoặc của template literal), dạng <...>, dấu sao, ba chấm, và vài từ ví dụ hiển nhiên.
+ * Mọi giá trị khác bị coi là mật khẩu cụ thể — kể cả giá trị giả trong dữ liệu test (dữ liệu test phải ghép chuỗi
+ * kết nối lúc chạy từ hằng có tên, không viết liền).
+ */
+const PLACEHOLDER = /^(DOI_MAT_KHAU|\$\{[^}]+\}.*|<[^>]+>|\*+|\.\.\.|mat-khau[-a-z]*|password|secret|pw|xxx+|MAT_KHAU.*|\[.*\])$/i;
+/** Chuỗi kết nối PostgreSQL có phần mật khẩu: nhóm 1 = tên người dùng, nhóm 2 = mật khẩu. */
+const CONN = /postgres(?:ql)?:\/\/([^:@\s/'"`]+):([^@\s'"`]+)@/g;
+const NOT_TEXT = /\.(png|jpg|jpeg|gif|ico|woff2?|xlsx)$/;
+
+/** Mật khẩu KHÔNG phải giá trị giữ chỗ trong các chuỗi kết nối của một đoạn văn bản. */
+function concretePasswords(content: string): string[] {
+  const out: string[] = [];
+  for (const m of content.matchAll(CONN)) if (!PLACEHOLDER.test(m[2]!)) out.push(m[2]!);
+  return out;
+}
+
+/**
+ * Tệp phải rà bí mật = tệp ĐANG được theo dõi + tệp CHƯA theo dõi nhưng không bị .gitignore loại trừ (tức là sẽ vào
+ * kho ở lần `git add`/commit kế tiếp). Lần 3 chỉ rà `git ls-files`, nên một tệp test mới chưa được theo dõi đã lọt
+ * qua và chỉ làm đỏ bộ rà sau khi được commit; phạm vi mới bắt lỗi đó TRƯỚC khi commit.
+ */
+function untrackedFiles(): string[] {
+  return git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean);
+}
+function repoTextFiles(): string[] {
+  const all = new Set([...git('ls-files').split('\n').filter(Boolean), ...untrackedFiles()]);
+  return [...all].filter((f) => !f.endsWith('package-lock.json') && !NOT_TEXT.test(f));
+}
+function readRepoFile(f: string): string | null {
+  try {
+    return read(path.join(ROOT, f));
+  } catch {
+    return null; // tệp đã bị xóa khỏi cây làm việc
+  }
+}
+
 describe('Phạm vi quét', () => {
   it('quét được mã máy chủ và mã client', () => {
     expect(serverFiles.length).toBeGreaterThan(40);
@@ -186,8 +224,9 @@ describe('Bí mật & kho mã', () => {
     expect(values.NODE_ENV).toBe('production');
   });
 
-  it('tệp đang được theo dõi không chứa khóa/bí mật dạng phổ biến hay chuỗi kết nối có mật khẩu thật', () => {
-    const tracked = git('ls-files').split('\n').filter((f) => f && !f.endsWith('package-lock.json') && !/\.(png|jpg|jpeg|gif|ico|woff2?|xlsx)$/.test(f));
+  it('tệp đang được theo dõi (và tệp chưa theo dõi nhưng sẽ vào kho) không chứa khóa/bí mật dạng phổ biến hay chuỗi kết nối có mật khẩu thật', () => {
+    const tracked = repoTextFiles();
+    expect(tracked.length).toBeGreaterThan(150);
     const patterns: Array<[string, RegExp]> = [
       ['khóa riêng PEM', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
       ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
@@ -199,20 +238,41 @@ describe('Bí mật & kho mã', () => {
     ];
     const found: string[] = [];
     for (const f of tracked) {
-      let content: string;
-      try {
-        content = read(path.join(ROOT, f));
-      } catch {
-        continue;
-      }
+      const content = readRepoFile(f);
+      if (content === null) continue;
       for (const [label, re] of patterns) if (re.test(content)) found.push(`${f}: ${label}`);
       // Chuỗi kết nối PostgreSQL có mật khẩu: chỉ chấp nhận giá trị giữ chỗ / biến môi trường / ví dụ rõ ràng.
-      for (const m of content.matchAll(/postgres(?:ql)?:\/\/([^:@\s/'"`]+):([^@\s'"`]+)@/g)) {
-        const password = m[2]!;
-        if (!/^(DOI_MAT_KHAU|\$\{[^}]+\}.*|<[^>]+>|\*+|\.\.\.|mat-khau[-a-z]*|password|secret|pw|xxx+|MAT_KHAU.*|\[.*\])$/i.test(password)) found.push(`${f}: chuỗi kết nối có mật khẩu "${password.slice(0, 3)}…"`);
-      }
+      // (Thông báo chỉ nêu tên tệp và độ dài, không in giá trị.)
+      for (const password of concretePasswords(content)) found.push(`${f}: chuỗi kết nối có mật khẩu cụ thể (dài ${password.length})`);
     }
     expect(found).toEqual([]);
+  });
+
+  it('phạm vi rà bí mật gồm cả tệp CHƯA được theo dõi (không bị .gitignore loại trừ) — bắt lỗi trước khi commit; không gồm tệp bị loại trừ', () => {
+    const files = repoTextFiles();
+    for (const f of untrackedFiles().filter((x) => !x.endsWith('package-lock.json') && !NOT_TEXT.test(x))) expect(files, f).toContain(f);
+    // Tệp chứa bí mật thật của máy (.env) và sản phẩm build bị .gitignore loại trừ nên không nằm trong phạm vi (và không vào kho).
+    expect(files).not.toContain('.env');
+    expect(files.some((f) => f.startsWith('node_modules/') || f.startsWith('dist/') || f.startsWith('prisma/generated/'))).toBe(false);
+    // Chính các tệp test nằm trong phạm vi.
+    expect(files).toContain('tests/security/static-analysis.test.ts');
+    expect(files).toContain('tests/security/env-guard.test.ts');
+  });
+
+  it('đối chứng bộ nhận diện: chuỗi kết nối mang mật khẩu cụ thể (dù ngắn, dù giả) bị bắt; giá trị giữ chỗ và biểu thức nội suy thì không', () => {
+    // Ghép lúc chạy để chính tệp này không chứa chuỗi kết nối viết liền có mật khẩu cụ thể.
+    const conn = (user: string, password: string, host: string): string => ['postgresql', '://', user, ':', password, '@', host, ':5432/csdl'].join('');
+    for (const pw of ['x', 'ab', 'Mat-Khau-That#2026', 'P4ssw0rd!', 'bnc', '123456', 'doi_mat_khau_roi', '$ecret']) {
+      expect(concretePasswords(`DATABASE_URL=${conn('bnc', pw, 'localhost')}`), `độ dài ${pw.length}`).toEqual([pw]);
+    }
+    // Giá trị giữ chỗ nằm ở TÊN NGƯỜI DÙNG không làm mật khẩu cụ thể thành hợp lệ (đúng trường hợp đã lọt ở lần 3).
+    expect(concretePasswords(conn('${PLACEHOLDER}', 'x', '${FAKE.host}'))).toEqual(['x']);
+    expect(concretePasswords(conn('DOI_MAT_KHAU', 'x', 'csdl.invalid'))).toEqual(['x']);
+    for (const pw of ['DOI_MAT_KHAU', '${POSTGRES_PASSWORD}', '${POSTGRES_PASSWORD:?thiếu biến}', '${password}', '${FAKE_PASSWORD}', '<mat-khau>', '***', '...', 'mat-khau-gia', 'password', 'MAT_KHAU_CUA_BAN', '[mat-khau]']) {
+      expect(concretePasswords(conn('bnc', pw, 'db')), pw).toEqual([]);
+    }
+    // Nhiều chuỗi trong một văn bản, cả hai tiền tố giao thức.
+    expect(concretePasswords(`${conn('a', 'DOI_MAT_KHAU', 'h')} ${conn('a', 'that1', 'h').replace('postgresql', 'postgres')} ${conn('b', 'that2', 'h')}`)).toEqual(['that1', 'that2']);
   });
 });
 
@@ -223,22 +283,60 @@ describe('Bí mật & kho mã', () => {
  * test), và chỉ khẳng định bằng giá trị đúng/sai — không in mật khẩu hay chuỗi kết nối ra thông báo lỗi.
  */
 describe('[SEC-004 — đã sửa, hồi quy 13.25] mật khẩu CSDL trong lịch sử git đã hết hiệu lực', () => {
-  const PLACEHOLDER = /^(DOI_MAT_KHAU|\$\{[^}]+\}.*|<[^>]+>|\*+|\.\.\.|mat-khau[-a-z]*|password|secret|pw|xxx+|MAT_KHAU.*|\[.*\])$/i;
-  const CONN = /postgres(?:ql)?:\/\/([^:@\s/'"`]+):([^@\s'"`]+)@/g;
+  /**
+   * QUY TẮC CHO GIÁ TRỊ LỊCH SỬ (sửa ở lần 4). Lịch sử git không được viết lại, nên mọi giá trị không phải giữ chỗ
+   * từng nằm trong một chuỗi kết nối ở bất kỳ commit nào sẽ còn mãi trong kết quả quét. Hiện có đúng 2 giá trị:
+   *   (1) mật khẩu vai trò CSDL cục bộ của SEC-004 (13 ký tự, trong ARCHITECTURE.md ở các commit cũ) — đã bị vô hiệu;
+   *   (2) một giá trị GIẢ dài 1 ký tự trong tests/security/env-guard.test.ts tại commit b26441d (phần mật khẩu của
+   *       một chuỗi kết nối giả; tệp đã được sửa ở lần 4 nhưng dòng cũ còn trong lịch sử).
+   * Với MỖI giá trị lịch sử, không ngoại lệ: phải KHÁC mật khẩu đang dùng và KHÔNG đăng nhập được CSDL (28P01).
+   * Phép so "là một phần của nhau" chỉ áp dụng cho giá trị dài từ MIN_FRAGMENT ký tự: một đoạn 1–3 ký tự nằm trong
+   * một mật khẩu ngẫu nhiên dài là chuyện ngẫu nhiên (với bảng chữ cái khoảng 62–64 ký tự: một ký tự cho trước nằm
+   * trong khoảng 1/3 số mật khẩu dài 24–32 ký tự; một đoạn 4 ký tự cho trước chỉ cỡ một đến hai phần triệu) và
+   * không tiết lộ gì đáng kể, nên so nó với mật khẩu đang dùng chỉ sinh báo động giả phụ thuộc vào mật khẩu của
+   * từng máy. Bù lại, giá trị ngắn hơn ngưỡng PHẢI thuộc danh sách giá trị giả đã biết
+   * (KNOWN_FAKE_SHORT), và TỔNG số giá trị lịch sử không được vượt KNOWN_HISTORIC_VALUES: bất kỳ giá trị mới nào lọt
+   * vào lịch sử (kể cả mật khẩu của hệ thống khác, vốn không thể kiểm bằng cách thử đăng nhập CSDL cục bộ) đều làm
+   * test đỏ để buộc rà soát — nếu là bí mật thật thì phải vô hiệu nó; chỉ khi đã xác minh mới được nâng con số này.
+   * Việc mật khẩu đang dùng không nằm ở đâu trong kho (trọn vẹn) do test `git grep` bên dưới bảo đảm riêng.
+   */
+  const MIN_FRAGMENT = 4;
+  const KNOWN_FAKE_SHORT = new Set(['x']);
+  const KNOWN_HISTORIC_VALUES = 2;
 
-  /** Mọi mật khẩu (không phải giá trị giữ chỗ) từng xuất hiện trong chuỗi kết nối ở BẤT KỲ commit nào. */
-  function historicPasswords(): { leaked: string[]; placeholders: number } {
-    const log = git('log', '--all', '-p', '--no-color', '--format=', '-G', 'postgres(ql)?://[^:@/ ]+:[^@ ]+@');
+  /**
+   * Mọi mật khẩu (không phải giá trị giữ chỗ) từng xuất hiện trong chuỗi kết nối ở BẤT KỲ commit nào — và cả trong
+   * phần thay đổi CHƯA commit (diff so với HEAD + tệp chưa theo dõi nhưng sẽ vào kho): những dòng đó sẽ thành lịch
+   * sử ở lần commit tới, nên được tính trước để test không đổi màu sau khi commit.
+   */
+  function historicPasswords(): { leaked: string[]; placeholders: number; pending: number } {
+    const pattern = 'postgres(ql)?://[^:@/ ]+:[^@ ]+@';
+    const log = git('log', '--all', '-p', '--no-color', '--format=', '-G', pattern);
     const leaked = new Set<string>();
     let placeholders = 0;
-    for (const line of log.split('\n')) {
-      if (!/^[+-]/.test(line) || /^(\+\+\+|---) /.test(line)) continue;
-      for (const m of line.matchAll(CONN)) {
-        if (PLACEHOLDER.test(m[2]!)) placeholders += 1;
-        else leaked.add(m[2]!);
+    let pending = 0;
+    const scanDiff = (text: string, isPending: boolean): void => {
+      for (const line of text.split('\n')) {
+        if (!/^[+-]/.test(line) || /^(\+\+\+|---) /.test(line)) continue;
+        for (const m of line.matchAll(CONN)) {
+          if (PLACEHOLDER.test(m[2]!)) placeholders += 1;
+          else {
+            leaked.add(m[2]!);
+            if (isPending) pending += 1;
+          }
+        }
+      }
+    };
+    scanDiff(log, false);
+    // Thay đổi chưa commit của tệp đang theo dõi (kể cả đã `git add`), rồi toàn bộ nội dung tệp chưa theo dõi.
+    scanDiff(git('diff', 'HEAD', '--no-color', '-G', pattern), true);
+    for (const f of untrackedFiles().filter((x) => !NOT_TEXT.test(x))) {
+      for (const pw of concretePasswords(readRepoFile(f) ?? '')) {
+        leaked.add(pw);
+        pending += 1;
       }
     }
-    return { leaked: [...leaked], placeholders };
+    return { leaked: [...leaked], placeholders, pending };
   }
 
   /** Thử kết nối CSDL kiểm thử bằng mật khẩu cho trước. Trả mã lỗi PostgreSQL (hoặc 'OK'). Không ném lỗi chứa bí mật. */
@@ -272,11 +370,39 @@ describe('[SEC-004 — đã sửa, hồi quy 13.25] mật khẩu CSDL trong lị
     for (let i = 0; i < leaked.length; i++) {
       const old = leaked[i]!;
       expect(old === current, `giá trị lịch sử #${i + 1} trùng mật khẩu đang dùng`).toBe(false);
-      expect(current.includes(old) || old.includes(current), `giá trị lịch sử #${i + 1} là một phần của mật khẩu đang dùng`).toBe(false);
+      // Quan hệ chứa nhau chỉ có nghĩa với đoạn đủ dài; giá trị ngắn hơn phải là giá trị giả đã biết (xem quy tắc ở trên).
+      if (old.length >= MIN_FRAGMENT) {
+        expect(current.includes(old) || old.includes(current), `giá trị lịch sử #${i + 1} (dài ${old.length}) là một phần của mật khẩu đang dùng`).toBe(false);
+      } else {
+        expect(KNOWN_FAKE_SHORT.has(old), `giá trị lịch sử #${i + 1} (dài ${old.length}) ngắn hơn ${MIN_FRAGMENT} ký tự nhưng không thuộc danh sách giá trị giả đã biết`).toBe(true);
+      }
       const result = await tryConnect(old);
       expect(result === 'OK', `giá trị lịch sử #${i + 1} vẫn đăng nhập được CSDL`).toBe(false);
       expect(result).toBe('28P01');
     }
+  });
+
+  it('chốt chặn rò rỉ MỚI vào lịch sử: số giá trị không phải giữ chỗ trong lịch sử git không vượt số đã biết và đã rà soát', () => {
+    const { leaked } = historicPasswords();
+    // Chỉ khẳng định bằng số lượng và độ dài — không in giá trị.
+    expect(leaked.length, `lịch sử có ${leaked.length} giá trị (độ dài: ${leaked.map((v) => v.length).sort((a, b) => a - b).join(', ')}); đã biết ${KNOWN_HISTORIC_VALUES}`).toBeLessThanOrEqual(KNOWN_HISTORIC_VALUES);
+    expect(leaked.filter((v) => v.length < MIN_FRAGMENT).every((v) => KNOWN_FAKE_SHORT.has(v))).toBe(true);
+    // Mật khẩu đang dùng đủ dài để một đoạn ngắn hơn ngưỡng không thể là "một phần đáng kể" của nó.
+    expect(currentPassword().length).toBeGreaterThanOrEqual(MIN_FRAGMENT * 6);
+  });
+
+  it('quy tắc so đoạn: đoạn từ 4 ký tự của mật khẩu đang dùng bị coi là rò rỉ một phần; đoạn 1–3 ký tự không bị so (đối chứng trên giá trị dựng lúc chạy)', () => {
+    const current = currentPassword();
+    const related = (old: string): boolean => old.length >= MIN_FRAGMENT && (current.includes(old) || old.includes(current));
+    // Rò rỉ một phần thật: mọi đoạn dài ≥ 4 cắt từ mật khẩu đang dùng, và chuỗi chứa trọn mật khẩu.
+    for (const len of [MIN_FRAGMENT, 8, current.length - 1]) {
+      for (const start of [0, 1, current.length - len]) expect(related(current.slice(start, start + len)), `đoạn dài ${len}`).toBe(true);
+    }
+    expect(related(`tien-to-${current}-hau-to`)).toBe(true);
+    // Đoạn 1–3 ký tự (kể cả khi tình cờ nằm trong mật khẩu) không được so — chính là trường hợp giá trị giả 1 ký tự.
+    for (const len of [1, 2, 3]) expect(related(current.slice(0, len))).toBe(false);
+    // Giá trị dài không liên quan thì không bị bắt nhầm.
+    expect(related(`khong-lien-quan-${Date.now().toString(36)}`)).toBe(false);
   });
 
   it('mật khẩu CSDL đang dùng không nằm trong bất kỳ tệp được theo dõi nào, ở bất kỳ commit nào; đủ mạnh (≥ 24 ký tự)', () => {
@@ -294,19 +420,16 @@ describe('[SEC-004 — đã sửa, hồi quy 13.25] mật khẩu CSDL trong lị
       expect((e as { status?: number }).status).toBe(1);
     }
     expect(found, 'mật khẩu CSDL đang dùng xuất hiện trong kho mã').toBe(false);
+    // Cây làm việc: cả tệp chưa theo dõi nhưng sẽ vào kho ở lần commit tới (không in tên giá trị, chỉ tên tệp).
+    const inWorkingTree = repoTextFiles().filter((f) => (readRepoFile(f) ?? '').includes(current));
+    expect(inWorkingTree, 'mật khẩu CSDL đang dùng xuất hiện trong tệp của cây làm việc').toEqual([]);
   });
 
-  it('tệp đang được theo dõi ở HEAD không còn chuỗi kết nối nào mang mật khẩu thật (kể cả tài liệu kiến trúc)', () => {
-    const tracked = git('ls-files').split('\n').filter((f) => f && !/\.(png|jpg|jpeg|gif|ico|woff2?|xlsx)$/.test(f) && !f.endsWith('package-lock.json'));
+  it('tệp đang được theo dõi ở HEAD (và tệp chưa theo dõi nhưng sẽ vào kho) không còn chuỗi kết nối nào mang mật khẩu thật (kể cả tài liệu kiến trúc)', () => {
     const offenders: string[] = [];
-    for (const f of tracked) {
-      let content: string;
-      try {
-        content = read(path.join(ROOT, f));
-      } catch {
-        continue;
-      }
-      for (const m of content.matchAll(CONN)) if (!PLACEHOLDER.test(m[2]!)) offenders.push(f);
+    for (const f of repoTextFiles()) {
+      const content = readRepoFile(f);
+      if (content !== null && concretePasswords(content).length > 0) offenders.push(f);
     }
     expect(offenders).toEqual([]);
   });

@@ -8,6 +8,12 @@
  *  - tiến trình con: chạy điểm vào thật của máy chủ (`src/api/server.ts`) và của seed (`prisma/seed.ts`) bằng tsx,
  *    với chuỗi kết nối GIẢ trỏ tới tên miền `.invalid` (không thể kết nối tới CSDL nào), môi trường tối thiểu.
  * Các chuỗi kết nối trong tệp này đều là giá trị giả dùng để dò rò rỉ, không phải bí mật.
+ *
+ * QUY ƯỚC (sửa ở lần 4): tệp này KHÔNG được chứa chuỗi kết nối viết liền mà phần mật khẩu là một giá trị cụ thể.
+ * Mọi chuỗi kết nối giả phải được ghép lúc chạy từ các hằng có tên (phần mật khẩu trong mã nguồn luôn là một biểu
+ * thức nội suy), để bộ rà tĩnh `static-analysis.test.ts` — vốn coi mọi chuỗi kết nối có mật khẩu không phải giá trị
+ * giữ chỗ là rò rỉ — không phải nới mẫu vì dữ liệu test. Ở lần 3 tệp này từng có một chuỗi giả mang mật khẩu một ký
+ * tự; nó làm đỏ bộ rà tĩnh ngay khi tệp được commit.
  */
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -18,8 +24,12 @@ const PLACEHOLDER = 'DOI_MAT_KHAU';
 const MESSAGE = 'Cấu hình môi trường không hợp lệ: DATABASE_URL còn giá trị giữ chỗ DOI_MAT_KHAU. Hãy đặt mật khẩu CSDL thật trước khi chạy ở chế độ production.';
 /** Các mảnh của chuỗi kết nối giả — không mảnh nào được xuất hiện trong thông báo hay đầu ra. */
 const FAKE = { user: 'nguoidung_do_ro_ri', host: 'csdl-do-ro-ri.invalid', db: 'tencsdl_do_ro_ri' };
+/** Mật khẩu giả cho chuỗi kết nối ghép lúc chạy (thuộc dạng `mat-khau-…` mà bộ rà tĩnh coi là giá trị giữ chỗ). */
+const FAKE_PASSWORD = 'mat-khau-gia';
 const fakeUrl = (password: string) => `postgresql://${FAKE.user}:${password}@${FAKE.host}:5432/${FAKE.db}?schema=public`;
-const LEAKS = ['postgresql://', FAKE.user, FAKE.host, FAKE.db, ':5432', 'schema=public'];
+/** Chuỗi kết nối giả với tên người dùng tùy chọn — dùng khi giá trị giữ chỗ nằm ngoài phần mật khẩu. */
+const fakeUrlWithUser = (user: string, password: string) => `postgresql://${user}:${password}@${FAKE.host}:5432/${FAKE.db}`;
+const LEAKS = ['postgresql://', FAKE.user, FAKE.host, FAKE.db, ':5432', 'schema=public', FAKE_PASSWORD];
 
 async function loadEnv(vars: Record<string, string>): Promise<typeof import('@/models/env')> {
   for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
@@ -48,7 +58,7 @@ describe('28 — env.ts từ chối cấu hình production còn giá trị giữ
     ['dạng của docker-compose (mật khẩu = DOI_MAT_KHAU)', fakeUrl(PLACEHOLDER)],
     ['dạng trong .env.example', `postgresql://bnc:${PLACEHOLDER}@localhost:5432/bnc`],
     ['giá trị giữ chỗ chỉ là một phần của mật khẩu', fakeUrl(`${PLACEHOLDER}_2026`)],
-    ['giá trị giữ chỗ nằm ở vị trí khác trong chuỗi', `postgresql://${PLACEHOLDER}:x@${FAKE.host}:5432/${FAKE.db}`],
+    ['giá trị giữ chỗ nằm ở vị trí khác trong chuỗi (tên người dùng), mật khẩu là giá trị khác', fakeUrlWithUser(PLACEHOLDER, FAKE_PASSWORD)],
   ])('NODE_ENV=production, %s → ném lỗi đúng thông báo, không in chuỗi kết nối', async (_name, url) => {
     const err = await loadError({ NODE_ENV: 'production', DATABASE_URL: url });
     expect(err.message).toBe(MESSAGE);

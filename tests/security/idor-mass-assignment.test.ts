@@ -125,12 +125,29 @@ describe('IDOR: đọc báo cáo', () => {
     const a = await call(app, 'GET', `/api/reports/${repA}`, { sess: sA });
     const indsA = (a.body as { data: { indicators: Array<{ indicatorId: string; previousValue: number | null }> } }).data.indicators;
     expect(indsA.find((i) => i.indicatorId === w.indReq.id)!.previousValue).toBeNull();
-    expect(a.text).not.toContain('777');
+    // Số của đơn vị B không được xuất hiện ở BẤT KỲ trường nào của phản hồi (dạng số hay dạng chuỗi). Duyệt theo cấu
+    // trúc JSON thay vì dò chuỗi con "777" trên văn bản thô: id dạng cuid và dấu thời gian là chuỗi ngẫu nhiên, có thể
+    // tình cờ chứa "777" và làm test đỏ giả (đã xảy ra ở kiểm toán lần 4: một dấu thời gian có phần mili giây .777).
+    const leaks: string[] = [];
+    const walk = (v: unknown, at: string): void => {
+      if (v === 777 || (typeof v === 'string' && /^\s*777(?:[.,]0+)?\s*$/.test(v))) leaks.push(at);
+      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
+      else if (v !== null && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${at}.${k}`);
+    };
+    walk(a.body, '$');
+    expect(leaks, 'số liệu kỳ trước của đơn vị B lọt vào phản hồi của đơn vị A').toEqual([]);
+    // Không trường `previousValue` nào của A mang giá trị (A không có báo cáo được duyệt ở kỳ trước).
+    expect(indsA.filter((i) => i.previousValue !== null).map((i) => i.indicatorId)).toEqual([]);
 
     // Đối chứng: B thấy số kỳ trước của chính mình.
     const b = await call(app, 'GET', `/api/reports/${repB}`, { sess: sB });
     const indsB = (b.body as { data: { indicators: Array<{ indicatorId: string; previousValue: number | null }> } }).data.indicators;
     expect(indsB.find((i) => i.indicatorId === w.indReq.id)!.previousValue).toBe(777);
+    // Bộ duyệt ở trên không rỗng: trên phản hồi của B nó tìm thấy đúng giá trị đó.
+    leaks.length = 0;
+    walk(b.body, '$');
+    expect(leaks.length).toBeGreaterThanOrEqual(1);
+    expect(leaks.some((p) => p.endsWith('.previousValue'))).toBe(true);
   });
 
   it('vai trò Ban (đọc tất cả) đọc được báo cáo mọi đơn vị', async () => {
