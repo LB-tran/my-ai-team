@@ -30,7 +30,7 @@ const schema = z
 type Values = z.infer<typeof schema>;
 const FIELDS = ['username', 'fullName', 'email', 'phone', 'position', 'role', 'unitId'] as const;
 
-const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
+const USERNAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 
 type Props = {
   /** null = tạo mới. */
@@ -84,7 +84,7 @@ export function UserFormModal({ item, currentUserId, onClose, onCreated }: Props
       if (name.length < 3 || name.length > 50 || !USERNAME_PATTERN.test(name)) {
         setError(
           'username',
-          { type: 'validate', message: 'Tên đăng nhập 3–50 ký tự, chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch nối.' },
+          { type: 'validate', message: 'Tên đăng nhập 3–50 ký tự, bắt đầu bằng chữ hoặc số, chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch nối.' },
           { shouldFocus: true },
         );
         return;
