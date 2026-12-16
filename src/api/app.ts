@@ -31,6 +31,13 @@ const ONE_YEAR = 31_536_000;
 
 function mountSpa(app: Express, dir: string): void {
   const indexFile = path.join(dir, 'index.html');
+  // INFO-20 (13.34): với yêu cầu nối ống (pipelining), phản hồi còn xếp hàng chưa có socket (`res.socket === null`).
+  // Chỉ mở tệp khi phản hồi của CHÍNH nó đã tới lượt giữ kết nối; nếu kết nối đóng trước thì không bao giờ mở tệp
+  // (không rò mô tả tệp). Chỉ một listener trên `res` (không đụng socket); không ảnh hưởng /api và method khác.
+  app.use((req: Request, res: Response, next) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || res.socket) return next();
+    res.once('socket', () => next());
+  });
   app.use(
     express.static(dir, {
       index: false,
