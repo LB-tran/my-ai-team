@@ -3,7 +3,7 @@ import type { AggregationMethod, ChildRule, Prisma, ValueType } from '@/models/d
 import type { Actor } from '@/auth/context';
 import type { Indicator } from '@/core/domain';
 import { checkIndicatorTree } from '@/core/indicator-tree';
-import { fieldError, notFound } from '@/core/errors';
+import { conflict, fieldError, notFound } from '@/core/errors';
 import { diffFields, writeAudit } from '@/services/audit-service';
 import { ref, withUniqueGuard } from '@/services/mappers';
 import { containsAny, defined } from './helpers';
@@ -108,6 +108,16 @@ export async function updateIndicator(id: string, input: Partial<IndicatorInput>
         const before = await tx.indicator.findUnique({ where: { id } });
         if (!before) throw notFound('Không tìm thấy chỉ tiêu.');
         const data = defined(input);
+        // 13.17: không đổi valueType khi đã có số liệu hoặc đã nằm trong ảnh chụp của kỳ.
+        if (data.valueType !== undefined && data.valueType !== before.valueType) {
+          const [values, snapshots] = await Promise.all([
+            tx.reportValue.count({ where: { indicatorId: id } }),
+            tx.periodIndicator.count({ where: { indicatorId: id } }),
+          ]);
+          if (values > 0 || snapshots > 0) {
+            throw conflict('Không thể đổi kiểu giá trị của chỉ tiêu đã có số liệu hoặc đã được dùng trong kỳ báo cáo.');
+          }
+        }
         const fieldId = data.fieldId ?? before.fieldId;
         const parentId = input.parentId === undefined ? before.parentId : input.parentId;
         if (fieldId !== before.fieldId || parentId !== before.parentId) await assertTree(tx, { id, fieldId, parentId });

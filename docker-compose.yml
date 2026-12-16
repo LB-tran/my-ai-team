@@ -1,10 +1,14 @@
 # Chạy: sao chép .env.example thành .env, điền đầy đủ giá trị, rồi: docker compose up -d --build
 # Các biến bắt buộc dùng cú pháp ${BIEN:?thiếu biến}: thiếu thì Compose dừng và báo lỗi.
+#
+# Lưu ý: các tùy chọn tăng cường (read_only, cap_drop, security_opt) CHƯA được chạy thử trên Docker thật.
+# Nếu gây lỗi khi triển khai, xem docs/TRIEN_KHAI.md, mục 9, để biết cách gỡ từng tùy chọn.
 
 name: bnc
 
 services:
   # Cơ sở dữ liệu PostgreSQL. Không mở cổng ra ngoài máy chủ; chỉ các service trong mạng Compose truy cập được.
+  # Khuyến nghị: ghim image theo digest (postgres:16-alpine@sha256:...) sau khi đã kiểm tra digest trên máy chủ.
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -28,7 +32,12 @@ services:
       target: migrate
     image: bnc-migrate:local
     restart: "no"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
+      NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:?thiếu biến POSTGRES_USER}:${POSTGRES_PASSWORD:?thiếu biến POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?thiếu biến POSTGRES_DB}
       # Các biến SEED_* chỉ dùng khi chạy nạp dữ liệu ban đầu bằng lệnh thủ công:
       #   docker compose run --rm migrate npm run db:seed
@@ -37,6 +46,8 @@ services:
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      # Chỉ đặt true cho bản trình diễn. Không bật trên hệ thống thật (xem .env.example).
+      SEED_DEMO_ALLOW_PRODUCTION: ${SEED_DEMO_ALLOW_PRODUCTION:-false}
     depends_on:
       db:
         condition: service_healthy
@@ -48,18 +59,28 @@ services:
       target: runtime
     image: bnc-app:local
     restart: unless-stopped
+    # Tăng cường (chưa chạy thử trên Docker thật): hệ tệp gốc chỉ đọc, /tmp là tmpfs, bỏ mọi capability, chặn leo quyền.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:?thiếu biến POSTGRES_USER}:${POSTGRES_PASSWORD:?thiếu biến POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?thiếu biến POSTGRES_DB}
       APP_ORIGIN: ${APP_ORIGIN:?thiếu biến APP_ORIGIN}
-      TRUST_PROXY: ${TRUST_PROXY:-0}
+      # Mặc định 1: đúng một reverse proxy HTTPS phía trước. Chỉ đặt 0 khi cho client truy cập thẳng (không khuyến nghị).
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       SESSION_ABSOLUTE_HOURS: ${SESSION_ABSOLUTE_HOURS:-8}
       LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-5}
       LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Loopback mặc định: cổng ứng dụng chỉ nhận kết nối từ reverse proxy trên cùng máy.
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
     depends_on:

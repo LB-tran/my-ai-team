@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
+import { ApiError } from '@app/lib/api-client';
 import type { AggregationMethod, ChildRule, Field, Indicator, ValueType } from '@app/lib/api-types';
 import {
   AGGREGATION_METHOD_LABELS,
@@ -142,6 +143,12 @@ export function IndicatorFormModal({ item, fields, defaultFieldId, onClose }: Pr
       }
       onClose();
     } catch (error) {
+      // 409 CONFLICT khi đổi kiểu giá trị của chỉ tiêu đã có số liệu (13.17): gắn vào ô "Kiểu giá trị", không phải ô Mã.
+      if (item && values.valueType !== item.valueType && error instanceof ApiError && error.code === 'CONFLICT') {
+        setError('valueType', { type: 'server', message: error.message }, { shouldFocus: true });
+        setFormError(error.message);
+        return;
+      }
       setFormError(mapSubmitError(error, setError, FIELDS, 'code'));
     }
   });

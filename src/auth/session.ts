@@ -93,8 +93,9 @@ export async function validateSession(token: string | null | undefined, meta: Re
     return null;
   }
   const u = session.user;
-  // Tài khoản bị vô hiệu → phiên vô hiệu ngay lập tức. UNIT_USER phải có đơn vị (CHECK trong CSDL).
-  if (!u.isActive || (u.role === 'UNIT_USER' && !u.unit)) {
+  // Tài khoản bị vô hiệu, hoặc cán bộ đơn vị mà đơn vị đã ngừng hoạt động (quyết định 13.16)
+  // → thu hồi phiên ngay ở request này. Không sửa dữ liệu tài khoản.
+  if (!u.isActive || (u.role === 'UNIT_USER' && (!u.unit || !u.unit.isActive))) {
     await revokeSession(session.id);
     return null;
   }

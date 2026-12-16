@@ -6,7 +6,7 @@ import { prisma } from '@/models/db';
 import type { Prisma } from '@/models/db';
 import { env } from '@/models/env';
 import type { AuthPayload } from '@/core/domain';
-import { PASSWORD_MAX_LENGTH } from '@/core/domain';
+import { PASSWORD_MAX_LENGTH, USERNAME_PATTERN } from '@/core/domain';
 import { invalidCredentials, validationError, notFound } from '@/core/errors';
 import type { ValidationIssue } from '@/core/errors';
 import { writeAudit, recordAudit } from '@/services/audit-service';
@@ -72,13 +72,15 @@ export async function login(input: LoginInput, meta: RequestMeta): Promise<Login
   const m = normalizeMeta(meta.ip, meta.userAgent);
   const username = normalizeUsername(typeof input.username === 'string' ? input.username : '');
   const password = typeof input.password === 'string' ? input.password : '';
-  const attempted = username.slice(0, 50);
+  // INFO-14 (quyết định 13.21): chỉ lưu tên đăng nhập đã thử khi đúng dạng tên đăng nhập — tránh lưu
+  // mật khẩu người dùng gõ nhầm vào ô tên đăng nhập.
+  const attempted = USERNAME_PATTERN.test(username) ? username : null;
 
   const fail = async (reason: string, userId: string | null, extra: Record<string, unknown> = {}): Promise<never> => {
     await recordAudit({
       action: 'auth.login.failure',
       actor: null,
-      actorUsername: attempted || null,
+      actorUsername: attempted,
       entityType: userId ? 'User' : null,
       entityId: userId,
       detail: { reason, ...extra },
@@ -98,6 +100,9 @@ export async function login(input: LoginInput, meta: RequestMeta): Promise<Login
 
   if (!user) return fail(wellFormed ? 'UNKNOWN_USER' : 'MALFORMED', null);
   if (!user.isActive) return fail('INACTIVE', user.id);
+  // INFO-07 (quyết định 13.16): cán bộ của đơn vị đã ngừng hoạt động không đăng nhập được. Cùng lỗi, cùng
+  // một lần verify như mọi nhánh khác; không cộng bộ đếm, không sửa dữ liệu tài khoản.
+  if (user.role === 'UNIT_USER' && (!user.unit || !user.unit.isActive)) return fail(user.unit ? 'UNIT_INACTIVE' : 'NO_UNIT', user.id);
   if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
     // Không cộng dồn khi đang khóa (tránh kẻ tấn công kéo dài khóa vô hạn).
     return fail('LOCKED', user.id);
@@ -106,7 +111,6 @@ export async function login(input: LoginInput, meta: RequestMeta): Promise<Login
     const lockedNow = await registerFailure(user.id);
     return fail('BAD_PASSWORD', user.id, lockedNow ? { locked: true } : {});
   }
-  if (user.role === 'UNIT_USER' && !user.unit) return fail('NO_UNIT', user.id);
 
   const newHash = needsRehash(user.passwordHash) ? await hashPassword(password) : null;
   const now = new Date();
@@ -148,10 +152,22 @@ export function getAuthPayload(auth: AuthContext): AuthPayload {
 
 export type ChangePasswordInput = { currentPassword: string; newPassword: string };
 
+/** Thông báo khi tài khoản đang tạm khóa ở endpoint đổi mật khẩu (quyết định 13.15). */
+const LOCKED_CHANGE_MESSAGE = 'Tài khoản đang tạm khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau.';
+
+const isLocked = (lockedUntil: Date | null, now = Date.now()): boolean => !!lockedUntil && lockedUntil.getTime() > now;
+
 /**
  * Đổi mật khẩu của chính mình. Lỗi → VALIDATION_ERROR với details theo trường
  * (không dùng 401 để client không bị đẩy về trang đăng nhập).
- * Nhập sai mật khẩu hiện tại cũng được tính vào bộ đếm khóa tài khoản (chống dò bằng phiên bị đánh cắp).
+ *
+ * Chống dò mật khẩu bằng phiên bị đánh cắp (SEC-003, quyết định 13.15):
+ *  - Tài khoản đang khóa (`lockedUntil > now`) → từ chối NGAY, không xác minh mật khẩu, không đổi bộ đếm.
+ *  - Nhập sai mật khẩu hiện tại được tính vào bộ đếm khóa; lần sai làm KÍCH HOẠT khóa thu hồi MỌI phiên
+ *    (kể cả phiên hiện tại) → request kế tiếp nhận 401.
+ *  - Bước ghi cuối là compare-and-set "chưa bị khóa": request sai chạy song song vừa kích hoạt khóa
+ *    thì request đúng không thể chen vào đổi mật khẩu và xóa trạng thái khóa.
+ * Thất bại không ghi nhật ký (giữ danh sách mã hành động mục 8).
  * Thành công: bỏ cờ mustChangePassword, thu hồi mọi phiên KHÁC phiên hiện tại.
  */
 export async function changePassword(auth: AuthContext, input: ChangePasswordInput): Promise<void> {
@@ -159,11 +175,15 @@ export async function changePassword(auth: AuthContext, input: ChangePasswordInp
   const user = await prisma.user.findUnique({ where: { id: actor.userId } });
   if (!user || !user.isActive) throw notFound();
 
+  const lockedError = () => validationError([{ path: 'currentPassword', message: LOCKED_CHANGE_MESSAGE }], LOCKED_CHANGE_MESSAGE);
+  if (isLocked(user.lockedUntil)) throw lockedError();
+
   const current = typeof input.currentPassword === 'string' ? input.currentPassword : '';
   const next = typeof input.newPassword === 'string' ? input.newPassword : '';
 
   if (!(await verifyPassword(user.passwordHash, current))) {
-    await registerFailure(user.id);
+    const lockedNow = await registerFailure(user.id);
+    if (lockedNow) await revokeUserSessions(user.id);
     throw validationError([{ path: 'currentPassword', message: 'Mật khẩu hiện tại không đúng.' }], 'Mật khẩu hiện tại không đúng.');
   }
 
@@ -175,10 +195,12 @@ export async function changePassword(auth: AuthContext, input: ChangePasswordInp
 
   const newHash = await hashPassword(next);
   await prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: user.id },
-      data: { passwordHash: newHash, mustChangePassword: false, passwordChangedAt: new Date(), failedLoginCount: 0, lockedUntil: null },
+    const now = new Date();
+    const r = await tx.user.updateMany({
+      where: { id: user.id, isActive: true, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+      data: { passwordHash: newHash, mustChangePassword: false, passwordChangedAt: now, failedLoginCount: 0, lockedUntil: null },
     });
+    if (r.count === 0) throw lockedError();
     const revoked = await revokeUserSessions(user.id, { exceptSessionId: auth.sessionId, db: tx });
     await writeAudit(tx, { action: 'auth.password.change', actor, entityType: 'User', entityId: user.id, detail: { revokedSessions: revoked } });
   });

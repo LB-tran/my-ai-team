@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
+import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
 import type { AggregationResult, AggregationRow } from '@app/lib/api-types';
 import { computeDelta, formatNumber, formatPercentSigned, formatSigned } from '@app/lib/format';
 import { Badge, Table, TableContainer, TBody, Td, Th, THead, Tr } from '@/components/ui';
@@ -32,13 +33,21 @@ function totalOf(row: AggregationRow): number | null {
   return row.aggregation === 'NONE' ? null : row.total;
 }
 
+/** Chênh lệch: màu trung tính; phân biệt tăng/giảm bằng mũi tên + dấu +/− và nhãn cho trình đọc màn hình. */
 function DeltaCells({ current, base }: { current: number | null; base: number | null }) {
   const { abs, pct } = computeDelta(current, base);
-  const tone = abs === null || abs === 0 ? '' : abs > 0 ? 'text-success-700' : 'text-danger-700';
+  const Icon = abs === null || abs === 0 ? Minus : abs > 0 ? ArrowUp : ArrowDown;
+  const word = abs === null ? '' : abs === 0 ? 'Không đổi' : abs > 0 ? 'Tăng' : 'Giảm';
   return (
     <>
-      <Td numeric className={clsx('whitespace-nowrap', tone)}>{formatSigned(abs)}</Td>
-      <Td numeric className={clsx('whitespace-nowrap', tone)}>{formatPercentSigned(pct)}</Td>
+      <Td numeric className="whitespace-nowrap text-neutral-800">
+        <span className="inline-flex items-center justify-end gap-1">
+          {abs !== null && <Icon aria-hidden="true" className="size-3.5 text-neutral-500" />}
+          {word && <span className="sr-only">{word} </span>}
+          {formatSigned(abs)}
+        </span>
+      </Td>
+      <Td numeric className="whitespace-nowrap text-neutral-800">{formatPercentSigned(pct)}</Td>
     </>
   );
 }

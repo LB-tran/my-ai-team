@@ -5,6 +5,7 @@ import { prisma } from '@/models/db';
 import type { Prisma } from '@/models/db';
 import type { CreateUserResult, Paginated, PageQuery, Role, User } from '@/core/domain';
 import { ROLES, USERNAME_PATTERN, normalizePage } from '@/core/domain';
+import { escapeLike } from '@/core/like';
 import { conflict, fieldError, forbidden, notFound, validationError } from '@/core/errors';
 import { can, roleRequiresUnit } from '@/core/permissions';
 import { diffFields, writeAudit } from '@/services/audit-service';
@@ -45,7 +46,9 @@ export type UserFilter = PageQuery & { search?: string; role?: Role; unitId?: st
 export async function listUsers(filter: UserFilter, actor: Actor): Promise<Paginated<User>> {
   assertManager(actor);
   const { page, pageSize, skip, take } = normalizePage(filter);
-  const search = filter.search?.trim();
+  // Quyết định 13.20: so khớp theo nghĩa đen — escape \\, %, _ trước khi đưa vào LIKE.
+  const rawSearch = filter.search?.trim();
+  const search = rawSearch ? escapeLike(rawSearch) : undefined;
   const where: Prisma.UserWhereInput = {
     ...(filter.role ? { role: filter.role } : {}),
     ...(filter.unitId ? { unitId: filter.unitId } : {}),

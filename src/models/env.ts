@@ -30,6 +30,7 @@ const schema = z.object({
   SEED_ADMIN_PASSWORD: optionalString,
   SEED_DEMO_DATA: boolFromString.default(false),
   SEED_DEMO_PASSWORD: optionalString,
+  SEED_DEMO_ALLOW_PRODUCTION: boolFromString.default(false),
 });
 
 const parsed = schema.safeParse(process.env);

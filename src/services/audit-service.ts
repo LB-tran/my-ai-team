@@ -10,6 +10,7 @@ import type { Actor } from '@/auth/context';
 import { normalizeMeta } from '@/auth/context';
 import type { AuditAction, AuditLog, Paginated, PageQuery } from '@/core/domain';
 import { normalizePage } from '@/core/domain';
+import { escapeLike } from '@/core/like';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -27,7 +28,20 @@ export type AuditEntry = {
   userAgent?: string | null;
 };
 
-const SENSITIVE_KEY = /pass(word)?|pwd|token|secret|cookie|session|csrf|hash|authorization|credential/i;
+/**
+ * Quy tắc lọc khóa (quyết định 13.22) — thà loại nhầm còn hơn để lọt bí mật:
+ *  1) Khóa chứa bất kỳ chuỗi con nào trong SENSITIVE_KEY (không phân biệt hoa thường) → LOẠI.
+ *     Bao gồm mật khẩu, token, bí mật, hash, cookie, CSRF, Authorization, thông tin xác thực, "sid", "session".
+ *  2) Ngoại lệ DUY NHẤT: khóa nằm trong danh sách cố định SAFE_COUNT_KEYS **và** giá trị là số nguyên
+ *     không âm → giữ lại (chỉ là số đếm, vd `revokedSessions`). Khóa đúng tên nhưng giá trị không phải số
+ *     (chuỗi, đối tượng…) vẫn bị loại, nên không thể dùng ngoại lệ này để lọt mã phiên.
+ */
+const SENSITIVE_KEY = /pass|pwd|token|secret|cookie|session|sid|csrf|hash|authorization|credential|bearer|otp/i;
+const SAFE_COUNT_KEYS: ReadonlySet<string> = new Set(['revokedSessions', 'revokedSessionCount', 'sessionCount']);
+
+function isSafeCount(key: string, value: unknown): boolean {
+  return SAFE_COUNT_KEYS.has(key) && typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
 const MAX_STRING = 500;
 const MAX_ARRAY = 200;
 const MAX_DEPTH = 6;
@@ -57,7 +71,7 @@ export function sanitizeAuditDetail(value: unknown, depth = 0): Prisma.InputJson
       }
       const out: Record<string, Prisma.InputJsonValue | null> = {};
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-        if (SENSITIVE_KEY.test(k)) continue;
+        if (SENSITIVE_KEY.test(k) && !isSafeCount(k, v)) continue;
         out[k] = sanitizeAuditDetail(v, depth + 1);
       }
       return out as Prisma.InputJsonValue;
@@ -117,7 +131,7 @@ export async function listAuditLogs(filter: AuditLogFilter = {}): Promise<Pagina
   const where: Prisma.AuditLogWhereInput = {
     ...(filter.actorId ? { actorId: filter.actorId } : {}),
     // action: khớp chính xác, hoặc tiền tố khi kết thúc bằng '.' (vd "report.")
-    ...(filter.action ? (filter.action.endsWith('.') ? { action: { startsWith: filter.action } } : { action: filter.action }) : {}),
+    ...(filter.action ? (filter.action.endsWith('.') ? { action: { startsWith: escapeLike(filter.action) } } : { action: filter.action }) : {}),
     ...(filter.from || filter.to ? { createdAt: { ...(filter.from ? { gte: filter.from } : {}), ...(filter.to ? { lte: filter.to } : {}) } } : {}),
   };
   const [total, rows] = await prisma.$transaction([

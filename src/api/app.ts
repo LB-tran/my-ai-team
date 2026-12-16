@@ -43,7 +43,7 @@ function mountSpa(app: Express, dir: string): void {
   );
   // Fallback cho router phía client: chỉ với GET/HEAD, không thuộc /api, không phải tệp có đuôi.
   app.use((req: Request, res: Response, next) => {
-    if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api') || path.extname(req.path) !== '') return next();
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || path.extname(req.path) !== '') return next();
     res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(indexFile, (err) => (err ? next(err) : undefined));
   });

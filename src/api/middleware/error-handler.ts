@@ -32,8 +32,12 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     appError = err;
   } else {
     const parsed = fromBodyParser(err);
+    const status = err && typeof err === 'object' ? ((err as HttpLikeError).status ?? (err as HttpLikeError).statusCode) : undefined;
     if (parsed) appError = parsed;
-    else {
+    else if (typeof status === 'number' && status >= 400 && status <= 499) {
+      // 13.14: lỗi 4xx của framework (URI hỏng, thân nén hỏng, …) → 400 chung, không lộ err.message, không log error.
+      appError = validationError([], 'Yêu cầu không hợp lệ.');
+    } else {
       appError = internalError();
       // Chỉ ghi log phía server; không lộ chi tiết cho client.
       (req as { log?: { error: (o: unknown, m: string) => void } }).log?.error({ err }, 'Lỗi không xác định');

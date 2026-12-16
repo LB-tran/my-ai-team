@@ -413,6 +413,10 @@ async function backdate(periodId: string, dueAt: Date): Promise<void> {
 // ---------------------------------------------------------------- main
 
 async function main(): Promise<void> {
+  // 13.18: từ chối ngay từ đầu (trước khi ghi bất cứ gì) khi nạp dữ liệu mẫu ở production.
+  if (env.SEED_DEMO_DATA && env.isProduction && !env.SEED_DEMO_ALLOW_PRODUCTION) {
+    throw new SeedError('Từ chối nạp dữ liệu mẫu (SEED_DEMO_DATA=true) khi NODE_ENV=production. Tắt SEED_DEMO_DATA, hoặc đặt SEED_DEMO_ALLOW_PRODUCTION=true nếu thật sự muốn.');
+  }
   await seedAdmin();
   if (!env.SEED_DEMO_DATA) {
     log('SEED_DEMO_DATA không bật — bỏ qua dữ liệu mẫu.');

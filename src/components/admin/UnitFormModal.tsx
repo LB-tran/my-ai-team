@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import type { Unit } from '@app/lib/api-types';
-import { Alert, Checkbox, FormField, Input, Select, Textarea } from '@/components/ui';
+import { Alert, Checkbox, ConfirmDialog, FormField, Input, Select, Textarea } from '@/components/ui';
 import { useCreateUnit, useUnitTypes, useUpdateUnit } from '@/hooks/api/useUnits';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -42,6 +42,7 @@ export function UnitFormModal({ item, onClose }: { item: Unit | null; onClose: (
   const {
     register,
     handleSubmit,
+    control,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
@@ -67,7 +68,7 @@ export function UnitFormModal({ item, onClose }: { item: Unit | null; onClose: (
     typeOptions.unshift({ id: item.unitType.id, name: item.unitType.name, isActive: true });
   }
 
-  const onSubmit = handleSubmit(async (values) => {
+  const submit = async (values: Values) => {
     setFormError(null);
     const body = {
       code: values.code,
@@ -92,6 +93,17 @@ export function UnitFormModal({ item, onClose }: { item: Unit | null; onClose: (
     } catch (error) {
       setFormError(mapSubmitError(error, setError, FIELDS, 'code'));
     }
+  };
+
+  // Chuyển đơn vị đang hoạt động sang ngừng hoạt động: phải xác nhận (quyết định 13.16).
+  const [pendingDeactivate, setPendingDeactivate] = useState<Values | null>(null);
+  const willDeactivate = useWatch({ control, name: 'isActive' }) === false && item?.isActive === true;
+  const onSubmit = handleSubmit(async (values) => {
+    if (item?.isActive && !values.isActive) {
+      setPendingDeactivate(values);
+      return;
+    }
+    await submit(values);
   });
 
   return (
@@ -143,6 +155,31 @@ export function UnitFormModal({ item, onClose }: { item: Unit | null; onClose: (
         <Textarea rows={2} {...register('address')} />
       </FormField>
       <Checkbox {...register('isActive')}>Đang hoạt động</Checkbox>
+      {willDeactivate && (
+        <Alert tone="warning">
+          Khi ngừng hoạt động, tài khoản của đơn vị sẽ không đăng nhập được và phiên đang mở bị mất hiệu lực. Báo cáo đã có vẫn được giữ.
+        </Alert>
+      )}
+      <ConfirmDialog
+        open={pendingDeactivate !== null}
+        title="Ngừng hoạt động đơn vị"
+        tone="danger"
+        confirmLabel="Ngừng hoạt động"
+        loading={isSubmitting}
+        message={
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Tài khoản của đơn vị sẽ không đăng nhập được; các phiên đang mở bị mất hiệu lực ngay.</li>
+            <li>Các báo cáo đã có vẫn được giữ nguyên.</li>
+            <li>Kích hoạt lại đơn vị thì các tài khoản của đơn vị dùng lại được.</li>
+          </ul>
+        }
+        onCancel={() => setPendingDeactivate(null)}
+        onConfirm={() => {
+          const values = pendingDeactivate;
+          setPendingDeactivate(null);
+          if (values) void submit(values);
+        }}
+      />
     </FormModal>
   );
 }

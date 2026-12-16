@@ -99,6 +99,7 @@ Dockerfile, docker-compose.yml         đóng gói
 5. **Nạp dữ liệu ban đầu:** `npm run db:seed`
    - `SEED_ADMIN_USERNAME` và `SEED_ADMIN_PASSWORD` là **bắt buộc** khi chưa có tài khoản quản trị nào. Mật khẩu phải đạt chính sách: tối thiểu 12 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt, không chứa tên đăng nhập.
    - `SEED_DEMO_DATA=true` nạp danh mục từ `mocks/`, kỳ báo cáo và số liệu mẫu, tài khoản mẫu. Khi bật, `SEED_DEMO_PASSWORD` là **bắt buộc** và phải đạt cùng chính sách.
+   - Khi `NODE_ENV=production`, seed **từ chối** `SEED_DEMO_DATA=true` trừ khi đặt thêm `SEED_DEMO_ALLOW_PRODUCTION=true`. Chỉ đặt cờ này cho bản trình diễn; không bao giờ dùng trên hệ thống thật.
    - Lệnh seed có thể chạy lại. Tài khoản quản trị chỉ được tạo khi chưa có ADMIN nào.
 
 6. **Chạy môi trường phát triển:** `npm run dev`
@@ -144,7 +145,7 @@ Máy chủ đọc và kiểm tra các biến bằng zod tại `src/models/env.ts
 | `DATABASE_URL` | (bắt buộc) | Chuỗi kết nối PostgreSQL. |
 | `TEST_DATABASE_URL` | (trống) | CSDL riêng cho `npm test`. |
 | `APP_ORIGIN` | `http://localhost:5173` | Origin hợp lệ của trang web. Dùng để kiểm tra header `Origin` và CSRF. Phải là URL đầy đủ. |
-| `TRUST_PROXY` | `0` | Số lớp reverse proxy tin cậy, dùng để lấy IP thật của client (0–10). |
+| `TRUST_PROXY` | `0` | Số lớp reverse proxy tin cậy, dùng để lấy IP thật của client (0–10). Mã nguồn mặc định `0` cho chạy trực tiếp; `docker-compose.yml` và `.env.example` đặt `1` vì bản triển khai chuẩn đứng sau đúng một reverse proxy HTTPS. |
 | `COOKIE_SECURE` | `true` nếu `NODE_ENV=production`, ngược lại `false` | Cookie phiên có cờ Secure. |
 | `SESSION_IDLE_MINUTES` | `30` | Phiên hết hạn sau bấy nhiêu phút không hoạt động (1–1440). |
 | `SESSION_ABSOLUTE_HOURS` | `8` | Phiên hết hạn tuyệt đối sau bấy nhiêu giờ (1–168). |
@@ -155,6 +156,7 @@ Máy chủ đọc và kiểm tra các biến bằng zod tại `src/models/env.ts
 | `SEED_ADMIN_PASSWORD` | (trống) | Mật khẩu của quản trị viên đầu tiên. Không ghi vào tài liệu hay mã nguồn. |
 | `SEED_DEMO_DATA` | `false` | `true` hoặc `false`. Có nạp dữ liệu mẫu hay không. |
 | `SEED_DEMO_PASSWORD` | (trống) | Mật khẩu dùng chung cho tài khoản mẫu, bắt buộc khi `SEED_DEMO_DATA=true`. |
+| `SEED_DEMO_ALLOW_PRODUCTION` | `false` | Cờ bắt buộc để nạp dữ liệu mẫu khi `NODE_ENV=production`. Chỉ dành cho bản trình diễn. Không đặt `true` trên hệ thống thật. |
 
 Biến dành riêng cho Docker Compose (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_BIND_ADDRESS`, `APP_PORT`) được mô tả trong `.env.example` và [docs/TRIEN_KHAI.md](docs/TRIEN_KHAI.md).
 
@@ -171,8 +173,10 @@ Chính sách mật khẩu: tối thiểu 12 ký tự, tối đa 128 ký tự; c�
 
 ## Kiểm thử
 
-- Lệnh: `npm test`. Bộ kiểm thử dùng `TEST_DATABASE_URL`, nên CSDL kiểm thử phải là một CSDL **riêng** có tên kết thúc bằng `_test`, không trỏ vào CSDL dùng chung hay CSDL thật.
-- Tính đến thời điểm viết tài liệu này, thư mục `tests/` chưa có trong mã nguồn và [AUDIT.md](AUDIT.md) đang ở trạng thái `PENDING`. Chỉ coi hệ thống đã được kiểm toán khi AUDIT.md ghi `PASSED`.
+- Lệnh: `npm test` (cấu hình tại `tests/vitest.config.ts`).
+- Bộ kiểm thử dùng Vitest và Supertest, chạy **tuần tự** trên CSDL `TEST_DATABASE_URL`. Tên CSDL phải kết thúc bằng `_test`; nếu không, bộ test từ chối chạy để không đụng CSDL thật.
+- Trước khi chạy, bộ test tự áp dụng migration (`prisma migrate deploy`) lên CSDL kiểm thử. Không dùng `migrate reset`. Dữ liệu được làm sạch bằng TRUNCATE trong từng file test.
+- Kết quả kiểm thử và trạng thái kiểm toán hiện hành xem trong [AUDIT.md](AUDIT.md). Chỉ coi hệ thống đã được kiểm toán khi AUDIT.md ghi `PASSED`.
 - Kiểm tra kiểu: `npm run typecheck`.
 
 ## Lưu ý quan trọng
@@ -181,10 +185,22 @@ Chính sách mật khẩu: tối thiểu 12 ký tự, tối đa 128 ký tự; c�
 - Không commit tệp `.env` và không ghi mật khẩu thật vào mã nguồn, tài liệu hay biến `.env.example`.
 - Dữ liệu trong `mocks/` là dữ liệu mẫu. Danh sách đơn vị, lĩnh vực, chỉ tiêu, biểu mẫu cần Ban Nội chính rà soát trước khi dùng chính thức.
 
-## Lộ trình (chưa có trong phiên bản này)
+## Hạn chế đã biết và lộ trình
+
+**Hạn chế đã biết (chấp nhận trong phiên bản này):**
+
+- **Khóa tài khoản có thể bị lợi dụng.** Người biết tên đăng nhập có thể cố ý nhập sai để khóa tạm tài khoản của người khác trong `LOGIN_LOCK_MINUTES` phút (mặc định 15). Đây là đánh đổi của yêu cầu chống dò mật khẩu. Giới hạn tần suất theo IP chỉ giảm nhẹ điều này.
+- **Mật khẩu tạm chưa có thời hạn.** Mật khẩu tạm do quản trị viên cấp không tự hết hạn. Quản trị viên nên giao trực tiếp cho người dùng và yêu cầu đổi ngay lần đăng nhập đầu.
+- **Bộ đếm tần suất lưu trong bộ nhớ tiến trình.** Bộ đếm mất khi khởi động lại và không dùng chung giữa nhiều bản. Vì vậy chỉ chạy **một bản** máy chủ ứng dụng (đúng với cấu hình Compose hiện tại).
+- **Khối `overrides` trong `package.json`** (`effect`, `minimatch`) là biện pháp tạm để `npm audit` sạch. Mỗi lần nâng phiên bản phụ thuộc, chạy lại `npm audit` và gỡ hai ghi đè này khi thư viện gốc đã phát hành bản vá.
+- **Cookie phiên chưa dùng tiền tố `__Host-`.** Đây là tùy chọn tăng cường, để vào lộ trình.
+
+**Lộ trình (chưa có trong phiên bản này):**
 
 - Xác thực hai lớp (TOTP).
 - Đính kèm tệp.
 - Ký số.
 - Thông báo qua email.
 - Quy trình duyệt hai cấp trong nội bộ đơn vị.
+- Thời hạn cho mật khẩu tạm.
+- Tiền tố `__Host-` cho cookie phiên.

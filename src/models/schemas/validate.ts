@@ -41,7 +41,7 @@ function toIssues(issues: readonly LooseIssue[]): ValidationIssue[] {
     if (isDefaultEnglish) {
       switch (i.code) {
         case 'invalid_type':
-          message = i.input === undefined ? 'Trường này là bắt buộc.' : 'Giá trị không đúng kiểu dữ liệu.';
+          message = /received undefined$/.test(i.message) ? 'Trường này là bắt buộc.' : 'Giá trị không đúng kiểu dữ liệu.';
           break;
         case 'too_small':
           message = i.origin === 'string' ? `Giá trị phải có tối thiểu ${String(i.minimum)} ký tự.` : i.origin === 'array' ? `Cần tối thiểu ${String(i.minimum)} phần tử.` : `Giá trị tối thiểu là ${String(i.minimum)}.`;
@@ -67,8 +67,35 @@ function cleanQuery(q: unknown): unknown {
   return Object.fromEntries(Object.entries(q as Record<string, unknown>).filter(([, v]) => v !== ''));
 }
 
+/**
+ * SEC-001 (13.13): PostgreSQL không lưu được U+0000. Duyệt (không đệ quy, an toàn với JSON lồng sâu) mọi chuỗi và
+ * tên khóa trong `value`, trả path của chuỗi đầu tiên chứa NUL (hoặc null).
+ */
+function findNul(value: unknown, root: string): string | null {
+  const stack: Array<{ v: unknown; path: string }> = [{ v: value, path: root }];
+  while (stack.length > 0) {
+    const { v, path } = stack.pop() as { v: unknown; path: string };
+    if (typeof v === 'string') {
+      if (v.includes('\u0000')) return path;
+    } else if (Array.isArray(v)) {
+      v.forEach((x, i) => stack.push({ v: x, path: `${path}.${i}` }));
+    } else if (v !== null && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        if (k.includes('\u0000')) return path;
+        stack.push({ v: x, path: `${path}.${k}` });
+      }
+    }
+  }
+  return null;
+}
+
 export function validate(spec: Spec): RequestHandler {
   return (req, res, next) => {
+    // Chạy cho mọi route dùng validate(), kể cả khi route không khai báo schema cho phần đó.
+    for (const [name, input] of [['params', req.params], ['query', req.query], ['body', req.body]] as const) {
+      const bad = findNul(input, name);
+      if (bad) return next(validationError([{ path: bad, message: 'Giá trị chứa ký tự không hợp lệ.' }], 'Giá trị chứa ký tự không hợp lệ.'));
+    }
     const issues: ValidationIssue[] = [];
     const validated: Validated = {};
     const run = (key: keyof Spec, input: unknown): void => {
