@@ -9,6 +9,7 @@ import { loginHandler } from '@/controllers/auth-controller';
 import { loginBody } from '@/models/schemas/auth';
 import { validate } from '@/models/schemas/validate';
 import { env } from '@/models/env';
+import { isClientAbort } from './middleware/client-abort';
 import { apiNotFound, errorHandler } from './middleware/error-handler';
 import { createLogger, requestLogger } from './middleware/logger';
 import { generalRateLimit, loginRateLimit } from './middleware/rate-limit';
@@ -47,8 +48,11 @@ function mountSpa(app: Express, dir: string): void {
     res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(indexFile, (err?: NodeJS.ErrnoException & { status?: number }) => {
       if (!err || res.headersSent) return;
-      // Thiếu/không đọc được index.html là lỗi phía máy chủ (500 + log); tiền điều kiện/Range của client vẫn là 4xx.
+      // Client ngắt kết nối giữa chừng (13.30): không phải lỗi máy chủ → im lặng, không 500, không log error.
+      if (isClientAbort(err, req, res)) return;
+      // Tiền điều kiện/Range của client (4xx) → 400 chung (13.14). ENOENT của sendFile cũng mang status 404 nhưng là lỗi máy chủ.
       const clientError = err.code !== 'ENOENT' && typeof err.status === 'number' && err.status >= 400 && err.status <= 499;
+      // Còn lại (thiếu/không đọc được index.html: ENOENT, EACCES, EISDIR, mã lạ…) → 500 + log error (13.27).
       next(clientError ? err : new Error(`Không phục vụ được index.html (${err.code ?? 'lỗi không rõ'})`));
     });
   });
