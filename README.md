@@ -158,7 +158,7 @@ Máy chủ đọc và kiểm tra các biến bằng zod tại `src/models/env.ts
 | `SEED_DEMO_PASSWORD` | (trống) | Mật khẩu dùng chung cho tài khoản mẫu, bắt buộc khi `SEED_DEMO_DATA=true`. |
 | `SEED_DEMO_ALLOW_PRODUCTION` | `false` | Cờ bắt buộc để nạp dữ liệu mẫu khi `NODE_ENV=production`. Chỉ dành cho bản trình diễn. Không đặt `true` trên hệ thống thật. |
 
-Biến dành riêng cho Docker Compose (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_BIND_ADDRESS`, `APP_PORT`) được mô tả trong `.env.example` và [docs/TRIEN_KHAI.md](docs/TRIEN_KHAI.md).
+Biến dành riêng cho Docker Compose (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `APP_BIND_ADDRESS`, `APP_PORT`) được mô tả trong `.env.example` và [docs/TRIEN_KHAI.md](docs/TRIEN_KHAI.md). Khi đổi `APP_BIND_ADDRESS` khỏi `127.0.0.1` để reverse proxy ở máy khác kết nối, phải chặn cổng ứng dụng bằng quy tắc `DOCKER-USER` (xem `docs/TRIEN_KHAI.md`, mục 2.6).
 
 ## Tài khoản
 
