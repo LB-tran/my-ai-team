@@ -7,7 +7,7 @@ Tài liệu này dành cho quản trị hạ tầng. Có hai cách triển khai:
 
 Cả hai cách đều đặt máy chủ ứng dụng sau một **reverse proxy HTTPS** trên mạng nội bộ. Mục 4 mô tả reverse proxy.
 
-> **Trạng thái kiểm chứng.** Leader đã kiểm chứng bằng mô phỏng ngoài Docker hai điều: (a) `prisma generate` chạy được khi không có `DATABASE_URL`, như ở tầng build; (b) bố cục runtime `npm ci --omit=dev` cùng `dist/` khởi động được với `NODE_ENV=production`, trả đủ header bảo mật và cookie `HttpOnly; Secure; SameSite=Strict`. **Chưa kiểm chứng:** dựng image và chạy `docker compose` thật, HTTPS và reverse proxy thật, thử tải. Chi tiết ở mục 9. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật.
+> **Trạng thái kiểm chứng.** Các kết quả dưới đây đến từ **mô phỏng ngoài Docker** (không phải chạy container thật): `prisma generate` không cần `DATABASE_URL`; migrate, seed, ứng dụng và xuất Excel chạy bằng user thường không có quyền ghi vào cây mã; bố cục runtime khởi động đúng với `NODE_ENV=production`. **Chưa kiểm chứng:** dựng image và chạy `docker compose` thật, hiệu lực thực tế của `cap_drop`, `no-new-privileges` và hệ tệp gốc chỉ đọc trong container, HTTPS và reverse proxy thật, thử tải. Chi tiết ở mục 9. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật.
 
 ## 1. Yêu cầu
 
@@ -371,19 +371,29 @@ Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằ
 
 ## 9. Mục chưa được kiểm chứng
 
-### 9.1. Đã kiểm chứng bằng mô phỏng (ngoài Docker)
+### 9.1. Đã kiểm chứng bằng mô phỏng (ngoài Docker, không phải container thật)
 
-- `prisma generate` chạy được khi không có `DATABASE_URL`, như ở tầng build của Dockerfile.
-- Bố cục runtime `npm ci --omit=dev` cùng thư mục `dist/` khởi động được với `NODE_ENV=production`. Máy chủ trả đủ header bảo mật, và cookie phiên có `HttpOnly; Secure; SameSite=Strict`.
+Leader đã chạy các mô phỏng sau trên bản mã hiện tại, bằng một user hệ điều hành thường, không có quyền ghi vào cây mã và không có tệp `.env`, với `NODE_ENV=production`:
+
+1. `prisma generate` chạy được khi không có `DATABASE_URL`, như ở tầng build của Dockerfile.
+2. `npx prisma migrate deploy` áp dụng đủ hai migration lên một CSDL trống. Bước migrate **không cần quyền ghi** vào thư mục mã, nên phù hợp với `USER node` ở tầng `migrate`.
+3. `npm run db:seed` tạo tài khoản quản trị ban đầu, chạy bằng user thường.
+4. Với `SEED_DEMO_DATA=true` và `NODE_ENV=production` nhưng thiếu `SEED_DEMO_ALLOW_PRODUCTION=true`, seed **từ chối**: in thông báo tiếng Việt, thoát mã 1, không ghi dữ liệu. Khi thêm `SEED_DEMO_ALLOW_PRODUCTION=true`, seed nạp dữ liệu mẫu thành công.
+5. Ứng dụng (`node dist/server/index.js`) chạy bằng user thường, không có thư mục HOME ghi được, chỉ `/tmp` ghi được. Kiểm tra sức khỏe, đăng nhập và xuất Excel đều thành công. Log không có lỗi quyền ghi (`EACCES`/`EROFS`). Ứng dụng không cần ghi đĩa ngoài `/tmp`, nên phù hợp với `read_only: true` và `tmpfs: [/tmp]`.
+6. `docker compose config` hợp lệ với các tùy chọn tăng cường mới.
+7. Bố cục runtime `npm ci --omit=dev` cùng thư mục `dist/` khởi động được với `NODE_ENV=production`. Máy chủ trả đủ header bảo mật, và cookie phiên có `HttpOnly; Secure; SameSite=Strict`.
+
+Các mô phỏng này giảm rủi ro của `USER node` và `read_only`, nhưng **chưa loại hẳn**: môi trường container thật có thể khác (ví dụ quyền sở hữu tệp, đường dẫn cache của công cụ).
 
 ### 9.2. Chưa kiểm chứng
 
-- **Dựng image và chạy `docker compose` thật.** Môi trường phát triển không có Docker daemon. Chỉ đã kiểm tra cú pháp Compose và cơ chế báo thiếu biến bắt buộc.
-- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) chưa chạy thử. Lệnh dựa trên việc tầng `migrate` có đủ devDependencies, `src/`, `prisma/`, `mocks/` và `tsconfig.json`.
-- **Quyền của user `node` ở tầng `migrate`.** Tầng này nay chạy bằng `USER node`. Chưa kiểm chứng `migrate deploy` và `db:seed` không cần quyền ghi vào mã nguồn.
+- **Dựng image và chạy `docker compose` thật.** Môi trường phát triển không có Docker daemon. Mục 9.1 chỉ là mô phỏng ngoài Docker.
+- **Hiệu lực thực tế của `cap_drop: [ALL]`, `no-new-privileges` và hệ tệp gốc chỉ đọc** trong container. Chưa đo được trên Docker thật.
+- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) chưa chạy thử trong container. Mô phỏng ở mục 9.1 chỉ xác nhận hành vi của lệnh seed bằng user thường.
+- **Quyền của user `node` ở tầng `migrate`** trong container thật: tầng này chạy bằng `USER node`. Mô phỏng ở 9.1 cho thấy migrate và seed không cần quyền ghi vào mã nguồn, nhưng chưa chạy trong container.
 - **HTTPS và reverse proxy thật**, cookie `Secure` trên trình duyệt thật, HSTS.
 - **Thử tải** và từ chối dịch vụ.
-- **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử.
+- **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử trên Docker thật.
 - **Cấu hình nginx và systemd** trong tài liệu này là khung, cần kiểm chứng trên máy chủ thật.
 
 ### 9.3. Tùy chọn tăng cường Docker (chưa chạy thử)
@@ -392,10 +402,10 @@ Các tùy chọn sau đã được thêm vào `docker-compose.yml` và `Dockerfi
 
 | Tùy chọn | Vị trí | Gỡ bằng cách |
 |---|---|---|
-| `read_only: true` và `tmpfs: [/tmp]` (service `app`) | `docker-compose.yml` | Xóa hai khối này. Nếu ứng dụng cần ghi vào một thư mục khác, thêm `tmpfs` cho thư mục đó. |
-| `cap_drop: [ALL]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `cap_drop`. |
+| `read_only: true` và `tmpfs: [/tmp]` (service `app`) | `docker-compose.yml` | Xóa hai khối này. Rủi ro đã giảm nhờ mô phỏng 9.1 (ứng dụng chỉ cần ghi `/tmp`), nhưng chưa loại hẳn. Nếu ứng dụng cần ghi vào một thư mục khác, thêm `tmpfs` cho thư mục đó. |
+| `cap_drop: [ALL]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `cap_drop`. Hiệu lực chưa đo được trên Docker thật. |
 | `security_opt: [no-new-privileges:true]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `security_opt`. |
-| `USER node` ở tầng `migrate` | `Dockerfile` | Xóa dòng `USER node` (khi đó migrate chạy bằng root như trước). |
+| `USER node` ở tầng `migrate` | `Dockerfile` | Xóa dòng `USER node` (khi đó migrate chạy bằng root như trước). Mô phỏng 9.1 cho thấy migrate không cần quyền ghi vào mã, nên rủi ro đã giảm; chưa loại hẳn trong container thật. |
 
 Nếu một tùy chọn gây lỗi, gỡ đúng tùy chọn đó, giữ các tùy chọn còn lại, rồi chạy lại `docker compose up -d --build`.
 
