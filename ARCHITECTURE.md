@@ -140,7 +140,7 @@ export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionStrin
 | `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD` | `false`, — | nạp dữ liệu mẫu + tài khoản mẫu |
 
 Môi trường phát triển cục bộ (đã có sẵn Postgres 16; nếu chưa chạy: `pg_ctlcluster 16 main start`):
-`DATABASE_URL=postgresql://bnc:bnc_local_dev@localhost:5432/bnc_dev`, `TEST_DATABASE_URL=postgresql://bnc:bnc_local_dev@localhost:5432/bnc_test`.
+CSDL phát triển `bnc_dev` và CSDL kiểm thử `bnc_test` (role `bnc`). Chuỗi kết nối thật nằm trong file `.env` cục bộ (không commit) dưới biến `DATABASE_URL` và `TEST_DATABASE_URL`; mẫu: `postgresql://bnc:<mật khẩu>@localhost:5432/bnc_dev`.
 
 ---
 

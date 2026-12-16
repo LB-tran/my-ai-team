@@ -1,0 +1,375 @@
+# Hướng dẫn triển khai và vận hành
+
+Tài liệu này dành cho quản trị hạ tầng. Có hai cách triển khai:
+
+- **Cách A (khuyến nghị): Docker Compose.** Gồm ba service: `db` (PostgreSQL 16), `migrate` (áp dụng migration rồi thoát) và `app` (máy chủ ứng dụng).
+- **Cách B: không dùng Docker.** Chạy bằng Node.js 22 và PostgreSQL 16 trên máy chủ, quản lý bằng systemd.
+
+Cả hai cách đều đặt máy chủ ứng dụng sau một **reverse proxy HTTPS** trên mạng nội bộ. Mục 4 mô tả reverse proxy.
+
+> **Chưa được kiểm chứng.** Dockerfile và docker-compose.yml chưa được build thử và chưa được chạy thử trên máy chủ thật. Môi trường phát triển hiện tại không có Docker daemon. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật, và kiểm tra các bước seed, healthcheck và sao lưu/phục hồi. Xem thêm mục 9.
+
+## 1. Yêu cầu
+
+| Thành phần | Cách A (Docker) | Cách B (không Docker) |
+|---|---|---|
+| Hệ điều hành | Linux có Docker Engine và Docker Compose v2 | Linux có systemd |
+| Node.js | Không cần (nằm trong image `node:22-bookworm-slim`) | Node.js 22 trở lên |
+| PostgreSQL | Không cần (container `postgres:16-alpine`) | PostgreSQL 16 |
+| Mạng | Máy chủ cần tải image và gói npm lần đầu | Máy chủ cần tải gói npm lần đầu |
+| Reverse proxy HTTPS | Bắt buộc | Bắt buộc |
+
+Máy chủ cần đồng bộ giờ (NTP). Hạn nộp, thời điểm gửi và thời điểm duyệt đều dựa vào đồng hồ của máy chủ.
+
+## 2. Cách A: triển khai bằng Docker Compose
+
+### 2.1. Chuẩn bị tệp `.env`
+
+Tệp `.env` nằm ở thư mục gốc dự án, cùng cấp với `docker-compose.yml`. Compose đọc tệp này để thay thế biến.
+
+```bash
+cp .env.example .env
+chmod 600 .env
+```
+
+Điền các giá trị sau trong `.env`:
+
+| Biến | Giá trị cho máy chủ thật |
+|---|---|
+| `NODE_ENV` | `production` |
+| `POSTGRES_DB`, `POSTGRES_USER` | Tên CSDL và người dùng, ví dụ `bnc` |
+| `POSTGRES_PASSWORD` | Mật khẩu mạnh, sinh ngẫu nhiên, **không** dùng giá trị mẫu `DOI_MAT_KHAU` |
+| `APP_ORIGIN` | Địa chỉ HTTPS thật của trang web, ví dụ `https://bnc.example.gov.vn` |
+| `TRUST_PROXY` | `1` nếu có đúng một reverse proxy phía trước |
+| `COOKIE_SECURE` | `true` |
+| `APP_BIND_ADDRESS` | `127.0.0.1` (mặc định), để ứng dụng chỉ nhận kết nối từ reverse proxy trên cùng máy |
+| `APP_PORT` | `3000` (mặc định) |
+| `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (chỉ cần cho lần seed đầu) |
+| `SEED_DEMO_DATA` | `false` |
+| `SEED_DEMO_PASSWORD` | Để trống |
+
+Lưu ý:
+
+- `POSTGRES_PASSWORD` nên chỉ gồm chữ, số, `-` và `_`. Compose ghép mật khẩu vào chuỗi kết nối `DATABASE_URL` mà không mã hóa URL, nên ký tự như `@ : / # ?` sẽ làm hỏng chuỗi kết nối.
+- Với mật khẩu quản trị có ký tự `#`, đặt trong nháy đơn trong `.env`, ví dụ `SEED_ADMIN_PASSWORD='...'`.
+- Không commit `.env` lên kho mã nguồn. Sao lưu `.env` ở nơi an toàn riêng, vì nó chứa bí mật.
+
+Nếu thiếu biến bắt buộc, Compose dừng và báo rõ tên biến còn thiếu (ví dụ `thiếu biến POSTGRES_PASSWORD`).
+
+### 2.2. Build và khởi động
+
+```bash
+docker compose up -d --build
+```
+
+Thứ tự khởi động:
+
+1. `db` khởi động và được xác nhận sẵn sàng bằng `pg_isready`.
+2. `migrate` build từ target `migrate`, chạy `npx prisma migrate deploy` và thoát. Nếu migrate lỗi, `app` không khởi động.
+3. `app` build từ target `runtime`, khởi động `node dist/server/index.js` và chạy ở cổng 3000 của container, được publish ra `${APP_BIND_ADDRESS}:${APP_PORT}`.
+
+Kiểm tra:
+
+```bash
+docker compose ps
+docker compose logs migrate        # phải kết thúc bằng migration thành công
+docker compose logs -f app         # thấy "API đang lắng nghe"
+curl -fsS http://127.0.0.1:3000/api/healthz   # phải trả về {"status":"ok"}
+```
+
+`db` không publish cổng ra ngoài máy chủ. Chỉ các service trong mạng Compose kết nối được tới PostgreSQL.
+
+### 2.3. Nạp dữ liệu ban đầu (seed) lần đầu
+
+Chạy sau khi `migrate` đã thành công:
+
+```bash
+docker compose run --rm migrate npm run db:seed
+```
+
+Lệnh này đọc các biến `SEED_*` từ `.env` (service `migrate` đã nhận các biến này). Không cần đưa mật khẩu vào dòng lệnh.
+
+Kết quả mong đợi trong log:
+
+- Nếu chưa có quản trị viên: `Đã tạo tài khoản ADMIN "<tên>"` (kèm ghi chú bắt buộc đổi mật khẩu).
+- Nếu đã có quản trị viên: `Đã có tài khoản ADMIN — bỏ qua bước tạo quản trị viên.`
+- Nếu `SEED_DEMO_DATA` không bật: `SEED_DEMO_DATA không bật — bỏ qua dữ liệu mẫu.`
+
+Seed có thể chạy lại mà không tạo trùng. Trên máy chủ thật, **không bật** `SEED_DEMO_DATA`. Xem mục 6.
+
+Sau khi seed xong, đăng nhập bằng tài khoản quản trị và đổi mật khẩu ngay theo yêu cầu của hệ thống.
+
+### 2.4. Cập nhật phiên bản
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Khi cập nhật, `migrate` tự chạy migration mới trước khi `app` khởi động lại. **Sao lưu CSDL trước khi cập nhật** (mục 7). Lệnh seed có thể chạy lại an toàn (mục 2.3) nếu bản cập nhật cần nạp lại danh mục.
+
+### 2.5. Dừng và gỡ
+
+- `docker compose stop`: dừng các container, giữ dữ liệu.
+- `docker compose down`: gỡ container và mạng, **giữ** volume `db_data` (dữ liệu vẫn còn).
+- `docker compose down -v`: gỡ cả volume `db_data`. **Xóa toàn bộ dữ liệu CSDL, không khôi phục được nếu không có bản sao lưu.** Chỉ chạy khi chắc chắn.
+
+## 3. Cách B: triển khai không dùng Docker
+
+Các bước dưới đây giả định:
+
+- Mã nguồn đặt tại `/opt/bnc`.
+- Người chạy dịch vụ là `bnc` (tài khoản hệ thống, không đăng nhập được).
+- CSDL PostgreSQL 16 chạy trên cùng máy chủ, chỉ lắng nghe `127.0.0.1`.
+
+### 3.1. Chuẩn bị CSDL
+
+```sql
+CREATE USER bnc WITH PASSWORD 'MAT_KHAU_MANH';
+CREATE DATABASE bnc OWNER bnc;
+```
+
+Giữ `listen_addresses = 'localhost'` trong `postgresql.conf` nếu ứng dụng và CSDL cùng máy.
+
+### 3.2. Cài đặt và build
+
+Chạy với quyền quản trị, rồi chuyển quyền sở hữu cho `bnc`:
+
+```bash
+useradd --system --home /opt/bnc --shell /usr/sbin/nologin bnc
+cd /opt/bnc
+# Đưa mã nguồn vào /opt/bnc (git clone hoặc sao chép), sau đó:
+npm ci                 # cài đầy đủ, cần cho build và migrate
+npm run build          # prisma generate, build giao diện và máy chủ
+npm run db:migrate     # áp dụng migration (cần devDependencies: prisma CLI)
+npm ci --omit=dev     # chỉ giữ phụ thuộc chạy thật
+chown -R bnc:bnc /opt/bnc
+```
+
+Thứ tự này quan trọng: migration cần Prisma CLI là devDependency, nên phải chạy trước khi bỏ devDependencies.
+
+### 3.3. Tệp cấu hình
+
+Tạo `/etc/bnc/bnc.env` (quyền `root:root`, `600`). Mẫu lấy từ `.env.example`, với các giá trị máy chủ thật:
+
+```
+NODE_ENV=production
+PORT=3000
+DATABASE_URL="postgresql://bnc:MAT_KHAU_MANH@127.0.0.1:5432/bnc"
+APP_ORIGIN="https://bnc.example.gov.vn"
+TRUST_PROXY=1
+COOKIE_SECURE=true
+SESSION_IDLE_MINUTES=30
+SESSION_ABSOLUTE_HOURS=8
+LOGIN_MAX_FAILURES=5
+LOGIN_LOCK_MINUTES=15
+LOG_LEVEL=info
+SEED_DEMO_DATA=false
+```
+
+systemd đọc `EnvironmentFile` khi khởi động với quyền root, nên tệp `root:root` quyền `600` là đủ. Dịch vụ chạy bằng `bnc` không cần quyền đọc tệp này.
+
+### 3.4. Nạp dữ liệu ban đầu
+
+Tạo một tệp tạm chỉ root đọc, chứa biến seed. Không ghi mật khẩu vào dòng lệnh hay lịch sử shell:
+
+```bash
+sudo install -m 600 /dev/null /root/bnc-seed.env
+sudo nano /root/bnc-seed.env   # hoặc trình soạn thảo khác
+```
+
+Trong tệp, ghi (thay bằng giá trị thật, mật khẩu đặt trong nháy đơn nếu có ký tự đặc biệt):
+
+```
+SEED_ADMIN_USERNAME=quantri
+SEED_ADMIN_PASSWORD='MAT_KHAU_QUAN_TRI_THAT'
+```
+
+Chạy seed với biến của `/etc/bnc/bnc.env` và tệp tạm, rồi xóa tệp tạm:
+
+```bash
+sudo bash -c 'set -a; . /etc/bnc/bnc.env; . /root/bnc-seed.env; set +a; cd /opt/bnc && npm run db:seed'
+sudo shred -u /root/bnc-seed.env
+```
+
+Kết quả và ý nghĩa giống mục 2.3. Sau khi seed xong, tệp tạm đã bị xóa; mật khẩu chỉ còn trong CSDL dưới dạng băm argon2id.
+
+### 3.5. Dịch vụ systemd
+
+Tệp `/etc/systemd/system/bnc.service`:
+
+```ini
+[Unit]
+Description=Hệ thống báo cáo và tổng hợp số liệu nội chính
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bnc
+Group=bnc
+WorkingDirectory=/opt/bnc
+EnvironmentFile=/etc/bnc/bnc.env
+ExecStart=/usr/bin/node dist/server/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Điều chỉnh `ExecStart` theo đường dẫn Node.js thật (`command -v node`). Sau đó:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now bnc
+systemctl status bnc
+curl -fsS http://127.0.0.1:3000/api/healthz
+```
+
+Máy chủ phải có `dist/client` (sinh bởi `npm run build`) vì máy chủ phục vụ giao diện từ thư mục làm việc `/opt/bnc`.
+
+### 3.6. Cập nhật phiên bản (không Docker)
+
+```bash
+cd /opt/bnc
+# Cập nhật mã nguồn
+npm ci
+npm run build
+npm run db:migrate
+npm ci --omit=dev
+sudo systemctl restart bnc
+```
+
+Sao lưu CSDL trước khi chạy `db:migrate`.
+
+## 4. Reverse proxy HTTPS
+
+Ứng dụng không tự phục vụ HTTPS. Đặt một reverse proxy (ví dụ nginx) phía trước để:
+
+- Kết thúc TLS, bắt buộc HTTPS.
+- Chuyển tiếp yêu cầu tới `127.0.0.1:3000`.
+- Thêm header `X-Forwarded-For` và `X-Forwarded-Proto`.
+
+Ví dụ nginx (chỉ là khung, cần thay tên miền và đường dẫn chứng chỉ thật):
+
+```nginx
+server {
+    listen 80;
+    server_name bnc.example.gov.vn;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name bnc.example.gov.vn;
+
+    ssl_certificate     /etc/ssl/bnc/fullchain.pem;
+    ssl_certificate_key /etc/ssl/bnc/privkey.pem;
+
+    client_max_body_size 1m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Cấu hình phải khớp với ứng dụng:
+
+- `TRUST_PROXY=1`: máy chủ tin một lớp proxy, lấy IP client từ `X-Forwarded-For`. Nếu có nhiều lớp proxy, đặt đúng số lớp. Đặt sai có thể làm giới hạn đăng nhập theo IP không đúng.
+- `APP_ORIGIN` là đúng địa chỉ HTTPS người dùng gõ vào trình duyệt. Sai giá trị này khiến đăng nhập và các thao tác ghi bị chặn với lỗi CSRF.
+- `COOKIE_SECURE=true`: cookie phiên chỉ gửi qua HTTPS.
+- Với `NODE_ENV=production`, máy chủ gửi header HSTS. Chỉ bật khi HTTPS đã hoạt động ổn định.
+
+Nếu reverse proxy nằm trên máy khác, đặt `APP_BIND_ADDRESS` thành địa chỉ IP nội bộ của máy chủ ứng dụng, và chỉ mở cổng 3000 cho IP của proxy trên tường lửa.
+
+## 5. Kiểm tra sức khỏe và nhật ký
+
+**Kiểm tra sức khỏe.** Endpoint `GET /api/healthz` trả về `{"status":"ok"}` mà không cần đăng nhập. Image Docker có sẵn HEALTHCHECK gọi endpoint này. Có thể đưa endpoint vào hệ thống giám sát.
+
+**Nhật ký ứng dụng.** Máy chủ ghi nhật ký JSON (pino) ra đầu ra chuẩn. Mức độ chi tiết theo `LOG_LEVEL`. Nhật ký không ghi mật khẩu, token hay cookie.
+
+- Docker: `docker compose logs -f app`
+- systemd: `journalctl -u bnc -f`
+
+**Nhật ký nghiệp vụ** (đăng nhập, thay đổi dữ liệu, gửi/duyệt báo cáo, xuất Excel) nằm trong CSDL, xem trong giao diện tại **Quản trị > Nhật ký hệ thống**.
+
+**Dọn phiên hết hạn.** Máy chủ tự dọn phiên hết hạn mỗi giờ. Không cần tác vụ định kỳ riêng.
+
+**Giới hạn tần suất mặc định** (mã nguồn `src/api/middleware/rate-limit.ts`): đăng nhập tối đa 20 lần thất bại mỗi IP trong 15 phút; các API khác tối đa 600 yêu cầu mỗi IP mỗi phút. Thân yêu cầu JSON tối đa 200 KB.
+
+## 6. Dữ liệu mẫu trên máy chủ thật
+
+- **Không** đặt `SEED_DEMO_DATA=true` trên máy chủ thật. Chế độ này tạo tài khoản mẫu `chuyenvien`, `lanhdao` và một tài khoản cho mỗi đơn vị, dùng chung một mật khẩu, và các kỳ báo cáo cùng số liệu giả.
+- Nếu từng bật chế độ này trên một môi trường thử rồi chuyển dữ liệu sang máy chủ thật, cần vô hiệu hóa hoặc xóa các tài khoản mẫu, hoặc dựng lại CSDL sạch.
+- Danh mục đơn vị, lĩnh vực, chỉ tiêu, biểu mẫu trong `mocks/` là dữ liệu mẫu. Ban Nội chính cần rà soát và điều chỉnh trong giao diện quản trị trước khi dùng chính thức.
+
+## 7. Sao lưu và phục hồi
+
+Hệ thống chỉ có một nguồn dữ liệu nghiệp vụ là PostgreSQL. Sao lưu CSDL là việc quan trọng nhất.
+
+**Gợi ý lịch sao lưu** (tùy chỉnh theo quy định của đơn vị): sao lưu mỗi ngày, giữ tối thiểu 30 bản gần nhất, sao lưu thêm trước mỗi lần cập nhật phiên bản. Lưu bản sao ở ngoài máy chủ ứng dụng, mã hóa khi lưu trữ. Thử phục hồi định kỳ (ví dụ mỗi quý) trên một máy khác để chắc chắn bản sao dùng được.
+
+### 7.1. Cách A (Docker)
+
+Sao lưu (định dạng nén của `pg_dump`):
+
+```bash
+mkdir -p /var/backups/bnc
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /var/backups/bnc/bnc_$(date +%F_%H%M).dump
+```
+
+Phục hồi (ghi đè dữ liệu hiện tại; dừng `app` trước để không ghi dữ liệu trong lúc phục hồi):
+
+```bash
+docker compose stop app
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < /var/backups/bnc/TEN_TEP.dump
+docker compose up -d app
+```
+
+### 7.2. Cách B (không Docker)
+
+```bash
+pg_dump -h 127.0.0.1 -U bnc -d bnc -Fc -f /var/backups/bnc/bnc_$(date +%F_%H%M).dump
+```
+
+```bash
+sudo systemctl stop bnc
+pg_restore -h 127.0.0.1 -U bnc -d bnc --clean --if-exists --no-owner /var/backups/bnc/TEN_TEP.dump
+sudo systemctl start bnc
+```
+
+Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằng một tài khoản quản trị.
+
+## 8. Danh sách kiểm tra bảo mật trước khi vận hành
+
+- [ ] HTTPS hoạt động với chứng chỉ hợp lệ, HTTP chuyển hướng sang HTTPS.
+- [ ] `NODE_ENV=production`, `COOKIE_SECURE=true`, `APP_ORIGIN` là địa chỉ HTTPS thật.
+- [ ] `TRUST_PROXY` đúng số lớp reverse proxy.
+- [ ] Mật khẩu quản trị đầu tiên đã được đổi khi đăng nhập lần đầu. Mật khẩu PostgreSQL mạnh, không dùng giá trị mẫu.
+- [ ] `SEED_DEMO_DATA=false`. Không có tài khoản mẫu còn hoạt động trên máy chủ thật.
+- [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng 3000 chỉ nhận kết nối từ reverse proxy.
+- [ ] Tệp `.env` hoặc `/etc/bnc/bnc.env` có quyền `600`, không nằm trong kho mã nguồn.
+- [ ] Tường lửa chỉ mở cổng HTTPS (443) cho người dùng trong mạng nội bộ hoặc mạng truyền số liệu chuyên dùng.
+- [ ] Đồng bộ giờ NTP đang hoạt động.
+- [ ] Đã chạy `npm audit --omit=dev` và không còn lỗ hổng mức cao hoặc nghiêm trọng. Lặp lại khi cập nhật phụ thuộc.
+- [ ] Đã thử đăng nhập sai để xác nhận khóa tài khoản hoạt động, rồi mở khóa.
+- [ ] Đã thử sao lưu và phục hồi trên môi trường thử.
+- [ ] Đã đọc mục Lưu ý trong [README.md](../README.md) và danh sách trạng thái kiểm toán trong [AUDIT.md](../AUDIT.md). Chỉ đưa vào vận hành khi AUDIT.md ghi `PASSED`.
+
+## 9. Mục chưa được kiểm chứng
+
+Các điểm sau chưa được xác minh trong môi trường phát triển:
+
+- **Dockerfile và docker-compose.yml chưa được build thử.** Môi trường phát triển không có Docker daemon. Chỉ đã kiểm tra cú pháp Compose và cơ chế báo thiếu biến bắt buộc.
+- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) chưa được chạy thử. Lệnh dựa trên việc tầng `migrate` có đủ devDependencies, `src/`, `prisma/`, `mocks/` và `tsconfig.json` (đã kiểm tra trong Dockerfile và `.dockerignore`).
+- **Build Prisma trong tầng build.** `prisma.config.ts` đọc `DATABASE_URL` lúc build, và lệnh build chạy `prisma generate` mà không có CSDL thật. Cần kiểm chứng `npm run build` trong container.
+- **Tầng runtime chỉ chạy `npm ci --omit=dev`.** Client Prisma sinh ra dùng gói `@prisma/client` (là dependency thật) và wasm đi kèm, nên về lý thuyết không cần thêm tệp. Vẫn cần kiểm chứng khi chạy thật.
+- **Các lệnh nêu trong tài liệu này** đã được đối chiếu với `package.json` và mã nguồn. Các đoạn cấu hình nginx và systemd là khung, cần kiểm chứng trên máy chủ thật.
+- **Bộ kiểm thử** (`npm test`) chưa có trong mã nguồn tại thời điểm viết tài liệu. Trạng thái kiểm toán xem trong [AUDIT.md](../AUDIT.md).
