@@ -431,3 +431,49 @@ describe('Vận hành (lần 2): mặc định an toàn của docker-compose / D
   });
 });
 
+
+// ---------------------------------------------------------------------------------------------
+describe('Vận hành (lần 3): giá trị giữ chỗ trong cấu hình thật (quyết định 28) và câu SQL giữ chỗ (quyết định 26)', () => {
+  const compose = read(path.join(ROOT, 'docker-compose.yml'));
+  const block = (name: string, next: string): string => compose.slice(compose.indexOf(`\n  ${name}:`), compose.indexOf(next));
+  const envExample = read(path.join(ROOT, '.env.example'));
+  const envSource = stripComments(read(path.join(ROOT, 'src', 'models', 'env.ts')));
+
+  it('28: chuỗi giữ chỗ mà env.ts kiểm tra chính là giá trị mẫu của POSTGRES_PASSWORD trong .env.example', () => {
+    const sample = /^POSTGRES_PASSWORD=(.+)$/m.exec(envExample)?.[1];
+    expect(sample).toBe('DOI_MAT_KHAU');
+    expect(envSource).toMatch(/NODE_ENV === 'production' && data\.DATABASE_URL\.includes\('DOI_MAT_KHAU'\)/);
+    // Thông báo lỗi là chuỗi tĩnh: không nội suy biến nào (nên không thể in chuỗi kết nối).
+    const thrown = /DATABASE_URL\.includes\('DOI_MAT_KHAU'\)\) \{\s*throw new Error\(('[^']*')\);/.exec(envSource)?.[1];
+    expect(thrown).toBeDefined();
+    expect(thrown).not.toContain('${');
+  });
+
+  it('28: cả service migrate và app của Compose đều chạy NODE_ENV=production và ghép DATABASE_URL từ POSTGRES_PASSWORD → để nguyên giá trị mẫu thì bị từ chối', () => {
+    for (const [name, next] of [['migrate', '\n  app:'], ['app', '\nvolumes:']] as const) {
+      const b = block(name, next);
+      expect(b, name).toMatch(/^\s+NODE_ENV: production$/m);
+      expect(b, name).toMatch(/^\s+DATABASE_URL: postgresql:\/\/\$\{POSTGRES_USER:\?[^}]*\}:\$\{POSTGRES_PASSWORD:\?[^}]*\}@db:5432\/\$\{POSTGRES_DB:\?[^}]*\}$/m);
+    }
+    // Tài liệu nêu hành vi từ chối và cách xử lý.
+    expect(envExample).toMatch(/từ chối khởi động/);
+    expect(read(path.join(ROOT, 'docs', 'TRIEN_KHAI.md'))).toMatch(/DOI_MAT_KHAU/);
+  });
+
+  it('26: câu SQL giữ chỗ trong auth-service là tagged template; mọi tham số thời gian đều được ép ::timestamp(3), số nguyên ép ::int; không nội suy tên bảng/cột', () => {
+    const src = stripComments(read(path.join(ROOT, 'src', 'auth', 'auth-service.ts')));
+    const m = /\$queryRaw<[^`]*>`([^`]*)`/.exec(src);
+    expect(m).not.toBeNull();
+    const sql = m![1]!;
+    const params = [...sql.matchAll(/\$\{([^}]+)\}(::[a-z]+(?:\(\d+\))?)?/g)].map((x) => ({ name: x[1]!.trim(), cast: x[2] ?? '' }));
+    expect(params.length).toBeGreaterThanOrEqual(8);
+    for (const p of params) {
+      if (['now', 'stale', 'until'].includes(p.name)) expect(p.cast, p.name).toBe('::timestamp(3)');
+      else if (p.name === 'max') expect(p.cast, p.name).toBe('::int');
+      else expect(p.name).toBe('userId');
+    }
+    // Tham số chỉ xuất hiện ở vị trí GIÁ TRỊ (sau toán tử so sánh hoặc dấu =), không ở vị trí định danh.
+    for (const x of sql.matchAll(/(\S+)\s+\$\{/g)) expect(['=', '<', '<=', '>=', '>']).toContain(x[1]);
+    expect(sql).not.toMatch(/now\(\)|CURRENT_TIMESTAMP|AT TIME ZONE/i);
+  });
+});

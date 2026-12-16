@@ -1,26 +1,27 @@
 /**
- * PHÁT HIỆN SEC-005 (kiểm toán lần 2) — ngưỡng khóa tài khoản bị vượt bằng loạt yêu cầu SONG SONG (TOCTOU).
- * GIỮ TEST ĐỎ cho tới khi sửa (src/auth/auth-service.ts — `login` và `changePassword`, sub-agent core-lead).
+ * SEC-005 (phát hiện ở kiểm toán lần 2) — ngưỡng khóa tài khoản bị vượt bằng loạt yêu cầu SONG SONG (TOCTOU).
+ * ĐÃ SỬA ở lần 3 theo quyết định 26 (ARCHITECTURE.md mục 13.B): `login` và `changePassword` GIỮ CHỖ lượt thử
+ * bằng một lệnh ghi có điều kiện TRƯỚC khi xác minh mật khẩu (src/auth/auth-service.ts — `reserveAttempt`).
+ * Các test dưới đây là test HỒI QUY (đã xanh); khẳng định giữ nguyên như khi còn đỏ, chỉ siết thêm thời điểm gửi
+ * lần đoán đúng (xem `waitForBurstInFlight`). Test riêng cho thiết kế giữ chỗ nằm ở lockout-reservation.test.ts.
  *
- * ARCHITECTURE.md mục 8.4: "sai LOGIN_MAX_FAILURES lần → khóa". Thực tế cả `login` lẫn `changePassword` đều
- *   (1) đọc trạng thái khóa, (2) xác minh mật khẩu (chậm, argon2), (3) rồi mới cộng bộ đếm / khóa.
- * Mọi yêu cầu tới trong khoảng (1)→(3) của các yêu cầu khác đều thấy "chưa khóa" và đều được xác minh:
- *  - `login`: lần đoán ĐÚNG nằm trong loạt vẫn tạo được phiên dù trước nó đã có nhiều hơn ngưỡng lần đoán sai
- *    đang được xử lý (nhánh thành công không kiểm tra lại "chưa bị khóa" và còn xóa trạng thái khóa);
- *  - `changePassword`: bước ghi cuối đã là compare-and-set nên mật khẩu thường không đổi được, nhưng phản hồi
- *    của lần đoán đúng KHÁC phản hồi của lần đoán sai (lỗi ở `newPassword` hoặc thông báo "tạm khóa" thay vì
- *    "không đúng") → kẻ có phiên bị đánh cắp vẫn dò ra mật khẩu hiện tại, vượt ngưỡng 5 lần của quyết định 13.15.
+ * Lỗi cũ (lần 2): cả `login` lẫn `changePassword` đều (1) đọc trạng thái khóa, (2) xác minh mật khẩu (chậm, argon2),
+ * (3) rồi mới cộng bộ đếm / khóa. Mọi yêu cầu tới trong khoảng (1)→(3) của các yêu cầu khác đều thấy "chưa khóa":
+ *  - `login`: lần đoán ĐÚNG nằm trong loạt vẫn tạo được phiên dù trước nó đã có nhiều hơn ngưỡng lần đoán sai;
+ *  - `changePassword`: phản hồi của lần đoán đúng KHÁC phản hồi của lần đoán sai (lỗi ở `newPassword` hoặc thông
+ *    báo "tạm khóa" thay vì "không đúng") → kẻ có phiên bị đánh cắp dò ra mật khẩu hiện tại.
  *
  * Cách làm cho test TẤT ĐỊNH và công bằng với mọi cách sửa hợp lý:
  *  - Mọi lần xác minh argon2 (đúng lẫn sai, như nhau) được làm chậm thêm một khoảng cố định để cửa sổ đua tranh
  *    đủ rộng trên mọi máy; không ưu tiên yêu cầu nào.
- *  - Lần đoán ĐÚNG chỉ được gửi SAU KHI đã có ≥ 10 lần đoán sai đi vào bước xác minh — tức nó chắc chắn không
- *    nằm trong 5 lần thử đầu tiên. Một hệ thống thực thi đúng ngưỡng phải từ chối nó và không để lộ rằng nó đúng.
+ *  - Lần đoán ĐÚNG chỉ được gửi SAU KHI đã có ≥ 10 lần xác minh bắt đầu, hoặc (với thiết kế không xác minh cho
+ *    yêu cầu vượt ngưỡng) sau khi đủ LOGIN_MAX_FAILURES lần xác minh mật khẩu SAI trên hash thật đang chạy — tức nó
+ *    chắc chắn không nằm trong 5 lần thử đầu tiên. Hệ thống đúng phải từ chối nó và không để lộ rằng nó đúng.
  *  - Kết quả đo ở thời gian thực (không làm chậm) được ghi trong AUDIT.md, mục SEC-005.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const argon = vi.hoisted(() => ({ started: 0, delayMs: 0 }));
+const argon = vi.hoisted(() => ({ started: 0, startedReal: 0, targetHash: '', delayMs: 0 }));
 
 vi.mock('@node-rs/argon2', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@node-rs/argon2')>();
@@ -28,6 +29,7 @@ vi.mock('@node-rs/argon2', async (importOriginal) => {
     ...mod,
     verify: async (...args: Parameters<typeof mod.verify>) => {
       argon.started += 1;
+      if (argon.targetHash !== '' && String(args[0]) === argon.targetHash) argon.startedReal += 1;
       if (argon.delayMs > 0) await new Promise((r) => setTimeout(r, argon.delayMs));
       return mod.verify(...args);
     },
@@ -53,6 +55,13 @@ async function waitFor(cond: () => boolean, timeoutMs: number): Promise<void> {
   while (!cond() && Date.now() - t0 < timeoutMs) await sleep(5);
 }
 const shape = (res: Response) => JSON.stringify({ status: res.status, body: res.body as unknown });
+/**
+ * Chờ tới khi loạt đoán sai chắc chắn đã chiếm hết các lượt đầu: ≥ 10 lần xác minh đã bắt đầu, HOẶC đủ
+ * LOGIN_MAX_FAILURES lần xác minh trên hash thật của nạn nhân đang chạy (toàn là mật khẩu sai của loạt).
+ */
+async function waitForBurstInFlight(): Promise<void> {
+  await waitFor(() => argon.started >= 10 || argon.startedReal >= env.LOGIN_MAX_FAILURES, 5000);
+}
 
 beforeAll(async () => {
   await resetDb();
@@ -64,9 +73,11 @@ beforeAll(async () => {
 afterEach(() => {
   argon.delayMs = 0;
   argon.started = 0;
+  argon.startedReal = 0;
+  argon.targetHash = '';
 });
 
-describe('[SEC-005] Ngưỡng khóa tài khoản phải đúng cả khi các yêu cầu tới SONG SONG', () => {
+describe('[SEC-005 — đã sửa, hồi quy 26] Ngưỡng khóa tài khoản phải đúng cả khi các yêu cầu tới SONG SONG', () => {
   it('đối chứng (tuần tự): sau 5 lần sai liên tiếp, lần thứ 6 với mật khẩu ĐÚNG bị từ chối', async () => {
     expect(env.LOGIN_MAX_FAILURES).toBe(5);
     const u = await makeUser('BNC_VIEWER');
@@ -84,10 +95,14 @@ describe('[SEC-005] Ngưỡng khóa tài khoản phải đúng cả khi các yê
       const strict = createApp({ logging: false, staticDir: NO_STATIC });
       const u = await makeUser('BNC_VIEWER');
       argon.started = 0;
+      argon.startedReal = 0;
+      argon.targetHash = u.passwordHash;
       argon.delayMs = VERIFY_DELAY_MS;
 
       const wrong = Array.from({ length: BURST }, (_, i) => login(strict, u.username, `${WRONG}${i}`));
-      await waitFor(() => argon.started >= 10, 5000);
+      await waitForBurstInFlight();
+      // Lần đoán đúng được gửi khi loạt sai còn đang được xử lý (chưa yêu cầu nào trả lời).
+      expect(argon.started).toBeGreaterThanOrEqual(env.LOGIN_MAX_FAILURES);
       const guess = await login(strict, u.username, TEST_PASSWORD);
       const others = await Promise.all(wrong);
 
@@ -121,11 +136,14 @@ describe('[SEC-005] Ngưỡng khóa tài khoản phải đúng cả khi các yê
       const u = await makeUser('BNC_VIEWER');
       const stolen = await sessionFor(u);
       argon.started = 0;
+      argon.startedReal = 0;
+      argon.targetHash = u.passwordHash;
       argon.delayMs = VERIFY_DELAY_MS;
 
       // Kẻ tấn công dùng mật khẩu mới yếu để không làm đổi mật khẩu (tránh bị phát hiện), chỉ quan sát lỗi trả về.
       const wrong = Array.from({ length: BURST }, (_, i) => changePw(stolen, `${WRONG}${i}`, 'yeu'));
-      await waitFor(() => argon.started >= 10, 5000);
+      await waitForBurstInFlight();
+      expect(argon.startedReal).toBeGreaterThanOrEqual(env.LOGIN_MAX_FAILURES);
       const guess = await changePw(stolen, TEST_PASSWORD, 'yeu');
       const others = await Promise.all(wrong);
 
@@ -144,18 +162,21 @@ describe('[SEC-005] Ngưỡng khóa tài khoản phải đúng cả khi các yê
       const u = await makeUser('BNC_VIEWER');
       const stolen = await sessionFor(u);
       argon.started = 0;
+      argon.startedReal = 0;
+      argon.targetHash = u.passwordHash;
       argon.delayMs = VERIFY_DELAY_MS;
 
       const wrong = Array.from({ length: BURST }, (_, i) => changePw(stolen, `${WRONG}${i}`, TEST_PASSWORD_2));
-      await waitFor(() => argon.started >= 10, 5000);
+      await waitForBurstInFlight();
+      expect(argon.startedReal).toBeGreaterThanOrEqual(env.LOGIN_MAX_FAILURES);
       const guess = await changePw(stolen, TEST_PASSWORD, TEST_PASSWORD_2);
       const others = await Promise.all(wrong);
 
-      // Phần đã đúng nhờ compare-and-set của 13.15: mật khẩu không bị đổi.
+      // Mật khẩu không bị đổi.
       expect(guess.status).not.toBe(204);
       expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).passwordHash).toBe(u.passwordHash);
       expect(await prisma.auditLog.count({ where: { action: 'auth.password.change', entityId: u.id } })).toBe(0);
-      // Phần còn hở: phản hồi của lần đoán đúng phải không phân biệt được với lần đoán sai.
+      // Phản hồi của lần đoán đúng phải không phân biệt được với lần đoán sai (điểm còn hở ở lần 2).
       expectIndistinguishable(guess, others);
     },
     90_000,

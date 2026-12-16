@@ -523,7 +523,8 @@ describe('Đổi mật khẩu', () => {
    * ĐÃ SỬA ở lần 2 theo quyết định 13.15 (từ chối khi đang khóa + thu hồi mọi phiên khi lần sai kích hoạt khóa).
    * Đây là test HỒI QUY (đã xanh); khẳng định cũ được giữ nguyên và bổ sung khẳng định theo 13.15.
    * Bộ test đầy đủ cho 13.15: tests/integration/change-password-lockout.test.ts.
-   * Phần còn lại (dò bằng loạt yêu cầu SONG SONG) được theo dõi ở SEC-005: tests/security/lockout-race.test.ts.
+   * Phần dò bằng loạt yêu cầu SONG SONG (SEC-005) đã sửa ở lần 3 theo quyết định 26: tests/security/lockout-race.test.ts,
+   * tests/security/lockout-reservation.test.ts.
    */
   it('[SEC-003 — đã sửa, hồi quy 13.15] khi tài khoản đã bị khóa do nhập sai mật khẩu hiện tại, endpoint đổi mật khẩu ngừng xác minh mật khẩu', async () => {
     const sess = await sessionFor(w.viewer);

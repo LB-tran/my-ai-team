@@ -341,25 +341,56 @@ describe('Phục vụ SPA tĩnh', () => {
     }
   });
 
-  // ----- Hồi quy 13.14 trên tệp tĩnh: lỗi 4xx do thư viện phục vụ tệp phát sinh không còn thành 500 -----
+  // ----- 13.14 + quyết định 27 (xử lý INFO-16): lỗi của bước phục vụ tệp tĩnh / SPA -----
+  const GENERIC_400_TEXT = '{"error":{"code":"VALIDATION_ERROR","message":"Yêu cầu không hợp lệ.","details":[]}}';
+  const GENERIC_500_TEXT = '{"error":{"code":"INTERNAL_ERROR","message":"Có lỗi hệ thống. Vui lòng thử lại sau."}}';
+  const bodyText = (res: Response): string => res.text ?? (Buffer.isBuffer(res.body) ? (res.body as Buffer).toString('utf8') : '');
+  const STATIC_URLS = ['/', '/bao-cao/abc', '/assets/app-abc123.js', '/favicon.ico'];
+
+  /** Phản hồi lỗi đi qua errorHandler: JSON, no-store, không còn header nào của TỆP (quyết định 27). */
+  function expectCleanErrorResponse(res: Response, label: string, file?: { etag?: string }): void {
+    expect(res.headers['content-type'], label).toBe('application/json; charset=utf-8');
+    expect(res.headers['cache-control'], label).toBe('no-store');
+    expect(res.headers['last-modified'], label).toBeUndefined();
+    expect(res.headers['content-range'], label).toBeUndefined();
+    expect(res.headers['accept-ranges'], label).toBeUndefined();
+    expect(res.headers['content-encoding'], label).toBeUndefined();
+    expect(res.headers['content-disposition'], label).toBeUndefined();
+    // Nếu còn ETag thì đó phải là ETag của THÂN JSON lỗi do Express sinh, không phải ETag của tệp.
+    if (file?.etag) expect(res.headers.etag, label).not.toBe(file.etag);
+    expectSecurityHeaders(res, label);
+  }
+
   it.each([
     ['Range không thỏa mãn', { Range: 'bytes=99999999-' }],
+    ['Range sai cú pháp nhưng vượt kích thước', { Range: 'bytes=500-400,99999-' }],
     ['If-Match không khớp', { 'If-Match': '"khong-khop"' }],
     ['If-Unmodified-Since trong quá khứ', { 'If-Unmodified-Since': 'Mon, 01 Jan 1990 00:00:00 GMT' }],
-  ])('13.14: %s trên index.html và tài nguyên tĩnh → 4xx, không phải 500; không lộ nội dung ngoài thông báo chung', async (_name, headers) => {
+  ])('13.14 + 27: %s trên index.html, route của SPA và tài nguyên tĩnh → không bao giờ 5xx; lỗi là 400 JSON chung, no-store, không còn header của tệp', async (_name, headers) => {
     const a = spa();
-    for (const url of ['/', '/bao-cao/abc', '/assets/app-abc123.js', '/favicon.ico']) {
+    for (const url of STATIC_URLS) {
+      // Header của tệp khi phục vụ bình thường (để chứng minh chúng KHÔNG xuất hiện trên phản hồi lỗi).
+      const normal = await request(a).get(url);
+      expect(normal.status, url).toBe(200);
+      const file = { etag: normal.headers.etag as string | undefined };
+      expect(file.etag, url).toBeDefined();
+      expect(normal.headers['last-modified'], url).toBeDefined();
+
       let t = request(a).get(url);
       for (const [k, v] of Object.entries(headers)) t = t.set(k, v);
       const res = await t;
-      const text = res.text ?? (Buffer.isBuffer(res.body) ? (res.body as Buffer).toString('utf8') : '');
-      expect(res.status, url).toBeGreaterThanOrEqual(400);
+      const text = bodyText(res);
       expect(res.status, url).toBeLessThan(500);
+      if (res.status >= 400) {
+        expect(res.status, url).toBe(400);
+        expect(text, url).toBe(GENERIC_400_TEXT);
+        expectCleanErrorResponse(res, `${_name} ${url}`, file);
+        expect(Number(res.headers['content-length']), url).toBe(Buffer.byteLength(GENERIC_400_TEXT));
+      } else {
+        // Thư viện được phép bỏ qua Range sai cú pháp và trả trọn tệp (200) — khi đó là phản hồi bình thường.
+        expect(res.status, url).toBe(200);
+      }
       expect(text).not.toMatch(/Range Not Satisfiable|Precondition Failed|stack|node_modules|\/tmp\//);
-      expect(text).not.toContain('SPA_INDEX_MARKER');
-      expect(text).not.toContain('ASSET_MARKER');
-      expect(text).not.toContain('ICON');
-      expect(res.headers['x-content-type-options']).toBe('nosniff');
     }
     // Yêu cầu hợp lệ ngay sau đó vẫn được phục vụ bình thường; Range hợp lệ trả 206.
     expect((await request(a).get('/')).status).toBe(200);
@@ -368,40 +399,173 @@ describe('Phục vụ SPA tĩnh', () => {
     expect(partial.text).toBe('console');
   });
 
-  it('[INFO-16] ghi nhận hành vi hiện tại: phản hồi lỗi của tệp tĩnh giữ Content-Type và Cache-Control của TỆP; thân là JSON tĩnh, không chứa dữ liệu từ yêu cầu', async () => {
-    // Không phải lỗ hổng khai thác được (thân phản hồi cố định, có nosniff + CSP) nhưng là điểm cần dọn:
-    // lỗi 400 của tài nguyên /assets mang "public, max-age=31536000, immutable". Xem AUDIT.md mục INFO-16.
+  it('27: ba lỗi tiền điều kiện/Range chắc chắn xảy ra trên tài nguyên tĩnh và index.html đều là 400 (không rơi vào nhánh "trả trọn tệp")', async () => {
     const a = spa();
-    const marker = 'DAU-VET-TU-YEU-CAU-7731';
-    const res = await request(a).get(`/assets/app-abc123.js?x=${marker}`).set('Range', 'bytes=99999999-').set('X-Thu', marker);
-    expect(res.status).toBe(400);
-    expect(res.text).toBe('{"error":{"code":"VALIDATION_ERROR","message":"Yêu cầu không hợp lệ.","details":[]}}');
-    expect(res.text).not.toContain(marker);
-    expectSecurityHeaders(res, 'INFO-16');
-    // Hành vi hiện tại (chưa lý tưởng) — nếu được sửa, cập nhật hai dòng dưới thành application/json + no-store.
-    expect(res.headers['content-type']).toMatch(/^text\/javascript/);
-    expect(res.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    for (const url of STATIC_URLS) {
+      for (const headers of [{ Range: 'bytes=99999999-' }, { 'If-Match': '"khong-khop"' }, { 'If-Unmodified-Since': 'Mon, 01 Jan 1990 00:00:00 GMT' }] as Array<Record<string, string>>) {
+        let t = request(a).get(url);
+        for (const [k, v] of Object.entries(headers)) t = t.set(k, v);
+        const res = await t;
+        expect(res.status, `${url} ${JSON.stringify(headers)}`).toBe(400);
+        expect(bodyText(res)).toBe(GENERIC_400_TEXT);
+      }
+    }
   });
 
-  it('[INFO-16] index.html biến mất sau khi khởi động: client nhận lỗi chung chung (không lộ đường dẫn tệp), API vẫn hoạt động', async () => {
+  it('[INFO-16 — đã sửa, 27] phản hồi lỗi của /assets không còn mang Content-Type và Cache-Control "immutable" của tệp; không phản chiếu dữ liệu từ yêu cầu', async () => {
+    const a = spa();
+    const marker = 'DAU-VET-TU-YEU-CAU-7731';
+    const normal = await request(a).get('/assets/app-abc123.js');
+    expect(normal.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(normal.headers['content-type']).toMatch(/^text\/javascript/);
+
+    const res = await request(a).get(`/assets/app-abc123.js?x=${marker}`).set('Range', 'bytes=99999999-').set('X-Thu', marker);
+    expect(res.status).toBe(400);
+    expect(bodyText(res)).toBe(GENERIC_400_TEXT);
+    expect(bodyText(res)).not.toContain(marker);
+    expect(JSON.stringify(res.headers)).not.toContain(marker);
+    expectCleanErrorResponse(res, 'INFO-16 /assets', { etag: normal.headers.etag as string });
+    // Không còn dấu vết nào của chính sách lưu đệm dài hạn trên phản hồi lỗi.
+    expect(JSON.stringify(res.headers)).not.toMatch(/immutable|max-age|public/);
+    // HEAD cũng vậy.
+    const head = await request(a).head('/assets/app-abc123.js').set('If-Match', '"khong-khop"');
+    expect(head.status).toBe(400);
+    expect(head.headers['cache-control']).toBe('no-store');
+    expect(head.headers['content-type']).toBe('application/json; charset=utf-8');
+    expect(JSON.stringify(head.headers)).not.toMatch(/immutable|max-age|public/);
+  });
+
+  it('27: bản sửa không làm mất header lưu đệm của phản hồi THÀNH CÔNG (200/206/304)', async () => {
+    const a = spa();
+    const asset = await request(a).get('/assets/app-abc123.js');
+    expect(asset.status).toBe(200);
+    expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(asset.headers.etag).toBeDefined();
+    expect(asset.headers['last-modified']).toBeDefined();
+    expect(asset.headers['accept-ranges']).toBe('bytes');
+    const icon = await request(a).get('/favicon.ico');
+    expect(icon.headers['cache-control']).toBe('public, max-age=3600');
+    const index = await request(a).get('/bao-cao/abc');
+    expect(index.headers['cache-control']).toBe('no-cache');
+    expect(index.headers['content-type']).toMatch(/^text\/html/);
+    const partial = await request(a).get('/assets/app-abc123.js').set('Range', 'bytes=0-6');
+    expect(partial.status).toBe(206);
+    expect(partial.headers['content-range']).toMatch(/^bytes 0-6\/\d+$/);
+    expect(partial.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    const notModified = await request(a).get('/assets/app-abc123.js').set('If-None-Match', asset.headers.etag as string);
+    expect(notModified.status).toBe(304);
+    expect(bodyText(notModified)).toBe('');
+    expect(notModified.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('27: tệp tĩnh không tồn tại → 404 không lưu đệm dài hạn, không lộ gì; không đi qua nhánh lỗi máy chủ', async () => {
+    const a = spa();
+    for (const url of ['/assets/khong-co.js', '/khong-co.png', '/assets/app-abc123.js.map']) {
+      const res = await request(a).get(url).set('Range', 'bytes=99999999-');
+      expect(res.status, url).toBe(404);
+      expect(bodyText(res)).not.toContain('SPA_INDEX_MARKER');
+      expect(JSON.stringify(res.headers)).not.toMatch(/immutable|max-age/);
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+    }
+  });
+
+  it('27: index.html biến mất sau khi khởi động → 500 INTERNAL_ERROR chung (JSON, no-store, không lộ đường dẫn tệp); kèm Range/If-Match cũng vẫn 500; API và tài nguyên tĩnh khác vẫn hoạt động', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'bnc-static-mat-'));
     try {
       const dir = path.join(root, 'client');
-      mkdirSync(dir, { recursive: true });
+      mkdirSync(path.join(dir, 'assets'), { recursive: true });
       writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>SPA_TAM</title>');
+      writeFileSync(path.join(dir, 'assets', 'a.js'), 'console.log("A")');
       const a = makeApp({ staticDir: dir });
       expect((await request(a).get('/')).status).toBe(200);
       rmSync(path.join(dir, 'index.html'));
-      for (const url of ['/', '/dang-nhap']) {
-        const res = await request(a).get(url);
-        expect(res.status, url).toBeGreaterThanOrEqual(400);
-        expect(res.text).not.toContain(root);
-        expect(res.text).not.toMatch(/ENOENT|no such file|index\.html|stack/);
-        expect(res.headers['x-content-type-options']).toBe('nosniff');
+      const variants: Array<[string, Record<string, string>]> = [
+        ['/', {}],
+        ['/dang-nhap', {}],
+        ['/bao-cao/abc', { Range: 'bytes=99999999-' }],
+        ['/', { 'If-Match': '"khong-khop"' }],
+      ];
+      for (const [url, headers] of variants) {
+        let t = request(a).get(url);
+        for (const [k, v] of Object.entries(headers)) t = t.set(k, v);
+        const res = await t;
+        const label = `${url} ${JSON.stringify(headers)}`;
+        expect(res.status, label).toBe(500);
+        expect(bodyText(res), label).toBe(GENERIC_500_TEXT);
+        expect(bodyText(res)).not.toContain(root);
+        expect(bodyText(res)).not.toMatch(/ENOENT|no such file|index\.html|stack/);
+        expectCleanErrorResponse(res, label);
       }
+      const head = await request(a).head('/');
+      expect(head.status).toBe(500);
+      expect(head.headers['cache-control']).toBe('no-store');
+      // Lỗi của client trên tài nguyên còn tồn tại vẫn là 400, không bị kéo thành 500.
+      const badRange = await request(a).get('/assets/a.js').set('Range', 'bytes=99999999-');
+      expect(badRange.status).toBe(400);
+      expect((await request(a).get('/assets/a.js')).status).toBe(200);
       expect((await call(a, 'GET', '/api/auth/me', { sess: sAdmin })).status).toBe(200);
       expect((await request(a).get('/api/healthz')).status).toBe(200);
+      // Tệp xuất hiện lại → phục vụ bình thường, không cần khởi động lại.
+      writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>SPA_TAM_2</title>');
+      const back = await request(a).get('/dang-nhap');
+      expect(back.status).toBe(200);
+      expect(back.text).toContain('SPA_TAM_2');
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('27: thiếu index.html được ghi ở log mức error (mỗi yêu cầu một dòng chẩn đoán có nêu index.html); lỗi Range/If-Match của client KHÔNG sinh log mức error', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'bnc-static-log-'));
+    const lines: string[] = [];
+    vi.stubEnv('LOG_LEVEL', 'info');
+    vi.resetModules();
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
+      lines.push(String(chunk));
+      return true;
+    }) as never);
+    const entries = () =>
+      lines
+        .join('')
+        .split('\n')
+        .filter((l) => l.trim().startsWith('{'))
+        .map((l) => JSON.parse(l) as { level: number; msg?: string; err?: { message?: string; stack?: string }; res?: { statusCode?: number } });
+    try {
+      const dir = path.join(root, 'client');
+      mkdirSync(path.join(dir, 'assets'), { recursive: true });
+      writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>SPA_TAM</title>');
+      writeFileSync(path.join(dir, 'assets', 'a.js'), 'console.log("A")');
+      const { createApp } = await import('@/api/app');
+      const logged = createApp({ staticDir: dir, rateLimit: { login: { limit: 100_000 }, general: { limit: 1_000_000 } } });
+
+      // (1) Lỗi do client (index.html còn nguyên): 400, không có dòng mức error.
+      expect((await request(logged).get('/').set('Range', 'bytes=99999999-')).status).toBe(400);
+      expect((await request(logged).get('/bao-cao').set('If-Match', '"x"')).status).toBe(400);
+      expect((await request(logged).get('/assets/a.js').set('Range', 'bytes=99999999-')).status).toBe(400);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(entries().filter((e) => e.level >= 50)).toEqual([]);
+      expect(entries().filter((e) => e.res?.statusCode === 400 && e.level < 50).length).toBe(3);
+
+      // (2) Thiếu index.html: 500 và đúng một dòng mức error cho mỗi yêu cầu.
+      rmSync(path.join(dir, 'index.html'));
+      expect((await request(logged).get('/')).status).toBe(500);
+      expect((await request(logged).get('/dang-nhap').set('Range', 'bytes=99999999-')).status).toBe(500);
+      await new Promise((r) => setTimeout(r, 30));
+      // Mỗi yêu cầu: một dòng chẩn đoán của errorHandler (nêu index.html) + một dòng truy cập 500 của pino-http.
+      const diagnostics = entries().filter((e) => e.level >= 50 && e.msg === 'Lỗi không xác định');
+      expect(diagnostics).toHaveLength(2);
+      for (const e of diagnostics) {
+        expect(String(e.err?.message)).toContain('index.html');
+        expect(String(e.err?.message)).toContain('ENOENT');
+        // Dòng log không cần (và không nên) mang đường dẫn tuyệt đối của thư mục triển khai.
+        expect(JSON.stringify(e)).not.toContain(root);
+      }
+      expect(entries().filter((e) => e.level >= 50 && e.res?.statusCode === 500)).toHaveLength(2);
+      expect(entries().filter((e) => e.level >= 50)).toHaveLength(4);
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllEnvs();
+      vi.resetModules();
       rmSync(root, { recursive: true, force: true });
     }
   });
