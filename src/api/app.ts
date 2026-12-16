@@ -33,6 +33,13 @@ const ONE_YEAR = 31_536_000;
 const MAX_DEFERRED_PER_CONNECTION = 16;
 const deferredPerConnection = new WeakMap<Socket, number>();
 
+/**
+ * Đường dẫn thuộc /api (không phân biệt hoa thường). MỘT phép thử dùng chung cho bộ hoãn, phần phục vụ tệp tĩnh và
+ * fallback SPA (13.34): yêu cầu như thế không bao giờ mở tệp, mà đi tiếp tới phần xử lý /api. Nhờ vậy mọi yêu cầu có
+ * thể mở tệp đều đã qua bộ hoãn — kể cả `/api/../assets/x` mà `send` sẽ chuẩn hóa thành tệp thật.
+ */
+const isApiPath = (p: string): boolean => /^\/api(?:\/|$)/i.test(p);
+
 function mountSpa(app: Express, dir: string): void {
   const indexFile = path.join(dir, 'index.html');
   // INFO-20 (13.34): với yêu cầu nối ống (pipelining), phản hồi còn xếp hàng chưa có socket (`res.socket === null`).
@@ -40,7 +47,7 @@ function mountSpa(app: Express, dir: string): void {
   // (không rò mô tả tệp). Số yêu cầu bị hoãn trên MỘT kết nối bị giới hạn (WeakMap theo socket, không giữ tham chiếu
   // mạnh, không gắn listener lên socket); vượt ngưỡng thì đóng kết nối. Không ảnh hưởng /api và method khác.
   app.use((req: Request, res: Response, next) => {
-    if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || res.socket) return next();
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || isApiPath(req.path) || res.socket) return next();
     const sock = req.socket;
     // Kết nối đã bị đóng (kể cả các yêu cầu còn lại của cùng khối dữ liệu đang phân tích): không làm gì thêm.
     if (sock.destroyed) return undefined;
@@ -56,20 +63,20 @@ function mountSpa(app: Express, dir: string): void {
     });
     return undefined;
   });
-  app.use(
-    express.static(dir, {
-      index: false,
-      fallthrough: true,
-      setHeaders(res, filePath) {
-        if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
-        else if (filePath.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', `public, max-age=${ONE_YEAR}, immutable`);
-        else res.setHeader('Cache-Control', 'public, max-age=3600');
-      },
-    }),
-  );
+  const serveStatic = express.static(dir, {
+    index: false,
+    fallthrough: true,
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+      else if (filePath.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', `public, max-age=${ONE_YEAR}, immutable`);
+      else res.setHeader('Cache-Control', 'public, max-age=3600');
+    },
+  });
+  // /api không bao giờ được phục vụ như tệp tĩnh (kể cả sau khi `send` chuẩn hóa `..`/`%2F`): chuyển thẳng tới /api.
+  app.use((req: Request, res: Response, next) => (isApiPath(req.path) ? next() : serveStatic(req, res, next)));
   // Fallback cho router phía client: chỉ với GET/HEAD, không thuộc /api, không phải tệp có đuôi.
   app.use((req: Request, res: Response, next) => {
-    if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || path.extname(req.path) !== '') return next();
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || isApiPath(req.path) || path.extname(req.path) !== '') return next();
     res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(indexFile, (err?: NodeJS.ErrnoException & { status?: number }) => {
       if (!err) return;
