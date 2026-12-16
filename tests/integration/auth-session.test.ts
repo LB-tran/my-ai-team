@@ -518,12 +518,14 @@ describe('Đổi mật khẩu', () => {
   });
 
   /**
-   * PHÁT HIỆN SEC-003 (giữ test ĐỎ cho tới khi sửa).
-   * Mục 13.8: lần nhập sai mật khẩu hiện tại "được tính vào bộ đếm khóa tài khoản" nhằm chống dò mật khẩu
-   * bằng phiên bị đánh cắp. Thực tế: sau 5 lần sai tài khoản được đánh dấu khóa nhưng endpoint đổi mật khẩu
-   * vẫn tiếp tục nhận và xác minh mật khẩu → việc khóa không chặn được việc dò qua chính endpoint này.
+   * SEC-003 (kiểm toán lần 1): sau 5 lần sai, tài khoản được đánh dấu khóa nhưng endpoint đổi mật khẩu vẫn tiếp tục
+   * nhận và xác minh mật khẩu → khóa không chặn được việc dò bằng phiên bị đánh cắp.
+   * ĐÃ SỬA ở lần 2 theo quyết định 13.15 (từ chối khi đang khóa + thu hồi mọi phiên khi lần sai kích hoạt khóa).
+   * Đây là test HỒI QUY (đã xanh); khẳng định cũ được giữ nguyên và bổ sung khẳng định theo 13.15.
+   * Bộ test đầy đủ cho 13.15: tests/integration/change-password-lockout.test.ts.
+   * Phần còn lại (dò bằng loạt yêu cầu SONG SONG) được theo dõi ở SEC-005: tests/security/lockout-race.test.ts.
    */
-  it('[SEC-003] khi tài khoản đã bị khóa do nhập sai mật khẩu hiện tại, endpoint đổi mật khẩu phải ngừng xác minh mật khẩu', async () => {
+  it('[SEC-003 — đã sửa, hồi quy 13.15] khi tài khoản đã bị khóa do nhập sai mật khẩu hiện tại, endpoint đổi mật khẩu ngừng xác minh mật khẩu', async () => {
     const sess = await sessionFor(w.viewer);
     const before = await prisma.user.findUniqueOrThrow({ where: { id: w.viewer.id } });
     for (let i = 0; i < 5; i++) {
@@ -531,7 +533,7 @@ describe('Đổi mật khẩu', () => {
       expect(r.status).toBe(400);
     }
     const locked = await prisma.user.findUniqueOrThrow({ where: { id: w.viewer.id } });
-    // Điều kiện tiền đề (đang đúng): bộ đếm đã kích hoạt khóa.
+    // Điều kiện tiền đề: bộ đếm đã kích hoạt khóa.
     expect(locked.lockedUntil).not.toBeNull();
     expect(locked.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
 
@@ -540,6 +542,21 @@ describe('Đổi mật khẩu', () => {
     expect(res.status, 'đổi mật khẩu vẫn thành công dù tài khoản đang bị khóa').not.toBe(204);
     const after = await prisma.user.findUniqueOrThrow({ where: { id: w.viewer.id } });
     expect(after.passwordHash).toBe(before.passwordHash);
+
+    // 13.15: phiên dùng để dò đã bị thu hồi → 401 và cookie bị xóa.
+    expect(res.status).toBe(401);
+    expect(errorCode(res)).toBe('UNAUTHENTICATED');
+    expect(await prisma.session.count({ where: { userId: w.viewer.id, revokedAt: null } })).toBe(0);
+    // 13.15: kể cả với một phiên khác còn hiệu lực, khi đang khóa thì bị từ chối ngay tại currentPassword.
+    const other = await sessionFor(w.viewer);
+    const again = await call(app, 'POST', '/api/auth/change-password', { sess: other, body: { currentPassword: TEST_PASSWORD, newPassword: TEST_PASSWORD_2 } });
+    expect(again.status).toBe(400);
+    expect((again.body as { error: { details: Array<{ path: string; message: string }> } }).error.details).toEqual([
+      { path: 'currentPassword', message: 'Tài khoản đang tạm khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau.' },
+    ]);
+    const final = await prisma.user.findUniqueOrThrow({ where: { id: w.viewer.id } });
+    expect(final.passwordHash).toBe(before.passwordHash);
+    expect(final.lockedUntil).toEqual(locked.lockedUntil);
   });
 });
 

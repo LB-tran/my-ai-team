@@ -2,10 +2,12 @@
  * NHÓM 9 — ĐẦU VÀO ĐỘC HẠI (ARCHITECTURE.md mục 7.1, 8.7, 8.8, 8.13).
  * SQL injection, XSS lưu trữ, JSON hỏng/quá lớn, giá trị biên, HPP, prototype pollution, Unicode.
  */
+import { connect } from 'node:net';
+import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { TEST_PASSWORD, actorOf, driveReport, makePeriod, prisma, reportOf, resetDb, seedWorld, sessionFor } from '../helpers/db';
+import { TEST_PASSWORD, actorOf, driveReport, makePeriod, makeUser, prisma, reportOf, resetDb, seedWorld, sessionFor } from '../helpers/db';
 import type { Sess, World } from '../helpers/db';
 import { call, errorCode, login, makeApp, sessionSetCookie } from '../helpers/http';
 
@@ -335,20 +337,53 @@ describe('JSON hỏng, sai kiểu, quá lớn', () => {
   });
 
   /**
-   * PHÁT HIỆN SEC-002 (giữ test ĐỎ cho tới khi sửa): thân khai báo Content-Encoding: gzip nhưng dữ liệu
-   * không phải gzip → body-parser ném lỗi có status 400 (Z_DATA_ERROR) nhưng errorHandler quy về 500.
+   * SEC-002 (kiểm toán lần 1: thân khai báo Content-Encoding: gzip nhưng dữ liệu không phải gzip → 500).
+   * ĐÃ SỬA ở lần 2 theo quyết định 13.14: lỗi 4xx do framework phát sinh → 400 VALIDATION_ERROR với thông báo
+   * chung "Yêu cầu không hợp lệ.", không lộ thông điệp nội bộ. Các test dưới đây là test HỒI QUY (đã xanh);
+   * khẳng định được siết từ "không phải 500" thành đúng mã/thân phản hồi theo 13.14.
    */
-  describe('[SEC-002] thân nén hỏng phải trả 4xx, không phải 500', () => {
-    it('đã đăng nhập: POST /fields với Content-Encoding: gzip và dữ liệu rác', async () => {
-      const res = await sendEncoded('gzip', Buffer.from('day khong phai gzip'));
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+  describe('[SEC-002 — đã sửa, hồi quy 13.14] thân nén hỏng → 400 VALIDATION_ERROR chung, không phải 500', () => {
+    const GENERIC_400 = { error: { code: 'VALIDATION_ERROR', message: 'Yêu cầu không hợp lệ.', details: [] } };
+    const good = gzipSync(Buffer.from(JSON.stringify({ code: 'GZ_HONG', name: 'x' })));
+    const BROKEN: Array<[string, string, Buffer]> = [
+      ['gzip + dữ liệu rác', 'gzip', Buffer.from('day khong phai gzip')],
+      ['GZIP (chữ hoa) + dữ liệu rác', 'GZIP', Buffer.from('day khong phai gzip')],
+      ['gzip bị cắt cụt ở cuối', 'gzip', Buffer.from(good.subarray(0, good.length - 6))],
+      ['gzip chỉ còn phần đầu', 'gzip', Buffer.from(good.subarray(0, 10))],
+      ['gzip thân rỗng', 'gzip', Buffer.alloc(0)],
+      ['deflate + dữ liệu rác', 'deflate', Buffer.from('day khong phai deflate')],
+      ['br + dữ liệu rác', 'br', Buffer.from('day khong phai brotli')],
+    ];
+
+    it.each(BROKEN)('đã đăng nhập: POST /fields với %s', async (_name, encoding, payload) => {
+      const audits = await prisma.auditLog.count();
+      const res = await sendEncoded(encoding, payload);
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(GENERIC_400);
+      expect(res.headers['content-type']).toBe('application/json; charset=utf-8');
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.text).not.toMatch(/zlib|incorrect header|unexpected end|Z_DATA|Z_BUF|stack|node_modules/i);
+      expect(await prisma.field.count({ where: { code: 'GZ_HONG' } })).toBe(0);
+      expect(await prisma.auditLog.count()).toBe(audits);
     });
 
-    it('CHƯA đăng nhập: POST /auth/login với Content-Encoding: gzip và dữ liệu rác', async () => {
-      const res = await sendEncoded('gzip', Buffer.from('day khong phai gzip'), '/api/auth/login', null);
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+    it.each(BROKEN)('CHƯA đăng nhập: POST /auth/login với %s', async (_name, encoding, payload) => {
+      const audits = await prisma.auditLog.count();
+      const res = await sendEncoded(encoding, payload, '/api/auth/login', null);
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(GENERIC_400);
+      expect(sessionSetCookie(res)).toBeUndefined();
+      // Thân không đọc được → chưa tới bước xác minh mật khẩu, không ghi nhật ký đăng nhập thất bại.
+      expect(await prisma.auditLog.count()).toBe(audits);
+    });
+
+    it('thân nén hỏng lặp lại nhiều lần không làm ứng dụng ngừng phục vụ; thân gzip hợp lệ chứa JSON hỏng vẫn báo "JSON không hợp lệ"', async () => {
+      for (let i = 0; i < 20; i++) expect((await sendEncoded('gzip', Buffer.from(`rac ${i}`))).status).toBe(400);
+      const badJson = await sendEncoded('gzip', gzipSync(Buffer.from('{khong phai json')));
+      expect(badJson.status).toBe(400);
+      expect(badJson.body).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Nội dung JSON không hợp lệ.', details: [] } });
+      expect((await call(app, 'GET', '/api/auth/me', { sess: sOfficer })).status).toBe(200);
+      expect((await sendEncoded('gzip', gzipSync(Buffer.from(JSON.stringify({ code: 'GZ_SAU_LOI', name: 'Vẫn chạy' }))))).status).toBe(201);
     });
   });
 
@@ -551,58 +586,282 @@ describe('Unicode', () => {
   });
 
   /**
-   * PHÁT HIỆN SEC-001 (giữ test ĐỎ cho tới khi sửa): ký tự NUL (U+0000) trong chuỗi đầu vào.
-   * PostgreSQL không chấp nhận 0x00 trong text → Prisma ném lỗi → 500 INTERNAL_ERROR.
-   * Đầu vào sai phải được trả 4xx (mục 7.1: VALIDATION_ERROR), không phải lỗi hệ thống.
+   * SEC-001 (kiểm toán lần 1: ký tự NUL (U+0000) trong chuỗi đầu vào → PostgreSQL từ chối → 500 INTERNAL_ERROR).
+   * ĐÃ SỬA ở lần 2 theo quyết định 13.13: `validate()` duyệt mọi chuỗi và tên khóa của params/query/body,
+   * trả 400 VALIDATION_ERROR trước khi chạm CSDL — kể cả đăng nhập. Các test dưới đây là test HỒI QUY (đã xanh);
+   * khẳng định được siết từ "không phải 500" thành đúng mã, thông báo và đường dẫn trường lỗi.
    */
-  describe('[SEC-001] ký tự NUL (U+0000) phải bị từ chối bằng 4xx, không phải 500', () => {
-    it('POST /auth/login (CHƯA đăng nhập) với username chứa NUL', async () => {
-      const res = await call(app, 'POST', '/api/auth/login', { raw: { contentType: 'application/json', payload: '{"username":"a\\u0000b","password":"Bat-Ky#2026xY"}' } });
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+  describe('[SEC-001 — đã sửa, hồi quy 13.13] ký tự NUL (U+0000) → 400 VALIDATION_ERROR, không phải 500', () => {
+    const NUL_MESSAGE = 'Giá trị chứa ký tự không hợp lệ.';
+    const nulBody = (path: string) => ({ error: { code: 'VALIDATION_ERROR', message: NUL_MESSAGE, details: [{ path, message: NUL_MESSAGE }] } });
+    const json = (payload: string) => ({ contentType: 'application/json', payload });
+
+    it('POST /auth/login (CHƯA đăng nhập) với username hoặc password chứa NUL → 400, không xác minh, không ghi nhật ký, không tạo phiên', async () => {
+      // Tài khoản riêng, chắc chắn không bị khóa (quantri.test có thể đang tạm khóa do các test SQLi phía trên).
+      const fresh = await makeUser('BNC_VIEWER');
+      const audits = await prisma.auditLog.count();
+      const sessions = await prisma.session.count();
+      const u = await call(app, 'POST', '/api/auth/login', { raw: json('{"username":"a\\u0000b","password":"Bat-Ky#2026xY"}') });
+      expect(u.status).toBe(400);
+      expect(u.body).toEqual(nulBody('body.username'));
+      // Mật khẩu ĐÚNG kèm NUL ở cuối không được coi là đúng (không cắt chuỗi tại NUL).
+      const p = await call(app, 'POST', '/api/auth/login', { raw: json(`{"username":"${fresh.username}","password":"${TEST_PASSWORD}\\u0000"}`) });
+      expect(p.status).toBe(400);
+      expect(p.body).toEqual(nulBody('body.password'));
+      expect(sessionSetCookie(p)).toBeUndefined();
+      // Tên đăng nhập đúng + NUL ở cuối cũng không khớp tài khoản thật.
+      const t = await call(app, 'POST', '/api/auth/login', { raw: json(`{"username":"${fresh.username}\\u0000","password":"${TEST_PASSWORD}"}`) });
+      expect(t.status).toBe(400);
+      expect(t.body).toEqual(nulBody('body.username'));
+      expect(sessionSetCookie(t)).toBeUndefined();
+      expect(await prisma.auditLog.count()).toBe(audits);
+      expect(await prisma.session.count()).toBe(sessions);
+      const after = await prisma.user.findUniqueOrThrow({ where: { id: fresh.id } });
+      expect(after.failedLoginCount).toBe(0);
+      expect(after.lockedUntil).toBeNull();
+      // Đối chứng: cùng tài khoản, không có NUL → đăng nhập được.
+      expect((await login(app, fresh.username, TEST_PASSWORD)).res.status).toBe(200);
     });
 
-    it('GET /reports/%00 (tham số đường dẫn)', async () => {
-      const res = await call(app, 'GET', '/api/reports/%00', { sess: sAdmin });
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+    it.each([
+      ['GET', '/api/reports/%00', 'params.id'],
+      ['GET', '/api/users/a%00b', 'params.id'],
+      ['GET', '/api/periods/%00/progress', 'params.id'],
+      ['GET', '/api/aggregation/periods/x%00/export', 'params.periodId'],
+      ['GET', '/api/users?search=%00', 'query.search'],
+      ['GET', '/api/units?search=a%00b&page=1', 'query.search'],
+      ['GET', '/api/indicators?search=%00', 'query.search'],
+      ['GET', '/api/audit-logs?action=auth.%00', 'query.action'],
+      ['GET', '/api/users?search=a&search=%00', 'query.search.1'],
+      ['GET', '/api/users?khoa-la=%00', 'query.khoa-la'],
+      ['GET', '/api/users?kh%00oa=1', 'query'],
+    ] as const)('%s %s (tham số đường dẫn / truy vấn) → 400 tại %s', async (method, url, path) => {
+      const res = await call(app, method, url, { sess: sAdmin });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(nulBody(path));
     });
 
-    it('GET /users?search=%00 (tham số truy vấn)', async () => {
-      const res = await call(app, 'GET', '/api/users?search=%00', { sess: sAdmin });
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+    it.each([
+      ['giá trị chuỗi', '{"code":"NUL_1","name":"a\\u0000b"}', 'body.name'],
+      ['NUL ở đầu chuỗi', '{"code":"NUL_2","name":"\\u0000abc"}', 'body.name'],
+      ['chỉ gồm NUL', '{"code":"NUL_3","name":"\\u0000"}', 'body.name'],
+      ['trong trường mã', '{"code":"NUL\\u00004","name":"x"}', 'body.code'],
+      ['trong TÊN KHÓA', '{"code":"NUL_5","name":"x","la\\u0000":1}', 'body'],
+      ['trong khóa lạ lồng sâu', '{"code":"NUL_6","name":"x","a":{"b":[{"c":"\\u0000"}]}}', 'body.a.b.0.c'],
+    ] as const)('POST /fields với NUL %s (thân JSON) → 400, không tạo bản ghi', async (_name, payload, path) => {
+      const fields = await prisma.field.count();
+      const res = await call(app, 'POST', '/api/fields', { sess: sOfficer, raw: json(payload) });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(nulBody(path));
+      expect(await prisma.field.count()).toBe(fields);
     });
 
-    it('POST /fields với name chứa NUL (thân JSON)', async () => {
-      const res = await call(app, 'POST', '/api/fields', { sess: sOfficer, raw: { contentType: 'application/json', payload: '{"code":"NUL_1","name":"a\\u0000b"}' } });
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+    it('PUT /reports/:id/values với NUL ở ghi chú báo cáo, ghi chú từng dòng và mã chỉ tiêu (lồng trong mảng) → 400, báo cáo không đổi', async () => {
+      const before = await prisma.report.findUniqueOrThrow({ where: { id: repA } });
+      const cases: Array<[string, string]> = [
+        [`{"version":${before.version},"note":"a\\u0000b","values":[]}`, 'body.note'],
+        [`{"version":${before.version},"values":[{"indicatorId":"${w.indReq.id}","value":1,"note":"x\\u0000"}]}`, 'body.values.0.note'],
+        [`{"version":${before.version},"values":[{"indicatorId":"${w.indReq.id}","value":1},{"indicatorId":"a\\u0000b","value":2}]}`, 'body.values.1.indicatorId'],
+      ];
+      for (const [payload, path] of cases) {
+        const res = await call(app, 'PUT', `/api/reports/${repA}/values`, { sess: sA, raw: json(payload) });
+        expect(res.status, path).toBe(400);
+        expect(res.body).toEqual(nulBody(path));
+      }
+      const after = await prisma.report.findUniqueOrThrow({ where: { id: repA } });
+      expect(after.version).toBe(before.version);
+      expect(after.updatedAt).toEqual(before.updatedAt);
     });
 
-    it('PUT /reports/:id/values với ghi chú chứa NUL', async () => {
+    it('các endpoint ghi khác (tạo người dùng, trả báo cáo, đổi mật khẩu, đăng xuất) cũng từ chối NUL trước khi xử lý', async () => {
+      const users = await prisma.user.count();
+      const mk = await call(app, 'POST', '/api/users', { sess: sAdmin, raw: json('{"username":"nul.user","fullName":"Họ\\u0000Tên","role":"BNC_VIEWER"}') });
+      expect(mk.status).toBe(400);
+      expect(mk.body).toEqual(nulBody('body.fullName'));
+      expect(await prisma.user.count()).toBe(users);
+
+      const repB = await reportOf(periodId, w.unitB.id);
+      const ret = await call(app, 'POST', `/api/reports/${repB.id}/return`, { sess: sOfficer, raw: json('{"reason":"Đề nghị rà soát lại\\u0000 số liệu."}') });
+      expect(ret.status).toBe(400);
+      expect(ret.body).toEqual(nulBody('body.reason'));
+      expect((await prisma.report.findUniqueOrThrow({ where: { id: repB.id } })).status).toBe('APPROVED');
+
+      const victim = await sessionFor(w.viewer);
+      const cp = await call(app, 'POST', '/api/auth/change-password', { sess: victim, raw: json(`{"currentPassword":"${TEST_PASSWORD}\\u0000","newPassword":"Doi-Moi#2027zW9"}`) });
+      expect(cp.status).toBe(400);
+      expect(cp.body).toEqual(nulBody('body.currentPassword'));
+      // Bị chặn ở tầng kiểm tra dữ liệu: không tính là một lần nhập sai mật khẩu.
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: w.viewer.id } })).failedLoginCount).toBe(0);
+
+      const lo = await call(app, 'POST', '/api/auth/logout', { sess: victim, raw: json('{"x":"\\u0000"}') });
+      expect(lo.status).toBe(400);
+      expect((await call(app, 'GET', '/api/auth/me', { sess: victim })).status).toBe(200);
+    });
+
+    it('JSON lồng 2.000 tầng có NUL ở đáy được duyệt không đệ quy: 400, không tràn ngăn xếp', async () => {
+      const deep = `{"code":"NUL_SAU","name":"x","d":${'['.repeat(2000)}"\\u0000"${']'.repeat(2000)}}`;
+      const res = await call(app, 'POST', '/api/fields', { sess: sOfficer, raw: json(deep) });
+      expect(res.status).toBe(400);
+      expect(errorCode(res)).toBe('VALIDATION_ERROR');
+      expect((res.body as { error: { message: string } }).error.message).toBe(NUL_MESSAGE);
+      expect((await call(app, 'GET', '/api/auth/me', { sess: sOfficer })).status).toBe(200);
+    });
+
+    it('cookie phiên chứa %00 → 401 (không tra cứu được phiên, không lỗi 500)', async () => {
+      const res = await call(app, 'GET', '/api/auth/me', { headers: { Cookie: 'bnc_sid=abc%00def' } });
+      expect(res.status).toBe(401);
+      expect(errorCode(res)).toBe('UNAUTHENTICATED');
+      const csrf = await call(app, 'POST', '/api/fields', { sess: sOfficer, csrf: 'abc', headers: { Cookie: `${sOfficer.cookie}; khac=%00` }, body: { code: 'NUL_CK', name: 'x' } });
+      expect(csrf.status).toBe(403);
+    });
+
+    it('header/đường dẫn chứa byte NUL thô bị bộ phân tích HTTP của Node từ chối (400) trước khi tới ứng dụng, không ghi nhật ký', async () => {
+      const server = app.listen(0, '127.0.0.1');
+      await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+      const { port } = server.address() as AddressInfo;
+      const rawRequest = (bytes: Buffer) =>
+        new Promise<string>((resolve, reject) => {
+          const sock = connect(port, '127.0.0.1');
+          let data = '';
+          sock.setTimeout(4000, () => sock.destroy());
+          sock.on('connect', () => sock.write(bytes));
+          sock.on('data', (c) => (data += c.toString('latin1')));
+          sock.on('close', () => resolve(data));
+          sock.on('error', reject);
+        });
+      try {
+        // Tài khoản riêng cho test này (quantri.test có thể đang tạm khóa do các test SQLi phía trên).
+        const fresh = await makeUser('BNC_VIEWER');
+        const audits = await prisma.auditLog.count();
+        const sessions = await prisma.session.count();
+        const body = JSON.stringify({ username: fresh.username, password: TEST_PASSWORD });
+        const head = (extra: string) => `POST /api/auth/login HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\n${extra}Connection: close\r\n\r\n${body}`;
+        for (const raw of [
+          Buffer.from(head('User-Agent: Trinh\0Duyet\r\n'), 'latin1'),
+          Buffer.from(head('X-Forwarded-For: 10.0.0.1\0\r\n'), 'latin1'),
+          Buffer.from(head('Cookie: bnc_sid=a\0b\r\n'), 'latin1'),
+          Buffer.from('GET /api/users/a\0b HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n', 'latin1'),
+        ]) {
+          const answer = await rawRequest(raw);
+          expect(answer.startsWith('HTTP/1.1 400 Bad Request')).toBe(true);
+          expect(answer).not.toContain('bnc_sid=');
+        }
+        // Đối chứng: cùng yêu cầu không có NUL đăng nhập được qua socket thô.
+        const ok = await rawRequest(Buffer.from(head('User-Agent: Trinh-Duyet\r\n'), 'latin1'));
+        expect(ok.startsWith('HTTP/1.1 200 OK')).toBe(true);
+        expect(await prisma.auditLog.count()).toBe(audits + 1);
+        expect(await prisma.session.count()).toBe(sessions + 1);
+      } finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    it('KHÔNG chặn nhầm dữ liệu hợp lệ: tiếng Việt có dấu, xuống dòng/tab trong ghi chú, emoji, và chuỗi 6 ký tự "\\u0000" theo nghĩa đen', async () => {
+      const name = 'Chỉ tiêu “Phòng, chống tham nhũng” — Đặng Thị Ỷ Lan (đợt 2) 🎯';
+      const description = 'Dòng 1\nDòng 2\r\n\tthụt đầu dòng';
+      const made = await call(app, 'POST', '/api/indicators', {
+        sess: sOfficer,
+        body: { code: 'NUL_OK_1', name, fieldId: w.field.id, unitLabel: 'vụ', valueType: 'INTEGER', aggregation: 'SUM', childRule: 'NONE', description },
+      });
+      expect(made.status).toBe(201);
+      const row = await prisma.indicator.findUniqueOrThrow({ where: { code: 'NUL_OK_1' } });
+      expect(row.name).toBe(name);
+      expect(row.description).toBe(description);
+
+      // Chuỗi gồm dấu gạch chéo ngược + "u0000" (6 ký tự in được) KHÔNG phải ký tự NUL → hợp lệ, lưu nguyên văn.
+      const literal = await call(app, 'POST', '/api/fields', { sess: sOfficer, raw: json('{"code":"NUL_OK_2","name":"ma \\\\u0000 theo nghia den"}') });
+      expect(literal.status).toBe(201);
+      expect((await prisma.field.findUniqueOrThrow({ where: { code: 'NUL_OK_2' } })).name).toBe('ma \\u0000 theo nghia den');
+
       const v = await prisma.report.findUniqueOrThrow({ where: { id: repA } });
-      const res = await call(app, 'PUT', `/api/reports/${repA}/values`, { sess: sA, raw: { contentType: 'application/json', payload: `{"version":${v.version},"note":"a\\u0000b","values":[]}` } });
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+      const note = 'Ghi chú nhiều dòng:\n- Vụ việc thứ nhất (đã xử lý)\n- Vụ việc thứ hai\t(đang xác minh)';
+      const saved = await call(app, 'PUT', `/api/reports/${repA}/values`, { sess: sA, body: { version: v.version, note, values: [{ indicatorId: w.indReq.id, value: 3, note: 'Tăng so với kỳ trước\nlý do: rà soát lại' }] } });
+      expect(saved.status).toBe(200);
+      const after = await prisma.report.findUniqueOrThrow({ where: { id: repA }, include: { values: true } });
+      expect(after.note).toBe(note);
+      expect(after.values.find((x) => x.indicatorId === w.indReq.id)?.note).toBe('Tăng so với kỳ trước\nlý do: rà soát lại');
+
+      // Tìm kiếm bằng tiếng Việt có dấu và ký tự %00 đã mã hóa HAI lần (chuỗi "%00" theo nghĩa đen) vẫn được phục vụ.
+      const found = await call(app, 'GET', `/api/indicators?search=${encodeURIComponent('Đặng Thị Ỷ')}`, { sess: sOfficer });
+      expect(found.status).toBe(200);
+      expect((found.body as { data: Array<{ code: string }> }).data.map((x) => x.code)).toEqual(['NUL_OK_1']);
+      expect((await call(app, 'GET', '/api/users?search=%2500', { sess: sAdmin })).status).toBe(200);
     });
   });
 
   /**
-   * PHÁT HIỆN SEC-002 (giữ test ĐỎ cho tới khi sửa): phần trăm-mã-hóa hỏng trong tham số đường dẫn
-   * làm Express ném URIError (status 400) nhưng errorHandler quy về 500 INTERNAL_ERROR.
+   * SEC-002 (kiểm toán lần 1: phần trăm-mã-hóa hỏng trong đường dẫn → Express ném URIError (status 400) nhưng
+   * errorHandler quy về 500). ĐÃ SỬA ở lần 2 theo quyết định 13.14 → 400 VALIDATION_ERROR "Yêu cầu không hợp lệ.".
+   * Test HỒI QUY (đã xanh); khẳng định được siết thành đúng mã/thân phản hồi.
    */
-  describe('[SEC-002] phần trăm-mã-hóa hỏng trong đường dẫn phải trả 4xx, không phải 500', () => {
-    it.each([['/api/reports/%E0%A4%A'], ['/api/users/%'], ['/api/periods/%zz/progress'], ['/api/aggregation/periods/%C0%'], ['/api/templates/%ff%']])('đã đăng nhập: GET %s', async (url) => {
+  describe('[SEC-002 — đã sửa, hồi quy 13.14] phần trăm-mã-hóa hỏng trong đường dẫn → 400 VALIDATION_ERROR chung, không phải 500', () => {
+    const GENERIC_400 = { error: { code: 'VALIDATION_ERROR', message: 'Yêu cầu không hợp lệ.', details: [] } };
+
+    it.each([
+      ['/api/reports/%E0%A4%A'],
+      ['/api/users/%'],
+      ['/api/periods/%zz/progress'],
+      ['/api/aggregation/periods/%C0%'],
+      ['/api/templates/%ff%'],
+      ['/api/users/%C0%AF'],
+      ['/api/users/%u0041'],
+      ['/api/reports/%ED%A0%80'],
+      ['/api/units/%FF'],
+      ['/API/users/%'],
+    ])('đã đăng nhập: GET %s', async (url) => {
       const res = await call(app, 'GET', url, { sess: sAdmin });
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(GENERIC_400);
+      expect(res.headers['content-type']).toBe('application/json; charset=utf-8');
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.text).not.toMatch(/URIError|Failed to decode|decodeURIComponent|stack|node_modules/);
     });
 
-    it('CHƯA đăng nhập: GET /api/reports/%E0%A4%A', async () => {
-      const res = await call(app, 'GET', '/api/reports/%E0%A4%A');
-      expect(errorCode(res)).not.toBe('INTERNAL_ERROR');
-      expect(res.status).toBeLessThan(500);
+    it('phương thức ghi với tham số đường dẫn hỏng: 400 (đã đăng nhập, đủ CSRF), không đổi dữ liệu, không ghi nhật ký', async () => {
+      const audits = await prisma.auditLog.count();
+      for (const [method, url] of [
+        ['POST', '/api/reports/%/submit'],
+        ['PATCH', '/api/users/%E0%A4%A'],
+        ['POST', '/api/users/%zz/reset-password'],
+        ['PUT', '/api/reports/%C0%AF/values'],
+      ] as const) {
+        const res = await call(app, method, url, { sess: sAdmin, body: {} });
+        expect(res.status, url).toBe(400);
+        expect(res.body).toEqual(GENERIC_400);
+      }
+      expect(await prisma.auditLog.count()).toBe(audits);
+    });
+
+    it('CHƯA đăng nhập: URI hỏng không vượt qua được bước xác thực — GET nhận 400 chung (không dữ liệu), phương thức ghi nhận 401', async () => {
+      // Express giải mã tham số khi khớp route, TRƯỚC middleware kiểm tra quyền của route → GET ẩn danh nhận 400
+      // chung chung (không phải 200, không lộ dữ liệu, không lộ thông điệp nội bộ).
+      for (const url of ['/api/reports/%E0%A4%A', '/api/users/%', '/api/periods/%zz/progress']) {
+        const res = await call(app, 'GET', url);
+        expect(res.status, url).toBe(400);
+        expect(res.body).toEqual(GENERIC_400);
+        expect(sessionSetCookie(res)).toBeUndefined();
+      }
+      for (const [method, url] of [
+        ['POST', '/api/reports/%/submit'],
+        ['PATCH', '/api/users/%E0%A4%A'],
+        ['PUT', '/api/reports/%C0%AF/values'],
+      ] as const) {
+        const res = await call(app, method, url, { body: {} });
+        expect(res.status, url).toBe(401);
+        expect(errorCode(res)).toBe('UNAUTHENTICATED');
+      }
+    });
+
+    it('URI hợp lệ nhưng "lạ" (mã hóa %2F, %25, ..%2f) không khớp route → 404, không phải 400/500; truy vấn hỏng không gây lỗi', async () => {
+      for (const url of ['/api/users/a%2Fb', '/api/users/%25', '/api/%2e%2e%2fusers', '/api/reports/..%2f..%2fusers']) {
+        const res = await call(app, 'GET', url, { sess: sAdmin });
+        expect(res.status, url).toBe(404);
+        expect(errorCode(res)).toBe('NOT_FOUND');
+      }
+      // Chuỗi truy vấn chứa % hỏng do bộ phân tích query xử lý khoan dung → không phải lỗi máy chủ.
+      const q = await call(app, 'GET', '/api/users?search=%E0%A4%A&x=%', { sess: sAdmin });
+      expect(q.status).toBeLessThan(500);
+      expect(errorCode(q)).not.toBe('INTERNAL_ERROR');
     });
   });
 });
