@@ -21,4 +21,5 @@ Thư mục này chứa **dữ liệu mẫu** để chạy thử hệ thống bá
 - Các trường tham chiếu (`unitTypeCode`, `fieldCode`, `parentCode`, `indicators[].code`, `unitTypeCodes`, `unitCodes`) phải trỏ tới mã có trong các tệp tương ứng.
 - Chỉ tiêu cha và chỉ tiêu con luôn cùng `fieldCode`. Biểu mẫu chứa chỉ tiêu con thì cũng chứa chỉ tiêu cha.
 - Quy tắc `childRule` ở chỉ tiêu cha: `EACH_LE_PARENT` (mỗi con không vượt cha), `SUM_EQ_PARENT` (tổng các con bằng cha), `NONE` (không ràng buộc).
+- `cumulative`: `true` nếu là số phát sinh trong kỳ, được cộng dồn qua các kỳ (lũy kế). `false` nếu là số tồn / số tại thời điểm (ví dụ số vụ đang theo dõi, số người phải kê khai, số việc phải thi hành), không cộng dồn qua các kỳ.
 - `valueType`: `INTEGER` cho số vụ, người, đơn, lượt, cuộc, việc; `DECIMAL` (2 chữ số thập phân) cho số tiền tính bằng triệu đồng.
