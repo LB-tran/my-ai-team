@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import type { Socket } from 'node:net';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -28,15 +29,32 @@ export type AppOptions = {
 };
 
 const ONE_YEAR = 31_536_000;
+/** Số yêu cầu tệp tĩnh nối ống tối đa được hoãn trên một kết nối (13.34); vượt thì đóng kết nối. */
+const MAX_DEFERRED_PER_CONNECTION = 16;
+const deferredPerConnection = new WeakMap<Socket, number>();
 
 function mountSpa(app: Express, dir: string): void {
   const indexFile = path.join(dir, 'index.html');
   // INFO-20 (13.34): với yêu cầu nối ống (pipelining), phản hồi còn xếp hàng chưa có socket (`res.socket === null`).
   // Chỉ mở tệp khi phản hồi của CHÍNH nó đã tới lượt giữ kết nối; nếu kết nối đóng trước thì không bao giờ mở tệp
-  // (không rò mô tả tệp). Chỉ một listener trên `res` (không đụng socket); không ảnh hưởng /api và method khác.
+  // (không rò mô tả tệp). Số yêu cầu bị hoãn trên MỘT kết nối bị giới hạn (WeakMap theo socket, không giữ tham chiếu
+  // mạnh, không gắn listener lên socket); vượt ngưỡng thì đóng kết nối. Không ảnh hưởng /api và method khác.
   app.use((req: Request, res: Response, next) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || res.socket) return next();
-    res.once('socket', () => next());
+    const sock = req.socket;
+    // Kết nối đã bị đóng (kể cả các yêu cầu còn lại của cùng khối dữ liệu đang phân tích): không làm gì thêm.
+    if (sock.destroyed) return undefined;
+    const n = (deferredPerConnection.get(sock) ?? 0) + 1;
+    if (n > MAX_DEFERRED_PER_CONNECTION) {
+      sock.destroy();
+      return undefined;
+    }
+    deferredPerConnection.set(sock, n);
+    res.once('socket', () => {
+      deferredPerConnection.set(sock, Math.max(0, (deferredPerConnection.get(sock) ?? 1) - 1));
+      next();
+    });
+    return undefined;
   });
   app.use(
     express.static(dir, {
