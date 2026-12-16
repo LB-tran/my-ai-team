@@ -47,13 +47,15 @@ function mountSpa(app: Express, dir: string): void {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || /^\/api(?:\/|$)/i.test(req.path) || path.extname(req.path) !== '') return next();
     res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(indexFile, (err?: NodeJS.ErrnoException & { status?: number }) => {
-      if (!err || res.headersSent) return;
-      // Client ngắt kết nối giữa chừng (13.30): không phải lỗi máy chủ → im lặng, không 500, không log error.
+      if (!err) return;
+      // Client đã ngắt kết nối thật (13.30/13.32): không còn ai để trả lời → im lặng, không log từ warn trở lên.
       if (isClientAbort(err, req, res)) return;
+      // Header đã gửi mà vẫn lỗi (không phải client hủy): chuyển cho errorHandler — ghi log rồi đóng kết nối, không để treo.
+      if (res.headersSent) return next(err);
       // Tiền điều kiện/Range của client (4xx) → 400 chung (13.14). ENOENT của sendFile cũng mang status 404 nhưng là lỗi máy chủ.
       const clientError = err.code !== 'ENOENT' && typeof err.status === 'number' && err.status >= 400 && err.status <= 499;
-      // Còn lại (thiếu/không đọc được index.html: ENOENT, EACCES, EISDIR, mã lạ…) → 500 + log error (13.27).
-      next(clientError ? err : new Error(`Không phục vụ được index.html (${err.code ?? 'lỗi không rõ'})`));
+      // Còn lại (thiếu/không đọc được index.html: ENOENT, EACCES, EISDIR, ETIMEDOUT hệ tệp, mã lạ…) → 500 + log error (13.27).
+      return next(clientError ? err : new Error(`Không phục vụ được index.html (${err.code ?? 'lỗi không rõ'})`));
     });
   });
 }
