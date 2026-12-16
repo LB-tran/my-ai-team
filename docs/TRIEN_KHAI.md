@@ -76,7 +76,7 @@ Kiểm tra:
 docker compose ps
 docker compose logs migrate        # phải kết thúc bằng migration thành công
 docker compose logs -f app         # thấy "API đang lắng nghe"
-curl -fsS http://127.0.0.1:3000/api/healthz   # phải trả về {"status":"ok"}
+curl -fsS http://127.0.0.1:3000/api/healthz   # phải trả về {"status":"ok"}; 3000 là APP_PORT mặc định, đổi nếu đã đặt APP_PORT khác
 ```
 
 `db` không publish cổng ra ngoài máy chủ. Chỉ các service trong mạng Compose kết nối được tới PostgreSQL.
@@ -118,29 +118,54 @@ Khi cập nhật, `migrate` tự chạy migration mới trước khi `app` khở
 
 ### 2.6. Tường lửa cho cổng ứng dụng khi dùng Docker (bắt buộc nếu proxy ở máy khác)
 
-Mặc định, `APP_BIND_ADDRESS=127.0.0.1` chỉ công bố cổng trên loopback, nên không cần thêm tường lửa. Khi reverse proxy nằm **trên máy khác**, đặt `APP_BIND_ADDRESS` thành IP nội bộ của máy chủ ứng dụng và **bắt buộc** chỉ cho IP của reverse proxy kết nối tới cổng ứng dụng. Lý do:
+Mặc định `APP_BIND_ADDRESS=127.0.0.1` chỉ công bố cổng trên loopback, nên cổng ứng dụng thường không truy cập được từ mạng. Vẫn nên kiểm tra điều này từ một máy khác (bước kiểm tra bên dưới) thay vì chỉ tin vào cấu hình mặc định. Dùng bản Docker Engine còn được nhà cung cấp hỗ trợ.
+
+Khi reverse proxy nằm **trên máy khác**, đặt `APP_BIND_ADDRESS` thành IP nội bộ của máy chủ ứng dụng và **bắt buộc** chỉ cho IP của reverse proxy kết nối tới cổng ứng dụng. Lý do:
 
 - Truy cập thẳng vào cổng ứng dụng **bỏ qua HTTPS** của reverse proxy.
 - Khi `TRUST_PROXY` ≥ 1, client truy cập thẳng có thể tự đặt header `X-Forwarded-For` để né giới hạn tần suất theo IP. Khóa theo tài khoản vẫn có hiệu lực.
 
-**Lưu ý riêng cho Docker.** Cổng do Docker công bố được chuyển qua chuỗi `FORWARD` (DNAT), không đi qua chuỗi `INPUT` mà các ví dụ ufw và iptables ở mục 3.5.1 sử dụng. Vì vậy quy tắc trong mục 3.5.1 **không** chặn được cổng của container. Cần đặt quy tắc ở chuỗi `DOCKER-USER` (Docker đọc chuỗi này trước các quy tắc của chính nó) hoặc dùng tường lửa bên ngoài máy chủ. Ví dụ dưới đây dựa trên hành vi đã biết của Docker, **chưa được chạy thử** vì môi trường phát triển không có Docker daemon. Thay `EXTERNAL_IF` bằng tên giao diện mạng nhìn ra ngoài (ví dụ `eth0`) và `IP_PROXY` bằng IP thật của proxy. Giả định cổng trong container là 3000:
+**Lưu ý riêng cho Docker.** Cổng do Docker công bố được chuyển qua chuỗi `FORWARD` (DNAT), không đi qua chuỗi `INPUT` mà các ví dụ ufw và iptables ở mục 3.5.1 sử dụng. Vì vậy quy tắc trong mục 3.5.1 **không** chặn được cổng của container. Cần đặt quy tắc ở chuỗi `DOCKER-USER` (Docker đọc chuỗi này trước các quy tắc của chính nó) hoặc dùng tường lửa bên ngoài máy chủ.
+
+Ví dụ dưới đây dựa trên hành vi đã biết của Docker, **chưa được chạy thử** vì môi trường phát triển không có Docker daemon. Ví dụ giả định Docker chạy với quyền root và cơ chế lọc iptables mặc định. Với cấu hình khác, chuỗi `DOCKER-USER` có thể không tồn tại hoặc không áp dụng, cần tự đối chiếu với tài liệu của Docker.
+
+- `INTERNAL_IF` là giao diện **nhận** kết nối tới địa chỉ đặt trong `APP_BIND_ADDRESS` (mạng nội bộ), không phải giao diện hướng Internet. Quy tắc có `-i INTERNAL_IF` chỉ che đúng giao diện đó. Tìm tên giao diện bằng `ip -br addr` (giao diện đang mang IP của `APP_BIND_ADDRESS`).
+- `IP_PROXY` là IP thật của reverse proxy.
+- Giả định cổng trong container là 3000.
 
 ```bash
 # Chèn DROP trước, rồi chèn ACCEPT lên đầu: thứ tự cuối cùng là ACCEPT rồi DROP
-sudo iptables -I DOCKER-USER -i EXTERNAL_IF -p tcp --dport 3000 -j DROP
-sudo iptables -I DOCKER-USER -i EXTERNAL_IF -p tcp --dport 3000 -s IP_PROXY -j ACCEPT
+sudo iptables -I DOCKER-USER -i INTERNAL_IF -p tcp --dport 3000 -j DROP
+sudo iptables -I DOCKER-USER -i INTERNAL_IF -p tcp --dport 3000 -s IP_PROXY -j ACCEPT
 sudo iptables -L DOCKER-USER -n -v --line-numbers   # kiểm tra thứ tự và bộ đếm
 ```
 
 Lưu ý về `--dport`: trong chuỗi `DOCKER-USER`, gói tin đã được đổi địa chỉ đích (DNAT) nên `--dport` là cổng của container, luôn là `3000` với cấu hình compose của dự án (`${APP_PORT:-3000}:3000`). **Giữ nguyên `3000` kể cả khi đã đổi `APP_PORT`.** Nếu muốn khớp theo cổng công bố trên máy chủ, dùng `-m conntrack --ctorigdstport <APP_PORT> --ctdir ORIGINAL` thay cho `--dport`. Điều này theo tài liệu của Docker về DNAT và chuỗi `DOCKER-USER`, và chưa được chạy thử trong môi trường này. Bước kiểm tra bằng `curl` từ máy khác (bên dưới) là cách xác nhận quy tắc có hiệu lực.
 
-Nếu máy chủ có IPv6 và Docker công bố cổng qua IPv6, lặp lại với `ip6tables` và địa chỉ IPv6 của proxy. Kiểm tra từ **một máy khác không phải proxy** trong mạng (thay `3000` bằng `APP_PORT` nếu đã đổi). Kết quả phải là hết thời gian chờ hoặc bị từ chối:
+Nếu máy chủ có IPv6 và Docker công bố cổng qua IPv6, lặp lại với `ip6tables` và địa chỉ IPv6 của proxy.
 
-```bash
-curl -m 5 -v http://IP_MAY_CHU:3000/api/healthz
-```
+**Quy tắc không tự lưu qua khởi động lại.** Hai lệnh `iptables -I DOCKER-USER …` chỉ tồn tại trong bộ nhớ. Khi máy khởi động lại, hoặc khi Docker khởi động lại và dựng lại các chuỗi của nó, quy tắc có thể mất. Khi đó cổng ứng dụng lại mở cho mạng nội bộ **mà không có dấu hiệu gì** trên ứng dụng. Người vận hành phải chọn một trong hai cách:
 
-> **Chưa kiểm chứng.** Quy tắc DOCKER-USER trên chưa được chạy thử trên Docker thật. Kiểm tra bằng lệnh trên và bộ đếm của chuỗi trước khi dựa vào chúng.
+- Có cách khôi phục quy tắc sau khi khởi động, do người vận hành thiết kế và đã kiểm tra. Việc lưu và khôi phục quy tắc trên máy có Docker cần cẩn thận, vì Docker có thể dựng lại các chuỗi của nó khi khởi động. Tài liệu này không nêu công cụ cụ thể và chưa được thử.
+- Hoặc dùng tường lửa bên ngoài máy chủ (thiết bị mạng hoặc tường lửa của hạ tầng) để chặn cổng công bố `APP_PORT` (mặc định 3000) trên IP của máy chủ, chỉ cho IP của reverse proxy kết nối. Đây là cổng công bố trên máy chủ, khác với cổng 3000 bên trong container (xem lưu ý `--dport` ở trên).
+
+**Phải chạy lại bước kiểm tra bên dưới sau mỗi lần khởi động lại máy hoặc Docker.**
+
+Kiểm tra **hai chiều**, cả hai dùng cổng công bố `APP_PORT` (mặc định 3000). Nếu đã đổi `APP_PORT`, thay `3000` trong lệnh `curl` bằng giá trị đó:
+
+1. Từ **một máy không phải reverse proxy** trong mạng: phải hết thời gian chờ hoặc bị từ chối, không được trả về nội dung.
+
+   ```bash
+   curl -m 5 -v http://IP_MAY_CHU:3000/api/healthz
+   ```
+
+2. Từ **máy reverse proxy**: phải trả về `{"status":"ok"}`.
+
+   ```bash
+   curl -m 5 -v http://IP_MAY_CHU:3000/api/healthz
+   ```
+
+> **Chưa kiểm chứng.** Quy tắc DOCKER-USER trên chưa được chạy thử trên Docker thật, và chưa kiểm chứng việc quy tắc có còn sau khi khởi động lại. Kiểm tra bằng hai bước trên và bộ đếm của chuỗi trước khi dựa vào chúng.
 
 ## 3. Cách B: triển khai không dùng Docker
 
@@ -349,7 +374,7 @@ Sao lưu CSDL trước khi chạy `db:migrate`.
 Ứng dụng không tự phục vụ HTTPS. Đặt một reverse proxy (ví dụ nginx) phía trước để:
 
 - Kết thúc TLS, bắt buộc HTTPS.
-- Chuyển tiếp yêu cầu tới `127.0.0.1:3000`.
+- Chuyển tiếp yêu cầu tới `127.0.0.1:3000` (Cách B, systemd). Với Docker (Cách A), chuyển tiếp tới `127.0.0.1:APP_PORT` (mặc định 3000), vì đó là cổng công bố trên máy chủ.
 - Thêm header `X-Forwarded-For` và `X-Forwarded-Proto`.
 
 Ví dụ nginx (chỉ là khung, cần thay tên miền và đường dẫn chứng chỉ thật):
@@ -482,7 +507,7 @@ Sau khi phục hồi, kiểm tra `GET /api/healthz` và đăng nhập thử bằ
 - [ ] `POSTGRES_PASSWORD` đã thay khỏi giá trị mẫu. Compose chỉ kiểm tra biến không rỗng, không kiểm tra giá trị. Chạy `grep -n DOI_MAT_KHAU .env` và kết quả phải rỗng. Ứng dụng từ chối khởi động nếu chuỗi kết nối còn `DOI_MAT_KHAU` (xem mục 5.1).
 - [ ] Chỉ chạy một bản máy chủ ứng dụng (bộ đếm tần suất lưu trong bộ nhớ, xem mục 10).
 - [ ] Mật khẩu tạm của người dùng mới được giao trực tiếp, và người dùng đổi ngay ở lần đăng nhập đầu (mật khẩu tạm chưa có thời hạn).
-- [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng ứng dụng 3000: với Docker, cổng chỉ publish trên `APP_BIND_ADDRESS` (mặc định loopback); nếu đã đổi `APP_BIND_ADDRESS` sang IP nội bộ, tường lửa `DOCKER-USER` phải chỉ cho IP của proxy kết nối (mục 2.6); với systemd (Cách B), ứng dụng nghe trên mọi giao diện nên tường lửa **phải** chặn cổng 3000 với mọi nguồn trừ reverse proxy (mục 3.5.1). Kiểm tra từ máy khác, qua cả IPv4 và IPv6 nếu có, rằng cổng 3000 không truy cập được (mục 3.5.1).
+- [ ] Cổng 5432 (PostgreSQL) không mở ra ngoài. Cổng ứng dụng: với Docker, cổng công bố `APP_PORT` (mặc định 3000) chỉ bind trên `APP_BIND_ADDRESS` (mặc định loopback). Nếu đã đổi `APP_BIND_ADDRESS` sang IP nội bộ vì reverse proxy ở máy khác, tường lửa `DOCKER-USER` phải chỉ cho IP của proxy kết nối (mục 2.6), và kiểm tra hai chiều bằng `APP_PORT`: máy không phải proxy không truy cập được, máy proxy truy cập được. Với systemd (Cách B), ứng dụng nghe trên mọi giao diện nên tường lửa phải chặn cổng 3000 với mọi nguồn trừ reverse proxy (mục 3.5.1), kiểm tra từ máy khác qua IPv4 và IPv6 nếu có. Kiểm tra lại sau mỗi lần khởi động lại máy hoặc Docker.
 - [ ] Tệp `.env` hoặc `/etc/bnc/bnc.env` có quyền `600`, không nằm trong kho mã nguồn.
 - [ ] Tường lửa chỉ mở cổng HTTPS (443) cho người dùng trong mạng nội bộ hoặc mạng truyền số liệu chuyên dùng.
 - [ ] Đồng bộ giờ NTP đang hoạt động.
@@ -516,8 +541,8 @@ Các mô phỏng này giảm rủi ro của `USER node` và `read_only`, nhưng 
 - **HTTPS và reverse proxy thật**, cookie `Secure` trên trình duyệt thật, HSTS.
 - **Thử tải** và từ chối dịch vụ.
 - **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử trên Docker thật.
-- **Quy tắc tường lửa chặn cổng 3000 và việc reverse proxy thật che chắn cổng ứng dụng** (mục 3.5.1). Các ví dụ ufw, iptables và ip6tables, kể cả phần IPv6, chưa chạy thử.
-- **Quy tắc DOCKER-USER** (mục 2.6) để chặn cổng ứng dụng khi proxy ở máy khác: chưa được chạy thử trên Docker thật.
+- **Quy tắc tường lửa chặn cổng ứng dụng** (3000 khi dùng systemd, `APP_PORT` khi dùng Docker; mục 3.5.1 và 2.6) **và việc reverse proxy thật che chắn cổng ứng dụng**. Các ví dụ ufw, iptables và ip6tables, kể cả phần IPv6, chưa chạy thử.
+- **Quy tắc DOCKER-USER** (mục 2.6) để chặn cổng ứng dụng khi proxy ở máy khác: chưa được chạy thử trên Docker thật. Việc quy tắc còn hiệu lực sau khi khởi động lại máy hoặc Docker cũng chưa được kiểm chứng.
 - **Cấu hình nginx và systemd** trong tài liệu này là khung, cần kiểm chứng trên máy chủ thật.
 
 ### 9.3. Tùy chọn tăng cường Docker (chưa chạy thử)
