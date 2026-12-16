@@ -1,0 +1,716 @@
+# KIẾN TRÚC TỔNG THỂ — HỆ THỐNG BÁO CÁO & TỔNG HỢP SỐ LIỆU NỘI CHÍNH
+
+**Đơn vị sử dụng:** Ban Nội chính Tỉnh ủy Thanh Hóa
+**Tài liệu này là nguồn sự thật duy nhất** cho mọi sub-agent. Chỉ Leader được sửa. Nếu thấy mâu thuẫn hoặc thiếu sót, sub-agent **báo lại Leader**, không tự ý đổi thiết kế.
+
+---
+
+## 1. Mục tiêu & phạm vi
+
+Trang web nội bộ để:
+
+1. **Đăng nhập & phân quyền**: Ban Nội chính cấp tài khoản cho các đơn vị; mỗi tài khoản đơn vị chỉ thao tác trên dữ liệu của đơn vị mình.
+2. **Đơn vị báo cáo số liệu** lĩnh vực nội chính theo biểu mẫu và kỳ báo cáo (tháng, quý, 6 tháng, 9 tháng, năm) do Ban Nội chính ban hành.
+3. **Ban Nội chính tiếp nhận – duyệt/trả lại – tổng hợp** số liệu toàn tỉnh, theo khối đơn vị, theo đơn vị; so sánh kỳ trước/cùng kỳ; lũy kế nhiều kỳ; xuất Excel.
+4. **Theo dõi tiến độ** nộp báo cáo (chưa nhập, đang nhập, đã gửi, trả lại, đã duyệt, nộp muộn) và **nhật ký hệ thống**.
+
+### Giả định & giới hạn (quan trọng)
+- Hệ thống chỉ xử lý **số liệu thống kê không thuộc danh mục bí mật nhà nước**. Triển khai trên mạng nội bộ / mạng truyền số liệu chuyên dùng, sau reverse proxy HTTPS.
+- Toàn bộ giao diện và thông báo lỗi bằng **tiếng Việt**.
+- Danh mục đơn vị, lĩnh vực, chỉ tiêu, biểu mẫu là **dữ liệu động** do quản trị viên quản lý; dữ liệu trong `/mocks` chỉ là dữ liệu mẫu ban đầu.
+- Ngoài phạm vi đợt này (lộ trình sau): xác thực 2 lớp (TOTP), đính kèm tệp, ký số, thông báo email, quy trình duyệt 2 cấp trong nội bộ đơn vị.
+
+---
+
+## 2. Công nghệ
+
+| Lớp | Lựa chọn | Ghi chú |
+|---|---|---|
+| Runtime | Node.js 22 LTS, TypeScript 5.9 (strict), ESM (`"type": "module"`) | Một package duy nhất, một tiến trình |
+| API | Express 5, zod 4, helmet, express-rate-limit, cookie-parser, pino + pino-http | REST JSON dưới tiền tố `/api` |
+| CSDL | PostgreSQL 16, **Prisma 7.10.x** + `@prisma/adapter-pg` + `pg` | Generator `prisma-client`, output `prisma/generated` |
+| Mật khẩu | `@node-rs/argon2` (argon2id) | |
+| Xuất Excel | `write-excel-file` | **Không dùng** `exceljs`/`xlsx` (có lỗ hổng đã biết) |
+| Giao diện | React 19, Vite, React Router (data router), TanStack Query 5, react-hook-form + `@hookform/resolvers` + zod, Tailwind CSS 4 (`@tailwindcss/vite`), lucide-react, Recharts | SPA, Vite root = `/app` |
+| Font | `@fontsource-variable/inter` (tự host, có subset tiếng Việt) | **Cấm CDN ngoài** (mạng nội bộ + CSP) |
+| Kiểm thử | Vitest + Supertest, cấu hình tại `/tests/vitest.config.ts` | Chạy trên CSDL Postgres kiểm thử riêng |
+| Đóng gói | Dockerfile nhiều tầng + docker-compose (app, db, migrate) | |
+
+Cấu hình Prisma 7 đã được Leader kiểm chứng chạy được trong môi trường này:
+
+```ts
+// prisma.config.ts (gốc dự án)
+import 'dotenv/config';
+import { defineConfig } from 'prisma/config';
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
+  datasource: { url: process.env.DATABASE_URL! },
+});
+```
+```prisma
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+datasource db {
+  provider = "postgresql"
+}
+```
+```ts
+// src/models/db.ts
+import { PrismaClient } from '../../prisma/generated/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
+```
+
+---
+
+## 3. Cấu trúc thư mục & quyền sở hữu
+
+```
+/
+├── ARCHITECTURE.md              Leader
+├── AUDIT.md                     security-qa
+├── README.md, docs/*.md         ops-docs
+├── .env.example, Dockerfile, docker-compose.yml, .dockerignore     ops-docs
+├── mocks/                       ops-docs   — dữ liệu mẫu JSON (mục 10)
+├── package.json, package-lock.json, tsconfig.json, prisma.config.ts, .gitignore   backend (khung gốc)
+├── prisma/                      backend
+│   ├── schema.prisma
+│   ├── migrations/
+│   ├── seed.ts
+│   └── generated/               (sinh tự động, không commit)
+├── app/                         frontend   — Vite root
+│   ├── index.html
+│   ├── vite.config.ts
+│   ├── main.tsx, App.tsx, router.tsx
+│   ├── lib/                     api-client, api-types, query-client, auth-context, format
+│   └── public/
+├── src/
+│   ├── core/                    core-lead  — logic miền THUẦN (không import node:*, không DB)
+│   ├── auth/                    core-lead  — mật khẩu, phiên, CSRF, khóa tài khoản, middleware
+│   ├── services/                core-lead  — quy trình báo cáo, kỳ báo cáo, tổng hợp, xuất Excel, nhật ký
+│   ├── models/                  backend    — db.ts, env.ts, zod schemas, repositories CRUD
+│   ├── controllers/             backend
+│   ├── api/                     backend    — app.ts, server.ts, routes/, middleware/
+│   ├── styles/                  ui-layout
+│   ├── components/ui/           ui-layout  — component trình bày thuần
+│   ├── components/<khác>/       frontend   — component có logic
+│   ├── pages/                   frontend
+│   └── hooks/                   frontend
+└── tests/                       security-qa — vitest.config.ts, setup, unit/, integration/, security/
+```
+
+### Quy tắc chung cho mọi sub-agent
+1. **Chỉ ghi trong phạm vi của mình** theo bảng trên. Các file gốc (`package.json`, `tsconfig.json`, `prisma.config.ts`, `.gitignore`) do Leader ủy quyền riêng cho `backend` vì không thuộc thư mục nào.
+2. **Không ai ngoài `backend` sửa `package.json`** hay chạy `npm install <gói>`. Thiếu thư viện → báo Leader.
+3. **Không chạy `git commit` / `git push`** — Leader quản lý git.
+4. Không ghi bí mật (mật khẩu, khóa) vào mã nguồn; chỉ đọc qua biến môi trường.
+5. Alias import: `@/*` → `src/*`, `@app/*` → `app/*`. Mã server **không** import từ `app/`, `src/components`, `src/pages`, `src/hooks`, `src/styles`. Mã client **không** import từ `src/auth`, `src/services`, `src/models`, `src/controllers`, `src/api`, `prisma/`.
+6. `tsconfig.json` bật `strict`, `isolatedModules`, `verbatimModuleSyntax` → dùng `import type` cho kiểu.
+7. Trước khi báo xong: chạy `npm run typecheck` và sửa hết lỗi **trong phạm vi của mình**; lỗi ở phạm vi người khác thì liệt kê trong báo cáo trả về.
+
+### Scripts chuẩn (`package.json`)
+| Script | Việc |
+|---|---|
+| `dev` | chạy đồng thời API (`tsx watch src/api/server.ts`, cổng 3000) và Vite (cổng 5173, proxy `/api` → 3000) |
+| `build` | `prisma generate` → `vite build --config app/vite.config.ts` (ra `dist/client`) → bundle server bằng esbuild (ra `dist/server/index.js`, `--packages=external`) |
+| `start` | `node dist/server/index.js` (phục vụ cả `/api` và SPA tĩnh từ `dist/client`) |
+| `typecheck` | `tsc --noEmit` |
+| `test` | `vitest run --config tests/vitest.config.ts` |
+| `db:generate`, `db:migrate` (deploy), `db:migrate:dev`, `db:seed`, `db:reset` | Prisma |
+
+### Biến môi trường (đọc & kiểm tra bằng zod tại `src/models/env.ts`)
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `NODE_ENV` | `development` | `production` bật cookie Secure, HSTS |
+| `PORT` | `3000` | |
+| `DATABASE_URL` | — (bắt buộc) | Postgres |
+| `TEST_DATABASE_URL` | — | chỉ dùng cho `npm test` |
+| `APP_ORIGIN` | `http://localhost:5173` | origin hợp lệ để kiểm tra `Origin` |
+| `TRUST_PROXY` | `0` | số lớp proxy tin cậy (lấy IP thật) |
+| `COOKIE_SECURE` | `true` nếu production | |
+| `SESSION_IDLE_MINUTES` | `30` | hết hạn do không hoạt động |
+| `SESSION_ABSOLUTE_HOURS` | `8` | hết hạn tuyệt đối |
+| `LOGIN_MAX_FAILURES` | `5` | |
+| `LOGIN_LOCK_MINUTES` | `15` | |
+| `LOG_LEVEL` | `info` | |
+| `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD` | — | tài khoản quản trị đầu tiên (seed) |
+| `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD` | `false`, — | nạp dữ liệu mẫu + tài khoản mẫu |
+
+Môi trường phát triển cục bộ (đã có sẵn Postgres 16; nếu chưa chạy: `pg_ctlcluster 16 main start`):
+`DATABASE_URL=postgresql://bnc:bnc_local_dev@localhost:5432/bnc_dev`, `TEST_DATABASE_URL=postgresql://bnc:bnc_local_dev@localhost:5432/bnc_test`.
+
+---
+
+## 4. Vai trò & quyền
+
+| Vai trò | Mô tả | Gắn đơn vị |
+|---|---|---|
+| `ADMIN` | Quản trị hệ thống (Ban Nội chính) — toàn quyền | Không |
+| `BNC_OFFICER` | Chuyên viên tổng hợp — quản lý danh mục, biểu mẫu, kỳ báo cáo; duyệt/trả lại; tổng hợp, xuất | Không |
+| `BNC_VIEWER` | Lãnh đạo Ban — chỉ xem báo cáo, tiến độ, tổng hợp, xuất | Không |
+| `UNIT_USER` | Cán bộ đơn vị — nhập, lưu nháp, gửi, rút báo cáo **của đơn vị mình** | **Bắt buộc** |
+
+Ma trận quyền (đặt tại `src/core/permissions.ts`; API trả `user.permissions` để client hiển thị menu/nút):
+
+| Mã quyền | ADMIN | BNC_OFFICER | BNC_VIEWER | UNIT_USER |
+|---|:-:|:-:|:-:|:-:|
+| `user.manage` | ✔ | | | |
+| `unit.manage` | ✔ | | | |
+| `unit.read` | ✔ | ✔ | ✔ | |
+| `catalog.manage` (lĩnh vực, chỉ tiêu, biểu mẫu) | ✔ | ✔ | | |
+| `catalog.read` | ✔ | ✔ | ✔ | |
+| `period.manage` | ✔ | ✔ | | |
+| `period.read` | ✔ | ✔ | ✔ | |
+| `report.read.all` | ✔ | ✔ | ✔ | |
+| `report.read.own` | | | | ✔ |
+| `report.edit.own` | | | | ✔ |
+| `report.review` | ✔ | ✔ | | |
+| `aggregation.read` | ✔ | ✔ | ✔ | |
+| `aggregation.export` | ✔ | ✔ | ✔ | |
+| `audit.read` | ✔ | | | |
+
+**Phân quyền mức đối tượng (chống IDOR):** với `UNIT_USER`, mọi truy cập báo cáo phải kiểm tra `report.unitId === user.unitId`; đối tượng ngoài phạm vi trả **404** (không lộ sự tồn tại). Kiểm tra đặt trong tầng service, không tin tham số từ client.
+
+---
+
+## 5. Mô hình dữ liệu (Prisma / PostgreSQL)
+
+Khóa chính `String @id @default(cuid())`. Mọi bảng chính có `createdAt`, `updatedAt`. Không xóa cứng dữ liệu nghiệp vụ — dùng `isActive`.
+
+```prisma
+enum Role              { ADMIN BNC_OFFICER BNC_VIEWER UNIT_USER }
+enum PeriodType        { MONTH QUARTER HALF_YEAR NINE_MONTHS YEAR }
+enum PeriodStatus      { DRAFT OPEN CLOSED }
+enum ReportStatus      { DRAFT SUBMITTED RETURNED APPROVED }
+enum ValueType         { INTEGER DECIMAL }
+enum AggregationMethod { SUM AVERAGE NONE }
+enum ChildRule         { NONE EACH_LE_PARENT SUM_LE_PARENT SUM_EQ_PARENT }
+enum ReportAction      { SUBMIT WITHDRAW RETURN APPROVE }
+
+model UnitType {              // Loại / khối đơn vị
+  id        String  @id @default(cuid())
+  code      String  @unique @db.VarChar(32)
+  name      String  @db.VarChar(200)
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+  // createdAt, updatedAt; units Unit[]; templates TemplateUnitType[]
+}
+
+model Unit {                  // Đơn vị báo cáo
+  id         String  @id @default(cuid())
+  code       String  @unique @db.VarChar(32)
+  name       String  @db.VarChar(255)
+  shortName  String? @db.VarChar(100)
+  unitTypeId String                      // → UnitType (Restrict)
+  email      String? @db.VarChar(255)
+  phone      String? @db.VarChar(30)
+  address    String? @db.VarChar(255)
+  sortOrder  Int     @default(0)
+  isActive   Boolean @default(true)
+  // @@index([unitTypeId])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  username           String    @unique @db.VarChar(50)   // luôn lưu chữ thường
+  passwordHash       String
+  fullName           String    @db.VarChar(150)
+  email              String?   @db.VarChar(255)
+  phone              String?   @db.VarChar(30)
+  position           String?   @db.VarChar(150)
+  role               Role
+  unitId             String?                              // → Unit (Restrict)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  // @@index([unitId]) @@index([role])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique @db.Char(64)   // SHA-256 hex của token; KHÔNG lưu token gốc
+  csrfToken  String    @db.VarChar(64)
+  userId     String                            // → User (Cascade)
+  ip         String?   @db.VarChar(64)
+  userAgent  String?   @db.VarChar(400)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime                          // hạn tuyệt đối
+  revokedAt  DateTime?
+  // @@index([userId]) @@index([expiresAt])
+}
+
+model Field {                 // Lĩnh vực nội chính
+  id String @id @default(cuid())
+  code String @unique @db.VarChar(32)
+  name String @db.VarChar(255)
+  sortOrder Int @default(0)
+  isActive Boolean @default(true)
+}
+
+model Indicator {             // Chỉ tiêu
+  id          String  @id @default(cuid())
+  code        String  @unique @db.VarChar(32)
+  name        String  @db.VarChar(500)
+  fieldId     String                             // → Field (Restrict)
+  parentId    String?                            // → Indicator (tự tham chiếu, "trong đó"; Restrict)
+  unitLabel   String  @db.VarChar(50)            // đơn vị tính: vụ, người, đơn, triệu đồng…
+  valueType   ValueType         @default(INTEGER)
+  aggregation AggregationMethod @default(SUM)
+  childRule   ChildRule         @default(NONE)   // quy tắc ràng buộc các chỉ tiêu con của chỉ tiêu này
+  description String? @db.VarChar(1000)
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+  // @@index([fieldId]) @@index([parentId])
+}
+
+model ReportTemplate {        // Biểu mẫu
+  id String @id @default(cuid())
+  code String @unique @db.VarChar(32)
+  name String @db.VarChar(255)
+  description String? @db.VarChar(1000)
+  periodType PeriodType
+  isActive Boolean @default(true)
+}
+model TemplateIndicator { templateId String; indicatorId String; sortOrder Int @default(0); isRequired Boolean @default(true); @@id([templateId, indicatorId]) }
+model TemplateUnitType  { templateId String; unitTypeId String; @@id([templateId, unitTypeId]) }   // giao biểu mẫu cho cả khối
+model TemplateUnit      { templateId String; unitId String;     @@id([templateId, unitId]) }       // giao riêng cho đơn vị
+
+model ReportPeriod {          // Kỳ (đợt) báo cáo
+  id          String  @id @default(cuid())
+  templateId  String
+  year        Int
+  index       Int                               // MONTH 1..12, QUARTER 1..4, HALF_YEAR 1..2, NINE_MONTHS 1, YEAR 1
+  name        String  @db.VarChar(100)          // vd "Tháng 11/2026", "Quý IV/2026"
+  dataFrom    DateTime? @db.Date                // kỳ lấy số liệu (tùy chọn)
+  dataTo      DateTime? @db.Date
+  dueAt       DateTime                          // hạn nộp
+  status      PeriodStatus @default(DRAFT)
+  openedAt    DateTime?
+  closedAt    DateTime?
+  createdById String
+  // @@unique([templateId, year, index]) @@index([status])
+}
+model PeriodIndicator {       // ẢNH CHỤP danh sách chỉ tiêu tại thời điểm mở kỳ
+  periodId String; indicatorId String; sortOrder Int; isRequired Boolean
+  // @@id([periodId, indicatorId])
+}
+
+model Report {                // Báo cáo của 1 đơn vị trong 1 kỳ
+  id             String  @id @default(cuid())
+  periodId       String
+  unitId         String
+  status         ReportStatus @default(DRAFT)
+  version        Int     @default(1)            // khóa lạc quan
+  note           String? @db.VarChar(4000)      // thuyết minh của đơn vị
+  reviewNote     String? @db.VarChar(2000)      // ý kiến / lý do trả lại
+  isLate         Boolean @default(false)
+  firstEditedAt  DateTime?
+  lastEditedAt   DateTime?
+  lastEditedById String?
+  submittedAt    DateTime?
+  submittedById  String?
+  reviewedAt     DateTime?
+  reviewedById   String?
+  // @@unique([periodId, unitId]) @@index([unitId]) @@index([status])
+}
+model ReportValue {
+  reportId String; indicatorId String
+  value Decimal? @db.Decimal(18, 2)
+  note  String?  @db.VarChar(500)
+  // @@id([reportId, indicatorId]) @@index([indicatorId])
+}
+model ReportHistory {         // lịch sử xử lý + ảnh chụp số liệu lúc gửi
+  id String @id @default(cuid())
+  reportId String
+  action ReportAction
+  fromStatus ReportStatus
+  toStatus ReportStatus
+  actorId String
+  note String? @db.VarChar(2000)
+  snapshot Json?
+  createdAt DateTime @default(now())
+  // @@index([reportId])
+}
+
+model AuditLog {              // Nhật ký hệ thống (chỉ ghi thêm)
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  actorId String?                               // → User (SetNull)
+  actorUsername String? @db.VarChar(50)
+  action String @db.VarChar(64)
+  entityType String? @db.VarChar(40)
+  entityId String? @db.VarChar(40)
+  detail Json?
+  ip String? @db.VarChar(64)
+  userAgent String? @db.VarChar(400)
+  // @@index([createdAt]) @@index([actorId]) @@index([action])
+}
+```
+
+**Ràng buộc CHECK bổ sung bằng SQL trong migration** (Prisma không khai báo được):
+- `User`: `(role = 'UNIT_USER') = (unitId IS NOT NULL)`.
+- `ReportValue`: `value IS NULL OR (value >= 0 AND value <= 999999999999.99)`.
+- `ReportPeriod`: `year BETWEEN 2000 AND 2100 AND index >= 1 AND index <= 12`.
+
+**Quy ước số liệu:** giá trị `0 ≤ v ≤ 999 999 999 999,99`; `INTEGER` phải là số nguyên; `DECIMAL` tối đa 2 chữ số thập phân. Tổng được tính chính xác trong PostgreSQL (`numeric`), truyền qua JSON dạng `number`.
+
+---
+
+## 6. Quy tắc nghiệp vụ
+
+### 6.1. Biểu mẫu → đơn vị phải báo cáo
+Đơn vị hiệu lực của một biểu mẫu = (đơn vị `isActive` thuộc các `UnitType` được giao) ∪ (đơn vị `isActive` được giao riêng).
+
+### 6.2. Kỳ báo cáo
+- Tạo kỳ ở trạng thái `DRAFT` (chưa mở). `name` sinh tự động theo loại kỳ: `Tháng 11/2026`, `Quý IV/2026`, `6 tháng đầu năm 2026` / `6 tháng cuối năm 2026`, `9 tháng năm 2026`, `Năm 2026`.
+- **Mở kỳ** (`DRAFT → OPEN`), trong một transaction: chụp `TemplateIndicator` → `PeriodIndicator`; tạo `Report` (`DRAFT`) cho mọi đơn vị hiệu lực. Từ chối nếu biểu mẫu không có chỉ tiêu hoặc không có đơn vị.
+- **Đồng bộ đơn vị**: thêm `Report` cho đơn vị mới được giao sau khi mở (không xóa báo cáo đã có).
+- **Khóa sổ** (`OPEN → CLOSED`): đơn vị không sửa/gửi/rút được nữa. **Mở lại** (`CLOSED → OPEN`).
+- Sửa biểu mẫu sau khi mở kỳ **không** ảnh hưởng các kỳ đã mở (nhờ `PeriodIndicator`).
+
+### 6.3. Máy trạng thái báo cáo
+
+| Hành động | Ai | Từ → Đến | Điều kiện |
+|---|---|---|---|
+| `SAVE` lưu nháp | `report.edit.own` (đúng đơn vị) | `DRAFT`/`RETURNED` → giữ nguyên | kỳ `OPEN`; `version` khớp |
+| `SUBMIT` gửi | `report.edit.own` (đúng đơn vị) | `DRAFT`/`RETURNED` → `SUBMITTED` | kỳ `OPEN`; `version` khớp; số liệu hợp lệ; `isLate = now > dueAt` |
+| `WITHDRAW` rút lại | `report.edit.own` (đúng đơn vị) | `SUBMITTED` → `DRAFT` | kỳ `OPEN` |
+| `APPROVE` duyệt | `report.review` | `SUBMITTED` → `APPROVED` | kỳ `OPEN` hoặc `CLOSED` |
+| `RETURN` trả lại | `report.review` | `SUBMITTED`/`APPROVED` → `RETURNED` | bắt buộc có lý do; kỳ `OPEN` |
+
+- Mọi chuyển trạng thái chạy trong transaction với điều kiện so khớp trạng thái/`version` (compare-and-set) để an toàn khi thao tác đồng thời; sai `version` → `409 VERSION_CONFLICT`; sai trạng thái → `409 INVALID_STATE`.
+- Mỗi lần `SAVE` tăng `version`. Mỗi `SUBMIT/WITHDRAW/RETURN/APPROVE` ghi `ReportHistory` (với `SUBMIT` kèm `snapshot` số liệu) và `AuditLog`.
+- API trả `allowedActions` do server tính — client chỉ hiển thị nút theo đó.
+
+### 6.4. Kiểm tra hợp lệ số liệu (khi `SUBMIT`; khi `SAVE` chỉ kiểm tra kiểu/khoảng giá trị)
+1. Chỉ nhận `indicatorId` thuộc `PeriodIndicator` của kỳ.
+2. Chỉ tiêu `isRequired` phải có giá trị (0 là hợp lệ).
+3. Đúng kiểu (`INTEGER`/`DECIMAL` 2 số lẻ) và trong khoảng cho phép.
+4. `childRule` của chỉ tiêu cha, chỉ xét các con có trong kỳ và khi cha lẫn con đều có giá trị: `EACH_LE_PARENT` (mỗi con ≤ cha), `SUM_LE_PARENT` (tổng con ≤ cha), `SUM_EQ_PARENT` (tổng con = cha).
+Lỗi trả `422 REPORT_INVALID` với `details: [{ indicatorId, code, message }]`.
+
+### 6.5. Tổng hợp
+- Tham số `include`: `APPROVED` (mặc định) hoặc `SUBMITTED_AND_APPROVED`.
+- `groupBy`: `NONE` | `UNIT_TYPE` | `UNIT`.
+- Theo phương thức chỉ tiêu: `SUM` → cộng; `AVERAGE` → trung bình các báo cáo có giá trị; `NONE` → không tính tổng (`total = null`, vẫn có số theo đơn vị khi `groupBy = UNIT`).
+- **Theo kỳ**: kèm `previous` (kỳ liền trước cùng biểu mẫu; tháng 1 → tháng 12 năm trước, tương tự quý/6 tháng; 9 tháng và năm → năm trước) và `samePeriodLastYear`. Không có kỳ tương ứng → `null`.
+- **Lũy kế (nhiều kỳ)**: cùng biểu mẫu, cùng năm, `fromIndex..toIndex`; `SUM` cộng dồn qua các kỳ, `AVERAGE` trung bình trên mọi giá trị, `NONE` → `null`. Danh sách chỉ tiêu = hợp các `PeriodIndicator` của các kỳ trong khoảng.
+- **Xu hướng**: tổng của 1 chỉ tiêu qua N kỳ gần nhất của 1 biểu mẫu.
+- **Tiến độ**: số báo cáo theo trạng thái, số nộp muộn, danh sách đơn vị chưa gửi. "Chưa nhập" = `DRAFT` và `firstEditedAt` rỗng.
+- **Xuất Excel**: sheet `Tổng hợp`, `Chi tiết theo đơn vị`, `Tiến độ`. Mọi ô chữ bắt đầu bằng `=`, `+`, `-`, `@`, tab, CR phải được thêm tiền tố `'` (chống formula injection).
+
+---
+
+## 7. Hợp đồng API (REST, tiền tố `/api`)
+
+### 7.1. Quy ước
+- JSON UTF-8. Thành công: `{ "data": T }` hoặc danh sách phân trang `{ "data": T[], "meta": { page, pageSize, total } }`. Tạo mới → `201`; không nội dung → `204`.
+- Lỗi: `{ "error": { "code": string, "message": string (tiếng Việt), "details"?: unknown } }`.
+- Phân trang: `page` (≥1, mặc định 1), `pageSize` (1..100, mặc định 20).
+- Mọi yêu cầu thay đổi dữ liệu (`POST/PUT/PATCH/DELETE`) phải có header `X-CSRF-Token` (trừ `POST /auth/login`) và `Content-Type: application/json`.
+- Mọi phản hồi `/api/*` có `Cache-Control: no-store`.
+- zod: object **strict** (từ chối khóa lạ), giới hạn độ dài chuỗi theo cột CSDL, `trim`.
+
+| Mã lỗi | HTTP | Khi nào |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | sai dữ liệu vào; `details: [{ path, message }]` |
+| `UNAUTHENTICATED` | 401 | chưa đăng nhập / phiên hết hạn |
+| `INVALID_CREDENTIALS` | 401 | sai tài khoản/mật khẩu **hoặc** tài khoản bị khóa/vô hiệu (thông báo chung, không phân biệt) |
+| `PASSWORD_CHANGE_REQUIRED` | 403 | phải đổi mật khẩu trước khi dùng chức năng khác |
+| `FORBIDDEN` | 403 | thiếu quyền |
+| `CSRF_INVALID` | 403 | thiếu/sai CSRF token hoặc sai Origin |
+| `NOT_FOUND` | 404 | không tồn tại hoặc ngoài phạm vi đơn vị |
+| `CONFLICT` | 409 | trùng mã, vi phạm ràng buộc |
+| `VERSION_CONFLICT` | 409 | báo cáo đã bị sửa ở nơi khác |
+| `INVALID_STATE` | 409 | hành động không hợp lệ ở trạng thái hiện tại |
+| `REPORT_INVALID` | 422 | số liệu không đạt kiểm tra; `details: [{ indicatorId, code, message }]` |
+| `RATE_LIMITED` | 429 | vượt giới hạn tần suất |
+| `INTERNAL_ERROR` | 500 | lỗi hệ thống (không lộ chi tiết) |
+
+### 7.2. Kiểu dữ liệu (TypeScript)
+
+```ts
+type ID = string; type ISODate = string;
+type Ref = { id: ID; code: string; name: string };
+type Role = 'ADMIN' | 'BNC_OFFICER' | 'BNC_VIEWER' | 'UNIT_USER';
+type PeriodType = 'MONTH' | 'QUARTER' | 'HALF_YEAR' | 'NINE_MONTHS' | 'YEAR';
+type PeriodStatus = 'DRAFT' | 'OPEN' | 'CLOSED';
+type ReportStatus = 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'APPROVED';
+type ValueType = 'INTEGER' | 'DECIMAL';
+type AggregationMethod = 'SUM' | 'AVERAGE' | 'NONE';
+type ChildRule = 'NONE' | 'EACH_LE_PARENT' | 'SUM_LE_PARENT' | 'SUM_EQ_PARENT';
+
+type SessionUser = {
+  id: ID; username: string; fullName: string; role: Role;
+  unit: Ref | null; mustChangePassword: boolean; permissions: string[];
+};
+type AuthPayload = { user: SessionUser; csrfToken: string };
+
+type UnitType = { id: ID; code: string; name: string; sortOrder: number; isActive: boolean; unitCount: number };
+type Unit = { id: ID; code: string; name: string; shortName: string | null; unitType: Ref;
+  email: string | null; phone: string | null; address: string | null;
+  sortOrder: number; isActive: boolean; userCount: number };
+type User = { id: ID; username: string; fullName: string; email: string | null; phone: string | null;
+  position: string | null; role: Role; unit: Ref | null; isActive: boolean; mustChangePassword: boolean;
+  isLocked: boolean; lastLoginAt: ISODate | null; createdAt: ISODate };
+
+type Field = { id: ID; code: string; name: string; sortOrder: number; isActive: boolean; indicatorCount: number };
+type Indicator = { id: ID; code: string; name: string; field: Ref; parentId: ID | null; unitLabel: string;
+  valueType: ValueType; aggregation: AggregationMethod; childRule: ChildRule;
+  description: string | null; sortOrder: number; isActive: boolean };
+
+type TemplateSummary = { id: ID; code: string; name: string; description: string | null;
+  periodType: PeriodType; isActive: boolean; indicatorCount: number; unitCount: number };
+type TemplateDetail = TemplateSummary & {
+  indicators: Array<{ indicator: Indicator; sortOrder: number; isRequired: boolean }>;
+  assignments: { unitTypes: Ref[]; units: Ref[] };
+};
+
+type PeriodProgress = { total: number; notStarted: number; draft: number; submitted: number;
+  returned: number; approved: number; late: number };   // draft = DRAFT đã bắt đầu nhập
+type Period = { id: ID; template: Ref & { periodType: PeriodType }; year: number; index: number; name: string;
+  dataFrom: string | null; dataTo: string | null;     // 'YYYY-MM-DD'
+  dueAt: ISODate; status: PeriodStatus; openedAt: ISODate | null; closedAt: ISODate | null;
+  progress: PeriodProgress };
+
+type ReportSummary = { id: ID;
+  period: { id: ID; name: string; dueAt: ISODate; status: PeriodStatus; template: Ref };
+  unit: Ref; status: ReportStatus; started: boolean; isLate: boolean; version: number;
+  submittedAt: ISODate | null; reviewedAt: ISODate | null; updatedAt: ISODate };
+type ReportIndicator = { indicatorId: ID; code: string; name: string; field: Ref; parentId: ID | null;
+  unitLabel: string; valueType: ValueType; childRule: ChildRule; description: string | null;
+  isRequired: boolean; sortOrder: number;
+  value: number | null; note: string | null;
+  previousValue: number | null };                     // số của chính đơn vị ở kỳ liền trước (đã gửi/duyệt)
+type ReportAllowedAction = 'SAVE' | 'SUBMIT' | 'WITHDRAW' | 'APPROVE' | 'RETURN';
+type ReportDetail = ReportSummary & {
+  note: string | null; reviewNote: string | null;
+  submittedBy: { id: ID; fullName: string } | null; reviewedBy: { id: ID; fullName: string } | null;
+  indicators: ReportIndicator[];                      // đã sắp theo sortOrder
+  history: Array<{ id: ID; action: 'SUBMIT' | 'WITHDRAW' | 'RETURN' | 'APPROVE';
+    fromStatus: ReportStatus; toStatus: ReportStatus; note: string | null;
+    actor: { id: ID; fullName: string }; createdAt: ISODate }>;
+  allowedActions: ReportAllowedAction[];
+};
+
+type AggregationInclude = 'APPROVED' | 'SUBMITTED_AND_APPROVED';
+type AggregationGroupBy = 'NONE' | 'UNIT_TYPE' | 'UNIT';
+type AggregationRow = { indicatorId: ID; code: string; name: string; field: Ref; parentId: ID | null;
+  unitLabel: string; valueType: ValueType; aggregation: AggregationMethod;
+  total: number | null; reportCount: number;
+  byGroup: Record<ID, number | null>;                 // khóa = groups[].id
+  previous: number | null; samePeriodLastYear: number | null };   // luôn null với phạm vi RANGE
+type AggregationResult = {
+  scope: { kind: 'PERIOD'; period: Period }
+       | { kind: 'RANGE'; template: Ref & { periodType: PeriodType }; year: number;
+           fromIndex: number; toIndex: number; periods: Array<{ id: ID; name: string }> };
+  include: AggregationInclude; groupBy: AggregationGroupBy;
+  groups: Ref[];                                      // rỗng khi groupBy = NONE
+  rows: AggregationRow[];
+  coverage: { expected: number; included: number };   // số báo cáo phải có / số được đưa vào tổng hợp
+};
+type Trend = { indicator: Ref & { unitLabel: string };
+  points: Array<{ periodId: ID; name: string; year: number; index: number; total: number | null }> };
+
+type Dashboard =
+  | { kind: 'BNC';
+      stats: { activeUnits: number; openPeriods: number; pendingReview: number; lateReports: number };
+      openPeriods: Period[];                          // tối đa 10, hạn gần nhất trước
+      pendingReview: ReportSummary[] }                // tối đa 10
+  | { kind: 'UNIT';
+      stats: { todo: number; returned: number; submitted: number; approved: number };
+      todo: ReportSummary[];                          // DRAFT/RETURNED thuộc kỳ OPEN, hạn gần nhất trước
+      recent: ReportSummary[] };                      // tối đa 10 báo cáo cập nhật gần nhất
+
+type AuditLog = { id: ID; createdAt: ISODate; actor: { id: ID; username: string; fullName: string } | null;
+  actorUsername: string | null; action: string; entityType: string | null; entityId: string | null;
+  detail: unknown; ip: string | null };
+```
+
+### 7.3. Danh sách endpoint
+
+**Xác thực** (không cần quyền riêng)
+| Method & path | Body / query | Trả về |
+|---|---|---|
+| `POST /auth/login` | `{ username, password }` | `200 { data: AuthPayload }` + cookie phiên |
+| `POST /auth/logout` | — | `204` |
+| `GET /auth/me` | — | `200 { data: AuthPayload }` / `401` |
+| `POST /auth/change-password` | `{ currentPassword, newPassword }` | `204` (thu hồi các phiên khác) |
+
+**Người dùng** — `user.manage`
+| | | |
+|---|---|---|
+| `GET /users` | `search, role, unitId, isActive, page, pageSize` | `Paginated<User>` |
+| `POST /users` | `{ username, fullName, email?, phone?, position?, role, unitId? }` | `201 { data: { user: User, temporaryPassword: string } }` |
+| `GET /users/:id` | | `{ data: User }` |
+| `PATCH /users/:id` | `{ fullName?, email?, phone?, position?, role?, unitId?, isActive? }` | `{ data: User }` |
+| `POST /users/:id/reset-password` | — | `{ data: { temporaryPassword } }` (thu hồi mọi phiên, buộc đổi mật khẩu) |
+| `POST /users/:id/unlock` | — | `{ data: User }` |
+
+Quy tắc: không tự vô hiệu hóa/hạ quyền chính mình; không vô hiệu hóa `ADMIN` hoạt động cuối cùng; đổi vai trò/đơn vị/vô hiệu hóa → thu hồi mọi phiên của người đó. Mật khẩu tạm do server sinh ngẫu nhiên, chỉ trả **một lần**.
+
+**Loại đơn vị & đơn vị** — đọc: `unit.read`; ghi: `unit.manage`
+| | | |
+|---|---|---|
+| `GET /unit-types` | `isActive?` | `{ data: UnitType[] }` |
+| `POST /unit-types` · `PATCH /unit-types/:id` | `{ code, name, sortOrder?, isActive? }` | `{ data: UnitType }` |
+| `GET /units` | `search, unitTypeId, isActive, page, pageSize` | `Paginated<Unit>` |
+| `POST /units` · `GET /units/:id` · `PATCH /units/:id` | `{ code, name, shortName?, unitTypeId, email?, phone?, address?, sortOrder?, isActive? }` | `{ data: Unit }` |
+
+**Danh mục** — đọc: `catalog.read`; ghi: `catalog.manage`
+| | | |
+|---|---|---|
+| `GET /fields` | `isActive?` | `{ data: Field[] }` |
+| `POST /fields` · `PATCH /fields/:id` | `{ code, name, sortOrder?, isActive? }` | `{ data: Field }` |
+| `GET /indicators` | `fieldId?, search?, isActive?` | `{ data: Indicator[] }` (không phân trang, sắp theo lĩnh vực + sortOrder) |
+| `POST /indicators` · `PATCH /indicators/:id` | `{ code, name, fieldId, parentId?, unitLabel, valueType, aggregation, childRule, description?, sortOrder?, isActive? }` | `{ data: Indicator }` |
+| `GET /templates` | `isActive?` | `{ data: TemplateSummary[] }` |
+| `POST /templates` | `{ code, name, description?, periodType }` | `201 { data: TemplateDetail }` |
+| `GET /templates/:id` · `PATCH /templates/:id` | `{ name?, description?, isActive? }` | `{ data: TemplateDetail }` |
+| `PUT /templates/:id/indicators` | `{ items: [{ indicatorId, sortOrder, isRequired }] }` | `{ data: TemplateDetail }` |
+| `PUT /templates/:id/assignments` | `{ unitTypeIds: ID[], unitIds: ID[] }` | `{ data: TemplateDetail }` |
+
+Quy tắc chỉ tiêu: cha phải cùng lĩnh vực, không tạo vòng, sâu tối đa 3 cấp. `periodType` của biểu mẫu không đổi được sau khi tạo.
+
+**Kỳ báo cáo** — đọc: `period.read`; ghi: `period.manage`
+| | | |
+|---|---|---|
+| `GET /periods` | `templateId?, year?, status?, page, pageSize` | `Paginated<Period>` |
+| `POST /periods` | `{ templateId, year, index, dueAt, dataFrom?, dataTo? }` | `201 { data: Period }` (trạng thái `DRAFT`) |
+| `GET /periods/:id` · `PATCH /periods/:id` | `{ dueAt?, dataFrom?, dataTo? }` | `{ data: Period }` |
+| `POST /periods/:id/open` · `/close` · `/reopen` · `/sync-units` | — | `{ data: Period }` |
+
+**Báo cáo**
+| | Quyền | | |
+|---|---|---|---|
+| `GET /reports` | `report.read.all` hoặc `report.read.own` | `periodId?, unitId?, status?, year?, page, pageSize` — với `UNIT_USER` server **ép** `unitId` = đơn vị mình | `Paginated<ReportSummary>` |
+| `GET /reports/:id` | như trên + kiểm tra đơn vị | | `{ data: ReportDetail }` |
+| `PUT /reports/:id/values` | `report.edit.own` | `{ version, note?, values: [{ indicatorId, value: number\|null, note? }] }` (ghi đè toàn bộ) | `{ data: ReportDetail }` |
+| `POST /reports/:id/submit` | `report.edit.own` | `{ version }` | `{ data: ReportDetail }` |
+| `POST /reports/:id/withdraw` | `report.edit.own` | — | `{ data: ReportDetail }` |
+| `POST /reports/:id/approve` | `report.review` | `{ note? }` | `{ data: ReportDetail }` |
+| `POST /reports/:id/return` | `report.review` | `{ reason }` (bắt buộc, 5..2000 ký tự) | `{ data: ReportDetail }` |
+
+**Tổng hợp** — `aggregation.read` (xuất: `aggregation.export`)
+| | | |
+|---|---|---|
+| `GET /aggregation/periods/:periodId` | `include?, groupBy?, unitTypeId?` | `{ data: AggregationResult }` |
+| `GET /aggregation/range` | `templateId, year, fromIndex, toIndex, include?, groupBy?, unitTypeId?` | `{ data: AggregationResult }` |
+| `GET /aggregation/trend` | `templateId, indicatorId, limit? (≤24, mặc định 12), include?` | `{ data: Trend }` |
+| `GET /aggregation/periods/:periodId/export` | `include?` | tệp `.xlsx` (`Content-Disposition: attachment`) |
+| `GET /aggregation/range/export` | như `/range` | tệp `.xlsx` |
+| `GET /periods/:id/progress` | (`period.read`) | `{ data: { summary: PeriodProgress, reports: ReportSummary[] } }` |
+
+**Khác**
+| | | |
+|---|---|---|
+| `GET /dashboard` | đã đăng nhập | `{ data: Dashboard }` (theo vai trò) |
+| `GET /audit-logs` (`audit.read`) | `actorId?, action?, from?, to?, page, pageSize` | `Paginated<AuditLog>` |
+| `GET /healthz` | công khai | `{ status: 'ok' }` |
+
+---
+
+## 8. Đặc tả bảo mật (bắt buộc — `security-qa` kiểm toán theo danh sách này)
+
+1. **Mật khẩu**: argon2id (memory ≥ 19 MiB, time ≥ 2, parallelism 1). Chính sách: ≥ 12 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt; không chứa tên đăng nhập; khác mật khẩu cũ; ≤ 128 ký tự. Mật khẩu tạm sinh ngẫu nhiên bằng CSPRNG, `mustChangePassword = true`.
+2. **Phiên**: token ngẫu nhiên 32 byte (CSPRNG); CSDL chỉ lưu SHA-256. Cookie `bnc_sid`: `HttpOnly`, `Secure` (production), `SameSite=Strict`, `Path=/`. Hết hạn do nhàn rỗi (`SESSION_IDLE_MINUTES`) và tuyệt đối (`SESSION_ABSOLUTE_HOURS`). Đăng nhập luôn tạo phiên mới; đăng xuất/đổi mật khẩu/đặt lại/vô hiệu hóa/đổi vai trò → thu hồi phiên.
+3. **CSRF**: token theo phiên, bắt buộc header `X-CSRF-Token` cho mọi method thay đổi dữ liệu, so sánh thời gian hằng. `POST /auth/login`: bắt buộc `Content-Type: application/json` và nếu có `Origin` thì phải khớp `APP_ORIGIN`.
+4. **Chống dò mật khẩu**: sai `LOGIN_MAX_FAILURES` lần → khóa `LOGIN_LOCK_MINUTES` phút; giới hạn tần suất theo IP cho `/auth/login`; phản hồi và thời gian xử lý đồng nhất dù tài khoản có tồn tại hay không (luôn chạy verify giả).
+5. **Buộc đổi mật khẩu**: khi `mustChangePassword`, mọi API trừ `/auth/me`, `/auth/logout`, `/auth/change-password` trả `403 PASSWORD_CHANGE_REQUIRED`.
+6. **Phân quyền**: kiểm tra quyền ở middleware theo ma trận mục 4 **và** kiểm tra phạm vi đơn vị ở tầng service. Không tin `role`/`unitId` từ client. Mỗi request nạp lại người dùng từ CSDL (tài khoản bị vô hiệu → phiên vô hiệu ngay).
+7. **Dữ liệu vào**: zod strict cho body/query/params; giới hạn body JSON 200 KB; chỉ dùng Prisma tham số hóa — cấm `$queryRawUnsafe`/`$executeRawUnsafe` và nối chuỗi SQL.
+8. **Dữ liệu ra / XSS**: cấm `dangerouslySetInnerHTML`, `innerHTML`, `eval`. CSP qua helmet: `default-src 'self'`; `script-src 'self'`; `style-src 'self'` (chỉ thêm `'unsafe-inline'` cho style nếu thực sự cần, tuyệt đối không cho script); `img-src 'self' data:`; `font-src 'self'`; `connect-src 'self'`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`; `frame-ancestors 'none'`. Không tải tài nguyên từ CDN ngoài.
+9. **Header**: HSTS (production), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, tắt `X-Powered-By`, `Cache-Control: no-store` cho `/api/*`.
+10. **Xuất tệp**: chống formula injection (mục 6.5); tên tệp do server tạo, không lấy từ đầu vào.
+11. **Nhật ký**: ghi `AuditLog` cho đăng nhập (thành công/thất bại), đăng xuất, đổi/đặt lại mật khẩu, mọi thay đổi người dùng/đơn vị/danh mục/biểu mẫu/kỳ, gửi/rút/duyệt/trả báo cáo, xuất tệp. **Không** ghi mật khẩu, token, cookie vào log (pino redact).
+12. **Bí mật**: chỉ qua biến môi trường; `.env` nằm trong `.gitignore`; seed không tạo mật khẩu mặc định cố định — lấy từ biến môi trường và từ chối mật khẩu không đạt chính sách.
+13. **Lỗi**: không trả stack trace hay thông điệp nội bộ; lỗi lạ → `500 INTERNAL_ERROR`.
+14. **Đồng thời**: khóa lạc quan `version` + compare-and-set trong transaction (mục 6.3).
+15. **Phụ thuộc**: `npm audit --omit=dev` không còn lỗ hổng mức high/critical.
+
+Mã hành động nhật ký: `auth.login.success`, `auth.login.failure`, `auth.logout`, `auth.password.change`, `user.create`, `user.update`, `user.reset_password`, `user.unlock`, `unit_type.create|update`, `unit.create|update`, `field.create|update`, `indicator.create|update`, `template.create|update|set_indicators|set_assignments`, `period.create|update|open|close|reopen|sync_units`, `report.submit|withdraw|approve|return`, `aggregation.export`.
+
+---
+
+## 9. Phân tầng mã nguồn server
+
+```
+HTTP → src/api (routes, middleware) → src/controllers (zod validate, gọi service/repository, định dạng phản hồi)
+                                         ├→ src/services, src/auth   (nghiệp vụ phức tạp, giao dịch, bảo mật)   — core-lead
+                                         └→ src/models/repositories  (CRUD chuẩn)                               — backend
+                                    src/core (thuần): quyền, kỳ báo cáo, máy trạng thái, kiểm tra số liệu, lỗi  — core-lead
+```
+
+**`core-lead` bàn giao** (backend gọi dùng):
+- `src/core/errors.ts` — `AppError` (code, httpStatus, message, details) + các hàm tạo lỗi theo bảng mục 7.1.
+- `src/core/domain.ts` — hằng & kiểu dùng chung. `src/core/permissions.ts` — ma trận quyền, `can()`, `permissionsOf(role)`.
+- `src/core/period.ts` — hợp lệ `index` theo loại kỳ, sinh tên kỳ, tính kỳ liền trước / cùng kỳ năm trước.
+- `src/core/report-state.ts` — máy trạng thái, `allowedActions()`. `src/core/report-validation.ts` — kiểm tra số liệu (mục 6.4).
+- `src/auth/` — `password.ts`, `session.ts`, `csrf.ts`, `auth-service.ts` (login/logout/changePassword, khóa tài khoản), `account-service.ts` (tạo người dùng kèm mật khẩu tạm, đặt lại mật khẩu, mở khóa, thu hồi phiên), `middleware.ts` (`authenticate`, `requireAuth`, `requirePermission`, `csrfProtection`, `enforcePasswordChange`), khai báo kiểu `req.auth`.
+- `src/services/` — `audit-service.ts`, `period-service.ts` (mở/khóa/mở lại/đồng bộ), `report-service.ts` (đọc chi tiết có kiểm tra phạm vi, lưu, gửi, rút, duyệt, trả), `aggregation-service.ts` (theo kỳ, lũy kế, xu hướng, tiến độ, dashboard), `export-service.ts` (xlsx).
+- Service trả dữ liệu **đúng kiểu mục 7.2** để controller chỉ việc bọc `{ data }`.
+
+**`backend` bàn giao:**
+- Giai đoạn A: khung dự án, `prisma/schema.prisma` + migration (kèm CHECK), `src/models/db.ts`, `src/models/env.ts`.
+- Giai đoạn C: `src/models/schemas/*` (zod), `src/models/repositories/*`, `src/controllers/*`, `src/api/app.ts` (export `createApp()` cho Supertest), `src/api/server.ts`, `src/api/routes/*`, `src/api/middleware/*` (xử lý lỗi, helmet/CSP, rate limit, log, `no-store`), phục vụ SPA tĩnh + fallback, `prisma/seed.ts` (đọc `/mocks`).
+
+---
+
+## 10. Dữ liệu mẫu `/mocks` (ops-docs tạo, `prisma/seed.ts` đọc)
+
+| File | Cấu trúc mỗi phần tử |
+|---|---|
+| `mocks/unit-types.json` | `{ code, name, sortOrder }` |
+| `mocks/units.json` | `{ code, name, shortName, unitTypeCode, sortOrder }` |
+| `mocks/fields.json` | `{ code, name, sortOrder }` |
+| `mocks/indicators.json` | `{ code, name, fieldCode, parentCode: string\|null, unitLabel, valueType, aggregation, childRule, description: string\|null, sortOrder }` |
+| `mocks/templates.json` | `{ code, name, description, periodType, indicators: [{ code, isRequired }], unitTypeCodes: string[], unitCodes: string[] }` |
+
+`code`: chữ hoa, số, gạch nối/gạch dưới, ≤ 32 ký tự, duy nhất trong file. Seed phải **idempotent** (upsert theo `code`).
+
+---
+
+## 11. Giao diện
+
+- Phong cách: trang trọng, rõ ràng, phù hợp cơ quan Đảng. Màu chủ đạo đỏ trầm + điểm nhấn vàng, nền xám rất nhạt, độ tương phản đạt WCAG AA. Responsive (desktop ưu tiên, dùng được trên tablet/mobile). Bảng số liệu rộng cuộn ngang, cột đầu cố định.
+- `ui-layout` cung cấp trong `src/components/ui/` (trình bày thuần, điều khiển qua props, export tập trung ở `index.ts`): `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `FormField`, `Card`, `Badge`, `Alert`, `Spinner`, `EmptyState`, `Table` (+ phần tử con), `Pagination`, `Modal`, `ConfirmDialog`, `Tabs`, `PageHeader`, `StatCard`, `ProgressBar`, `AppShell` (sidebar + topbar nhận danh mục menu qua props), `AuthLayout`. Theme Tailwind 4 tại `src/styles/index.css`.
+
+| Đường dẫn | Trang | Quyền |
+|---|---|---|
+| `/dang-nhap` | Đăng nhập | công khai |
+| `/doi-mat-khau` | Đổi mật khẩu (bắt buộc lần đầu) | đã đăng nhập |
+| `/` | Bảng điều khiển (theo vai trò) | đã đăng nhập |
+| `/bao-cao` | Danh sách báo cáo | `report.read.all` / `report.read.own` |
+| `/bao-cao/:id` | Nhập liệu (đơn vị) / xem & duyệt (Ban) | như trên |
+| `/ky-bao-cao`, `/ky-bao-cao/:id` | Quản lý kỳ, tiến độ nộp | `period.read` (ghi: `period.manage`) |
+| `/tong-hop` | Tổng hợp theo kỳ + lũy kế + biểu đồ + xuất Excel | `aggregation.read` |
+| `/danh-muc/linh-vuc`, `/danh-muc/chi-tieu`, `/danh-muc/bieu-mau`, `/danh-muc/bieu-mau/:id` | Danh mục | `catalog.read` (ghi: `catalog.manage`) |
+| `/quan-tri/loai-don-vi`, `/quan-tri/don-vi` | Đơn vị | `unit.read` (ghi: `unit.manage`) |
+| `/quan-tri/nguoi-dung` | Tài khoản | `user.manage` |
+| `/quan-tri/nhat-ky` | Nhật ký hệ thống | `audit.read` |
+| `/tai-khoan` | Thông tin cá nhân, đổi mật khẩu | đã đăng nhập |
+
+Client: `fetch` cùng origin kèm cookie; tự gắn `X-CSRF-Token`; `401` → về `/dang-nhap`; `PASSWORD_CHANGE_REQUIRED` → `/doi-mat-khau`; mọi lời gọi có trạng thái tải, lỗi (hiện `error.message`), rỗng; form validate phía client bằng zod; ẩn menu/nút theo `permissions` và `allowedActions` (server vẫn là nơi quyết định).
+
+---
+
+## 12. Kế hoạch điều phối
+
+| Giai đoạn | Sub-agent | Gói việc | Phụ thuộc |
+|---|---|---|---|
+| A | `backend` | Khung dự án, schema, migration, `db.ts`, `env.ts` | — |
+| B | `core-lead` | `src/core`, `src/auth`, `src/services` | A |
+| B | `ui-layout` | `src/styles`, `src/components/ui` | A |
+| B | `ops-docs` | `/mocks`, `.env.example`, Dockerfile, docker-compose | A |
+| C | `backend` | models, controllers, routes, app, seed | B (`core-lead`, mocks) |
+| C | `frontend` | nền tảng (`/app`, api-client, auth, router) → các trang nghiệp vụ | B (`ui-layout`) |
+| D | Leader + `ops-docs` | build, chạy thử end-to-end, sửa lỗi tích hợp; README, hướng dẫn | C |
+| E | `security-qa` | kiểm toán theo mục 8, viết & chạy test, ghi `AUDIT.md` | D |
+| F | Leader | lặp sửa lỗi đến khi `PASSED`, báo cáo tổng kết | E |
