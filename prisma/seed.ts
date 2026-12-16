@@ -393,7 +393,7 @@ async function seedDemoReports(accounts: DemoAccounts, unitOrder: Map<string, nu
  * báo cáo mẫu đều "nộp muộn"). Khoảng 12% báo cáo giữ trạng thái nộp muộn.
  */
 async function backdate(periodId: string, dueAt: Date): Promise<void> {
-  const reports = await prisma.report.findMany({ where: { periodId, status: { in: ['SUBMITTED', 'APPROVED'] } } });
+  const reports = await prisma.report.findMany({ where: { periodId, status: { in: ['SUBMITTED', 'APPROVED', 'RETURNED'] } } });
   const DAY = 86_400_000;
   for (const r of reports) {
     // Đã chỉnh trước đó (không còn là "vừa gửi hôm nay") thì bỏ qua.
