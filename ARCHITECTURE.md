@@ -420,6 +420,10 @@ Lỗi trả `422 REPORT_INVALID` với `details: [{ indicatorId, code, message }
 - Mọi yêu cầu thay đổi dữ liệu (`POST/PUT/PATCH/DELETE`) phải có header `X-CSRF-Token` (trừ `POST /auth/login`) và `Content-Type: application/json`.
 - Mọi phản hồi `/api/*` có `Cache-Control: no-store`.
 - zod: object **strict** (từ chối khóa lạ), giới hạn độ dài chuỗi theo cột CSDL, `trim`.
+- Các `POST` không có dữ liệu (logout, open/close/reopen/sync-units, withdraw, reset-password, unlock): client gửi `{}`; server chấp nhận body rỗng **hoặc** `{}`.
+- `VALIDATION_ERROR.details[].path` là chuỗi nối bằng dấu chấm (vd `values.3.value`).
+- Mọi `Period` trả về (kể cả trong danh sách) đều kèm `progress`.
+- Trường tùy chọn kiểu chuỗi: client gửi `null` hoặc bỏ trống để xóa giá trị; server coi chuỗi rỗng sau `trim` là `null`.
 
 | Mã lỗi | HTTP | Khi nào |
 |---|---|---|
