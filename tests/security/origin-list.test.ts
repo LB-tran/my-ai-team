@@ -20,6 +20,7 @@
  *  E. dòng cảnh báo lúc khởi động khi có hơn một origin (src/api/server.ts).
  */
 import { spawn } from 'node:child_process';
+import net from 'node:net';
 import path from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -655,67 +656,127 @@ describe('E. src/api/server.ts — cảnh báo lúc khởi động khi APP_ORIGI
   const FAKE = { host: 'csdl-kiem-toan-lan-8.invalid', db: 'tencsdl_do_ro_ri_test' };
   const fakeDbUrl = `postgresql://${FAKE.host}:5432/${FAKE.db}`;
 
-  /** Chạy điểm vào thật của máy chủ tới khi thấy dòng "API đang lắng nghe" (hoặc tiến trình thoát), rồi dừng nó. */
-  function startServer(vars: Record<string, string>): Promise<{ output: string; lines: Array<Record<string, unknown>> }> {
+  /** Xin hệ điều hành một cổng đang rảnh (không dùng cổng cố định, không bao giờ là cổng 3000 của ứng dụng). */
+  function freePort(): Promise<number> {
     return new Promise((resolve, reject) => {
+      const s = net.createServer();
+      s.once('error', reject);
+      s.listen(0, () => {
+        const { port } = s.address() as net.AddressInfo;
+        s.close(() => resolve(port));
+      });
+    });
+  }
+
+  function portOpen(port: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      const c = net.connect({ port, host: '127.0.0.1' });
+      c.once('connect', () => {
+        c.destroy();
+        resolve(true);
+      });
+      c.once('error', () => resolve(false));
+    });
+  }
+
+  /**
+   * Chạy điểm vào thật của máy chủ tới khi thấy dòng "API đang lắng nghe" (hoặc tiến trình thoát), rồi dừng nó.
+   *
+   * SỬA Ở LẦN 9 (lỗi của chính test này, viết ở lần 8): `node_modules/.bin/tsx` là một tiến trình bọc, nó lại
+   * sinh ra tiến trình node chạy máy chủ. Bản cũ chỉ gửi SIGKILL cho tiến trình bọc; SIGKILL không chuyển tiếp
+   * được nên tiến trình máy chủ thành mồ côi và TIẾP TỤC lắng nghe ở cổng thử (đã xảy ra: hai tiến trình bị bỏ
+   * sót từ lần 8 tới lần 9). Nay: tiến trình con chạy trong nhóm tiến trình riêng (`detached`) và cả nhóm bị
+   * dừng; sau đó test kiểm lại cổng đã thật sự được nhả (`portReleased`).
+   */
+  async function startServer(
+    vars: Record<string, string>,
+  ): Promise<{ output: string; lines: Array<Record<string, unknown>>; port: number; portReleased: boolean }> {
+    const port = await freePort();
+    const output = await new Promise<string>((resolve, reject) => {
       const child = spawn(TSX, ['src/api/server.ts'], {
         cwd: PROJECT_ROOT,
-        env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', DOTENV_CONFIG_PATH: EMPTY_ENV, DOTENV_CONFIG_QUIET: 'true', NODE_ENV: 'test', LOG_LEVEL: 'info', DATABASE_URL: fakeDbUrl, ...vars },
+        env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', DOTENV_CONFIG_PATH: EMPTY_ENV, DOTENV_CONFIG_QUIET: 'true', NODE_ENV: 'test', LOG_LEVEL: 'info', DATABASE_URL: fakeDbUrl, ...vars, PORT: String(port) },
         stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true,
       });
-      let output = '';
+      let out = '';
       let done = false;
+      const killGroup = () => {
+        try {
+          if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
+        } catch {
+          // Cả nhóm đã thoát.
+        }
+        child.kill('SIGKILL');
+      };
       const finish = () => {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        child.kill('SIGKILL');
-        const lines = output
-          .split('\n')
-          .filter((l) => l.trim().startsWith('{'))
-          .map((l) => {
-            try {
-              return JSON.parse(l) as Record<string, unknown>;
-            } catch {
-              return {};
-            }
-          });
-        resolve({ output, lines });
+        killGroup();
+        resolve(out);
       };
       const timer = setTimeout(finish, 40_000);
       const onData = (d: Buffer) => {
-        output += d.toString('utf8');
-        if (output.includes('API đang lắng nghe')) setTimeout(finish, 150);
+        out += d.toString('utf8');
+        if (out.includes('API đang lắng nghe')) setTimeout(finish, 150);
       };
       child.stdout.on('data', onData);
       child.stderr.on('data', onData);
-      child.on('error', reject);
+      child.on('error', (e) => {
+        killGroup();
+        reject(e);
+      });
       child.on('exit', finish);
     });
+    // Sau khi dừng: không còn tiến trình nào lắng nghe ở cổng thử (chờ tối đa 5 giây).
+    let portReleased = false;
+    for (let i = 0; i < 50 && !portReleased; i += 1) {
+      portReleased = !(await portOpen(port));
+      if (!portReleased) await new Promise((r) => setTimeout(r, 100));
+    }
+    const lines = output
+      .split('\n')
+      .filter((l) => l.trim().startsWith('{'))
+      .map((l) => {
+        try {
+          return JSON.parse(l) as Record<string, unknown>;
+        } catch {
+          return {};
+        }
+      });
+    return { output, lines, port, portReleased };
   }
 
   it('ba origin → đúng MỘT dòng warn nêu các origin; không lộ chuỗi kết nối hay biến khác', async () => {
-    const { output, lines } = await startServer({ PORT: '39476', APP_ORIGIN: ORIGINS.join(' , ') });
+    const { output, lines, port, portReleased } = await startServer({ APP_ORIGIN: ORIGINS.join(' , ') });
     const warns = lines.filter((l) => String(l.msg).includes('APP_ORIGIN có nhiều origin'));
     expect(warns).toHaveLength(1);
     expect(warns[0]!.level).toBe(40);
     expect(warns[0]!.origins).toEqual(ORIGINS);
     expect(Object.keys(warns[0]!).sort()).toEqual(['hostname', 'level', 'msg', 'origins', 'pid', 'time']);
     expect(String(warns[0]!.msg)).toMatch(/chỉ nên dùng cho bản thử/);
-    // Dòng cảnh báo đứng trước dòng "API đang lắng nghe" (nếu máy chủ kịp lắng nghe).
+    // Máy chủ đã thật sự lắng nghe ở cổng thử, và dòng cảnh báo đứng TRƯỚC dòng "API đang lắng nghe".
+    expect(output).not.toContain('EADDRINUSE');
     const listenAt = lines.findIndex((l) => l.msg === 'API đang lắng nghe');
-    if (listenAt >= 0) expect(lines.indexOf(warns[0]!)).toBeLessThan(listenAt);
+    expect(listenAt).toBeGreaterThanOrEqual(0);
+    expect(lines[listenAt]!.port).toBe(port);
+    expect(lines.indexOf(warns[0]!)).toBeLessThan(listenAt);
     expect(JSON.stringify(warns[0])).not.toContain(FAKE.host);
     expect(JSON.stringify(warns[0])).not.toContain('postgresql://');
     expect(JSON.stringify(warns[0])).not.toContain(FAKE.db);
     expect(output.length).toBeGreaterThan(0);
+    // Test không để lại tiến trình máy chủ nào còn lắng nghe.
+    expect(portReleased, `cổng thử ${port} vẫn còn tiến trình lắng nghe sau khi test dừng máy chủ`).toBe(true);
   }, 60_000);
 
   it('một origin (cấu hình triển khai thật) → KHÔNG có dòng cảnh báo', async () => {
-    const { output, lines } = await startServer({ PORT: '39477', APP_ORIGIN: 'https://bnc.example.gov.vn' });
+    const { output, lines, port, portReleased } = await startServer({ APP_ORIGIN: 'https://bnc.example.gov.vn' });
     expect(output).not.toContain('APP_ORIGIN có nhiều origin');
     expect(lines.filter((l) => l.origins !== undefined)).toHaveLength(0);
-    // Đối chứng: tiến trình đã thật sự chạy qua đoạn cảnh báo (tới bước lắng nghe, hoặc báo lỗi cổng bận sau đó).
-    expect(output).toMatch(/API đang lắng nghe|EADDRINUSE/);
+    // Đối chứng: tiến trình đã thật sự chạy qua đoạn cảnh báo và tới bước lắng nghe ở cổng thử.
+    expect(output).toContain('API đang lắng nghe');
+    expect(output).not.toContain('EADDRINUSE');
+    expect(portReleased, `cổng thử ${port} vẫn còn tiến trình lắng nghe sau khi test dừng máy chủ`).toBe(true);
   }, 60_000);
 });
