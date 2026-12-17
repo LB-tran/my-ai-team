@@ -1,0 +1,34 @@
+[
+  { "code": "CONG_AN_TINH", "name": "Công an tỉnh Thanh Hóa", "shortName": "Công an tỉnh", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 10 },
+  { "code": "VKSND_TINH", "name": "Viện kiểm sát nhân dân tỉnh Thanh Hóa", "shortName": "VKSND tỉnh", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 20 },
+  { "code": "TAND_TINH", "name": "Tòa án nhân dân tỉnh Thanh Hóa", "shortName": "TAND tỉnh", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 30 },
+  { "code": "BCH_QS_TINH", "name": "Bộ Chỉ huy Quân sự tỉnh Thanh Hóa", "shortName": "BCH Quân sự tỉnh", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 40 },
+  { "code": "THANH_TRA_TINH", "name": "Thanh tra tỉnh Thanh Hóa", "shortName": "Thanh tra tỉnh", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 50 },
+  { "code": "STP_TINH", "name": "Sở Tư pháp tỉnh Thanh Hóa", "shortName": "Sở Tư pháp", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 60 },
+  { "code": "THADS_TINH", "name": "Thi hành án dân sự tỉnh Thanh Hóa", "shortName": "THADS tỉnh", "unitTypeCode": "KHOI_NOI_CHINH", "sortOrder": 70 },
+
+  { "code": "DU_CAC_CQ_DANG_TINH", "name": "Đảng ủy các cơ quan Đảng tỉnh", "shortName": "ĐU các cơ quan Đảng", "unitTypeCode": "DANG_UY_TRUC_THUOC", "sortOrder": 10 },
+  { "code": "DU_UBND_TINH", "name": "Đảng ủy Ủy ban nhân dân tỉnh", "shortName": "ĐU UBND tỉnh", "unitTypeCode": "DANG_UY_TRUC_THUOC", "sortOrder": 20 },
+  { "code": "DU_CONG_AN_TINH", "name": "Đảng ủy Công an tỉnh", "shortName": "ĐU Công an tỉnh", "unitTypeCode": "DANG_UY_TRUC_THUOC", "sortOrder": 30 },
+  { "code": "DU_QUAN_SU_TINH", "name": "Đảng ủy Quân sự tỉnh", "shortName": "ĐU Quân sự tỉnh", "unitTypeCode": "DANG_UY_TRUC_THUOC", "sortOrder": 40 },
+
+  { "code": "SO_NOI_VU", "name": "Sở Nội vụ", "shortName": "Sở Nội vụ", "unitTypeCode": "SO_NGANH", "sortOrder": 10 },
+  { "code": "SO_TAI_CHINH", "name": "Sở Tài chính", "shortName": "Sở Tài chính", "unitTypeCode": "SO_NGANH", "sortOrder": 20 },
+  { "code": "SO_XAY_DUNG", "name": "Sở Xây dựng", "shortName": "Sở Xây dựng", "unitTypeCode": "SO_NGANH", "sortOrder": 30 },
+  { "code": "SO_NN_MT", "name": "Sở Nông nghiệp và Môi trường", "shortName": "Sở NN và Môi trường", "unitTypeCode": "SO_NGANH", "sortOrder": 40 },
+  { "code": "SO_GD_DT", "name": "Sở Giáo dục và Đào tạo", "shortName": "Sở GD và ĐT", "unitTypeCode": "SO_NGANH", "sortOrder": 50 },
+  { "code": "SO_Y_TE", "name": "Sở Y tế", "shortName": "Sở Y tế", "unitTypeCode": "SO_NGANH", "sortOrder": 60 },
+
+  { "code": "DU_PH_HAC_THANH", "name": "Đảng ủy phường Hạc Thành", "shortName": "ĐU phường Hạc Thành", "unitTypeCode": "XA_PHUONG", "sortOrder": 10 },
+  { "code": "DU_PH_QUANG_PHU", "name": "Đảng ủy phường Quảng Phú", "shortName": "ĐU phường Quảng Phú", "unitTypeCode": "XA_PHUONG", "sortOrder": 20 },
+  { "code": "DU_PH_DONG_QUANG", "name": "Đảng ủy phường Đông Quang", "shortName": "ĐU phường Đông Quang", "unitTypeCode": "XA_PHUONG", "sortOrder": 30 },
+  { "code": "DU_PH_HAM_RONG", "name": "Đảng ủy phường Hàm Rồng", "shortName": "ĐU phường Hàm Rồng", "unitTypeCode": "XA_PHUONG", "sortOrder": 40 },
+  { "code": "DU_PH_SAM_SON", "name": "Đảng ủy phường Sầm Sơn", "shortName": "ĐU phường Sầm Sơn", "unitTypeCode": "XA_PHUONG", "sortOrder": 50 },
+  { "code": "DU_PH_BIM_SON", "name": "Đảng ủy phường Bỉm Sơn", "shortName": "ĐU phường Bỉm Sơn", "unitTypeCode": "XA_PHUONG", "sortOrder": 60 },
+  { "code": "DU_PH_NGHI_SON", "name": "Đảng ủy phường Nghi Sơn", "shortName": "ĐU phường Nghi Sơn", "unitTypeCode": "XA_PHUONG", "sortOrder": 70 },
+  { "code": "DU_XA_THO_XUAN", "name": "Đảng ủy xã Thọ Xuân", "shortName": "ĐU xã Thọ Xuân", "unitTypeCode": "XA_PHUONG", "sortOrder": 80 },
+  { "code": "DU_XA_TRIEU_SON", "name": "Đảng ủy xã Triệu Sơn", "shortName": "ĐU xã Triệu Sơn", "unitTypeCode": "XA_PHUONG", "sortOrder": 90 },
+  { "code": "DU_XA_NGA_SON", "name": "Đảng ủy xã Nga Sơn", "shortName": "ĐU xã Nga Sơn", "unitTypeCode": "XA_PHUONG", "sortOrder": 100 },
+  { "code": "DU_XA_HOANG_HOA", "name": "Đảng ủy xã Hoằng Hóa", "shortName": "ĐU xã Hoằng Hóa", "unitTypeCode": "XA_PHUONG", "sortOrder": 110 },
+  { "code": "DU_XA_NGOC_LAC", "name": "Đảng ủy xã Ngọc Lặc", "shortName": "ĐU xã Ngọc Lặc", "unitTypeCode": "XA_PHUONG", "sortOrder": 120 }
+]

@@ -1,0 +1,6 @@
+[
+  { "code": "KHOI_NOI_CHINH", "name": "Cơ quan khối nội chính cấp tỉnh", "sortOrder": 10 },
+  { "code": "DANG_UY_TRUC_THUOC", "name": "Đảng ủy trực thuộc Tỉnh ủy", "sortOrder": 20 },
+  { "code": "SO_NGANH", "name": "Sở, ban, ngành cấp tỉnh", "sortOrder": 30 },
+  { "code": "XA_PHUONG", "name": "Đảng ủy xã, phường", "sortOrder": 40 }
+]

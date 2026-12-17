@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  BNC_OFFICER
+  BNC_VIEWER
+  UNIT_USER
+}
+
+enum PeriodType {
+  MONTH
+  QUARTER
+  HALF_YEAR
+  NINE_MONTHS
+  YEAR
+}
+
+enum PeriodStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  APPROVED
+}
+
+enum ValueType {
+  INTEGER
+  DECIMAL
+}
+
+enum AggregationMethod {
+  SUM
+  AVERAGE
+  NONE
+}
+
+enum ChildRule {
+  NONE
+  EACH_LE_PARENT
+  SUM_LE_PARENT
+  SUM_EQ_PARENT
+}
+
+enum ReportAction {
+  SUBMIT
+  WITHDRAW
+  RETURN
+  APPROVE
+}
+
+/// Loại / khối đơn vị
+model UnitType {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(32)
+  name      String   @db.VarChar(200)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  units     Unit[]
+  templates TemplateUnitType[]
+}
+
+/// Đơn vị báo cáo
+model Unit {
+  id         String   @id @default(cuid())
+  code       String   @unique @db.VarChar(32)
+  name       String   @db.VarChar(255)
+  shortName  String?  @db.VarChar(100)
+  unitTypeId String
+  email      String?  @db.VarChar(255)
+  phone      String?  @db.VarChar(30)
+  address    String?  @db.VarChar(255)
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  unitType  UnitType       @relation(fields: [unitTypeId], references: [id], onDelete: Restrict)
+  users     User[]
+  templates TemplateUnit[]
+  reports   Report[]
+
+  @@index([unitTypeId])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  username           String    @unique @db.VarChar(50)
+  passwordHash       String
+  fullName           String    @db.VarChar(150)
+  email              String?   @db.VarChar(255)
+  phone              String?   @db.VarChar(30)
+  position           String?   @db.VarChar(150)
+  role               Role
+  unitId             String?
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  unit             Unit?           @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  sessions         Session[]
+  createdPeriods   ReportPeriod[]  @relation("PeriodCreatedBy")
+  editedReports    Report[]        @relation("ReportLastEditedBy")
+  submittedReports Report[]        @relation("ReportSubmittedBy")
+  reviewedReports  Report[]        @relation("ReportReviewedBy")
+  reportHistories  ReportHistory[] @relation("ReportHistoryActor")
+  auditLogs        AuditLog[]      @relation("AuditLogActor")
+
+  @@index([unitId])
+  @@index([role])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique @db.Char(64)
+  csrfToken  String    @db.VarChar(64)
+  userId     String
+  ip         String?   @db.VarChar(64)
+  userAgent  String?   @db.VarChar(400)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Lĩnh vực nội chính
+model Field {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(32)
+  name      String   @db.VarChar(255)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  indicators Indicator[]
+}
+
+/// Chỉ tiêu
+model Indicator {
+  id          String            @id @default(cuid())
+  code        String            @unique @db.VarChar(32)
+  name        String            @db.VarChar(500)
+  fieldId     String
+  parentId    String?
+  unitLabel   String            @db.VarChar(50)
+  valueType   ValueType         @default(INTEGER)
+  aggregation AggregationMethod @default(SUM)
+  childRule   ChildRule         @default(NONE)
+  cumulative  Boolean           @default(true)
+  description String?           @db.VarChar(1000)
+  sortOrder   Int               @default(0)
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  field         Field               @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  parent        Indicator?          @relation("IndicatorChildren", fields: [parentId], references: [id], onDelete: Restrict)
+  children      Indicator[]         @relation("IndicatorChildren")
+  templateLinks TemplateIndicator[]
+  periodLinks   PeriodIndicator[]
+  values        ReportValue[]
+
+  @@index([fieldId])
+  @@index([parentId])
+}
+
+/// Biểu mẫu
+model ReportTemplate {
+  id          String     @id @default(cuid())
+  code        String     @unique @db.VarChar(32)
+  name        String     @db.VarChar(255)
+  description String?    @db.VarChar(1000)
+  periodType  PeriodType
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  indicators TemplateIndicator[]
+  unitTypes  TemplateUnitType[]
+  units      TemplateUnit[]
+  periods    ReportPeriod[]
+}
+
+model TemplateIndicator {
+  templateId  String
+  indicatorId String
+  sortOrder   Int     @default(0)
+  isRequired  Boolean @default(true)
+
+  template  ReportTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  indicator Indicator      @relation(fields: [indicatorId], references: [id], onDelete: Restrict)
+
+  @@id([templateId, indicatorId])
+  @@index([indicatorId])
+}
+
+model TemplateUnitType {
+  templateId String
+  unitTypeId String
+
+  template ReportTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  unitType UnitType       @relation(fields: [unitTypeId], references: [id], onDelete: Restrict)
+
+  @@id([templateId, unitTypeId])
+  @@index([unitTypeId])
+}
+
+model TemplateUnit {
+  templateId String
+  unitId     String
+
+  template ReportTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  unit     Unit           @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@id([templateId, unitId])
+  @@index([unitId])
+}
+
+/// Kỳ (đợt) báo cáo
+model ReportPeriod {
+  id          String       @id @default(cuid())
+  templateId  String
+  year        Int
+  index       Int
+  name        String       @db.VarChar(100)
+  dataFrom    DateTime?    @db.Date
+  dataTo      DateTime?    @db.Date
+  dueAt       DateTime
+  status      PeriodStatus @default(DRAFT)
+  openedAt    DateTime?
+  closedAt    DateTime?
+  createdById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  template   ReportTemplate    @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  createdBy  User              @relation("PeriodCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  indicators PeriodIndicator[]
+  reports    Report[]
+
+  @@unique([templateId, year, index])
+  @@index([status])
+  @@index([createdById])
+}
+
+/// Ảnh chụp danh sách chỉ tiêu tại thời điểm mở kỳ
+model PeriodIndicator {
+  periodId    String
+  indicatorId String
+  sortOrder   Int     @default(0)
+  isRequired  Boolean @default(true)
+
+  period    ReportPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  indicator Indicator    @relation(fields: [indicatorId], references: [id], onDelete: Restrict)
+
+  @@id([periodId, indicatorId])
+  @@index([indicatorId])
+}
+
+/// Báo cáo của 1 đơn vị trong 1 kỳ
+model Report {
+  id             String       @id @default(cuid())
+  periodId       String
+  unitId         String
+  status         ReportStatus @default(DRAFT)
+  version        Int          @default(1)
+  note           String?      @db.VarChar(4000)
+  reviewNote     String?      @db.VarChar(2000)
+  isLate         Boolean      @default(false)
+  firstEditedAt  DateTime?
+  lastEditedAt   DateTime?
+  lastEditedById String?
+  submittedAt    DateTime?
+  submittedById  String?
+  reviewedAt     DateTime?
+  reviewedById   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  period       ReportPeriod    @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  unit         Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  lastEditedBy User?           @relation("ReportLastEditedBy", fields: [lastEditedById], references: [id], onDelete: SetNull)
+  submittedBy  User?           @relation("ReportSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy   User?           @relation("ReportReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  values       ReportValue[]
+  history      ReportHistory[]
+
+  @@unique([periodId, unitId])
+  @@index([unitId])
+  @@index([status])
+  @@index([lastEditedById])
+  @@index([submittedById])
+  @@index([reviewedById])
+}
+
+model ReportValue {
+  reportId    String
+  indicatorId String
+  value       Decimal? @db.Decimal(18, 2)
+  note        String?  @db.VarChar(500)
+
+  report    Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  indicator Indicator @relation(fields: [indicatorId], references: [id], onDelete: Restrict)
+
+  @@id([reportId, indicatorId])
+  @@index([indicatorId])
+}
+
+/// Lịch sử xử lý + ảnh chụp số liệu lúc gửi
+model ReportHistory {
+  id         String       @id @default(cuid())
+  reportId   String
+  action     ReportAction
+  fromStatus ReportStatus
+  toStatus   ReportStatus
+  actorId    String
+  note       String?      @db.VarChar(2000)
+  snapshot   Json?
+  createdAt  DateTime     @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  actor  User   @relation("ReportHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([reportId])
+  @@index([actorId])
+}
+
+/// Nhật ký hệ thống (chỉ ghi thêm)
+model AuditLog {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  actorId       String?
+  actorUsername String?  @db.VarChar(50)
+  action        String   @db.VarChar(64)
+  entityType    String?  @db.VarChar(40)
+  entityId      String?  @db.VarChar(40)
+  detail        Json?
+  ip            String?  @db.VarChar(64)
+  userAgent     String?  @db.VarChar(400)
+
+  actor User? @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([action])
+}

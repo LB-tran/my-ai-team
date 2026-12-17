@@ -1,0 +1,48 @@
+/** Mã hành động nhật ký (ARCHITECTURE.md mục 8) và nhãn tiếng Việt. */
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  'auth.login.success': 'Đăng nhập thành công',
+  'auth.login.failure': 'Đăng nhập thất bại',
+  'auth.logout': 'Đăng xuất',
+  'auth.password.change': 'Đổi mật khẩu',
+  'user.create': 'Tạo tài khoản',
+  'user.update': 'Cập nhật tài khoản',
+  'user.reset_password': 'Đặt lại mật khẩu',
+  'user.unlock': 'Mở khóa tài khoản',
+  'unit_type.create': 'Thêm loại đơn vị',
+  'unit_type.update': 'Cập nhật loại đơn vị',
+  'unit.create': 'Thêm đơn vị',
+  'unit.update': 'Cập nhật đơn vị',
+  'field.create': 'Thêm lĩnh vực',
+  'field.update': 'Cập nhật lĩnh vực',
+  'indicator.create': 'Thêm chỉ tiêu',
+  'indicator.update': 'Cập nhật chỉ tiêu',
+  'template.create': 'Tạo biểu mẫu',
+  'template.update': 'Cập nhật biểu mẫu',
+  'template.set_indicators': 'Cập nhật chỉ tiêu của biểu mẫu',
+  'template.set_assignments': 'Cập nhật đơn vị báo cáo của biểu mẫu',
+  'period.create': 'Tạo kỳ báo cáo',
+  'period.update': 'Cập nhật kỳ báo cáo',
+  'period.open': 'Mở kỳ báo cáo',
+  'period.close': 'Khóa sổ kỳ báo cáo',
+  'period.reopen': 'Mở lại kỳ báo cáo',
+  'period.sync_units': 'Đồng bộ đơn vị của kỳ',
+  'report.submit': 'Gửi báo cáo',
+  'report.withdraw': 'Rút báo cáo',
+  'report.approve': 'Duyệt báo cáo',
+  'report.return': 'Trả lại báo cáo',
+  'aggregation.export': 'Xuất tệp tổng hợp',
+};
+
+export const AUDIT_ACTION_CODES = Object.keys(AUDIT_ACTION_LABELS);
+
+export const AUDIT_ENTITY_LABELS: Record<string, string> = {
+  user: 'Tài khoản',
+  unit_type: 'Loại đơn vị',
+  unit: 'Đơn vị',
+  field: 'Lĩnh vực',
+  indicator: 'Chỉ tiêu',
+  template: 'Biểu mẫu',
+  period: 'Kỳ báo cáo',
+  report: 'Báo cáo',
+  session: 'Phiên đăng nhập',
+};
