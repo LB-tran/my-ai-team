@@ -13,12 +13,43 @@ const optionalString = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === '' ? undefined : v));
 
+// Quyết định 43: APP_ORIGIN là danh sách origin phân tách bằng dấu phẩy (tối đa 5, loại trùng, giữ thứ tự).
+const originList = z
+  .string()
+  .default('http://localhost:5173')
+  .transform((raw, ctx) => {
+    const out: string[] = [];
+    const items = raw.split(',').map((x) => x.trim());
+    for (const [i, item] of items.entries()) {
+      let ok = false;
+      try {
+        const u = new URL(item);
+        ok = (u.protocol === 'http:' || u.protocol === 'https:') && item === u.origin;
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `phần tử thứ ${i + 1} không hợp lệ (không in lại giá trị); mỗi origin phải có dạng scheme://máy[:cổng] (http/https), không đường dẫn, không dấu "/" cuối, không ký tự đại diện, viết thường (ví dụ https://app.example.com), các origin cách nhau bằng dấu phẩy`,
+        });
+        return z.NEVER;
+      }
+      if (!out.includes(item)) out.push(item);
+    }
+    if (out.length > 5) {
+      ctx.addIssue({ code: 'custom', message: `tối đa 5 origin (đang có ${out.length})` });
+      return z.NEVER;
+    }
+    return out;
+  });
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: intFromString(3000, 1, 65535),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL là bắt buộc'),
   TEST_DATABASE_URL: optionalString,
-  APP_ORIGIN: z.string().url().default('http://localhost:5173'),
+  APP_ORIGIN: originList,
   TRUST_PROXY: intFromString(0, 0, 10),
   COOKIE_SECURE: boolFromString.optional(),
   SESSION_IDLE_MINUTES: intFromString(30, 1, 1440),
@@ -48,6 +79,8 @@ if (data.NODE_ENV === 'production' && data.DATABASE_URL.includes('DOI_MAT_KHAU')
 
 export const env = {
   ...data,
+  APP_ORIGINS: data.APP_ORIGIN as readonly string[],
+  APP_ORIGIN: data.APP_ORIGIN[0] as string,
   COOKIE_SECURE: data.COOKIE_SECURE ?? data.NODE_ENV === 'production',
   isProduction: data.NODE_ENV === 'production',
   isTest: data.NODE_ENV === 'test',

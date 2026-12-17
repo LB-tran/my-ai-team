@@ -108,21 +108,30 @@ export function requireAllPermissions(...permissions: Permission[]): RequestHand
   };
 }
 
+/**
+ * Kiểm tra nguồn gốc yêu cầu (quyết định 43):
+ * - `Origin` (nếu có) phải bằng đúng một phần tử của `env.APP_ORIGINS` — so sánh chuỗi chính xác,
+ *   không chuẩn hóa, không khớp tiền tố/hậu tố.
+ * - `Sec-Fetch-Site` (nếu có) chỉ chấp nhận `same-origin`/`none`; `same-site` chỉ được qua khi có
+ *   `Origin` thuộc danh sách; `cross-site` và mọi giá trị khác luôn bị chặn.
+ */
 function originAllowed(req: Request): boolean {
   const origin = req.get('origin');
-  if (origin !== undefined && origin !== env.APP_ORIGIN) return false;
+  const originListed = origin !== undefined && env.APP_ORIGINS.includes(origin);
+  if (origin !== undefined && !originListed) return false;
   // Trình duyệt hiện đại gửi Sec-Fetch-Site; chặn yêu cầu chéo trang rõ ràng.
   const site = req.get('sec-fetch-site');
   if (site !== undefined && site !== 'same-origin' && site !== 'none') {
-    // 'same-site' vẫn bị chặn trừ khi Origin khớp chính xác APP_ORIGIN (vd dev Vite proxy).
-    if (!(site === 'same-site' && origin === env.APP_ORIGIN)) return false;
+    // 'same-site' vẫn bị chặn trừ khi Origin có mặt và khớp chính xác một phần tử APP_ORIGINS
+    // (vd dev Vite proxy, quyết định 43).
+    if (!(site === 'same-site' && originListed)) return false;
   }
   return true;
 }
 
 /**
  * CSRF cho mọi method thay đổi dữ liệu: bắt buộc header `X-CSRF-Token` khớp token của phiên
- * (so sánh thời gian hằng) và Origin (nếu có) khớp APP_ORIGIN.
+ * (so sánh thời gian hằng) và Origin (nếu có) bằng đúng một phần tử của APP_ORIGINS (quyết định 43).
  * Không gắn cho `POST /auth/login` (dùng `verifyLoginRequest`).
  */
 export const csrfProtection: RequestHandler = (req, _res, next) => {
@@ -135,7 +144,8 @@ export const csrfProtection: RequestHandler = (req, _res, next) => {
 
 /**
  * Bảo vệ `POST /auth/login` (chưa có phiên nên không có CSRF token): bắt buộc
- * `Content-Type: application/json` (form HTML chéo trang không gửi được) và Origin khớp APP_ORIGIN nếu có.
+ * `Content-Type: application/json` (form HTML chéo trang không gửi được) và Origin (nếu có)
+ * bằng đúng một phần tử của APP_ORIGINS (quyết định 43).
  */
 export const verifyLoginRequest: RequestHandler = (req, _res, next) => {
   if (!req.is('application/json')) return next(csrfInvalid());
