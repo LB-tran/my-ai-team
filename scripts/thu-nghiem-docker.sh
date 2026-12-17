@@ -64,7 +64,9 @@ die() {
 
 # Đọc 4096 byte từ /dev/urandom. head ghi xong rồi od đọc hết nên không có SIGPIPE.
 refill_random_bytes() {
-  RB=($(head -c 4096 /dev/urandom | od -An -v -tu1))
+  local tho=""
+  tho="$(head -c 4096 /dev/urandom | od -An -v -tu1 | tr '\n' ' ')" || true
+  read -r -a RB <<< "$tho" || true
   RB_POS=0
   if (( ${#RB[@]} == 0 )); then
     die "Không đọc được nguồn ngẫu nhiên /dev/urandom."
@@ -183,9 +185,7 @@ xac_dinh_cong() {
     CONG="$(env_get APP_PORT)"
   fi
   CONG="${CONG:-3000}"
-  if ! [[ "$CONG" =~ ^[0-9]+$ ]] || (( CONG < 1 || CONG > 65535 )); then
-    die "APP_PORT không hợp lệ: ${CONG}. Cần số từ 1 đến 65535."
-  fi
+  kiem_cong "$CONG" || die "APP_PORT không hợp lệ: cần số từ 1 đến 65535, không có số 0 đầu. Giá trị không được in lại."
 }
 
 # Chọn cấu hình theo môi trường: Codespaces (nếu có CODESPACE_NAME và miền chuyển tiếp) hoặc localhost.
@@ -237,6 +237,46 @@ kiem_tra_origin_cu() {
   fi
 }
 
+# Kiểm tra cổng: chỉ so khoảng SAU khi đã khớp mẫu, để chuỗi lạ không đi vào biểu thức số học.
+kiem_cong() {
+  local v=$1 re='^[1-9][0-9]{0,4}$'
+  [[ "$v" =~ $re ]] || return 1
+  (( v <= 65535 ))
+}
+
+# Đặt quyền .env về 600 (chỉ quyền, không đổi nội dung). Dùng cho cả tệp mới và tệp có sẵn.
+dat_quyen_600() {
+  chmod 600 "$ENV_FILE"
+}
+
+# Kiểm tra biến đầu vào TRƯỚC mọi bước khác (ARCHITECTURE.md mục 14, quyết định 45c).
+# Giá trị sai thì dừng và nêu TÊN biến; không in lại giá trị; không đưa giá trị chưa kiểm
+# vào biểu thức số học hay vào .env.
+kiem_tra_bien_dau_vao() {
+  local re_timeout='^[1-9][0-9]{0,3}$'
+  local re_ten='^[a-z0-9][a-z0-9-]{0,99}$'
+  local re_mien='^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$'
+  local re_project='^[a-z0-9][a-z0-9_-]{0,62}$'
+
+  if [[ -n "${THU_NGHIEM_HEALTH_TIMEOUT:-}" ]] && ! [[ "$THU_NGHIEM_HEALTH_TIMEOUT" =~ $re_timeout ]]; then
+    die "THU_NGHIEM_HEALTH_TIMEOUT không hợp lệ: cần số nguyên dương, tối đa 4 chữ số (ví dụ 180). Giá trị không được in lại."
+  fi
+  if [[ -n "${APP_PORT:-}" ]] && ! kiem_cong "$APP_PORT"; then
+    die "APP_PORT không hợp lệ: cần số từ 1 đến 65535, không có số 0 đầu. Giá trị không được in lại."
+  fi
+  if [[ -n "${COMPOSE_PROJECT_NAME:-}" ]] && ! [[ "$COMPOSE_PROJECT_NAME" =~ $re_project ]]; then
+    die "COMPOSE_PROJECT_NAME không hợp lệ: chữ thường, số, dấu gạch dưới hoặc gạch ngang; bắt đầu bằng chữ hoặc số. Giá trị không được in lại."
+  fi
+  if [[ -n "${CODESPACE_NAME:-}" && -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]]; then
+    if ! [[ "$CODESPACE_NAME" =~ $re_ten ]]; then
+      die "CODESPACE_NAME không hợp lệ: chữ thường, số, dấu gạch ngang; bắt đầu bằng chữ hoặc số; tối đa 100 ký tự. Giá trị không được in lại."
+    fi
+    if ! [[ "$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" =~ $re_mien ]]; then
+      die "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN không hợp lệ: chữ thường, số, dấu chấm, dấu gạch ngang; bắt đầu và kết thúc bằng chữ hoặc số; tối đa 253 ký tự. Giá trị không được in lại."
+    fi
+  fi
+}
+
 # ---------------------------------------------------------------- Các bước
 
 buoc_kiem_tra_docker() {
@@ -262,12 +302,17 @@ buoc_chuan_bi_env() {
     NEW_ENV=0
     say "  Đã có .env: giữ nguyên, không ghi đè."
     kiem_tra_origin_cu
+    # Quyền rộng hơn 600 thì siết lại về 600 (không đổi nội dung). Liên kết tượng trưng không bị đụng tới.
+    if [[ ! -L "$ENV_FILE" && -n "$(find "$ENV_FILE" -maxdepth 0 -perm /077 2>/dev/null)" ]]; then
+      dat_quyen_600
+      say "  Đã đặt quyền .env về 600 (nội dung không đổi)."
+    fi
     return 0
   fi
 
   # Mật khẩu CSDL mới không khớp với volume cũ (PostgreSQL chỉ áp mật khẩu khi tạo volume).
   if docker volume inspect "$PG_VOLUME" >/dev/null 2>&1; then
-    die "Chưa có .env nhưng còn dữ liệu thử cũ (volume ${PG_VOLUME}) có mật khẩu CSDL khác. Chạy 'docker compose down -v' để xóa dữ liệu thử cũ, rồi chạy lại script."
+    die "Chưa có .env nhưng còn dữ liệu thử cũ (volume ${PG_VOLUME}) có mật khẩu CSDL khác. Khi thiếu .env, lệnh docker compose down -v trong thư mục kho mã không chạy được. Hãy chạy lệnh này từ thư mục khác để XÓA SẠCH dữ liệu thử (không hoàn tác): (cd / && docker compose -p ${COMPOSE_PROJECT_NAME:-bnc} down -v) rồi chạy lại: bash scripts/thu-nghiem-docker.sh"
   fi
 
   load_usernames
@@ -311,7 +356,7 @@ SEED_DEMO_PASSWORD=${DEMO_PW}
 SEED_DEMO_ALLOW_PRODUCTION=true
 EOF
   ) || die "Không ghi được tệp .env."
-  chmod 600 "$ENV_FILE"
+  dat_quyen_600
   NEW_ENV=1
   say "  Đã tạo .env mới (quyền 600), mật khẩu ngẫu nhiên, chế độ: ${CHE_DO}."
 }
@@ -387,6 +432,7 @@ in_tom_tat() {
 }
 
 main() {
+  kiem_tra_bien_dau_vao
   say "=== Thử nghiệm hệ thống bằng Docker Compose ==="
   if command -v curl >/dev/null 2>&1; then
     CO_CURL=1

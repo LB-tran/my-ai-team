@@ -152,7 +152,7 @@ Máy chủ đọc và kiểm tra các biến bằng zod tại `src/models/env.ts
 | `PORT` | `3000` | Cổng của API (1–65535). |
 | `DATABASE_URL` | (bắt buộc) | Chuỗi kết nối PostgreSQL. Khi `NODE_ENV=production`, ứng dụng từ chối khởi động nếu chuỗi còn chứa giá trị giữ chỗ `DOI_MAT_KHAU`. |
 | `TEST_DATABASE_URL` | (trống) | CSDL riêng cho `npm test`. |
-| `APP_ORIGIN` | `http://localhost:5173` | Origin hợp lệ của trang web. Dùng để kiểm tra header `Origin` và CSRF. Phải là URL đầy đủ. Triển khai thật dùng đúng một origin; danh sách nhiều origin chỉ dành cho bản thử Codespaces. |
+| `APP_ORIGIN` | `http://localhost:5173` | Origin hợp lệ của trang web, dùng để kiểm tra header `Origin` và CSRF. Mỗi origin là `http://` hoặc `https://`, tên máy, cổng tùy chọn; không có đường dẫn và không có `/` cuối. Có thể là danh sách cách nhau bằng dấu phẩy. Triển khai thật dùng đúng một origin; danh sách nhiều origin chỉ dành cho bản thử Codespaces. |
 | `TRUST_PROXY` | `0` | Số lớp reverse proxy tin cậy, dùng để lấy IP thật của client (0–10). Mã nguồn mặc định `0` cho chạy trực tiếp; `docker-compose.yml` và `.env.example` đặt `1` vì bản triển khai chuẩn đứng sau đúng một reverse proxy HTTPS. |
 | `COOKIE_SECURE` | `true` nếu `NODE_ENV=production`, ngược lại `false` | Cookie phiên có cờ Secure. |
 | `SESSION_IDLE_MINUTES` | `30` | Phiên hết hạn sau bấy nhiêu phút không hoạt động (1–1440). |

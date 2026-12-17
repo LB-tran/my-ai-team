@@ -113,11 +113,16 @@ Trong tab **Ports**, cột **Visibility** cho biết ai truy cập được cổ
 
 - **Private** (riêng tư, mặc định): chỉ tài khoản GitHub của người tạo Codespace mới mở được. **Nên giữ mặc định này.**
 - **Public** (công khai): bất kỳ ai có đường link đều mở được trang đăng nhập. Chỉ đổi sang công khai khi thật sự cần cho người khác xem, và đổi lại riêng tư khi xong. Ngay cả khi công khai, bản thử vẫn bắt buộc đăng nhập; nhưng không nên để trang đăng nhập của bản thử mở công khai lâu.
-- Theo tài liệu của GitHub, cổng công khai tự chuyển về riêng tư khi Codespace khởi động lại.
+- Theo tài liệu của GitHub (tra cứu ngày 17/12/2026; nhóm phát triển chưa tự kiểm chứng), cổng công khai tự chuyển về riêng tư khi Codespace khởi động lại.
 
 Quy tắc an toàn: **không nhập số liệu thật** vào bản thử, và không dùng `.env` của bản thử cho hệ thống thật.
 
-**Đánh đổi của bản thử (chấp nhận vì chỉ dùng dữ liệu mẫu).** Nếu lớp chuyển tiếp viết lại địa chỉ cho mọi yêu cầu, phép kiểm tra nguồn gốc không còn phân biệt được trang lạ. Các lớp bảo vệ khác vẫn hoạt động: trình duyệt hiện đại tự gửi thông tin nguồn gốc của yêu cầu và ứng dụng chặn yêu cầu từ site khác; cookie phiên có thuộc tính `SameSite=Strict`; mọi thao tác ghi dữ liệu cần mã CSRF theo phiên; và đăng nhập chỉ nhận `Content-Type: application/json`. Dù vậy, vẫn không nhập số liệu thật vào bản thử. Triển khai thật chỉ dùng đúng một origin.
+**Đánh đổi của bản thử (chấp nhận vì chỉ dùng dữ liệu mẫu). Hãy đọc kỹ phần này.**
+
+- Mọi Codespace đều dùng chung tên miền `app.github.dev`. Trình duyệt coi các trang trên cùng tên miền là *cùng site*. Vì vậy với một trang khác đang chạy trên Codespace khác, cookie `SameSite=Strict` và thông tin `Sec-Fetch-Site` **không** phải là lớp bảo vệ đáng tin. Đừng dựa vào hai lớp này trong bản thử.
+- Khi `APP_ORIGIN` có nhiều địa chỉ như ở bản thử, ứng dụng từ chối mọi yêu cầu mà trình duyệt đánh dấu là `same-site` hoặc `cross-site`. Yêu cầu từ chính trang của ứng dụng được đánh dấu `same-origin` nên không bị ảnh hưởng. Điều này do nhóm phát triển đang cài đặt; kiểm tra lại khi bản cập nhật có sẵn.
+- Lớp bảo vệ còn lại thật sự là mã CSRF theo phiên cho mọi thao tác ghi, và việc đăng nhập chỉ nhận `Content-Type: application/json`. Hai lớp này đã thử trong môi trường phát triển; chưa thử trên Codespaces thật.
+- Vì vậy: không nhập số liệu thật, giữ cổng ở chế độ **Private**, và chỉ dùng bản thử để làm quen và thử nghiệm. Triển khai thật chỉ dùng đúng một origin.
 
 ## 9. Lỗi thường gặp
 
@@ -148,7 +153,8 @@ Nguyên nhân thường gặp: `APP_ORIGIN` trong `.env` không có địa chỉ
 
    Mỗi dòng tìm được ghi một yêu cầu bị từ chối, kèm các trường `origin` (địa chỉ mà ứng dụng nhận được), `secFetchSite` và `reason`. Xem trường `"origin"`:
 
-   - Nếu giá trị đó **chưa có** trong dòng `APP_ORIGIN=` của `.env`, thêm ĐÚNG giá trị đó vào cuối danh sách, cách các địa chỉ khác bằng dấu phẩy, không khoảng trắng (tối đa 5 địa chỉ). Sau đó chạy `docker compose up -d` và tải lại trang. Đồng thời báo giá trị đó cho nhóm phát triển để cập nhật tài liệu.
+   - Nếu giá trị đó **chưa có** trong dòng `APP_ORIGIN=` của `.env`, chỉ thêm khi giá trị đó là **địa chỉ của chính bản thử** (địa chỉ bạn đang mở trên trình duyệt) hoặc có dạng `http://localhost:<cổng>` hoặc `https://localhost:<cổng>`. Thêm vào cuối danh sách, cách các địa chỉ khác bằng dấu phẩy, không khoảng trắng (tối đa 5 địa chỉ). Sau đó chạy `docker compose up -d` và tải lại trang. Đồng thời báo giá trị đó cho nhóm phát triển để cập nhật tài liệu.
+   - Nếu `origin` là một địa chỉ khác (tên miền lạ, không thuộc hai loại trên), **không thêm**. Dòng log như vậy cũng có thể do người ngoài gửi tới cổng công khai, nên chỉ gửi dòng log cho nhóm phát triển. Nên đối chiếu thời điểm dòng log với lúc bạn vừa thử đăng nhập: dòng log đáng tin khi do chính lần thử của bạn tạo ra.
    - Nếu trường `"reason"` là `cross-site`, nguyên nhân không nằm ở `APP_ORIGIN`. Gửi dòng log đó cho nhóm phát triển.
    - Nếu lệnh không in dòng nào, yêu cầu có thể chưa tới ứng dụng. Chạy `docker compose logs --tail=50 app` và gửi kết quả cho nhóm phát triển.
 
@@ -195,15 +201,17 @@ Khi chạy lại script, nếu `APP_ORIGIN` trong `.env` không khớp địa ch
 Có nghĩa là đã có dữ liệu thử từ lần trước nhưng `.env` đã bị xóa. Mật khẩu trong dữ liệu cũ không khớp với `.env` mới. Nếu chấp nhận xóa dữ liệu thử cũ:
 
 ```bash
-docker compose down -v
+(cd / && docker compose -p bnc down -v)
 bash scripts/thu-nghiem-docker.sh
 ```
 
-Lệnh `docker compose down -v` **xóa sạch dữ liệu thử**, không hoàn tác được. Đừng chạy lệnh này nếu còn dữ liệu cần giữ.
+Lệnh có `(cd / && ...)` và `-p bnc` vì khi không còn `.env`, lệnh `docker compose down -v` chạy trong thư mục dự án sẽ báo thiếu biến và không xóa gì. Chạy từ thư mục `/` với đúng tên dự án thì Compose không cần `.env`. Nếu script in ra tên dự án khác, dùng đúng tên đó.
+
+Lệnh này **xóa sạch dữ liệu thử**, không hoàn tác được. Đừng chạy lệnh này nếu còn dữ liệu cần giữ.
 
 ## 10. Hạn mức miễn phí
 
-Theo tài liệu của GitHub tại thời điểm viết:
+Theo tài liệu của GitHub (tra cứu ngày 17/12/2026; nhóm phát triển chưa tự kiểm chứng):
 
 - Tài khoản cá nhân miễn phí có **120 giờ-lõi** và **15 GB-tháng** lưu trữ mỗi tháng.
 - Máy 2 lõi chạy liên tục khoảng **60 giờ** là hết hạn mức.
