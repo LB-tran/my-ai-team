@@ -108,25 +108,68 @@ export function requireAllPermissions(...permissions: Permission[]): RequestHand
   };
 }
 
+/** Lý do phép kiểm tra nguồn gốc từ chối (quyết định 44). */
+type OriginRejectReason = 'origin-not-allowed' | 'cross-site';
+
 /**
- * Kiểm tra nguồn gốc yêu cầu (quyết định 43):
+ * Kiểm tra nguồn gốc yêu cầu (quyết định 43); trả `null` nếu cho phép, ngược lại trả lý do:
  * - `Origin` (nếu có) phải bằng đúng một phần tử của `env.APP_ORIGINS` — so sánh chuỗi chính xác,
- *   không chuẩn hóa, không khớp tiền tố/hậu tố.
+ *   không chuẩn hóa, không khớp tiền tố/hậu tố → sai: `'origin-not-allowed'`.
  * - `Sec-Fetch-Site` (nếu có) chỉ chấp nhận `same-origin`/`none`; `same-site` chỉ được qua khi có
- *   `Origin` thuộc danh sách; `cross-site` và mọi giá trị khác luôn bị chặn.
+ *   `Origin` thuộc danh sách; `cross-site` và mọi giá trị khác luôn bị chặn → `'cross-site'`.
  */
-function originAllowed(req: Request): boolean {
+function originRejection(req: Request): OriginRejectReason | null {
   const origin = req.get('origin');
   const originListed = origin !== undefined && env.APP_ORIGINS.includes(origin);
-  if (origin !== undefined && !originListed) return false;
+  if (origin !== undefined && !originListed) return 'origin-not-allowed';
   // Trình duyệt hiện đại gửi Sec-Fetch-Site; chặn yêu cầu chéo trang rõ ràng.
   const site = req.get('sec-fetch-site');
   if (site !== undefined && site !== 'same-origin' && site !== 'none') {
     // 'same-site' vẫn bị chặn trừ khi Origin có mặt và khớp chính xác một phần tử APP_ORIGINS
     // (vd dev Vite proxy, quyết định 43).
-    if (!(site === 'same-site' && originListed)) return false;
+    if (!(site === 'same-site' && originListed)) return 'cross-site';
   }
-  return true;
+  return null;
+}
+
+const ORIGIN_REJECT_MESSAGE = 'Từ chối yêu cầu: không qua kiểm tra nguồn gốc';
+const LOG_ORIGIN_MAX = 200;
+const LOG_SEC_FETCH_SITE_MAX = 40;
+
+/** Phần tối thiểu của bộ ghi log pino mà pino-http gắn vào `req.log`. */
+type WarnLogger = { warn: (obj: Record<string, unknown>, msg: string) => void };
+
+/**
+ * Ghi MỘT dòng warn chẩn đoán qua bộ ghi log của chính yêu cầu (quyết định 44).
+ * Chỉ ba trường có cấu trúc; giá trị của client không nối vào thông điệp; không ghi cookie/token/thân.
+ * Không có `req.log` (middleware gọi trực tiếp trong test) → bỏ qua. Lỗi khi ghi log không được
+ * làm đổi phản hồi nên bị nuốt.
+ */
+function logOriginRejection(req: Request, reason: OriginRejectReason): void {
+  const log = (req as { log?: Partial<WarnLogger> }).log;
+  if (typeof log?.warn !== 'function') return;
+  const origin = req.get('origin');
+  const site = req.get('sec-fetch-site');
+  try {
+    log.warn(
+      {
+        origin: origin === undefined ? null : origin.slice(0, LOG_ORIGIN_MAX),
+        secFetchSite: site === undefined ? null : site.slice(0, LOG_SEC_FETCH_SITE_MAX),
+        reason,
+      },
+      ORIGIN_REJECT_MESSAGE,
+    );
+  } catch {
+    // Bỏ qua: log chẩn đoán không được ảnh hưởng tới kết quả xử lý yêu cầu.
+  }
+}
+
+/** `true` nếu qua kiểm tra nguồn gốc; nếu không, ghi log chẩn đoán (quyết định 44) và trả `false`. */
+function originAllowed(req: Request): boolean {
+  const reason = originRejection(req);
+  if (reason === null) return true;
+  logOriginRejection(req, reason);
+  return false;
 }
 
 /**
