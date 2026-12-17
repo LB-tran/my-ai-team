@@ -108,21 +108,78 @@ export function requireAllPermissions(...permissions: Permission[]): RequestHand
   };
 }
 
-function originAllowed(req: Request): boolean {
+/** Lý do phép kiểm tra nguồn gốc từ chối (quyết định 44). */
+type OriginRejectReason = 'origin-not-allowed' | 'cross-site';
+
+/**
+ * Kiểm tra nguồn gốc yêu cầu (quyết định 43); trả `null` nếu cho phép, ngược lại trả lý do:
+ * - `Origin` (nếu có) phải bằng đúng một phần tử của `env.APP_ORIGINS` — so sánh chuỗi chính xác,
+ *   không chuẩn hóa, không khớp tiền tố/hậu tố → sai: `'origin-not-allowed'`.
+ * - `Sec-Fetch-Site` (nếu có) chỉ chấp nhận `same-origin`/`none`; `cross-site` và mọi giá trị khác
+ *   luôn bị chặn → `'cross-site'`. Ngoại lệ `same-site`: chỉ khi danh sách có ĐÚNG MỘT origin
+ *   (cấu hình triển khai thật) và `Origin` có mặt, thuộc danh sách. Danh sách hơn một origin
+ *   (bản thử Codespaces) → `same-site` luôn bị chặn, bất kể `Origin` (quyết định 45(b), INFO-24).
+ * Origin được kiểm trước: Origin lạ luôn cho lý do `'origin-not-allowed'`.
+ */
+function originRejection(req: Request): OriginRejectReason | null {
   const origin = req.get('origin');
-  if (origin !== undefined && origin !== env.APP_ORIGIN) return false;
+  const originListed = origin !== undefined && env.APP_ORIGINS.includes(origin);
+  if (origin !== undefined && !originListed) return 'origin-not-allowed';
   // Trình duyệt hiện đại gửi Sec-Fetch-Site; chặn yêu cầu chéo trang rõ ràng.
   const site = req.get('sec-fetch-site');
   if (site !== undefined && site !== 'same-origin' && site !== 'none') {
-    // 'same-site' vẫn bị chặn trừ khi Origin khớp chính xác APP_ORIGIN (vd dev Vite proxy).
-    if (!(site === 'same-site' && origin === env.APP_ORIGIN)) return false;
+    // 'same-site' chỉ được qua khi danh sách có đúng một origin và Origin có mặt, khớp chính xác
+    // (vd dev Vite proxy). Với hơn một origin, trang ở Codespace khác là cùng site (app.github.dev
+    // không thuộc danh sách hậu tố công khai) và Origin có thể bị viết lại → luôn chặn (quyết định 45(b)).
+    const sameSiteException = site === 'same-site' && env.APP_ORIGINS.length === 1 && originListed;
+    if (!sameSiteException) return 'cross-site';
   }
-  return true;
+  return null;
+}
+
+const ORIGIN_REJECT_MESSAGE = 'Từ chối yêu cầu: không qua kiểm tra nguồn gốc';
+const LOG_ORIGIN_MAX = 200;
+const LOG_SEC_FETCH_SITE_MAX = 40;
+
+/** Phần tối thiểu của bộ ghi log pino mà pino-http gắn vào `req.log`. */
+type WarnLogger = { warn: (obj: Record<string, unknown>, msg: string) => void };
+
+/**
+ * Ghi MỘT dòng warn chẩn đoán qua bộ ghi log của chính yêu cầu (quyết định 44).
+ * Chỉ ba trường có cấu trúc; giá trị của client không nối vào thông điệp; không ghi cookie/token/thân.
+ * Không có `req.log` (middleware gọi trực tiếp trong test) → bỏ qua. Lỗi khi ghi log không được
+ * làm đổi phản hồi nên bị nuốt.
+ */
+function logOriginRejection(req: Request, reason: OriginRejectReason): void {
+  const log = (req as { log?: Partial<WarnLogger> }).log;
+  if (typeof log?.warn !== 'function') return;
+  const origin = req.get('origin');
+  const site = req.get('sec-fetch-site');
+  try {
+    log.warn(
+      {
+        origin: origin === undefined ? null : origin.slice(0, LOG_ORIGIN_MAX),
+        secFetchSite: site === undefined ? null : site.slice(0, LOG_SEC_FETCH_SITE_MAX),
+        reason,
+      },
+      ORIGIN_REJECT_MESSAGE,
+    );
+  } catch {
+    // Bỏ qua: log chẩn đoán không được ảnh hưởng tới kết quả xử lý yêu cầu.
+  }
+}
+
+/** `true` nếu qua kiểm tra nguồn gốc; nếu không, ghi log chẩn đoán (quyết định 44) và trả `false`. */
+function originAllowed(req: Request): boolean {
+  const reason = originRejection(req);
+  if (reason === null) return true;
+  logOriginRejection(req, reason);
+  return false;
 }
 
 /**
  * CSRF cho mọi method thay đổi dữ liệu: bắt buộc header `X-CSRF-Token` khớp token của phiên
- * (so sánh thời gian hằng) và Origin (nếu có) khớp APP_ORIGIN.
+ * (so sánh thời gian hằng) và Origin (nếu có) bằng đúng một phần tử của APP_ORIGINS (quyết định 43).
  * Không gắn cho `POST /auth/login` (dùng `verifyLoginRequest`).
  */
 export const csrfProtection: RequestHandler = (req, _res, next) => {
@@ -135,7 +192,8 @@ export const csrfProtection: RequestHandler = (req, _res, next) => {
 
 /**
  * Bảo vệ `POST /auth/login` (chưa có phiên nên không có CSRF token): bắt buộc
- * `Content-Type: application/json` (form HTML chéo trang không gửi được) và Origin khớp APP_ORIGIN nếu có.
+ * `Content-Type: application/json` (form HTML chéo trang không gửi được) và Origin (nếu có)
+ * bằng đúng một phần tử của APP_ORIGINS (quyết định 43).
  */
 export const verifyLoginRequest: RequestHandler = (req, _res, next) => {
   if (!req.is('application/json')) return next(csrfInvalid());

@@ -6,6 +6,12 @@ import { createApp } from './app';
 import { createLogger } from './middleware/logger';
 
 const logger = createLogger();
+if (env.APP_ORIGINS.length > 1) {
+  logger.warn(
+    { origins: env.APP_ORIGINS },
+    'APP_ORIGIN có nhiều origin; chỉ nên dùng cho bản thử, triển khai thật dùng đúng một origin (quyết định 43)',
+  );
+}
 const app = createApp({ logger });
 
 await warmUpAuth();

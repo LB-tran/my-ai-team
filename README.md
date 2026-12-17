@@ -17,6 +17,7 @@ Trang web nội bộ của **Ban Nội chính Tỉnh ủy Thanh Hóa** để:
 
 - [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUNG.md): hướng dẫn cho cán bộ đơn vị, chuyên viên, lãnh đạo Ban và quản trị hệ thống.
 - [docs/TRIEN_KHAI.md](docs/TRIEN_KHAI.md): triển khai bằng Docker Compose hoặc không dùng Docker, reverse proxy, sao lưu, vận hành.
+- [docs/THU_NGHIEM_CODESPACES.md](docs/THU_NGHIEM_CODESPACES.md): chạy thử bằng Docker trên GitHub Codespaces, viết cho người không chuyên.
 - [ARCHITECTURE.md](ARCHITECTURE.md): kiến trúc, mô hình dữ liệu, hợp đồng API, đặc tả bảo mật.
 - [AUDIT.md](AUDIT.md): kết quả kiểm toán bảo mật và chất lượng.
 - [mocks/README.md](mocks/README.md): mô tả dữ liệu mẫu.
@@ -115,6 +116,13 @@ Dockerfile, docker-compose.yml         đóng gói
 
    `npm start` phục vụ cả API và giao diện đã build tại http://localhost:3000. Lệnh này đọc `dist/client` từ thư mục hiện tại, nên phải chạy từ thư mục gốc dự án.
 
+## Chạy thử bằng Docker
+
+Để chạy thử toàn bộ hệ thống bằng Docker, không cần cài Node.js hay PostgreSQL:
+
+- **GitHub Codespaces** (miễn phí trong hạn mức): xem [docs/THU_NGHIEM_CODESPACES.md](docs/THU_NGHIEM_CODESPACES.md).
+- **Máy Linux có Docker và Docker Compose**: chạy `bash scripts/thu-nghiem-docker.sh` từ thư mục gốc dự án. Script tạo `.env` với mật khẩu ngẫu nhiên, dựng image, nạp dữ liệu mẫu và in địa chỉ truy cập. Script không ghi đè `.env` đã có. Chỉ dùng cho bản thử, không dùng cho hệ thống thật.
+
 ## Bảng lệnh (`package.json`)
 
 | Lệnh | Việc |
@@ -144,7 +152,7 @@ Máy chủ đọc và kiểm tra các biến bằng zod tại `src/models/env.ts
 | `PORT` | `3000` | Cổng của API (1–65535). |
 | `DATABASE_URL` | (bắt buộc) | Chuỗi kết nối PostgreSQL. Khi `NODE_ENV=production`, ứng dụng từ chối khởi động nếu chuỗi còn chứa giá trị giữ chỗ `DOI_MAT_KHAU`. |
 | `TEST_DATABASE_URL` | (trống) | CSDL riêng cho `npm test`. |
-| `APP_ORIGIN` | `http://localhost:5173` | Origin hợp lệ của trang web. Dùng để kiểm tra header `Origin` và CSRF. Phải là URL đầy đủ. |
+| `APP_ORIGIN` | `http://localhost:5173` | Origin hợp lệ của trang web, dùng để kiểm tra header `Origin` và CSRF. Mỗi origin là `http://` hoặc `https://`, tên máy, cổng tùy chọn; không có đường dẫn và không có `/` cuối. Có thể là danh sách cách nhau bằng dấu phẩy. Triển khai thật dùng đúng một origin; danh sách nhiều origin chỉ dành cho bản thử Codespaces. |
 | `TRUST_PROXY` | `0` | Số lớp reverse proxy tin cậy, dùng để lấy IP thật của client (0–10). Mã nguồn mặc định `0` cho chạy trực tiếp; `docker-compose.yml` và `.env.example` đặt `1` vì bản triển khai chuẩn đứng sau đúng một reverse proxy HTTPS. |
 | `COOKIE_SECURE` | `true` nếu `NODE_ENV=production`, ngược lại `false` | Cookie phiên có cờ Secure. |
 | `SESSION_IDLE_MINUTES` | `30` | Phiên hết hạn sau bấy nhiêu phút không hoạt động (1–1440). |

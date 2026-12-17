@@ -23,7 +23,7 @@ RUN npm run build
 FROM build AS migrate
 WORKDIR /app
 # Chạy bằng user "node" (không phải root). Mã nguồn do root sở hữu nhưng user node chỉ cần đọc.
-# Chưa chạy thử trên Docker thật: nếu migrate lỗi quyền ghi, xem docs/TRIEN_KHAI.md, mục 9.
+# Đã chạy thử trong môi trường phát triển (Docker 29, Compose v5, 17/12/2026), chưa chạy trên máy chủ thật. Nếu migrate lỗi quyền ghi, xem docs/TRIEN_KHAI.md, mục 9.
 USER node
 CMD ["npx", "prisma", "migrate", "deploy"]
 
