@@ -120,7 +120,7 @@ Quy tắc an toàn: **không nhập số liệu thật** vào bản thử, và k
 **Đánh đổi của bản thử (chấp nhận vì chỉ dùng dữ liệu mẫu). Hãy đọc kỹ phần này.**
 
 - Mọi Codespace đều dùng chung tên miền `app.github.dev`. Trình duyệt coi các trang trên cùng tên miền là *cùng site*. Vì vậy với một trang khác đang chạy trên Codespace khác, cookie `SameSite=Strict` và thông tin `Sec-Fetch-Site` **không** phải là lớp bảo vệ đáng tin. Đừng dựa vào hai lớp này trong bản thử.
-- Khi `APP_ORIGIN` có nhiều địa chỉ như ở bản thử, ứng dụng từ chối mọi yêu cầu mà trình duyệt đánh dấu là `same-site` hoặc `cross-site`. Yêu cầu từ chính trang của ứng dụng được đánh dấu `same-origin` nên không bị ảnh hưởng. Điều này do nhóm phát triển đang cài đặt; kiểm tra lại khi bản cập nhật có sẵn.
+- Khi `APP_ORIGIN` có nhiều địa chỉ như ở bản thử, ứng dụng từ chối mọi yêu cầu mà trình duyệt đánh dấu là `same-site` hoặc `cross-site`. Yêu cầu từ chính trang của ứng dụng được đánh dấu `same-origin` nên không bị ảnh hưởng. Quy tắc này đã có trong ứng dụng và đã được thử trên Docker trong môi trường phát triển; chưa thử trên Codespaces thật.
 - Lớp bảo vệ còn lại thật sự là mã CSRF theo phiên cho mọi thao tác ghi, và việc đăng nhập chỉ nhận `Content-Type: application/json`. Hai lớp này đã thử trong môi trường phát triển; chưa thử trên Codespaces thật.
 - Vì vậy: không nhập số liệu thật, giữ cổng ở chế độ **Private**, và chỉ dùng bản thử để làm quen và thử nghiệm. Triển khai thật chỉ dùng đúng một origin.
 
@@ -226,7 +226,7 @@ Các con số có thể thay đổi. Xem trang của GitHub để biết số li
 
 ## 11. Chưa kiểm chứng
 
-Script và gói Docker đã được chạy thật trong môi trường phát triển (Docker 29, Compose v5, ngày 17/12/2026), ở chế độ localhost và ở chế độ giả lập Codespaces. Ở chế độ giả lập, đăng nhập đã được thử qua một lớp chuyển tiếp HTTPS giả lập với ba khả năng của header `Origin`: cả ba đều đăng nhập được, cookie phiên và thao tác ghi có CSRF hoạt động, và yêu cầu `Sec-Fetch-Site: cross-site` bị chặn với mã 403.
+Script và gói Docker đã được chạy thật trong môi trường phát triển (Docker 29, Compose v5, ngày 17/12/2026), ở chế độ localhost và ở chế độ giả lập Codespaces. Ở chế độ giả lập, đăng nhập đã được thử qua một lớp chuyển tiếp HTTPS giả lập với ba khả năng của header `Origin`: cả ba đều đăng nhập được, cookie phiên và thao tác ghi có CSRF hoạt động, và yêu cầu `Sec-Fetch-Site: cross-site` bị chặn với mã 403. Khi `APP_ORIGIN` có nhiều địa chỉ, yêu cầu `Sec-Fetch-Site: same-site` cũng bị chặn với mã 403.
 
 Tuy vậy, các nội dung sau **chưa được kiểm chứng** trên Codespaces thật, vì lớp chuyển tiếp thật của Codespaces chưa được thử. Cần thử lại và cập nhật tài liệu khi có kết quả:
 
