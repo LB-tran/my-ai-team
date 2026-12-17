@@ -4,13 +4,13 @@ Tài liệu này hướng dẫn bạn chạy thử toàn bộ hệ thống báo 
 
 > **Chỉ dùng dữ liệu mẫu.** Đây là bản thử. Không nhập số liệu thật, không dùng tài khoản hay mật khẩu của bản thử cho hệ thống thật.
 
-> Gói Docker đã được build và chạy thật trong môi trường phát triển. Chưa chạy trên Codespaces thật; xem mục 11.
+> Script và gói Docker đã được chạy thật trong môi trường phát triển, ở cả chế độ localhost và chế độ giả lập Codespaces. Chưa chạy trên Codespaces thật; xem mục 11.
 
 ## 0. Trước khi bắt đầu
 
 - Có tài khoản GitHub và quyền truy cập kho mã của dự án.
 - Dùng trình duyệt máy tính (Chrome, Edge, Firefox, Safari đều được).
-- Chuẩn bị khoảng 10 đến 15 phút cho lần chạy đầu tiên, vì phải dựng image Docker.
+- Thời gian lần chạy đầu tiên là ước lượng: trong môi trường phát triển, build image lần đầu mất khoảng 2 phút. Máy Codespaces 2 lõi có thể lâu hơn, nên chuẩn bị thêm thời gian và đừng tắt Terminal khi đang chạy.
 
 ## 1. Tạo Codespace
 
@@ -38,6 +38,8 @@ Tài liệu này hướng dẫn bạn chạy thử toàn bộ hệ thống báo 
    - `[5/5]` nạp dữ liệu mẫu ban đầu.
 4. Khi thấy dòng **BẢN THỬ ĐÃ SẴN SÀNG** là xong.
 
+**Lần chạy đầu tiên** script hiện tên đăng nhập và mật khẩu quản trị, cùng mật khẩu tài khoản mẫu, **một lần duy nhất** trên Terminal. Hãy ghi lại ngay, chỉ ghi ở nơi riêng tư. Các lần chạy sau không hiện lại mật khẩu; xem bằng lệnh ở mục 4. (Nếu không thấy mật khẩu trên Terminal, dùng lệnh ở mục 4 để xem trong `.env`.)
+
 Nếu bạn chạy lại script (ví dụ sau khi đóng Terminal), script vẫn an toàn: nó **giữ nguyên `.env` cũ** và không xóa dữ liệu thử.
 
 ## 3. Mở ứng dụng
@@ -64,7 +66,7 @@ Có hai loại tài khoản:
 | Quản trị viên | `quantri` | Biến `SEED_ADMIN_PASSWORD` trong `.env` | **Bắt buộc đổi mật khẩu** ở lần đầu |
 | Tài khoản mẫu | `chuyenvien`, `lanhdao`, và tên đăng nhập của từng đơn vị (mã đơn vị viết thường, ví dụ `so_y_te`) | Biến `SEED_DEMO_PASSWORD` trong `.env` (dùng chung) | Không bắt buộc đổi mật khẩu |
 
-Xem mật khẩu trong terminal, chỉ hiện đúng dòng cần thiết:
+Khi cần xem lại mật khẩu (script không hiện lại sau lần chạy đầu), chạy lệnh sau; lệnh chỉ in đúng hai dòng cần thiết:
 
 ```bash
 grep -E '^SEED_(ADMIN|DEMO)_PASSWORD=' .env
@@ -138,13 +140,21 @@ Nguyên nhân thường gặp: `APP_ORIGIN` trong `.env` không có địa chỉ
    ```
 
 4. Tải lại trang đăng nhập.
-5. Nếu vẫn báo 403, xem nhật ký ứng dụng:
+5. Nếu vẫn báo 403, chẩn đoán bằng nhật ký của ứng dụng:
 
    ```bash
-   docker compose logs --tail=50 app
+   docker compose logs --tail=200 app | grep 'kiểm tra nguồn gốc'
    ```
 
-   Nếu có dòng nhắc đến `Origin` hoặc lỗi từ chối, chép đoạn đó gửi cho nhóm phát triển. Không gửi kèm nội dung tệp `.env`.
+   Mỗi dòng tìm được ghi một yêu cầu bị từ chối, kèm các trường `origin` (địa chỉ mà ứng dụng nhận được), `secFetchSite` và `reason`. Xem trường `"origin"`:
+
+   - Nếu giá trị đó **chưa có** trong dòng `APP_ORIGIN=` của `.env`, thêm ĐÚNG giá trị đó vào cuối danh sách, cách các địa chỉ khác bằng dấu phẩy, không khoảng trắng (tối đa 5 địa chỉ). Sau đó chạy `docker compose up -d` và tải lại trang. Đồng thời báo giá trị đó cho nhóm phát triển để cập nhật tài liệu.
+   - Nếu trường `"reason"` là `cross-site`, nguyên nhân không nằm ở `APP_ORIGIN`. Gửi dòng log đó cho nhóm phát triển.
+   - Nếu lệnh không in dòng nào, yêu cầu có thể chưa tới ứng dụng. Chạy `docker compose logs --tail=50 app` và gửi kết quả cho nhóm phát triển.
+
+   Khi gửi log, chỉ gửi các dòng có chữ `kiểm tra nguồn gốc`. Không gửi kèm nội dung tệp `.env`.
+
+6. Nếu sau khi sửa `.env` mà ứng dụng không khởi động lại được (trang không mở), chạy `docker compose logs --tail=20 app`. Nếu `APP_ORIGIN` sai định dạng, thông báo sẽ nêu phần tử thứ mấy trong danh sách bị sai (giá trị không được in lại). Sửa đúng phần tử đó trong `.env`, rồi chạy lại `docker compose up -d`.
 
 ### Không thấy cổng 3000
 
@@ -208,15 +218,17 @@ Các con số có thể thay đổi. Xem trang của GitHub để biết số li
 
 ## 11. Chưa kiểm chứng
 
-Gói Docker đã được build và chạy thật trong môi trường phát triển (Docker 29, Compose v5, ngày 17/12/2026). Phần đó không còn là điều chưa biết. Tuy nhiên, các nội dung sau **chưa được kiểm chứng** trên Codespaces thật. Cần thử lại và cập nhật tài liệu khi có kết quả:
+Script và gói Docker đã được chạy thật trong môi trường phát triển (Docker 29, Compose v5, ngày 17/12/2026), ở chế độ localhost và ở chế độ giả lập Codespaces. Ở chế độ giả lập, đăng nhập đã được thử qua một lớp chuyển tiếp HTTPS giả lập với ba khả năng của header `Origin`: cả ba đều đăng nhập được, cookie phiên và thao tác ghi có CSRF hoạt động, và yêu cầu `Sec-Fetch-Site: cross-site` bị chặn với mã 403.
 
-- **Giá trị header `Origin` mà lớp chuyển tiếp của Codespaces gửi tới ứng dụng.** Theo các báo cáo công khai, lớp này có thể viết lại thành `localhost:<cổng>` (một báo cáo ghi `https://localhost:3000`). GitHub không có tài liệu chính thức về việc này, nên chưa kiểm chứng trực tiếp. Nguồn tra cứu:
+Tuy vậy, các nội dung sau **chưa được kiểm chứng** trên Codespaces thật, vì lớp chuyển tiếp thật của Codespaces chưa được thử. Cần thử lại và cập nhật tài liệu khi có kết quả:
+
+- **Giá trị header `Origin` mà lớp chuyển tiếp THẬT của Codespaces gửi tới ứng dụng.** Lớp giả lập chỉ mô phỏng ba khả năng. Theo các báo cáo công khai, lớp thật có thể viết lại thành `localhost:<cổng>` (một báo cáo ghi `https://localhost:3000`). GitHub không có tài liệu chính thức về việc này. Nguồn tra cứu:
   - https://github.com/vercel/next.js/issues/58019
   - https://discuss.rubyonrails.org/t/project-doesnt-run-in-github-codespaces/84046
   - https://community.n8n.io/t/origin-header-mismatch-in-github-codespaces-docker-in-docker-with-up-to-now-n8n-latest-version-1-104-2/161212
 - Các header `X-Forwarded-*` mà lớp chuyển tiếp gửi tới ứng dụng, và việc phát hiện cổng 3000 tự động.
 - Hạn mức miễn phí thực tế của tài khoản, có thể khác con số ở mục 10.
-- Luồng của script ở chế độ Codespaces thật (khi có biến `CODESPACE_NAME` và miền chuyển tiếp). Phần này mới được kiểm tra bằng cách giả lập lệnh `docker`, chưa chạy trên Codespaces thật.
+- Chạy script trên Codespaces thật (khi có biến `CODESPACE_NAME` và miền chuyển tiếp). Ở chế độ giả lập Codespaces, script đã chạy thật trên Docker trong môi trường phát triển, nhưng chưa chạy trên Codespaces thật.
 
 Nếu gặp hành vi khác với mô tả ở trên, hãy ghi lại và báo cho nhóm phát triển.
 

@@ -409,7 +409,7 @@ server {
 Cấu hình phải khớp với ứng dụng:
 
 - `TRUST_PROXY=1`: máy chủ tin một lớp proxy, lấy IP client từ `X-Forwarded-For`. Nếu có nhiều lớp proxy, đặt đúng số lớp. Đặt sai có thể làm giới hạn đăng nhập theo IP không đúng. Compose và `.env.example` mặc định `1`. Chỉ đặt `0` khi client truy cập thẳng vào ứng dụng (không khuyến nghị); khi đó mọi người dùng sau cùng một proxy sẽ chung một IP với bộ đếm tần suất.
-- `APP_ORIGIN` là đúng địa chỉ HTTPS người dùng gõ vào trình duyệt. Sai giá trị này khiến đăng nhập và các thao tác ghi bị chặn với lỗi CSRF.
+- `APP_ORIGIN` là đúng địa chỉ HTTPS người dùng gõ vào trình duyệt. Sai giá trị này khiến đăng nhập và các thao tác ghi bị chặn với lỗi CSRF. Khi đăng nhập bị 403 vì nguồn gốc, tìm dòng log `Từ chối yêu cầu: không qua kiểm tra nguồn gốc` (ví dụ `docker compose logs app | grep 'kiểm tra nguồn gốc'`) để biết ứng dụng nhận `Origin` nào.
 - `COOKIE_SECURE=true`: cookie phiên chỉ gửi qua HTTPS.
 - Với `NODE_ENV=production`, máy chủ gửi header HSTS. Chỉ bật khi HTTPS đã hoạt động ổn định.
 

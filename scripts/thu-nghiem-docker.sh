@@ -366,6 +366,7 @@ in_tom_tat() {
   if [[ "$CHE_DO" == "codespaces" ]]; then
     say "Địa chỉ truy cập: ${DIA_CHI_TRUY_CAP}"
     say "  Trong Codespaces, cũng có thể mở tab Ports (Cổng), dòng cổng ${CONG}, rồi bấm địa chỉ chuyển tiếp."
+    say "  Nếu đăng nhập báo lỗi 403: xem docs/THU_NGHIEM_CODESPACES.md, mục 9."
   else
     say "Địa chỉ truy cập: ${DIA_CHI_TRUY_CAP}"
   fi
