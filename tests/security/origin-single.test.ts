@@ -7,6 +7,10 @@
  *  B. ứng dụng thật (qua HTTP) cho đúng kết quả đó ở đăng nhập và ở một route ghi có csrfProtection;
  *  C. các origin localhost của bản thử Codespaces KHÔNG được nhận khi không có trong cấu hình.
  * Cấu hình nhiều origin: tests/security/origin-list.test.ts.
+ *
+ * LẦN 9 (quyết định 45(b)): quy tắc "same-site luôn bị chặn" CHỈ áp dụng khi danh sách có hơn một origin. Tệp này không
+ * đổi một kỳ vọng nào so với lần 8 — bảng một origin vẫn đúng 7 ô được phép và vẫn trùng logic cũ ở mọi tổ hợp; chỉ thêm
+ * nhóm D nêu đích danh ô "same-site + đúng Origin" (ô duy nhất mà hai cấu hình nay khác nhau).
  */
 import type { NextFunction, Request, Response } from 'express';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -129,6 +133,35 @@ describe('C. Origin của bản thử không được nhận khi không có tron
       const res = await call(app, 'POST', '/api/fields', { sess: admin, body: fieldBody(), headers });
       expect(res.status, s.label).toBe(403);
       expect(errorCode(res)).toBe('CSRF_INVALID');
+    }
+  });
+});
+
+describe('D. [45(b)] Một origin: ngoại lệ same-site GIỮ NGUYÊN như trước (quy tắc mới chỉ dành cho danh sách nhiều origin)', () => {
+  it('cấu hình của tệp này có đúng một origin', () => {
+    expect(env.APP_ORIGINS).toEqual([SINGLE]);
+  });
+
+  it('Sec-Fetch-Site: same-site + Origin đúng bằng APP_ORIGIN → được nhận ở đăng nhập (200) và route ghi (201), không có dòng chẩn đoán', async () => {
+    logged.clear();
+    const a = await login(app, 'chuyenvien.test', TEST_PASSWORD, { Origin: SINGLE, 'Sec-Fetch-Site': 'same-site' });
+    expect(a.res.status).toBe(200);
+    expect(sessionSetCookie(a.res)).toMatch(/^bnc_sid=/);
+    const res = await call(app, 'POST', '/api/fields', { sess: admin, body: fieldBody(), headers: { Origin: SINGLE, 'Sec-Fetch-Site': 'same-site' } });
+    expect(res.status).toBe(201);
+    expect(logged.rejections()).toHaveLength(0);
+  });
+
+  it('Sec-Fetch-Site: same-site mà KHÔNG có Origin, hoặc Origin khác → vẫn bị chặn như trước (cross-site / origin-not-allowed)', async () => {
+    for (const [headers, reason] of [
+      [{ 'Sec-Fetch-Site': 'same-site' }, 'cross-site'],
+      [{ Origin: 'http://localhost:3000', 'Sec-Fetch-Site': 'same-site' }, 'origin-not-allowed'],
+    ] as Array<[Record<string, string>, string]>) {
+      logged.clear();
+      const res = await call(app, 'POST', '/api/fields', { sess: admin, body: fieldBody(), headers });
+      expect(res.status).toBe(403);
+      expect(errorCode(res)).toBe('CSRF_INVALID');
+      expect(logged.rejections().map((e) => e.reason)).toEqual([reason]);
     }
   });
 });

@@ -7,6 +7,10 @@
  * nào được nạp (tests/setup/env.ts gán một origin cho mọi tệp test khác; tệp sau đó lại được gán lại từ đầu).
  * Cấu hình MỘT origin (mọi bản triển khai thật) được kiểm ở tests/security/origin-single.test.ts.
  *
+ * CẬP NHẬT LẦN 9 (quyết định 45(b), xử lý INFO-24): với danh sách có HƠN MỘT origin, `Sec-Fetch-Site: same-site` LUÔN
+ * bị chặn (`reason: cross-site`), kể cả khi `Origin` thuộc danh sách — trang ở Codespace khác là cùng site với bản thử
+ * và `Origin` có thể đã bị lớp chuyển tiếp viết lại. Bảng đối chứng (`specOracle`) và các ca C, D đã đổi theo.
+ *
  *  A. cấu hình: env.APP_ORIGINS / env.APP_ORIGIN;
  *  B. bảng chân trị Origin × Sec-Fetch-Site qua HTTP thật, ở đăng nhập (verifyLoginRequest) và ở một route ghi
  *     (csrfProtection), kèm dòng log chẩn đoán của từng tổ hợp;
@@ -81,8 +85,15 @@ describe('A. Cấu hình ba origin được nạp đúng (quyết định 43 —
   it('bảng chân trị có đủ các nhóm tổ hợp (đối chứng cho chính bộ test)', () => {
     expect(MATRIX.length).toBeGreaterThan(300);
     const allowed = MATRIX.filter((r) => r.expected === null);
-    // Cho phép = (không Origin × 3 giá trị an toàn) + (3 origin trong danh sách × 4 giá trị): đúng 15 tổ hợp.
-    expect(allowed).toHaveLength(15);
+    // Cho phép = (không Origin + 3 origin trong danh sách) × (không có Sec-Fetch-Site, same-origin, none): đúng 12 tổ hợp.
+    // (Trước quyết định 45(b) là 15: ba ô "same-site + Origin trong danh sách" nay bị chặn.)
+    expect(allowed).toHaveLength(12);
+    expect(allowed.every((r) => r.site === undefined || r.site === 'same-origin' || r.site === 'none')).toBe(true);
+    // 45(b): không tổ hợp nào mang Sec-Fetch-Site: same-site được cho phép; với Origin trong danh sách lý do là cross-site.
+    const sameSite = MATRIX.filter((r) => r.site === 'same-site');
+    expect(sameSite.length).toBeGreaterThan(30);
+    expect(sameSite.every((r) => r.expected !== null)).toBe(true);
+    expect(sameSite.filter((r) => r.origin !== undefined && ORIGINS.includes(r.origin)).map((r) => r.expected)).toEqual(['cross-site', 'cross-site', 'cross-site']);
     expect(MATRIX.filter((r) => r.expected === 'cross-site').length).toBeGreaterThan(20);
     expect(MATRIX.filter((r) => r.expected === 'origin-not-allowed').length).toBeGreaterThan(250);
     // Không tổ hợp nào có Origin ngoài danh sách mà được cho phép.
@@ -193,10 +204,26 @@ describe('C. Yêu cầu nêu đích danh của quyết định 43', () => {
     expect(await prisma.field.count()).toBe(fields);
   });
 
-  it.each(ORIGINS)('Sec-Fetch-Site: same-site + Origin trong danh sách (%s) → được nhận (ngoại lệ same-site dùng phép "thuộc danh sách")', async (origin) => {
+  it.each(ORIGINS)('[45(b)] Sec-Fetch-Site: same-site + Origin TRONG danh sách (%s) → BỊ CHẶN ở cả đăng nhập và route ghi (nhiều origin: không còn ngoại lệ same-site)', async (origin) => {
+    const sessions = await prisma.session.count();
+    const fields = await prisma.field.count();
+    // Mật khẩu đúng, Origin thuộc danh sách — vẫn bị chặn vì trình duyệt đánh dấu yêu cầu đến từ trang KHÁC cùng site.
     const a = await login(app, 'quantri.test', TEST_PASSWORD, { Origin: origin, 'Sec-Fetch-Site': 'same-site' });
-    expect(a.res.status).toBe(200);
+    expect(a.res.status).toBe(403);
+    expect(errorCode(a.res)).toBe('CSRF_INVALID');
+    expect(sessionSetCookie(a.res)).toBeUndefined();
+    expect(await prisma.session.count()).toBe(sessions);
+    // Phiên hợp lệ + CSRF token đúng + Origin thuộc danh sách — vẫn bị chặn, không ghi dữ liệu.
     const res = await call(app, 'POST', '/api/fields', { sess: admin, body: fieldBody(), headers: { Origin: origin, 'Sec-Fetch-Site': 'same-site' } });
+    expect(res.status).toBe(403);
+    expect(errorCode(res)).toBe('CSRF_INVALID');
+    expect(await prisma.field.count()).toBe(fields);
+  });
+
+  it.each(ORIGINS)('[45(b)] cùng Origin (%s) với Sec-Fetch-Site: same-origin (yêu cầu của chính trang ứng dụng) → vẫn được nhận', async (origin) => {
+    const a = await login(app, 'quantri.test', TEST_PASSWORD, { Origin: origin, 'Sec-Fetch-Site': 'same-origin' });
+    expect(a.res.status).toBe(200);
+    const res = await call(app, 'POST', '/api/fields', { sess: admin, body: fieldBody(), headers: { Origin: origin, 'Sec-Fetch-Site': 'same-origin' } });
     expect(res.status).toBe(201);
   });
 
@@ -300,6 +327,12 @@ describe('D. Quyết định 44 — dòng log chẩn đoán khi kiểm tra ngu�
       [{ Origin: HTTPS_LOCAL, 'Sec-Fetch-Site': 'cross-site' }, { origin: HTTPS_LOCAL, secFetchSite: 'cross-site', reason: 'cross-site' }],
       [{ 'Sec-Fetch-Site': 'cross-site' }, { origin: null, secFetchSite: 'cross-site', reason: 'cross-site' }],
       [{ 'Sec-Fetch-Site': 'same-site' }, { origin: null, secFetchSite: 'same-site', reason: 'cross-site' }],
+      // 45(b): same-site + Origin thuộc danh sách → lý do cross-site (Origin hợp lệ nên không phải origin-not-allowed).
+      [{ Origin: FORWARDED, 'Sec-Fetch-Site': 'same-site' }, { origin: FORWARDED, secFetchSite: 'same-site', reason: 'cross-site' }],
+      [{ Origin: HTTPS_LOCAL, 'Sec-Fetch-Site': 'same-site' }, { origin: HTTPS_LOCAL, secFetchSite: 'same-site', reason: 'cross-site' }],
+      [{ Origin: HTTP_LOCAL, 'Sec-Fetch-Site': 'same-site' }, { origin: HTTP_LOCAL, secFetchSite: 'same-site', reason: 'cross-site' }],
+      // Origin lạ + same-site (trang ở Codespace khác, Origin KHÔNG bị viết lại) → origin-not-allowed.
+      [{ Origin: 'https://ke-xau-8080.app.github.dev', 'Sec-Fetch-Site': 'same-site' }, { origin: 'https://ke-xau-8080.app.github.dev', secFetchSite: 'same-site', reason: 'origin-not-allowed' }],
       [{ Origin: FORWARDED, 'Sec-Fetch-Site': 'khac-la' }, { origin: FORWARDED, secFetchSite: 'khac-la', reason: 'cross-site' }],
     ];
     for (const [headers, want] of cases) {
@@ -412,7 +445,9 @@ describe('D. Quyết định 44 — dòng log chẩn đoán khi kiểm tra ngu�
       await call(app, 'POST', '/api/fields', { sess: admin, csrf: 'A'.repeat(43), body: fieldBody() }),
       await call(app, 'POST', '/api/fields', { sess: admin, csrf: other.csrf, body: fieldBody(), headers: { Origin: FORWARDED } }),
       await call(app, 'POST', '/api/fields', { sess: admin, csrf: '', body: fieldBody(), headers: { Origin: HTTPS_LOCAL, 'Sec-Fetch-Site': 'same-origin' } }),
-      await call(app, 'DELETE', '/api/fields/khong-ton-tai', { sess: admin, csrf: false, headers: { Origin: HTTP_LOCAL, 'Sec-Fetch-Site': 'same-site' } }),
+      // (Lần 9: ca này trước dùng Sec-Fetch-Site: same-site; theo 45(b) tổ hợp đó nay bị phép kiểm tra nguồn gốc chặn
+      //  và CÓ dòng chẩn đoán — được kiểm ở ca "hai giá trị của reason". Ở đây cần một yêu cầu QUA được lớp nguồn gốc.)
+      await call(app, 'DELETE', '/api/fields/khong-ton-tai', { sess: admin, csrf: false, headers: { Origin: HTTP_LOCAL, 'Sec-Fetch-Site': 'none' } }),
     ];
     for (const res of attempts) {
       expect(res.status).toBe(403);
@@ -594,7 +629,7 @@ describe('D2. Quyết định 44 — gọi thẳng middleware (bộ ghi log vắ
     expect(run(verifyLoginRequest, fakeReq({ ...JSON_CT, Origin: HTTP_LOCAL }, extra))).toBeUndefined();
   });
 
-  it('gọi thẳng middleware cho kết quả trùng lời tiên tri của quyết định 43 ở mọi tổ hợp của bảng chân trị', () => {
+  it('gọi thẳng middleware cho kết quả trùng lời tiên tri của quyết định 43 + 45(b) ở mọi tổ hợp của bảng chân trị', () => {
     for (const row of MATRIX) {
       const calls: Captured[] = [];
       const log = { warn: (...args: unknown[]) => void calls.push({ args }) };

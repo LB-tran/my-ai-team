@@ -1,12 +1,17 @@
 # BÁO CÁO KIỂM TOÁN BẢO MẬT & CHẤT LƯỢNG
 
-- **Trạng thái:** `FAILED`
-- **Lần kiểm toán:** 8 — phần "thử nghiệm bằng Docker trên GitHub Codespaces" (`ARCHITECTURE.md` mục 14, quyết định 37–44). **Kết quả đầy đủ của lần 8 nằm ở mục 0**; các phát hiện mới (SEC-008, INFO-22, INFO-23, INFO-24) nằm ở đầu mục 4. Các mục 1, 2, 3, 5, 6 là báo cáo của lần 7 (trạng thái lúc đó: `PASSED`), giữ nguyên làm lịch sử.
+- **Trạng thái:** `PASSED`
+- **Lần kiểm toán:** 9 — kiểm toán lại sau khi các sub-agent sửa theo kết quả lần 8 (`ARCHITECTURE.md` mục 14, **quyết định 45**). **Kết quả đầy đủ của lần 9 nằm ở mục L9** (ngay dưới phần đầu này). Mục 0 là báo cáo của lần 8 (trạng thái lúc đó: `FAILED`), các mục 1, 2, 3, 5, 6 là báo cáo của lần 7 (`PASSED`); tất cả giữ làm lịch sử. Mục 4 (danh sách phát hiện) đã được cập nhật tình trạng xử lý cho SEC-008, INFO-22, INFO-23, INFO-24.
 - **Ngày kiểm toán:** 2026-12-17
 - **Người thực hiện:** sub-agent `security-qa`
-- **Phạm vi:** thay đổi `d98d781..043efbe` trên nhánh `claude/epic-wozniak-lzdt8u`: `src/models/env.ts`, `src/auth/middleware.ts`, `src/api/server.ts`, `scripts/thu-nghiem-docker.sh` (mới), `docs/THU_NGHIEM_CODESPACES.md` (mới), `README.md`, `docs/TRIEN_KHAI.md`, `.env.example`, chú thích trong `Dockerfile`/`docker-compose.yml`. Đặc tả: quyết định 37–44.
-- **Commit được kiểm toán:** mã, script và tài liệu ở **`03a4006`**. HEAD khi kết thúc đợt là `043efbe`; `git diff --stat 03a4006..043efbe` chỉ có `ARCHITECTURE.md` (Leader ghi kết quả kiểm chứng Docker vào quyết định 42 và làm rõ câu "đúng ba trường" của quyết định 44), không đổi mã, script hay tài liệu hướng dẫn. Cây làm việc khi kết thúc: chỉ có thay đổi ở `tests/` và `AUDIT.md`.
-- **Lý do `FAILED`:** còn **một phát hiện SEC mở — SEC-008 (mức Thấp, `backend`, `src/models/env.ts` dòng 23–30)**: phần tử `APP_ORIGIN` có ký tự đại diện `*` trong tên máy (ví dụ `https://*.example.gov.vn`) được CHẤP NHẬN lúc khởi động, trái quyết định 43 ("không ký tự đại diện … sai định dạng → từ chối khởi động") và trái chính thông báo lỗi của mã. Vì vậy `npm test` còn **7 test đỏ có chủ đích** (3431/3438 đạt). Mọi lệnh khác đạt: `npm run typecheck` sạch, `npm run build` thành công, `npm audit` và `npm audit --omit=dev` đều 0. **Không có phát hiện mức Nghiêm trọng/Cao/Trung bình.** SEC-008 không nới lỏng phép kiểm tra nguồn gốc (middleware so chuỗi chính xác nên `*` không bao giờ khớp tên miền thật — đã có test); hậu quả là cấu hình sai lọt qua lúc khởi động và chỉ lộ ra bằng lỗi 403 khi đăng nhập, đúng tình trạng mà quyết định 43 muốn loại bỏ. Ngoài ra có ba mục Thông tin mới không chặn nhưng đề nghị xử lý cùng đợt (INFO-22 script, INFO-23 tài liệu, INFO-24 đánh đổi của quyết định 43) và một điểm cần Leader kiểm chứng bằng Docker thật (mục 0.1).
+- **Phạm vi:** thay đổi `0d23a81..3623465` trên nhánh `claude/epic-wozniak-lzdt8u` (ba commit `223ad62`, `537e317`, `3623465`; 6 tệp): `src/models/env.ts` (45(a)), `src/auth/middleware.ts` (45(b)), `scripts/thu-nghiem-docker.sh` (45(c), (e), (f)), `docs/THU_NGHIEM_CODESPACES.md` (45(d), (e), (f) và đoạn "Đánh đổi"), `README.md` (45(f)), `ARCHITECTURE.md` (quyết định 45). Đặc tả: quyết định 45, cùng các quyết định 43, 44 mà nó sửa đổi.
+- **Commit được kiểm toán:** **`3623465`** (HEAD; cây làm việc sạch khi nhận việc). Cây làm việc khi kết thúc: chỉ có thay đổi ở `tests/` (5 tệp, mục L9.4) và `AUDIT.md`. `security-qa` không commit, không push.
+- **Lý do `PASSED`:** **không còn phát hiện SEC nào mở** — SEC-001 … SEC-008 đều ĐÃ SỬA và được kiểm chứng. SEC-008 đã sửa theo 45(a): tôi thử 105 giá trị `APP_ORIGIN` và không tìm được giá trị nào lách qua (mục L9.6); 7 test đỏ có chủ đích của lần 8 nay xanh. INFO-22, INFO-23, INFO-24 đã sửa; điểm "cần kiểm chứng" của lần 8 đã được xử lý (mục L9.1). Mọi lệnh đạt: `npm test` **41 tệp, 3592/3592 đạt ở cả hai lần chạy toàn bộ liên tiếp** (không có đỏ giả), `npm run typecheck` sạch, `npm run build` thành công, `npm audit` và `npm audit --omit=dev` đều 0. **Không có phát hiện mới mang mã; không có phát hiện mức Nghiêm trọng/Cao/Trung bình/Thấp.** Còn 6 khuyến nghị nhỏ về script và câu chữ tài liệu, không chặn (mục L9.2). **Điều `PASSED` này KHÔNG bao gồm** (mục L9.9): tôi không dùng Docker (phần Docker thật do Leader đo, ghi tách riêng); chưa ai thử trên Codespaces thật; Public Suffix List bản hiện hành và tài liệu của GitHub chưa đối chiếu được.
+- **Lịch sử (phần đầu báo cáo của lần 8, giữ nguyên văn; trạng thái lúc đó là `FAILED`):**
+  - **Lần kiểm toán (lần 8):** 8 — phần "thử nghiệm bằng Docker trên GitHub Codespaces" (`ARCHITECTURE.md` mục 14, quyết định 37–44). **Kết quả đầy đủ của lần 8 nằm ở mục 0**; các phát hiện mới (SEC-008, INFO-22, INFO-23, INFO-24) nằm ở đầu mục 4. Các mục 1, 2, 3, 5, 6 là báo cáo của lần 7 (trạng thái lúc đó: `PASSED`), giữ nguyên làm lịch sử.
+  - **Phạm vi (lần 8):** thay đổi `d98d781..043efbe` trên nhánh `claude/epic-wozniak-lzdt8u`: `src/models/env.ts`, `src/auth/middleware.ts`, `src/api/server.ts`, `scripts/thu-nghiem-docker.sh` (mới), `docs/THU_NGHIEM_CODESPACES.md` (mới), `README.md`, `docs/TRIEN_KHAI.md`, `.env.example`, chú thích trong `Dockerfile`/`docker-compose.yml`. Đặc tả: quyết định 37–44.
+  - **Commit được kiểm toán (lần 8):** mã, script và tài liệu ở **`03a4006`**. HEAD khi kết thúc đợt là `043efbe`; `git diff --stat 03a4006..043efbe` chỉ có `ARCHITECTURE.md` (Leader ghi kết quả kiểm chứng Docker vào quyết định 42 và làm rõ câu "đúng ba trường" của quyết định 44), không đổi mã, script hay tài liệu hướng dẫn. Cây làm việc khi kết thúc: chỉ có thay đổi ở `tests/` và `AUDIT.md`.
+  - **Lý do `FAILED` ở lần 8 (không còn là trạng thái hiện hành):** còn **một phát hiện SEC mở — SEC-008 (mức Thấp, `backend`, `src/models/env.ts` dòng 23–30)**: phần tử `APP_ORIGIN` có ký tự đại diện `*` trong tên máy (ví dụ `https://*.example.gov.vn`) được CHẤP NHẬN lúc khởi động, trái quyết định 43 ("không ký tự đại diện … sai định dạng → từ chối khởi động") và trái chính thông báo lỗi của mã. Vì vậy `npm test` còn **7 test đỏ có chủ đích** (3431/3438 đạt). Mọi lệnh khác đạt: `npm run typecheck` sạch, `npm run build` thành công, `npm audit` và `npm audit --omit=dev` đều 0. **Không có phát hiện mức Nghiêm trọng/Cao/Trung bình.** SEC-008 không nới lỏng phép kiểm tra nguồn gốc (middleware so chuỗi chính xác nên `*` không bao giờ khớp tên miền thật — đã có test); hậu quả là cấu hình sai lọt qua lúc khởi động và chỉ lộ ra bằng lỗi 403 khi đăng nhập, đúng tình trạng mà quyết định 43 muốn loại bỏ. Ngoài ra có ba mục Thông tin mới không chặn nhưng đề nghị xử lý cùng đợt (INFO-22 script, INFO-23 tài liệu, INFO-24 đánh đổi của quyết định 43) và một điểm cần Leader kiểm chứng bằng Docker thật (mục 0.1).
 - **Lịch sử (phần đầu báo cáo của lần 7, giữ nguyên văn):**
   - **Lần kiểm toán 7 và các lần trước:** 7, kèm **hai lượt chốt tài liệu** (lần 7: xác nhận việc bịt phần sót của INFO-20 theo phần bổ sung của quyết định 34, `ARCHITECTURE.md` mục 13.E, ở `3e11ebd`; lượt chốt thứ nhất: đối chiếu phần sửa tài liệu cho INFO-21 ở `d44c58e`; lượt chốt cuối: đối chiếu phần hoàn thiện mục 2.6 theo quyết định 36 ở `55f4426`; mã tính năng không đổi qua cả hai lượt chốt. Lần 1 kết thúc ở `1aa16d8` với 4 phát hiện Thấp và 14 test đỏ; lần 2 ở `f9036ea` (SEC-005); lần 3 ở `b26441d` (SEC-006); lần 4 ở `92a0ffb` (SEC-007, 18 test đỏ); lần 5 ở `a209340` — SEC-007 ĐÃ SỬA, phát hiện INFO-20, `PASSED`; lần 6 ở `be36e0b` — INFO-20 đã sửa cho đường dẫn thông thường nhưng còn một lối lách qua `/api/..`, `PASSED`)
   - **Ngày kiểm toán (lần 7):** 2026-12-16
@@ -16,9 +21,134 @@
 
 ---
 
-## 0. Kiểm toán lần 8 — thử nghiệm Docker trên Codespaces (quyết định 37–44)
+## L9. Kiểm toán lần 9 — kiểm toán lại sau khi sửa theo quyết định 45 (KẾT QUẢ HIỆN HÀNH)
+
+Số liệu trong mục này do `security-qa` tự đo, trừ những chỗ ghi rõ "dữ kiện của Leader" (mục L9.9).
+
+### L9.1. Tình trạng các mục của lần 8
+
+| Mục của lần 8 | Tình trạng ở lần 9 | Sửa ở đâu | Cách tôi kiểm chứng |
+|---|---|---|---|
+| **SEC-008** (Thấp, `backend`) — `APP_ORIGIN` nhận phần tử có `*` | **ĐÃ SỬA** | `223ad62`, `src/models/env.ts:16-21` (`isValidHostname`) và `:34`; quyết định 45(a) | 100 giá trị thử bằng tiến trình con, không giá trị nào lách (mục L9.6). 7 test `[SEC-008]` xanh; thêm 66 test. Đối chứng âm: bộ test mới chạy trên mã cũ (`0d23a81`) đỏ 41/139. |
+| **INFO-22** (`ops-docs`) — script dùng biến môi trường chưa kiểm tra | **ĐÃ SỬA** | `537e317`, `scripts/thu-nghiem-docker.sh:241-277` (`kiem_cong`, `kiem_tra_bien_dau_vao`), gọi ở `:435` trước mọi bước; `:188` cho `APP_PORT` đọc từ `.env`; quyết định 45(c) | Tái hiện lại toàn bộ ca của lần 8 (thực thi lệnh qua số học, bát phân, tràn số, chèn dòng vào `.env`): tất cả dừng mã 1 trước mọi bước (mục L9.7). Thêm 82 test. Đối chứng âm: bộ test mới chạy trên script cũ đỏ 88/125. |
+| **INFO-23** (`ops-docs`) — tài liệu bảo thêm "đúng giá trị" lấy từ log | **ĐÃ SỬA** | `537e317`, `docs/THU_NGHIEM_CODESPACES.md:156-157` (mục 9, bước 5); quyết định 45(d) | Đọc đối chiếu: chỉ thêm khi là địa chỉ của chính bản thử hoặc `http(s)://localhost:<cổng>`; tên miền lạ thì không thêm; có nhắc đối chiếu thời điểm. Khớp hành vi mã (lý do `origin-not-allowed`/`cross-site`). |
+| **INFO-24** (Leader / `core-lead` / `ops-docs`) — đánh đổi của quyết định 43 với trang cùng site | **ĐÃ SỬA** (cả mã và câu chữ) | Mã: `223ad62`, `src/auth/middleware.ts:124-138`; quyết định 45(b). Tài liệu: `docs/THU_NGHIEM_CODESPACES.md:120-125` và `:229` | Bảng chân trị mới (mục L9.5): hơn một origin → `same-site` luôn bị chặn; một origin không đổi ô nào. 1290 test ở hai tệp ma trận. Đối chứng âm: bộ test mới chạy trên mã cũ đỏ 11/918 ở cấu hình ba origin và **xanh 372/372 ở cấu hình một origin** (tức cùng bộ kỳ vọng đúng với cả mã cũ lẫn mã mới). |
+| **Cần kiểm chứng** — `docker compose down -v` khi không có `.env` | **ĐÃ XỬ LÝ** | `537e317`, `scripts/thu-nghiem-docker.sh:315`; `docs/THU_NGHIEM_CODESPACES.md:204-208`; quyết định 45(e) | Phần của tôi: script (với `docker` giả) in đúng nguyên văn `(cd / && docker compose -p bnc down -v)`, tên project theo `COMPOSE_PROJECT_NAME` đã kiểm, và KHÔNG tự chạy lệnh `down` nào; tài liệu khớp script. **Phần Docker thật là dữ kiện của Leader** (mục L9.9): nghi vấn của lần 8 là đúng, lệnh mới chạy được. |
+| Khuyến nghị nhỏ (1) — `README.md:155` "Phải là URL đầy đủ" | **ĐÃ SỬA** | `537e317`, `README.md:155`; 45(f) | Câu mới khớp `env.ts` (origin, không đường dẫn, không `/` cuối, có thể là danh sách). |
+| Khuyến nghị nhỏ (2) — tài liệu ghi "không khoảng trắng" quanh dấu phẩy | Giữ nguyên (chấp nhận) | — | Tài liệu chặt hơn mã, vô hại; không cần sửa. |
+| Khuyến nghị nhỏ (3) — `.env` có sẵn ở quyền rộng hơn 600 | **ĐÃ SỬA** | `537e317`, `scripts/thu-nghiem-docker.sh:306-309`; 45(c) | Quyền 644/640/604/660/666/755 → 600, đúng một dòng thông báo, nội dung nguyên từng byte, không in nội dung (mục L9.7). |
+| Khuyến nghị nhỏ (4) — ShellCheck SC2207 | **ĐÃ SỬA** | `537e317`, `scripts/thu-nghiem-docker.sh:68-69`; 45(f) | ShellCheck 0.12.0: 0 cảnh báo; `bash -n` sạch; bộ đệm ngẫu nhiên vẫn nạp đúng 4096 giá trị trong 0..255. |
+| Khuyến nghị nhỏ (5) — thông tin lấy từ tài liệu GitHub | **ĐÃ GHI RÕ** | `docs/THU_NGHIEM_CODESPACES.md:116`, `:214` | Tài liệu nay ghi "tra cứu ngày 17/12/2026; nhóm phát triển chưa tự kiểm chứng". Nội dung vẫn chưa ai đối chiếu được (mục L9.9). |
+
+### L9.2. Khuyến nghị mới của lần 9 (không mang mã, **không chặn**, phụ trách `ops-docs`)
+
+Không có phát hiện mới mang mã SEC hay INFO. Sáu điểm dưới đây đều thất bại theo hướng an toàn hoặc chỉ là câu chữ; ghi lại để xử lý khi tiện:
+
+1. `scripts/thu-nghiem-docker.sh:306` — khi `.env` là liên kết tượng trưng trỏ tới một tệp quyền rộng (thử với 644), script không siết quyền (đúng chủ ý "không đụng liên kết") nhưng cũng không in lưu ý nào. Đề xuất: in một dòng lưu ý rằng `.env` là liên kết và quyền của tệp đích không được kiểm.
+2. `scripts/thu-nghiem-docker.sh:306` — phép kiểm quyền dựa vào lệnh `find`; nếu máy không có `find` thì bước siết quyền bị bỏ qua im lặng (đo với `PATH` không có `find`: thoát 0, tệp vẫn 644). Máy Linux/Codespaces thông thường luôn có `find`. Đề xuất: kiểm `command -v find` cùng chỗ kiểm `docker`, hoặc gọi `chmod 600` cho mọi tệp thường không phải liên kết mà không cần `find`.
+3. `scripts/thu-nghiem-docker.sh:248-250`, `:307` — khi `chmod` thất bại (giả lập tệp không thuộc người đang chạy bằng `chmod` giả, vì phiên kiểm toán chạy với quyền root), script dừng với mã khác 0 và không chạy `compose up` (đúng), nhưng chỉ có dòng lỗi thô của `chmod`, không có dòng `LỖI:` giải thích. Đề xuất: `dat_quyen_600 || die "Không đặt được quyền 600 cho .env …"`.
+4. `scripts/thu-nghiem-docker.sh:255-277` — biểu thức kiểm `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN` nhận nhãn rỗng (`a..b`) và `CODESPACE_NAME` dài tới 100 ký tự, trong khi `src/models/env.ts` (45(a)) từ chối nhãn rỗng và nhãn dài hơn 63 ký tự. Hệ quả đóng: `.env` được tạo, container `app` không khởi động, script báo lỗi ở bước chờ `/api/healthz`. Hai biến này do GitHub đặt nên khó gặp. Đúng nguyên văn 45(c); nếu muốn báo lỗi sớm thì siết biểu thức theo nhãn DNS.
+5. `docs/THU_NGHIEM_CODESPACES.md:123` — câu "ứng dụng từ chối **mọi yêu cầu** mà trình duyệt đánh dấu là `same-site` hoặc `cross-site`" rộng hơn thực tế: phép kiểm này chỉ áp dụng cho đăng nhập và các thao tác thay đổi dữ liệu; yêu cầu đọc (`GET`) không qua phép kiểm này (dữ liệu đọc được bảo vệ bằng cookie phiên và việc ứng dụng không cấp CORS). Đề xuất: "mọi yêu cầu đăng nhập và thay đổi dữ liệu". Làm theo câu hiện tại không gây hại.
+6. `scripts/thu-nghiem-docker.sh:326-358` (còn lại từ phần "ghi nhận kèm theo" của INFO-22 ở lần 8; quyết định 45 không đề cập) — nếu việc ghi `.env` hỏng giữa chừng thì tệp dở bị để lại. Đo bằng lệnh `cat` giả ghi 5 dòng rồi thất bại: lượt 1 dừng mã 1 với `LỖI: Không ghi được tệp .env.`, còn lại tệp 5 dòng (quyền 600, chưa có dòng mật khẩu nào); lượt 2 báo "Đã có .env: giữ nguyên" và đi tiếp tới `docker compose up` (với `docker` giả). Trên Docker thật, Compose nhiều khả năng từ chối vì thiếu biến bắt buộc `${…:?…}` của `docker-compose.yml` — suy ra từ tệp cấu hình, tôi không đo. Đề xuất: xóa tệp dở trong nhánh lỗi, hoặc ghi ra tệp tạm cùng thư mục rồi đổi tên.
+
+### L9.3. Kết quả các lệnh (do `security-qa` tự chạy ở `3623465` cùng thay đổi chưa commit trong `tests/`)
+
+| Lệnh | Kết quả lần 9 | Lần 8 |
+|---|---|---|
+| `npm run typecheck` (`tsc --noEmit`, gồm cả `tests/`) | Sạch, 0 lỗi. | Sạch |
+| `npm run build` | Thành công (`dist/server/index.js` 287,3 kB). Không chiếm cổng nào. | Thành công |
+| `npm test`, lần chạy 1 | **41 tệp, 3592 test: 3592 đạt, 0 trượt**; 190,89 s. | 3431/3438 (7 đỏ của SEC-008) |
+| `npm test`, lần chạy 2 (liền sau lần 1, không đổi gì) | **41 tệp, 3592 test: 3592 đạt, 0 trượt**; 194,34 s. Không có đỏ giả ở cả hai lần. | |
+| `npm audit` | 0 lỗ hổng. | 0 |
+| `npm audit --omit=dev` | 0 lỗ hổng. | 0 |
+
+Mỗi lúc chỉ một tiến trình vitest. Không có `skip`/`todo`/`only` trong `tests/` (đã quét). Chạy riêng trước khi chạy toàn bộ: `origin-list` + `origin-single` 1290/1290, `app-origin-env` 139/139, `trial-script` 125/125. Ngoài ra: ShellCheck 0.12.0 và `bash -n` trên script đều sạch.
+
+### L9.4. Test sửa và thêm ở lần 9 (3438 → 3592 test, +154; vẫn 41 tệp)
+
+| Tệp | Số test | Thay đổi |
+|---|---:|---|
+| `tests/helpers/origin-matrix.ts` (dùng chung) | — | Bảng đối chứng `specOracle` viết lại theo quyết định 43 + 45(b): `same-site` chỉ được qua khi danh sách có đúng một origin và `Origin` thuộc danh sách. Bản chép logic cũ `legacyAllowed` giữ nguyên. |
+| `tests/security/origin-list.test.ts` | 915 → 918 | Ba origin: số tổ hợp được qua 15 → **12**; khẳng định không ô `same-site` nào được qua; ba ca "same-site + Origin trong danh sách" đổi từ "được nhận" thành "BỊ CHẶN ở cả đăng nhập và route ghi" (403, không cookie, không thêm phiên, không ghi dữ liệu); thêm ba ca "cùng Origin với `same-origin` → vẫn được nhận"; thêm ca lý do log (`cross-site` khi Origin thuộc danh sách, `origin-not-allowed` khi Origin lạ dù `same-site`). Một ca của quyết định 44 đổi header phụ từ `same-site` sang `none` để vẫn đo đúng điều nó cần đo (sai CSRF token thì không ghi dòng chẩn đoán). |
+| `tests/security/origin-single.test.ts` | 369 → 372 | **Không đổi kỳ vọng cũ nào.** Thêm 3 ca: một origin, `same-site` + đúng Origin → 200/201 và không có dòng chẩn đoán; `same-site` không Origin → `cross-site`; Origin khác → `origin-not-allowed`. |
+| `tests/security/app-origin-env.test.ts` | 73 → 139 | Nhóm `[SEC-008]` chuyển thành hồi quy (7 ca, nay xanh). Thêm: 8 giá trị hợp lệ theo 45(a) (IPv4, IPv6 chuẩn hóa, nhãn 63 ký tự, tên máy 253 ký tự, nhãn số, `xn--`…); bảng giá trị phải bị từ chối (gạch dưới, `{ten}`, nhãn rỗng, `-` đầu/cuối, dấu chấm đầu/cuối, nhãn 64, tên máy 254, 16 ký tự đặc biệt, mã hóa phần trăm, chữ toàn chiều rộng, dấu chấm Đông Á, IPv4 dạng lạ, IPv6 có zone/viết hoa/thiếu ngoặc, vị trí thứ 2–4); ranh giới 45(b) với danh sách 1/2/3/5 origin ở cả `verifyLoginRequest` và `csrfProtection`; hai ca tiến trình máy chủ thật thoát khác 0. |
+| `tests/security/trial-script.test.ts` | 43 → 125 | Thêm `find` vào bộ công cụ nền; `.env` có sẵn quyền rộng → 600 (6 mức quyền), 600/400/700 không đụng, liên kết tượng trưng không đụng đích, `chmod` thất bại → dừng; lệnh khôi phục 45(e) (kể cả tên project khác); `APP_PORT` sai (19 giá trị) nay bị từ chối TRƯỚC mọi bước; nhóm 45(c): `THU_NGHIEM_HEALTH_TIMEOUT` (17 giá trị, gồm dạng thực thi lệnh qua số học), `CODESPACE_NAME` (11), miền chuyển tiếp (12), `COMPOSE_PROJECT_NAME` (11), giá trị biên hợp lệ, `APP_PORT` sai đọc từ `.env` có sẵn (7), rà tĩnh thứ tự gọi và thông điệp lỗi; 45(f): bộ đệm ngẫu nhiên. Mỗi ca từ chối kiểm: mã 1, không gọi `docker`, không tạo `.env`, thông báo nêu tên biến và không lặp lại giá trị, không có tệp do lệnh chèn tạo ra. |
+
+Không test nào bị xóa hay nới lỏng ngoài các kỳ vọng buộc phải đổi theo 45(b) (liệt kê ở trên). Không có mật khẩu thật trong tệp test. Tệp thăm dò tạm `tests/security/zz-probe-r9.test.ts` và `zz-probe-r9-neg.test.ts` đã XÓA; bản sao đối chứng âm ở thư mục nháp đã xóa.
+
+**Đối chứng âm (bộ test của lần 9 chạy trên mã/script của lần 8, trong bản sao tạm ngoài kho):** mã `0d23a81` → `origin-list` 11 đỏ/918, `app-origin-env` 41 đỏ/139, `origin-single` 372/372 xanh; script `0d23a81` → `trial-script` 88 đỏ/125. Tức test mới thật sự phân biệt được bản đã sửa với bản chưa sửa, và kỳ vọng cho cấu hình một origin đúng với cả hai bản.
+
+### L9.5. Phép kiểm tra nguồn gốc sau quyết định 45(b): bảng chân trị
+
+**Danh sách có HƠN MỘT origin (bản thử Codespaces; đo với ba origin, ranh giới đo thêm với 2 và 5):**
+
+| `Origin` \ `Sec-Fetch-Site` | (không có) | `same-origin` | `none` | `same-site` | `cross-site` | Giá trị khác |
+|---|---|---|---|---|---|---|
+| (không có) | qua | qua | qua | chặn `cross-site` | chặn `cross-site` | chặn `cross-site` |
+| Bằng đúng một phần tử của danh sách | qua | qua | qua | **chặn `cross-site`** (lần 8: qua) | chặn `cross-site` | chặn `cross-site` |
+| Không thuộc danh sách | chặn `origin-not-allowed` | chặn | chặn | chặn `origin-not-allowed` | chặn | chặn |
+
+**Danh sách có ĐÚNG MỘT origin (triển khai thật, dev):** y hệt bảng ở mục 0.4 — ô "`same-site` + đúng Origin" vẫn **qua**; 7 tổ hợp được qua.
+
+- Ba origin: đúng **12** tổ hợp được qua (lần 8: 15). Ba ô đổi chính là ba ô "`same-site` + Origin thuộc danh sách". Kết quả trùng bảng đối chứng viết độc lập ở mọi tổ hợp, tại cả đăng nhập (`verifyLoginRequest`) và thao tác ghi đã đăng nhập (`csrfProtection`), đo qua HTTP thật và gọi thẳng middleware.
+- **Một origin: không đổi ô nào** so với lần 8 và lần 7. Bằng chứng: (1) mọi tổ hợp vẫn trùng bản chép logic cũ `legacyAllowed`; (2) toàn bộ 372 test của `origin-single.test.ts` xanh trên cả mã cũ `0d23a81` lẫn mã mới.
+- Điều kiện là số phần tử của `env.APP_ORIGINS` SAU khi loại trùng: `APP_ORIGIN` ghi lặp một origin vẫn là cấu hình một origin.
+- Yêu cầu hợp lệ từ chính trang của ứng dụng mang `Sec-Fetch-Site: same-origin` nên không bị ảnh hưởng (ba ca "vẫn được nhận" ở cấu hình ba origin).
+- Thứ tự xử lý, mã phản hồi (`403 CSRF_INVALID`, thân giống trường hợp sai token) và **log quyết định 44 không đổi**: vẫn đúng một dòng warn, đúng ba trường, cắt 200/40, không bí mật, đứng sau bộ giới hạn tần suất; chỉ có thêm trường hợp sinh lý do `cross-site`. Dòng cảnh báo nhiều origin lúc khởi động không đổi.
+- Tác dụng với INFO-24: trang ở Codespace khác (cùng site `app.github.dev`) gửi yêu cầu ghi tới bản thử sẽ mang `Sec-Fetch-Site: same-site` và bị chặn ngay ở lớp nguồn gốc, kể cả khi lớp chuyển tiếp viết lại `Origin` thành giá trị thuộc danh sách. Trình duyệt không gửi `Sec-Fetch-Site` (trình duyệt rất cũ, công cụ dòng lệnh) vẫn do CSRF token theo phiên và yêu cầu `Content-Type: application/json` bảo vệ như trước.
+
+### L9.6. `isValidHostname` (`src/models/env.ts`, 45(a)): 100 giá trị thử bằng tiến trình con
+
+- **Được nhận (22, đều đúng đặc tả):** tên DNS viết thường (`a.example`, `localhost`, nhiều cấp, nhãn có `-` ở giữa kể cả `x--y`, nhãn bắt đầu bằng số, nhãn toàn số như `123.example`), `xn--…` (punycode), nhãn 63 ký tự, tên máy 253 ký tự, IPv4 (`1.2.3.4`, `127.0.0.1`, `0.0.0.0`, `255.255.255.255`), IPv6 trong ngoặc vuông ở dạng chuẩn hóa (`[::1]`, `[2001:db8::1]`, `[::ffff:102:304]`, `[::]`), có cổng tường minh khác mặc định.
+- **Bị từ chối (76), thông báo nêu "phần tử thứ N" và không in lại giá trị:** `*` ở mọi vị trí; gạch dưới (`a_b`, `_dmarc`); `{ten}`; nhãn rỗng (`a..b`); nhãn bắt đầu/kết thúc bằng `-`; dấu chấm cuối (`a.example.`, `localhost.`) và dấu chấm đầu; nhãn 64 ký tự; tên máy 254 ký tự; chữ hoa; IDN chưa mã hóa; chữ toàn chiều rộng, chữ khoanh tròn, ký tự tổ hợp, soft hyphen, zero-width, dấu chấm Đông Á; mọi ký tự `! $ & ' ( ) + ; = ~ | " { } ^ < > [ ] \` và dấu nháy ngược; `%2e`, `%41`, `%00`; IPv4 dạng hex/viết tắt/số nguyên/bát phân/5 nhóm/vượt 255/có dấu chấm cuối; IPv6 có zone, viết hoa, dạng dài chưa rút gọn, dạng có IPv4 nhúng chưa chuẩn hóa, thiếu ngoặc, IPvFuture, `[]`, `[1.2.3.4]`, `[::g]`, `[::1].example`; dấu phẩy, hai cổng, `@`; phần tử sai ở vị trí thứ 2 được nêu đúng vị trí.
+- Hai giá trị "được nhận" còn lại là tạo tác của cách thử, không phải lối lách: ký tự tab ở cuối bị `trim()` cắt (đã ghi ở lần 8, vô hại) và ký tự NUL làm hệ điều hành cắt biến môi trường trước khi tới ứng dụng; trong cả hai trường hợp origin được nạp là chuỗi sạch.
+- Vì sao hai lớp kiểm bổ sung cho nhau: `item === new URL(item).origin` loại mọi dạng chưa chuẩn hóa (hoa thường, cổng mặc định, IPv4/IPv6 viết lạ, mã hóa phần trăm); `isValidHostname` loại các ký tự mà bộ phân tích URL vẫn coi là hợp lệ trong tên máy. Nhánh IPv6 chỉ nhận `[0-9a-f:.]` trong ngoặc; chuỗi trong ngoặc không phải IPv6 hợp lệ đã bị `new URL` từ chối từ trước.
+- Middleware vẫn so chuỗi chính xác; test "phòng thủ theo chiều sâu" (phần tử có `*` nếu lọt cũng không khớp theo mẫu) vẫn xanh.
+
+### L9.7. Script `scripts/thu-nghiem-docker.sh` (chạy bản sao ở thư mục nháp với `docker`/`curl` GIẢ)
+
+Mọi lần chạy dùng `env -i` với `PATH` chỉ gồm thư mục công cụ giả và một thư mục chứa đúng các liên kết tới công cụ nền cần thiết (không có `docker` thật) — theo yêu cầu của Leader sau sự cố ở lần 8.
+
+- **Kiểm biến trước mọi bước (45(c)):** `kiem_tra_bien_dau_vao` là lệnh đầu tiên của `main` (`:435`), trước cả việc tìm `docker`. Giá trị sai → mã 1, đúng một dòng `LỖI: <tên biến> không hợp lệ: … Giá trị không được in lại.`, không gọi lệnh `docker` nào, không tạo `.env`.
+  - `THU_NGHIEM_HEALTH_TIMEOUT`: `RB[$(touch PWNED)]`, `a[$(touch PWNED)]`, `$(touch PWNED)`, `abc`, `SECONDS`, `RANDOM`, `1.5`, `08`, `0`, `-5`, `10000`, `0x10`, `1e3`, có khoảng trắng/xuống dòng/`;` → từ chối; **không tệp `PWNED` nào được tạo** (lần 8: lệnh chèn chạy được). `1`, `9999` hợp lệ.
+  - `APP_PORT`: `08`, `0300`, `03000`, số 20 chữ số (tràn 64 bit), `65536`, `0`, `70000`, có khoảng trắng/xuống dòng, `+3000`, chữ số toàn chiều rộng, dạng chèn lệnh → từ chối trước mọi bước (lần 8: `08` vẫn được ghi vào `.env`). `1`, `65535` hợp lệ.
+  - `CODESPACE_NAME`, `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`: xuống dòng (chèn dòng vào `.env`), dấu phẩy (thêm origin), chữ hoa, `*`, `$()`, nháy, khoảng trắng, `/`, `:`, gạch dưới, dấu chấm đầu/cuối, quá dài → từ chối, không tạo `.env` (lần 8: chèn được dòng tùy ý). Khi chỉ có một trong hai biến thì script chạy chế độ localhost và giá trị của biến kia không đi vào `.env` (có test).
+  - `COMPOSE_PROJECT_NAME` (bổ sung của 45(c), vì giá trị được in thành lệnh khôi phục): chữ hoa, khoảng trắng, `;`, `)`, `$()`, nháy, `/`, `.`, gạch dưới đầu, quá 63 ký tự → từ chối.
+- **`APP_PORT` đọc từ `.env` có sẵn** (không đặt biến môi trường): `08`, `0300`, `65536`, tràn số, hai giá trị, dạng chèn lệnh → dừng mã 1 ở bước 2 (sau hai lệnh chỉ đọc `docker compose version`, `docker info`), trước khi giá trị đi vào bất kỳ biểu thức số học nào; `.env` không đổi; không `compose up`. Giá trị hợp lệ có ký tự CR cuối dòng vẫn dùng được.
+- **Không còn đường nào đưa giá trị chưa kiểm vào số học hay `.env`:** rà toàn bộ 20 ngữ cảnh số học của script — chỉ `HEALTH_TIMEOUT` (`:376`) và `CONG`/`v` (`:244`) bắt nguồn từ đầu vào và đều đã qua biểu thức kiểm; các giá trị ghi vào `.env` hoặc là hằng, hoặc do script sinh, hoặc ghép từ ba biến đã kiểm. Script đặt `LC_ALL=C` (`:16`) nên các lớp ký tự `[a-z]`, `[0-9]` không phụ thuộc ngôn ngữ của máy.
+- **Siết quyền `.env` có sẵn:** 644/640/604/660/666/755 → 600 kèm đúng một dòng "Đã đặt quyền .env về 600 (nội dung không đổi)."; mã băm nội dung trước và sau trùng nhau; không giá trị nào trong tệp bị in. 600/400/700 không bị đụng. Liên kết tượng trưng tới tệp 644: đích giữ nguyên quyền và nội dung (khuyến nghị 1 ở mục L9.2). `chmod` thất bại: dừng mã khác 0, không `compose up` (khuyến nghị 3).
+- **Mất `.env` nhưng còn volume cũ (45(e)):** dừng mã 1, không tạo `.env`, in nguyên văn `(cd / && docker compose -p bnc down -v) rồi chạy lại: bash scripts/thu-nghiem-docker.sh`; với `COMPOSE_PROJECT_NAME=thu_2-a` thì kiểm volume `thu_2-a_db_data` và in `-p thu_2-a`. Script không tự chạy `down`.
+- **45(f):** `refill_random_bytes` nạp đúng 4096 giá trị, tất cả trong 0..255, hai lần nạp khác nhau. Các phép kiểm của lần 8 về lấy mẫu loại bỏ và chính sách mật khẩu vẫn xanh.
+- Các tính chất đã đạt ở lần 8 (mục 0.7: tạo `.env` quyền 600 không ghi đè, không in bí mật khi không có terminal, tập lệnh `docker` được phép, lỗi build/healthz/seed) vẫn đạt — toàn bộ 43 test cũ của `trial-script.test.ts` còn nguyên và xanh, chỉ hai kỳ vọng đổi theo 45(c) (`.env` 644 nay về 600; `APP_PORT` sai nay bị từ chối sớm hơn).
+
+### L9.8. Tài liệu (`docs/THU_NGHIEM_CODESPACES.md`, `README.md`) — đọc đối chiếu với mã và script ở `3623465`
+
+- **Mục 8, đoạn "Đánh đổi" (`:120-125`):** nay nói đúng rằng với trang trên Codespace khác thì cookie `SameSite=Strict` và `Sec-Fetch-Site` không phải lớp bảo vệ đáng tin; nêu quy tắc 45(b); nêu lớp còn lại là CSRF token theo phiên và `Content-Type: application/json`; ghi rõ "chưa thử trên Codespaces thật". Khớp mã. Một điểm câu chữ: khuyến nghị 5 ở mục L9.2.
+- **Mục 9, bước 5 (`:150-159`):** lệnh lọc log khớp thông điệp cố định của quyết định 44; ba trường khớp mã; điều kiện thêm origin đúng 45(d); nhánh `cross-site` đúng (với nhiều origin, lý do `cross-site` nay gồm cả yêu cầu `same-site`, và đúng là không sửa được bằng `APP_ORIGIN`).
+- **"Còn dữ liệu thử cũ" (`:198-210`):** lệnh và lời giải thích khớp script và `docker-compose.yml` (`name: bnc`; biến bắt buộc `${…:?…}`); có cảnh báo lệnh xóa sạch dữ liệu thử, không hoàn tác được.
+- **Mục 11 (`:229`):** câu "khi `APP_ORIGIN` có nhiều địa chỉ, yêu cầu `Sec-Fetch-Site: same-site` cũng bị chặn với mã 403" khớp kết quả đo của tôi (trong tiến trình); phần "đã chạy thật trên Docker" là dữ kiện của Leader. Danh sách điều chưa kiểm chứng trên Codespaces thật vẫn được giữ.
+- **`README.md:155`:** mô tả `APP_ORIGIN` khớp `env.ts`.
+- Không thấy câu nào sai so với mã/script hoặc gây hại khi làm theo; không có điều chưa kiểm chứng nào được viết như đã kiểm chứng. Bộ rà bí mật (`static-analysis`, `env-guard`) xanh trong cả hai lần chạy toàn bộ.
+
+### L9.9. Giới hạn của lần 9 và dữ kiện của Leader
+
+- **Tôi không dùng Docker và không chiếm cổng 3000.** Mọi kết luận về script đến từ rà tĩnh và chạy với lệnh giả. Không lặp lại sự cố của lần 8: `PATH` của mọi lần chạy không chứa `docker` thật.
+- **Dữ kiện của Leader (đo trên Docker thật, ghi để đối chiếu; tôi không tự kiểm chứng và không dựa vào để kết luận):** (1) `docker compose down -v` trong thư mục kho mã khi không có `.env` báo thiếu biến `POSTGRES_USER`, thoát 1, không xóa gì — xác nhận nghi vấn của lần 8; `(cd / && docker compose -p bnc down -v)` thoát 0, gỡ container, volume `bnc_db_data` và mạng; đi trọn quy trình mất `.env` → script dừng và in lệnh → chạy lệnh → chạy lại script thành công. (2) Ở `537e317` (mã `src/` giống HEAD), giả lập Codespaces ba origin: thêm `https://*.app.github.dev` vào `APP_ORIGIN` → container `app` không khởi động, log nêu "phần tử thứ 4", không in giá trị; `same-site` + Origin thuộc danh sách → 403 và log `reason: cross-site`; `same-origin` + Origin thuộc danh sách → qua lớp nguồn gốc; trình duyệt qua lớp chuyển tiếp giả lập với ba khả năng của `Origin`: 5/5 mỗi khả năng. (3) Biến sai (`THU_NGHIEM_HEALTH_TIMEOUT=abc`, `APP_PORT=08`, `CODESPACE_NAME` chữ hoa) → script dừng mã 1 trước mọi bước; `.env` 644 → 600, nội dung không đổi. Các dữ kiện này khớp kết quả tôi đo bằng lệnh giả và trong tiến trình.
+- **Codespaces thật chưa ai kiểm chứng:** header `Origin`/`X-Forwarded-*` mà lớp chuyển tiếp thật gửi, việc trình duyệt thật gửi `Sec-Fetch-Site: same-origin` cho yêu cầu từ chính trang của bản thử qua lớp chuyển tiếp (theo đặc tả thì có; nếu thực tế khác, đăng nhập sẽ bị 403 với `reason: cross-site` — thất bại theo hướng an toàn và tài liệu mục 9 đã hướng dẫn gửi dòng log cho nhóm phát triển), hạn mức, chế độ hiển thị cổng.
+- **Public Suffix List:** nhận định "`app.github.dev` không phải hậu tố công khai" vẫn dựa trên bản cục bộ đề ngày 2025-12-28; chưa đối chiếu bản hiện hành. Sau 45(b), kết luận an toàn không còn phụ thuộc vào nhận định này (nếu `app.github.dev` là hậu tố công khai thì trang ở Codespace khác thành `cross-site` và cũng bị chặn).
+- **Tài liệu của GitHub** không truy cập được (cả tôi và Leader); tài liệu dự án đã ghi ngày tra cứu và "chưa tự kiểm chứng".
+- **Trình duyệt thật:** tôi không chạy trình duyệt; hành vi `Sec-Fetch-Site`/`SameSite` theo đặc tả.
+- **"Tệp không thuộc sở hữu":** phiên kiểm toán chạy với quyền root nên không tạo được tình huống `chmod` bị từ chối thật; tôi giả lập bằng một lệnh `chmod` giả luôn thất bại.
+- **Tìm giá trị lách là phép thử theo danh sách** (100 giá trị `APP_ORIGIN`; 77 giá trị biến môi trường sai cho script trong test, cộng các lần thử tay ở thư mục nháp); không chứng minh được "không tồn tại". Kết luận chỉ áp dụng cho mã, script và tài liệu ở `3623465`.
+- **Dữ liệu và tác động:** mọi test chạy trên `bnc_test`, dọn bằng cơ chế sẵn có; không `prisma migrate reset`/`db:reset`; không đụng `.env` thật (bản sao đối chứng âm chỉ đọc tệp này qua liên kết, đã gỡ); không dừng tiến trình nào không do tôi khởi chạy; không commit, không push, không đổi nhánh. Ngoài `tests/` và `AUDIT.md` chỉ có sản phẩm build không được theo dõi (`dist/`, `prisma/generated/`).
+
+---
+
+## 0. Kiểm toán lần 8 — thử nghiệm Docker trên Codespaces (quyết định 37–44) — LỊCH SỬ; kết quả hiện hành ở mục L9
 
 ### 0.1. Việc cần làm (để Leader điều phối)
+
+**Cập nhật lần 9: mọi dòng trong bảng dưới đây đã được xử lý — xem mục L9.1.** Bảng giữ nguyên văn của lần 8.
 
 | Mã | Mức độ | Tệp:dòng | Phụ trách | Chặn `PASSED` | Việc cần làm (chi tiết ở mục 4) |
 |---|---|---|---|---|---|
@@ -124,7 +254,7 @@ Không test nào bị xóa; không có mật khẩu dev/test thật trong tệp 
 
 ---
 
-## 1. Tóm tắt kết quả (lần 7 — giữ làm lịch sử; kết quả hiện hành ở mục 0)
+## 1. Tóm tắt kết quả (lần 7 — giữ làm lịch sử; kết quả hiện hành ở mục L9)
 
 ### 1.1. Kết quả các lệnh kiểm tra
 
@@ -272,10 +402,12 @@ Cả 15 điểm giữ kết luận "Đạt" như lần 6; lần 7 không đổi 
 
 Phát hiện mới của lần 8 đứng đầu (SEC-008, INFO-22, INFO-23, INFO-24); các khối từ INFO-20 trở xuống là của những lần trước, giữ nguyên.
 
+**Cập nhật lần 9:** cả bốn mục SEC-008, INFO-22, INFO-23, INFO-24 **ĐÃ SỬA** theo quyết định 45. Ở mỗi khối, dòng "Tình trạng xử lý" đã đổi và có thêm dòng "Kiểm chứng ở lần 9"; phần mô tả, tái hiện và đề xuất giữ nguyên văn của lần 8 làm lịch sử (số dòng trong đó là của commit `03a4006`). Lần 9 không có phát hiện mới mang mã; 6 khuyến nghị nhỏ nằm ở mục L9.2.
+
 ### SEC-008 — `APP_ORIGIN` chấp nhận phần tử có ký tự đại diện `*` thay vì từ chối khởi động
 
 - **Mức độ:** Thấp (sai lệch so với đặc tả; cấu hình sai không bị phát hiện lúc khởi động; không nới lỏng phép kiểm tra nguồn gốc)
-- **Tình trạng xử lý:** **MỞ** (phát hiện ở lần 8)
+- **Tình trạng xử lý:** **ĐÃ SỬA** ở `223ad62` theo quyết định 45(a); kiểm chứng ở lần 9. (Phát hiện ở lần 8; lúc đó: MỞ, chặn `PASSED`.)
 - **Sub-agent chịu trách nhiệm:** `backend`
 - **Vị trí:** `src/models/env.ts` dòng 23–30 (hàm biến đổi của `originList`): phần tử được coi là hợp lệ khi `new URL(item)` có giao thức http/https và `item === u.origin`.
 - **Mô tả:** bộ phân tích URL chuẩn WHATWG coi `*` (và `! $ & ' ( ) + ; = ~ _ { }`) là ký tự hợp lệ của tên máy, nên `new URL('https://*.example.gov.vn').origin` trả lại đúng chuỗi đó và phần tử được nhận. Quyết định 43 viết: mỗi phần tử "**không** … ký tự đại diện" và "Sai định dạng → ứng dụng **từ chối khởi động**"; chính thông báo lỗi trong mã cũng ghi "không ký tự đại diện".
@@ -283,11 +415,12 @@ Phát hiện mới của lần 8 đứng đầu (SEC-008, INFO-22, INFO-23, INFO
 - **Tác động:** middleware so sánh chuỗi chính xác (`env.APP_ORIGINS.includes(origin)`), nên phần tử có `*` chỉ khớp một header `Origin` chứa đúng ký tự `*` theo nghĩa đen — trình duyệt không gửi giá trị như vậy cho một trang thật, và không tên miền con nào được khớp theo mẫu (có test "phòng thủ theo chiều sâu" xanh). Vì vậy **không có đường vượt qua phép kiểm tra nguồn gốc**. Hậu quả thật: người vận hành tưởng đã cho phép một họ địa chỉ, ứng dụng khởi động bình thường và mọi lần đăng nhập bị `403` — đúng tình trạng "cấu hình sai mà chỉ lộ ra bằng lỗi 403 lúc đăng nhập" mà quyết định 43 nêu là phải loại bỏ; dòng cảnh báo nhiều origin lúc khởi động còn in mẫu đó như một origin hợp lệ. Rủi ro phụ: nếu sau này có ai đổi phép so khớp sang dạng mẫu thì cấu hình đang có `*` lập tức thành quá rộng.
 - **Đề xuất sửa:** trong `originList`, ngoài điều kiện hiện có, từ chối phần tử chứa `*`; tốt hơn là chỉ nhận tên máy khớp `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$` (thêm `_` nếu muốn) hoặc địa chỉ IP (IPv6 trong ngoặc vuông). Cách thứ hai xử lý luôn các giá trị vô nghĩa khác đang được nhận (`https://{ten}-3000.app.github.dev` — giữ chỗ chưa thay, `https://a..b`, `https://-a.example`). Giữ nguyên dạng thông báo ("phần tử thứ N", không in giá trị).
 - **Tái hiện / chốt test:** `tests/security/app-origin-env.test.ts`, nhóm `[SEC-008]` — 7 test đang ĐỎ ("env.ts đã nạp thành công trong khi phải từ chối") và 1 test xanh chứng minh middleware không khớp theo mẫu.
+- **Kiểm chứng ở lần 9:** bản sửa ở `src/models/env.ts:16-21` (`isValidHostname`) và `:34` chọn phương án thứ hai của đề xuất: tên máy phải là tên DNS viết thường (nhãn `a-z 0-9 -`, 1–63 ký tự, không bắt đầu/kết thúc bằng `-`, không nhãn rỗng, toàn tên tối đa 253) hoặc IPv6 trong ngoặc vuông. Cả 7 giá trị tái hiện ở trên nay bị từ chối khởi động với "phần tử thứ N", không in lại giá trị; `{ten}`, `a..b`, `-a.example` cũng bị từ chối. Tôi thử 100 giá trị và không tìm được giá trị lách (mục L9.6). Các giá trị hợp lệ của lần 8 (một origin, ba origin của bản thử, IPv4, `[::1]`, `localhost`) vẫn được nhận. Test: 7 ca cũ nay XANH (đổi tên nhóm thành hồi quy 45(a)), thêm bảng giá trị phải từ chối và 2 ca tiến trình máy chủ thật; tệp 139/139. Đối chứng âm trên mã `0d23a81`: 41 đỏ.
 
 ### INFO-22 — Script thử nghiệm dùng biến môi trường chưa kiểm tra (`THU_NGHIEM_HEALTH_TIMEOUT`, `APP_PORT`, `CODESPACE_NAME`, miền chuyển tiếp)
 
 - **Mức độ:** Thông tin (gia cố; không vượt ranh giới quyền — người đặt được biến môi trường của shell vốn đã chạy được lệnh tùy ý với quyền người dùng đó)
-- **Tình trạng xử lý:** **MỞ, không chặn** — đề nghị sửa cùng đợt (đều là vài dòng kiểm tra đầu vào)
+- **Tình trạng xử lý:** **ĐÃ SỬA** ở `537e317` theo quyết định 45(c); kiểm chứng ở lần 9. (Lần 8: MỞ, không chặn.)
 - **Sub-agent chịu trách nhiệm:** `ops-docs`
 - **Vị trí và tái hiện (bản sao ở thư mục nháp, `docker` giả):**
   1. `scripts/thu-nghiem-docker.sh:23` và `:331` — `HEALTH_TIMEOUT` lấy thẳng từ `THU_NGHIEM_HEALTH_TIMEOUT` rồi đưa vào biểu thức số học `$(( SECONDS + HEALTH_TIMEOUT ))`. Giá trị dạng `RB[$(lệnh)]` làm bash **thực thi lệnh** (đã tái hiện: tạo được tệp); `abc` → "unbound variable"; `1.5`, `08` → lỗi số học. Các lỗi này chỉ lộ ra ở bước 4, sau khi đã build xong; `0` hoặc số âm → hết giờ ngay. Đề xuất: kiểm `^[0-9]+$` (và lớn hơn 0) ngay đầu script, sai thì dừng với thông báo.
@@ -295,20 +428,22 @@ Phát hiện mới của lần 8 đứng đầu (SEC-008, INFO-22, INFO-23, INFO
   3. `:194-197` — `CODESPACE_NAME` và `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN` được ghép thẳng vào dòng `APP_ORIGIN=` của `.env`. Giá trị có ký tự xuống dòng chèn được dòng tùy ý vào `.env` (đã tái hiện việc chèn các dòng `SEED_ADMIN_USERNAME=…`, `COMPOSE_FILE=…`, `LOG_LEVEL=trace`, `APP_BIND_ADDRESS=0.0.0.0`). Với khóa mà script cũng ghi ở phía dưới thì tệp có hai dòng trùng khóa — tôi không đo Compose lấy dòng nào (không dùng Docker); với khóa script không ghi (ví dụ `COMPOSE_FILE`) thì chỉ có dòng bị chèn. Dấu phẩy thêm được origin; chữ hoa hoặc `*` tạo ra origin sai (liên quan SEC-008). Nội dung không bị shell thực thi. Trong Codespaces thật hai biến này do GitHub đặt nên rủi ro thực tế thấp. Đề xuất: kiểm `^[a-z0-9][a-z0-9-]*$` cho tên và `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$` cho miền; sai thì dừng, không tạo `.env`.
 - **Ghi nhận kèm theo (không cần mã riêng):** `.env` có sẵn với quyền rộng hơn 600 không được siết lại và không có cảnh báo; nếu việc ghi `.env` hỏng giữa chừng (đĩa đầy) thì còn lại tệp dở mà lần chạy sau sẽ "giữ nguyên".
 - **Test:** `tests/security/trial-script.test.ts` chốt các hành vi ĐÚNG hiện có (kể cả 12 giá trị `APP_PORT` sai bị từ chối). Tôi không thêm test đỏ cho mục Thông tin; khi `ops-docs` sửa, tôi sẽ bổ sung test cho các giá trị ở trên.
+- **Kiểm chứng ở lần 9:** script nay kiểm `THU_NGHIEM_HEALTH_TIMEOUT`, `APP_PORT`, `COMPOSE_PROJECT_NAME`, `CODESPACE_NAME`, `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN` bằng biểu thức chính quy ngay đầu `main` (`scripts/thu-nghiem-docker.sh:255-277`, gọi ở `:435`) và kiểm lại cổng đọc từ `.env` có sẵn (`:188`). Tái hiện lại cả ba điểm ở trên: (1) `RB[$(lệnh)]` và các dạng tương tự → dừng mã 1, lệnh chèn KHÔNG chạy; (2) `08`, `0300`, `03000`, số tràn 64 bit → dừng mã 1 trước mọi bước, không tạo `.env`; (3) tên/miền có xuống dòng, dấu phẩy, chữ hoa, `*` → dừng mã 1, không tạo `.env`. Thông báo nêu tên biến, không in lại giá trị. Phần "ghi nhận kèm theo": quyền `.env` rộng hơn 600 nay được siết về 600 (đã kiểm với 6 mức quyền); trường hợp ghi `.env` hỏng giữa chừng chưa được xử lý — khuyến nghị 6 ở mục L9.2, không chặn. Chi tiết ở mục L9.7. Test: `tests/security/trial-script.test.ts` 43 → 125, có 77 giá trị sai; đối chứng âm trên script cũ: 88 đỏ.
 
 ### INFO-23 — Tài liệu chẩn đoán lỗi 403 bảo thêm "đúng giá trị" lấy từ log vào `APP_ORIGIN` mà không kèm điều kiện
 
 - **Mức độ:** Thông tin (tài liệu; chỉ bản thử)
-- **Tình trạng xử lý:** **MỞ, không chặn**
+- **Tình trạng xử lý:** **ĐÃ SỬA** ở `537e317` theo quyết định 45(d); kiểm chứng ở lần 9. (Lần 8: MỞ, không chặn.)
 - **Sub-agent chịu trách nhiệm:** `ops-docs`
 - **Vị trí:** `docs/THU_NGHIEM_CODESPACES.md` mục 9, bước 5 (dòng 143–155): "Nếu giá trị đó **chưa có** trong dòng `APP_ORIGIN=` của `.env`, thêm ĐÚNG giá trị đó vào cuối danh sách".
 - **Mô tả:** trường `origin` trong dòng log là giá trị do client gửi. Khi cổng được đặt công khai, bất kỳ ai có đường link đều gửi được yêu cầu đăng nhập kèm `Origin` tùy ý và tạo ra dòng log như vậy; người dùng làm đúng theo hướng dẫn có thể thêm origin của một trang lạ vào danh sách cho phép. Các lớp khác (CSRF token theo phiên, `Content-Type` JSON, không cấp CORS) vẫn còn nên rủi ro thấp, nhưng hướng dẫn không nên dạy thao tác "thấy gì thêm nấy".
 - **Đề xuất sửa:** thêm điều kiện ngay trong bước đó: chỉ thêm khi giá trị là địa chỉ của chính bản thử (`https://<tên Codespace>-<cổng>.<miền chuyển tiếp>`) hoặc có dạng `http(s)://localhost:<cổng>`; nếu là tên miền lạ thì KHÔNG thêm, gửi dòng log cho nhóm phát triển. Nên nhắc rằng dòng log chỉ đáng tin khi do chính lần thử đăng nhập của mình tạo ra (đối chiếu thời điểm).
+- **Kiểm chứng ở lần 9:** `docs/THU_NGHIEM_CODESPACES.md:156-157` nay ghi: chỉ thêm khi giá trị là địa chỉ của chính bản thử hoặc có dạng `http://localhost:<cổng>`/`https://localhost:<cổng>`; địa chỉ khác (tên miền lạ) thì KHÔNG thêm, chỉ gửi dòng log cho nhóm phát triển; có câu nhắc dòng log có thể do người ngoài gửi tới cổng công khai và nên đối chiếu thời điểm. Đúng cả ba ý của đề xuất; khớp hành vi mã.
 
 ### INFO-24 — Đánh đổi của quyết định 43: với trang cùng site `*.app.github.dev`, `Sec-Fetch-Site` và `SameSite=Strict` không còn là lớp bảo vệ
 
 - **Mức độ:** Thông tin (đánh đổi thiết kế của bản thử; phụ thuộc giả thuyết chưa kiểm chứng về Codespaces)
-- **Tình trạng xử lý:** **MỞ, không chặn** — cần Leader quyết định
+- **Tình trạng xử lý:** **ĐÃ SỬA** — Leader chọn cả ba đề xuất (a), (b), (c): mã ở `223ad62` (quyết định 45(b)), tài liệu ở `537e317` và `3623465`; kiểm chứng ở lần 9. (Lần 8: MỞ, không chặn, chờ quyết định.)
 - **Phụ trách:** Leader (lời văn quyết định 43 và quyết định về mã); `ops-docs` (`docs/THU_NGHIEM_CODESPACES.md:120`); `core-lead` nếu chọn đổi `src/auth/middleware.ts:127-131`
 - **Phân tích:**
   1. Theo bản Public Suffix List tôi có (2025-12-28), `app.github.dev` không phải hậu tố công khai. Khi đó mọi địa chỉ chuyển tiếp `https://<tên>-<cổng>.app.github.dev` là **cùng site** với nhau. Một trang do người khác đặt ở cổng công khai của Codespace của họ là "same-site" với bản thử: trình duyệt VẪN gửi cookie `SameSite=Strict` trong yêu cầu từ trang đó, và gửi `Sec-Fetch-Site: same-site` chứ không phải `cross-site`.
@@ -317,6 +452,7 @@ Phát hiện mới của lần 8 đứng đầu (SEC-008, INFO-22, INFO-23, INFO
   4. Câu ở `docs/THU_NGHIEM_CODESPACES.md:120` ("Các lớp bảo vệ khác vẫn hoạt động: … ứng dụng chặn yêu cầu từ site khác; cookie phiên có thuộc tính `SameSite=Strict` …") và phần tương ứng của quyết định 43 đúng với trang KHÁC site, nhưng không đúng với trang cùng site `*.app.github.dev` — đúng nhóm trang dễ gặp nhất trong Codespaces.
 - **Đề xuất:** (a) `ops-docs` sửa câu chữ: nêu rõ với trang khác chạy trên Codespaces (cùng `app.github.dev`) thì chỉ còn CSRF token và `Content-Type` JSON bảo vệ; (b) Leader ghi điều này vào quyết định 43; (c) cân nhắc gia cố rẻ ở mã (`core-lead`): ngoại lệ `same-site` chỉ áp dụng khi danh sách có đúng MỘT origin (trường hợp dev với Vite proxy), còn khi có nhiều origin thì `same-site` bị chặn như `cross-site`. Yêu cầu hợp lệ từ chính trang của ứng dụng mang `Sec-Fetch-Site: same-origin` (trình duyệt tự tính, không phụ thuộc việc lớp chuyển tiếp viết lại `Origin`) nên không bị ảnh hưởng; nếu Leader chọn (c), tôi sẽ cập nhật bảng đối chứng và ma trận test.
 - **Giới hạn của phân tích:** chưa đối chiếu PSL bản hiện hành; chưa ai đo header thật của lớp chuyển tiếp Codespaces; hành vi `Sec-Fetch-Site`/`SameSite` là theo đặc tả trình duyệt, tôi không chạy trình duyệt thật trong đợt này.
+- **Kiểm chứng ở lần 9:** `src/auth/middleware.ts:124-138` — ngoại lệ `same-site` chỉ còn khi `env.APP_ORIGINS` có đúng một phần tử và `Origin` thuộc danh sách; với hơn một origin, `same-site` luôn bị chặn với lý do `cross-site` (Origin lạ vẫn cho `origin-not-allowed`). Đo ở cả đăng nhập và thao tác ghi, qua HTTP thật và gọi thẳng middleware, với danh sách 1/2/3/5 origin: ba origin còn 12 tổ hợp được qua (lần 8: 15); **một origin không đổi ô nào** (372 test của cấu hình một origin xanh trên cả mã cũ lẫn mã mới). Kịch bản ở điểm 2 của phân tích (trang cùng site + lớp chuyển tiếp viết lại `Origin`) nay bị chặn ngay ở lớp nguồn gốc. Tài liệu (`docs/THU_NGHIEM_CODESPACES.md:120-125`) đã viết lại đoạn "Đánh đổi" đúng ý (a); quyết định 45(b) ghi lại ý (b). Chi tiết ở mục L9.5 và L9.8. Giới hạn nêu trên vẫn còn (mục L9.9), nhưng kết luận an toàn không còn phụ thuộc vào nhận định về PSL.
 
 ### INFO-20 — Rò mô tả tệp khi client nối ống nhiều yêu cầu tĩnh rồi ngắt
 
@@ -435,7 +571,9 @@ Phát hiện mới của lần 8 đứng đầu (SEC-008, INFO-22, INFO-23, INFO
 
 ### Danh sách đầy đủ các mục "Thông tin" (không chặn) — dùng cho báo cáo tổng kết
 
-**Cập nhật lần 8 — còn mở (3, không chặn): INFO-22, INFO-23, INFO-24** (chi tiết ở đầu mục 4; phát hiện chặn duy nhất là SEC-008). Dòng thống kê dưới đây là của lần 7, vẫn đúng cho INFO-01 … INFO-21.
+**Cập nhật lần 9 — không còn mục INFO nào mở.** INFO-22, INFO-23, INFO-24 ĐÃ SỬA theo quyết định 45; SEC-008 ĐÃ SỬA. Tổng hợp hiện hành cho INFO-01 … INFO-24: **đã sửa 16** (13 mục kể ở dòng thống kê của lần 7 bên dưới, cộng INFO-22, 23, 24); **đã chấp nhận bằng quyết định 10**; **còn lại dưới dạng khuyến nghị 1 mục mang mã** (INFO-09 phần ghim digest). Khuyến nghị không mang mã: 4 điểm của INFO-21 (bên dưới) và 6 điểm của lần 9 (mục L9.2). **Giới hạn lớn nhất cần nêu trong báo cáo tổng kết (lần 9):** bản thử chưa được chạy trên Codespaces thật; phần Docker thật do Leader đo (quyết định 42, 45), `security-qa` không tự kiểm chứng; ví dụ `DOCKER-USER`, HTTPS/reverse proxy thật và IPv6 vẫn chưa được thử (mục L9.9 và mục 6).
+
+*Lịch sử — cập nhật của lần 8:* còn mở (3, không chặn): INFO-22, INFO-23, INFO-24 (chi tiết ở đầu mục 4; phát hiện chặn duy nhất là SEC-008). Dòng thống kê dưới đây là của lần 7, vẫn đúng cho INFO-01 … INFO-21.
 
 **Còn mở, chờ quyết định (0, tính đến lần 7).** **Còn lại dưới dạng khuyến nghị (1 mục mang mã):** INFO-09 phần ghim digest (đã có quyết định giữ). **Đã chấp nhận bằng quyết định (10):** INFO-04, 08, 10, 12 (phần `PATCH`), 13, 14 (phần còn lại), 15, 17, 18, 19. **Đã sửa (13):** INFO-01, 02, 03, 05, 06, 07, 09 (phần tăng cường), 11, 12 (phần `valueType`), 14 (phần chính), 16, 20, 21 (phần chính và phần tinh chỉnh; hai trong năm điểm tinh chỉnh được xử lý bằng ghi chú thận trọng theo quyết định 36).
 
@@ -466,9 +604,9 @@ Phát hiện mới của lần 8 đứng đầu (SEC-008, INFO-22, INFO-23, INFO
 | INFO-19 | `security-qa`/Leader | Lịch sử git có một giá trị GIẢ 1 ký tự ở vị trí mật khẩu trong dữ liệu test. | CHẤP NHẬN (33); do test kiểm soát, không viết lại lịch sử. |
 | INFO-20 | `backend` | Rò mô tả tệp khi nối ống nhiều yêu cầu tĩnh không đọc rồi ngắt. | **ĐÃ SỬA (quyết định 34; kiểm chứng lần 6 và lần 7).** |
 | INFO-21 | `ops-docs` | Hướng dẫn cho Docker có reverse proxy ở máy khác không còn câu yêu cầu giới hạn cổng 3000 cho IP của proxy. | **ĐÃ SỬA** — phần chính ở `d44c58e` (quyết định 35, phần bổ sung), phần tinh chỉnh ở `55f4426` (quyết định 36: ba điểm sửa trong tài liệu, hai điểm bằng ghi chú thận trọng); đối chiếu ở hai lượt chốt, không thấy câu sai hay gây hại. Còn 4 khuyến nghị về diễn đạt, không mang mã. Ví dụ `DOCKER-USER` chưa chạy trên Docker thật. |
-| INFO-22 | `ops-docs` | Script thử nghiệm dùng `THU_NGHIEM_HEALTH_TIMEOUT`, `APP_PORT`, `CODESPACE_NAME`, miền chuyển tiếp mà chưa kiểm tra đủ (thực thi lệnh qua biểu thức số học, số bát phân/tràn số, chèn dòng vào `.env`). | **MỞ (lần 8), không chặn.** |
-| INFO-23 | `ops-docs` | Tài liệu chẩn đoán 403 bảo thêm "đúng giá trị" `origin` lấy từ log vào `APP_ORIGIN` mà không kèm điều kiện. | **MỞ (lần 8), không chặn.** |
-| INFO-24 | Leader / `ops-docs` / `core-lead` | Đánh đổi của quyết định 43: với trang cùng site `*.app.github.dev`, `Sec-Fetch-Site` và `SameSite=Strict` không còn là lớp bảo vệ nếu lớp chuyển tiếp viết lại `Origin`; câu chữ trong tài liệu và quyết định nói rộng hơn thực tế. | **MỞ (lần 8), không chặn; chờ quyết định.** |
+| INFO-22 | `ops-docs` | Script thử nghiệm dùng `THU_NGHIEM_HEALTH_TIMEOUT`, `APP_PORT`, `CODESPACE_NAME`, miền chuyển tiếp mà chưa kiểm tra đủ (thực thi lệnh qua biểu thức số học, số bát phân/tràn số, chèn dòng vào `.env`). | **ĐÃ SỬA (lần 9; quyết định 45(c), `537e317`).** Lần 8: mở, không chặn. |
+| INFO-23 | `ops-docs` | Tài liệu chẩn đoán 403 bảo thêm "đúng giá trị" `origin` lấy từ log vào `APP_ORIGIN` mà không kèm điều kiện. | **ĐÃ SỬA (lần 9; quyết định 45(d), `537e317`).** Lần 8: mở, không chặn. |
+| INFO-24 | Leader / `ops-docs` / `core-lead` | Đánh đổi của quyết định 43: với trang cùng site `*.app.github.dev`, `Sec-Fetch-Site` và `SameSite=Strict` không còn là lớp bảo vệ nếu lớp chuyển tiếp viết lại `Origin`; câu chữ trong tài liệu và quyết định nói rộng hơn thực tế. | **ĐÃ SỬA (lần 9; quyết định 45(b): mã ở `223ad62`, tài liệu ở `537e317`/`3623465`).** Lần 8: mở, không chặn, chờ quyết định. |
 
 Các đánh đổi đã có quyết định, không mang mã INFO: quyết định 32 (lỗi máy chủ mang mã trong danh sách trùng lúc client đã ngắt thì không có log error); quyết định 34 (client nối ống quá 17 yêu cầu tệp tĩnh bị đóng kết nối); quyết định 35 (chưa có tùy chọn địa chỉ lắng nghe — trong lộ trình); quyết định 36 (tài liệu không nêu công cụ cụ thể để khôi phục quy tắc `DOCKER-USER` sau khởi động lại — người vận hành tự thiết kế hoặc dùng tường lửa ngoài máy chủ; không đưa nhận định về phiên bản Docker cụ thể vào tài liệu khi chưa đối chiếu được); quyết định 13.25 (chưa viết lại lịch sử git của SEC-004).
 
@@ -503,7 +641,7 @@ Lần 7 không thêm tệp mới; `static-analysis.test.ts` (36) và `env-guard.
 
 ## 6. Giới hạn của đợt kiểm toán
 
-**Giới hạn của lần 8 nằm ở mục 0.9** (không dùng Docker; sự cố gọi nhầm ba lệnh docker chỉ đọc; Codespaces thật, Public Suffix List bản hiện hành và tài liệu của GitHub chưa đối chiếu được). Các gạch đầu dòng dưới đây là của lần 7, giữ làm lịch sử; riêng câu "Docker daemon không khả dụng" nay không còn đúng với môi trường (Leader đã chạy Docker thật — quyết định 42), nhưng `security-qa` vẫn không dùng Docker.
+**Giới hạn của lần 9 (hiện hành) nằm ở mục L9.9.** **Giới hạn của lần 8 nằm ở mục 0.9** (không dùng Docker; sự cố gọi nhầm ba lệnh docker chỉ đọc; Codespaces thật, Public Suffix List bản hiện hành và tài liệu của GitHub chưa đối chiếu được). Các gạch đầu dòng dưới đây là của lần 7, giữ làm lịch sử; riêng câu "Docker daemon không khả dụng" nay không còn đúng với môi trường (Leader đã chạy Docker thật — quyết định 42), nhưng `security-qa` vẫn không dùng Docker.
 
 - **Docker thật chưa được dựng:** Docker daemon không khả dụng; `Dockerfile`/`docker-compose.yml` chỉ rà tĩnh. Nhận xét ở INFO-21 về việc quy tắc tường lửa của máy chủ không lọc cổng do Docker publish dựa trên hành vi đã biết của Docker, chưa kiểm chứng ở đây.
 - **Hai lượt chốt chỉ là đối chiếu tài liệu:** ví dụ `DOCKER-USER`, lưu ý `--dport`/`conntrack`, đoạn về khởi động lại và các điểm tinh chỉnh ở INFO-21 được đánh giá bằng hiểu biết về hành vi Docker/netfilter, không chạy thử (không có Docker) và không tra cứu lại được tài liệu của Docker (phiên làm việc không truy cập được `docs.docker.com`). Riêng điểm tinh chỉnh 3 (lỗi của các bản Docker Engine trước 28.0 với cổng công bố trên loopback) và phần về nftables ở điểm 5 là theo trí nhớ của tôi, chưa đối chiếu; theo quyết định 36 chúng không được đưa vào tài liệu dự án, và người vận hành nên tự đối chiếu với tài liệu của Docker. Việc quy tắc `DOCKER-USER` còn hay mất sau khi khởi động lại máy hoặc Docker cũng chưa ai kiểm chứng — tài liệu yêu cầu kiểm tra lại sau mỗi lần khởi động. Ở hai lượt chốt không build lại và không đo lại hành vi máy chủ vì mã không đổi kể từ `3e11ebd`.

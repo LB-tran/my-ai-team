@@ -9,6 +9,13 @@
  *     công cụ nền mà script cần. Lệnh `docker` thật (nếu máy có) KHÔNG nằm trong `PATH` đó nên không thể bị gọi.
  *
  * Mật khẩu xuất hiện trong test là giá trị ngẫu nhiên do script sinh trong thư mục tạm — không có bí mật nào viết trong tệp này.
+ *
+ * LẦN 9 (quyết định 45(c), 45(e), xử lý INFO-22 và điểm "cần kiểm chứng" của lần 8):
+ *  - script kiểm tra THU_NGHIEM_HEALTH_TIMEOUT, APP_PORT, COMPOSE_PROJECT_NAME, CODESPACE_NAME và miền chuyển tiếp TRƯỚC mọi
+ *    bước; sai → mã 1, nêu tên biến, không in lại giá trị, không giá trị chưa kiểm nào vào biểu thức số học hay `.env`;
+ *  - `.env` có sẵn với quyền rộng hơn 600 được đặt lại 600 (nội dung không đổi) kèm một dòng thông báo — THAY ĐỔI HÀNH VI
+ *    có chủ đích so với lần 8 (khi đó test khẳng định "giữ nguyên quyền 644");
+ *  - khi mất `.env` mà còn volume cũ, script in lệnh `(cd / && docker compose -p <tên project> down -v)` (không tự chạy).
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -44,7 +51,7 @@ function which(tool: string): string {
 
 const BASH = which('bash');
 /** Công cụ nền script dùng (không có docker, không có curl — hai lệnh đó luôn là bản giả). */
-const BASE_TOOLS = ['dirname', 'head', 'od', 'tr', 'grep', 'sed', 'cut', 'tail', 'cat', 'chmod', 'sleep'];
+const BASE_TOOLS = ['dirname', 'head', 'od', 'tr', 'grep', 'sed', 'cut', 'tail', 'cat', 'chmod', 'sleep', 'find'];
 
 type RunResult = { status: number | null; stdout: string; stderr: string; output: string; calls: string[]; ms: number };
 
@@ -55,7 +62,7 @@ class Sandbox {
   readonly envFile: string;
   private readonly shimLog: string;
 
-  constructor(opts: { curl?: boolean; noopChmod?: boolean; docker?: boolean } = {}) {
+  constructor(opts: { curl?: boolean; noopChmod?: boolean; failingChmod?: boolean; docker?: boolean } = {}) {
     this.root = fs.mkdtempSync(path.join(os.tmpdir(), 'bnc-thu-nghiem-'));
     this.repo = path.join(this.root, 'repo');
     this.bin = path.join(this.root, 'bin');
@@ -70,6 +77,7 @@ class Sandbox {
     fs.copyFileSync(path.join(PROJECT_ROOT, 'mocks', 'units.json'), path.join(this.repo, 'mocks', 'units.json'));
     for (const tool of BASE_TOOLS) {
       if (tool === 'chmod' && opts.noopChmod) this.writeTool('chmod', 'exit 0');
+      else if (tool === 'chmod' && opts.failingChmod) this.writeTool('chmod', 'echo "chmod: khong duoc phep (gia lap)" >&2\nexit 1');
       else fs.symlinkSync(which(tool), path.join(this.bin, tool));
     }
     if (opts.docker !== false) {
@@ -182,6 +190,24 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
 });
+
+/**
+ * Quyết định 45(c): biến đầu vào sai → dừng mã 1 TRƯỚC mọi bước (chưa in dòng tiêu đề, chưa gọi docker), nêu TÊN biến,
+ * không in lại giá trị, không tạo `.env`, và giá trị không được thực thi (không có tệp PWNED do `$(touch PWNED)` sinh ra).
+ */
+function expectRejectedEarly(s: Sandbox, r: RunResult, variable: string, value: string): void {
+  expect(r.status).toBe(1);
+  expect(r.stdout).toBe('');
+  expect(r.stderr.startsWith(`LỖI: ${variable} không hợp lệ: `)).toBe(true);
+  expect(r.stderr.trimEnd().endsWith('Giá trị không được in lại.')).toBe(true);
+  expect(r.stderr.trimEnd().split('\n')).toHaveLength(1);
+  expect(r.calls).toEqual([]);
+  expect(s.hasEnv()).toBe(false);
+  // Giá trị đủ dài để nhận ra thì không được xuất hiện trong đầu ra (giá trị ngắn như "08" trùng chữ số trong lời hướng dẫn).
+  if (value.length >= 5) expect(r.output.includes(value)).toBe(false);
+  for (const line of value.split('\n')) if (line.length >= 5) expect(r.output.includes(line)).toBe(false);
+  for (const dir of [s.root, s.repo, path.join(s.repo, 'scripts')]) expect(fs.existsSync(path.join(dir, 'PWNED'))).toBe(false);
+}
 
 const EXPECTED_CALLS_FRESH = ['docker compose version', 'docker info', 'docker volume inspect bnc_db_data', 'docker compose up -d --build', 'curl -fs -o /dev/null --max-time 5 http://127.0.0.1:3000/api/healthz', 'docker compose run --rm migrate npm run db:seed'];
 
@@ -444,19 +470,81 @@ describe('38 + 43 — chạy thật với docker giả: chế độ Codespaces (
 
 // =============================================================================================
 describe('38 — không bao giờ ghi đè .env, không có khe hở quyền, đóng khi gặp bất thường', () => {
-  it('.env đã có (nội dung bất kỳ, quyền 644) → không đổi nội dung, không đổi quyền, không sinh mật khẩu mới', () => {
+  it('.env đã có (nội dung bất kỳ) → không đổi nội dung, không sinh mật khẩu mới, không in nội dung tệp; [45(c)] quyền 644 được siết về 600', () => {
     for (const vars of [{}, { CODESPACE_NAME: 'ten-gia', GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: 'app.github.dev' }] as Array<Record<string, string>>) {
       const s = sandbox();
-      const original = '# tệp có sẵn của người dùng\nAPP_ORIGIN=https://dia-chi-cu.example\nGIA_TRI_RIENG=giu-nguyen\n';
+      const original = '# tệp có sẵn của người dùng\nAPP_ORIGIN=https://dia-chi-cu.example\nGIA_TRI_RIENG=giu-nguyen-KHONG-DUOC-IN\n';
       fs.writeFileSync(s.envFile, original, { mode: 0o644 });
       fs.chmodSync(s.envFile, 0o644);
       const r = s.run(vars);
       expect(r.status).toBe(0);
       expect(s.envText()).toBe(original);
-      expect(s.envMode()).toBe(0o644);
+      expect(s.envMode()).toBe(0o600);
       expect(r.stdout).toContain('Đã có .env: giữ nguyên, không ghi đè.');
+      expect(r.stdout.split('Đã đặt quyền .env về 600 (nội dung không đổi).').length - 1).toBe(1);
+      expect(r.output).not.toContain('KHONG-DUOC-IN');
       expect(r.calls.some((c) => c.startsWith('docker volume'))).toBe(false);
     }
+  });
+
+  it.each([[0o644], [0o640], [0o604], [0o660], [0o666], [0o755]])('[45(c)] .env có sẵn ở quyền %o (nhóm/người khác có quyền) → đặt lại 600, nội dung nguyên từng byte, báo đúng một dòng, không in bí mật', (mode) => {
+    const s = sandbox();
+    const first = s.run();
+    expect(first.status).toBe(0);
+    const text = s.envText();
+    const secrets = s.secrets();
+    fs.chmodSync(s.envFile, mode);
+    const again = s.run();
+    expect(again.status).toBe(0);
+    expect(s.envMode()).toBe(0o600);
+    expect(s.envText()).toBe(text);
+    expect(again.stdout.split('Đã đặt quyền .env về 600').length - 1).toBe(1);
+    for (const secret of secrets) expect(again.output.includes(secret)).toBe(false);
+    // Lượt sau nữa: quyền đã đúng nên không còn dòng thông báo.
+    const third = s.run();
+    expect(third.status).toBe(0);
+    expect(third.stdout).not.toContain('Đã đặt quyền .env về 600');
+  });
+
+  it.each([[0o600], [0o400], [0o700]])('[45(c)] .env có sẵn ở quyền %o (chỉ chủ sở hữu) → không đụng tới, không có dòng thông báo siết quyền', (mode) => {
+    const s = sandbox();
+    expect(s.run().status).toBe(0);
+    const text = s.envText();
+    fs.chmodSync(s.envFile, mode);
+    const again = s.run();
+    expect(again.status).toBe(0);
+    expect(s.envMode()).toBe(mode);
+    expect(again.stdout).not.toContain('Đã đặt quyền .env về 600');
+    fs.chmodSync(s.envFile, 0o600);
+    expect(s.envText()).toBe(text);
+  });
+
+  it('[45(c)] .env là liên kết tượng trưng tới tệp có sẵn quyền 644 → không đổi quyền của đích, không đổi nội dung, không báo siết quyền', () => {
+    const s = sandbox();
+    const target = path.join(s.root, 'dich-co-san.env');
+    const original = 'APP_ORIGIN=http://localhost:3000\nGIA_TRI_RIENG=giu-nguyen-KHONG-DUOC-IN\n';
+    fs.writeFileSync(target, original, { mode: 0o644 });
+    fs.chmodSync(target, 0o644);
+    fs.symlinkSync(target, s.envFile);
+    const r = s.run();
+    expect(r.status).toBe(0);
+    expect(fs.lstatSync(s.envFile).isSymbolicLink()).toBe(true);
+    expect(fs.statSync(target).mode & 0o777).toBe(0o644);
+    expect(fs.readFileSync(target, 'utf8')).toBe(original);
+    expect(r.stdout).not.toContain('Đã đặt quyền .env về 600');
+    expect(r.output).not.toContain('KHONG-DUOC-IN');
+  });
+
+  it('[45(c)] không siết được quyền (chmod thất bại, ví dụ tệp không thuộc người đang chạy) → dừng với mã lỗi, không chạy docker compose up, không in nội dung tệp', () => {
+    const s = sandbox({ failingChmod: true });
+    const original = 'APP_ORIGIN=http://localhost:3000\nGIA_TRI_RIENG=giu-nguyen-KHONG-DUOC-IN\n';
+    fs.writeFileSync(s.envFile, original, { mode: 0o644 });
+    fs.chmodSync(s.envFile, 0o644);
+    const r = s.run();
+    expect(r.status).not.toBe(0);
+    expect(r.calls.some((c) => c.includes('compose up') || c.includes('compose run'))).toBe(false);
+    expect(fs.readFileSync(s.envFile, 'utf8')).toBe(original);
+    expect(r.output).not.toContain('KHONG-DUOC-IN');
   });
 
   it('.env là liên kết tượng trưng treo (đích chưa tồn tại) → từ chối, KHÔNG tạo tệp ở đích, không chạy docker compose up', () => {
@@ -484,6 +572,22 @@ describe('38 — không bao giờ ghi đè .env, không có khe hở quyền, đ
     expect(r.stderr).toContain('còn dữ liệu thử cũ (volume bnc_db_data)');
     expect(s.hasEnv()).toBe(false);
     expect(r.calls).toEqual(['docker compose version', 'docker info', 'docker volume inspect bnc_db_data']);
+    // 45(e): khi không còn .env, `docker compose down -v` trong thư mục kho mã không chạy được (thiếu biến bắt buộc);
+    // script in lệnh gọi theo tên project từ thư mục khác — chỉ IN, không tự chạy.
+    expect(r.stderr).toContain('(cd / && docker compose -p bnc down -v)');
+    expect(r.stderr).toContain('XÓA SẠCH dữ liệu thử (không hoàn tác)');
+    expect(r.stderr).toContain('bash scripts/thu-nghiem-docker.sh');
+    expect(r.calls.some((c) => /\bdown\b/.test(c))).toBe(false);
+  });
+
+  it('[45(e)] tên project khác (COMPOSE_PROJECT_NAME hợp lệ) → kiểm đúng volume của project đó và in lệnh khôi phục với đúng tên đó', () => {
+    const s = sandbox();
+    const r = s.run({ SHIM_VOLUME_RC: '0', COMPOSE_PROJECT_NAME: 'thu_2-a' });
+    expect(r.status).toBe(1);
+    expect(r.calls).toEqual(['docker compose version', 'docker info', 'docker volume inspect thu_2-a_db_data']);
+    expect(r.stderr).toContain('(volume thu_2-a_db_data)');
+    expect(r.stderr).toContain('(cd / && docker compose -p thu_2-a down -v)');
+    expect(s.hasEnv()).toBe(false);
   });
 
   it.each([
@@ -498,14 +602,14 @@ describe('38 — không bao giờ ghi đè .env, không có khe hở quyền, đ
     expect(r.calls.some((c) => c.includes('compose up') || c.includes('compose run'))).toBe(false);
   });
 
-  it.each([['0'], ['65536'], ['abc'], ['-1'], ['3000;id'], ['3000 '], ['30 00'], ['3000\nAPP_BIND_ADDRESS=0.0.0.0'], ['$(id)'], ['3e3'], ['0x50'], ['99999999999999999999']])('APP_PORT không hợp lệ (%j) → từ chối trước khi ghi .env', (port) => {
-    const s = sandbox();
-    const r = s.run({ APP_PORT: port });
-    expect(r.status).not.toBe(0);
-    expect(r.stderr).toContain('APP_PORT không hợp lệ');
-    expect(s.hasEnv()).toBe(false);
-    expect(r.calls.some((c) => c.includes('compose up'))).toBe(false);
-  });
+  it.each([['0'], ['65536'], ['abc'], ['-1'], ['3000;id'], ['3000 '], ['30 00'], ['3000\nAPP_BIND_ADDRESS=0.0.0.0'], ['$(id)'], ['3e3'], ['0x50'], ['99999999999999999999'], ['08'], ['0300'], ['03000'], ['18446744073709554616'], ['+3000'], ['70000'], ['a[$(touch PWNED)]']])(
+    'APP_PORT không hợp lệ (%j) → [45(c)] từ chối TRƯỚC mọi bước (chưa gọi docker), không tạo .env, không in lại giá trị',
+    (port) => {
+      const s = sandbox();
+      const r = s.run({ APP_PORT: port });
+      expectRejectedEarly(s, r, 'APP_PORT', port);
+    },
+  );
 
   it('build/khởi động thất bại → thoát mã lỗi, không chạy seed; .env đã tạo vẫn quyền 600 và không bị in ra', () => {
     const s = sandbox();
@@ -632,5 +736,133 @@ describe('38 — chất lượng sinh ngẫu nhiên và mật khẩu (gọi th�
     expect(list).toHaveLength(50);
     expect(new Set(list).size).toBe(50);
     for (const pw of list) expect(/^[A-Za-z0-9]{40}$/.test(pw)).toBe(true);
+  });
+});
+
+// =============================================================================================
+describe('45(c) — script kiểm tra biến môi trường TRƯỚC mọi bước (xử lý INFO-22)', () => {
+  const NL = '\n';
+  const LONG_101 = 'a'.repeat(101);
+  const DOMAIN = 'app.github.dev';
+
+  it.each([['RB[$(touch PWNED)]'], ['a[$(touch PWNED)]'], ['abc'], ['1.5'], ['08'], ['0'], ['-5'], ['10000'], [' 180'], [`180${NL}`], ['180;id'], ['0x10'], ['1e3'], ['180do-ro-ri'], ['$(touch PWNED)'], ['SECONDS'], ['RANDOM']])(
+    'THU_NGHIEM_HEALTH_TIMEOUT=%j → từ chối (lần 8: giá trị này đi thẳng vào biểu thức số học — có dạng làm bash chạy lệnh)',
+    (value) => {
+      const s = sandbox();
+      expectRejectedEarly(s, s.run({ THU_NGHIEM_HEALTH_TIMEOUT: value }), 'THU_NGHIEM_HEALTH_TIMEOUT', value);
+    },
+  );
+
+  it.each([[`abc${NL}SEED_ADMIN_USERNAME=kexau-do-ro-ri`], ['abc,https://evil-do-ro-ri.example'], ['TEN-HOA-do-ro-ri'], ['a*b-do-ro-ri'], ['a$(touch PWNED)'], ["a'b-do-ro-ri"], ['a b-do-ro-ri'], ['-abc-do-ro-ri'], ['a_b-do-ro-ri'], ['a.b-do-ro-ri'], [LONG_101]])(
+    'CODESPACE_NAME=%j (kèm miền chuyển tiếp hợp lệ) → từ chối (lần 8: xuống dòng chèn được dòng tùy ý vào .env)',
+    (value) => {
+      const s = sandbox();
+      expectRejectedEarly(s, s.run({ CODESPACE_NAME: value, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: DOMAIN }), 'CODESPACE_NAME', value);
+    },
+  );
+
+  it.each([[`app.github.dev${NL}COMPOSE_FILE=/tmp/do-ro-ri.yml`], ['evil-do-ro-ri.example,https://x'], ['App.Github-do-ro-ri.dev'], ['*.github-do-ro-ri.dev'], ['a$(touch PWNED)'], ['.github-do-ro-ri.dev'], ['github-do-ro-ri.dev.'], ['a/b-do-ro-ri'], ['a:b-do-ro-ri'], ['a b-do-ro-ri'], ['a_b-do-ro-ri.dev'], [`${'a'.repeat(254)}`]])(
+    'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=%j (kèm tên Codespace hợp lệ) → từ chối',
+    (value) => {
+      const s = sandbox();
+      expectRejectedEarly(s, s.run({ CODESPACE_NAME: 'ten-gia', GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: value }), 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', value);
+    },
+  );
+
+  it.each([['x;touch PWNED'], ['TEN-HOA-do-ro-ri'], ['a$(touch PWNED)'], [`a${NL}b-do-ro-ri`], ['a b-do-ro-ri'], ['_a-do-ro-ri'], ["a'b-do-ro-ri"], ['a/b-do-ro-ri'], ['a.b-do-ro-ri'], ['a'.repeat(64)], ['bnc) ; touch PWNED ; (true']])(
+    'COMPOSE_PROJECT_NAME=%j → từ chối (giá trị này được in thành lệnh khôi phục nên phải kiểm trước)',
+    (value) => {
+      const s = sandbox();
+      // Kể cả khi còn volume cũ (tình huống in lệnh khôi phục): giá trị sai không bao giờ tới được dòng lệnh in ra.
+      expectRejectedEarly(s, s.run({ COMPOSE_PROJECT_NAME: value, SHIM_VOLUME_RC: '0' }), 'COMPOSE_PROJECT_NAME', value);
+    },
+  );
+
+  it('giá trị ở biên hợp lệ được nhận: thời hạn 1 và 9999 giây; cổng 1 và 65535; tên project 63 ký tự', () => {
+    for (const vars of [{ THU_NGHIEM_HEALTH_TIMEOUT: '1' }, { THU_NGHIEM_HEALTH_TIMEOUT: '9999' }, { APP_PORT: '1' }, { APP_PORT: '65535' }, { COMPOSE_PROJECT_NAME: `a${'b'.repeat(62)}` }, { THU_NGHIEM_HEALTH_TIMEOUT: '', APP_PORT: '', COMPOSE_PROJECT_NAME: '' }] as Array<Record<string, string>>) {
+      const s = sandbox();
+      const r = s.run(vars);
+      expect(r.stderr, JSON.stringify(vars)).toBe('');
+      expect(r.status).toBe(0);
+      expect(s.envMode()).toBe(0o600);
+      if (vars.APP_PORT) expect(s.env().APP_PORT).toBe(vars.APP_PORT);
+      if (vars.THU_NGHIEM_HEALTH_TIMEOUT) expect(r.stdout).toContain(`(tối đa ${vars.THU_NGHIEM_HEALTH_TIMEOUT} giây)`);
+    }
+  });
+
+  it('chỉ đặt MỘT trong hai biến của Codespaces với giá trị lạ → chế độ localhost; giá trị chưa kiểm KHÔNG được ghi vào .env hay in ra', () => {
+    for (const vars of [{ CODESPACE_NAME: `x${NL}SEED_ADMIN_USERNAME=kexau-do-ro-ri` }, { GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: `evil-do-ro-ri.example${NL}COMPOSE_FILE=/tmp/x.yml` }] as Array<Record<string, string>>) {
+      const s = sandbox();
+      const r = s.run(vars);
+      expect(r.status).toBe(0);
+      expect(s.env().APP_ORIGIN).toBe('http://localhost:3000');
+      expect(s.env().SEED_ADMIN_USERNAME).toBe('quantri');
+      expect(s.envText()).not.toMatch(/do-ro-ri|COMPOSE_FILE/);
+      expect(r.output).not.toMatch(/do-ro-ri/);
+    }
+  });
+
+  it.each([['08'], ['0300'], ['18446744073709554616'], ['abc-do-ro-ri'], ['a[$(touch PWNED)]'], ['65536'], ['3000 4000']])(
+    'APP_PORT=%j đọc từ .env CÓ SẴN (không đặt biến môi trường) → từ chối trước khi dùng trong số học; không chạy docker compose up; .env không đổi',
+    (value) => {
+      const s = sandbox();
+      const original = `APP_ORIGIN=http://localhost:3000\nAPP_PORT=${value}\n`;
+      fs.writeFileSync(s.envFile, original, { mode: 0o600 });
+      const r = s.run();
+      expect(r.status).toBe(1);
+      expect(r.stderr).toBe('LỖI: APP_PORT không hợp lệ: cần số từ 1 đến 65535, không có số 0 đầu. Giá trị không được in lại.\n');
+      expect(r.calls).toEqual(['docker compose version', 'docker info']);
+      expect(s.envText()).toBe(original);
+      if (value.length >= 5) expect(r.output.includes(value)).toBe(false);
+      for (const dir of [s.root, s.repo]) expect(fs.existsSync(path.join(dir, 'PWNED'))).toBe(false);
+    },
+  );
+
+  it('APP_PORT hợp lệ trong .env có sẵn (kể cả tệp kiểu Windows có CR cuối dòng) được dùng cho địa chỉ healthz', () => {
+    const s = sandbox();
+    fs.writeFileSync(s.envFile, 'APP_ORIGIN=http://localhost:8080\r\nAPP_PORT=8080\r\n', { mode: 0o600 });
+    const r = s.run();
+    expect(r.status).toBe(0);
+    expect(r.calls).toContain('curl -fs -o /dev/null --max-time 5 http://127.0.0.1:8080/api/healthz');
+    expect(r.stdout).toContain('Địa chỉ truy cập: http://localhost:8080');
+  });
+
+  it('rà tĩnh: main gọi kiem_tra_bien_dau_vao TRƯỚC mọi lệnh khác; thông báo lỗi không chèn giá trị của biến đầu vào', () => {
+    const mainAt = lines.findIndex((l) => l.trim() === 'main() {');
+    expect(mainAt).toBeGreaterThan(0);
+    expect(codeLines.find((l) => l.n > mainAt + 1)?.text.trim()).toBe('kiem_tra_bien_dau_vao');
+    const dieLines = codeLines.filter((l) => /(^|\s)die\s+"/.test(l.text));
+    expect(dieLines.length).toBeGreaterThan(10);
+    // Chỉ xét phần THÔNG ĐIỆP (từ chữ die trở đi), không xét lệnh kiểm tra đứng trước `|| die`.
+    const echoing = dieLines.filter((l) => /\$\{?(THU_NGHIEM_HEALTH_TIMEOUT|HEALTH_TIMEOUT|APP_PORT|CONG|CODESPACE_NAME|GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN|DIA_CHI_TRUY_CAP|APP_ORIGIN_MOI|v)\b/.test(l.text.slice(l.text.search(/(^|\s)die\s+"/))));
+    expect(echoing.map((l) => `${l.n}: ${l.text.trim().slice(0, 60)}`)).toEqual([]);
+    // Biến đầu vào chỉ được đọc trong hàm kiểm tra và ở các phép gán đã biết (không nơi nào khác dùng trực tiếp).
+    const uses = (name: string): string[] => codeLines.filter((l) => new RegExp(`\\$\\{?${name}\\b`).test(l.text)).map((l) => l.text.trim().replace(/\s+/g, ' '));
+    expect(uses('THU_NGHIEM_HEALTH_TIMEOUT')).toEqual(['HEALTH_TIMEOUT="${THU_NGHIEM_HEALTH_TIMEOUT:-180}"', 'if [[ -n "${THU_NGHIEM_HEALTH_TIMEOUT:-}" ]] && ! [[ "$THU_NGHIEM_HEALTH_TIMEOUT" =~ $re_timeout ]]; then']);
+    expect(uses('APP_PORT')).toEqual(['CONG="${APP_PORT:-}"', 'if [[ -n "${APP_PORT:-}" ]] && ! kiem_cong "$APP_PORT"; then']);
+    expect(uses('COMPOSE_PROJECT_NAME').filter((t) => !t.startsWith('die '))).toEqual(['PG_VOLUME="${COMPOSE_PROJECT_NAME:-bnc}_db_data"', 'if [[ -n "${COMPOSE_PROJECT_NAME:-}" ]] && ! [[ "$COMPOSE_PROJECT_NAME" =~ $re_project ]]; then']);
+  });
+});
+
+// =============================================================================================
+describe('45(f) — nạp byte ngẫu nhiên sau khi đổi cách đọc (read -r -a thay cho tách từ không trích dẫn)', () => {
+  it('refill_random_bytes nạp đúng 4096 giá trị, mỗi giá trị là số nguyên 0..255, và hai lần nạp cho hai dãy khác nhau', () => {
+    const s = sandbox();
+    const r = s.runSnippet(
+      [
+        'refill_random_bytes; a="${RB[*]}"; printf "%s %s\\n" "${#RB[@]}" "$RB_POS"',
+        'bad=0; for b in "${RB[@]}"; do if ! [[ "$b" =~ ^(0|[1-9][0-9]{0,2})$ ]] || (( b > 255 )); then bad=$(( bad + 1 )); fi; done; printf "%s\\n" "$bad"',
+        'refill_random_bytes; if [[ "$a" == "${RB[*]}" ]]; then echo trung; else echo khac; fi',
+        'printf "%s\\n" "${RB[@]}"',
+      ].join('\n'),
+    );
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const out = r.stdout.trim().split('\n');
+    expect(out.slice(0, 3)).toEqual(['4096 0', '0', 'khac']);
+    const values = out.slice(3).map(Number);
+    expect(values).toHaveLength(4096);
+    // 4096 byte ngẫu nhiên: gần như chắc chắn có trên 240 giá trị khác nhau trong 256 (xác suất thiếu hơn 15 giá trị là không đáng kể).
+    expect(new Set(values).size).toBeGreaterThan(240);
   });
 });

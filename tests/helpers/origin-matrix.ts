@@ -1,12 +1,13 @@
 /**
- * Bảng chân trị Origin × Sec-Fetch-Site cho phép kiểm tra nguồn gốc (ARCHITECTURE.md mục 14, quyết định 43 và 44).
+ * Bảng chân trị Origin × Sec-Fetch-Site cho phép kiểm tra nguồn gốc (ARCHITECTURE.md mục 14, quyết định 43, 44 và 45(b)).
  *
  * Dùng chung cho hai cấu hình:
  *  - danh sách NHIỀU origin (bản thử Codespaces)  → tests/security/origin-list.test.ts
  *  - danh sách MỘT origin (mọi bản triển khai thật) → tests/security/origin-single.test.ts
  *
  * Hai "lời tiên tri" độc lập với mã ứng dụng:
- *  - `specOracle`     : viết lại từ LỜI VĂN của quyết định 43;
+ *  - `specOracle`     : viết lại từ LỜI VĂN của quyết định 43 và 45(b) (từ lần 9: danh sách có hơn một origin thì
+ *                        `Sec-Fetch-Site: same-site` LUÔN bị chặn; đúng một origin thì giữ ngoại lệ `same-site` như trước);
  *  - `legacyAllowed`  : chép nguyên logic của `originAllowed` TRƯỚC quyết định 43 (commit d98d781, một giá trị).
  * Với danh sách một phần tử, hai lời tiên tri phải trùng nhau ở MỌI tổ hợp — đó là bằng chứng thay đổi không nới lỏng
  * cấu hình triển khai thật.
@@ -26,14 +27,15 @@ export const ORIGIN_REJECT_MESSAGE = 'Từ chối yêu cầu: không qua kiểm 
 export const LOG_ORIGIN_MAX = 200;
 export const LOG_SEC_FETCH_SITE_MAX = 40;
 
-/** Theo quyết định 43: `null` = cho phép; ngược lại là lý do từ chối. */
+/** Theo quyết định 43 và 45(b): `null` = cho phép; ngược lại là lý do từ chối. */
 export function specOracle(allowed: readonly string[], origin: string | undefined, site: string | undefined): RejectReason | null {
-  // "header Origin (nếu có) phải bằng đúng một phần tử của danh sách (so sánh chuỗi chính xác...)"
+  // 43: "header Origin (nếu có) phải bằng đúng một phần tử của danh sách (so sánh chuỗi chính xác...)"
   const listed = origin !== undefined && allowed.some((o) => o === origin);
   if (origin !== undefined && !listed) return 'origin-not-allowed';
-  // "Quy tắc Sec-Fetch-Site giữ nguyên; ngoại lệ same-site cũng dùng phép thuộc danh sách"
   if (site === undefined || site === 'same-origin' || site === 'none') return null;
-  if (site === 'same-site' && listed) return null;
+  // 45(b): "khi danh sách có HƠN MỘT phần tử, Sec-Fetch-Site: same-site luôn bị từ chối (reason: cross-site), bất kể
+  // Origin. Khi danh sách có ĐÚNG MỘT phần tử, hành vi giữ nguyên như trước" (same-site qua khi Origin thuộc danh sách).
+  if (site === 'same-site' && listed && allowed.length === 1) return null;
   return 'cross-site';
 }
 
@@ -112,7 +114,7 @@ export const SITE_CASES: SiteCase[] = [
   { label: 'hai giá trị gộp "same-origin, cross-site"', site: 'same-origin, cross-site' },
 ];
 
-/** Toàn bộ tổ hợp Origin × Sec-Fetch-Site kèm kết quả mong đợi theo quyết định 43. */
+/** Toàn bộ tổ hợp Origin × Sec-Fetch-Site kèm kết quả mong đợi theo quyết định 43 và 45(b). */
 export function buildMatrix(allowed: readonly string[]): MatrixRow[] {
   const rows: MatrixRow[] = [];
   for (const o of originCases(allowed)) {
