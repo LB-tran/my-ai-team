@@ -115,8 +115,11 @@ type OriginRejectReason = 'origin-not-allowed' | 'cross-site';
  * Kiểm tra nguồn gốc yêu cầu (quyết định 43); trả `null` nếu cho phép, ngược lại trả lý do:
  * - `Origin` (nếu có) phải bằng đúng một phần tử của `env.APP_ORIGINS` — so sánh chuỗi chính xác,
  *   không chuẩn hóa, không khớp tiền tố/hậu tố → sai: `'origin-not-allowed'`.
- * - `Sec-Fetch-Site` (nếu có) chỉ chấp nhận `same-origin`/`none`; `same-site` chỉ được qua khi có
- *   `Origin` thuộc danh sách; `cross-site` và mọi giá trị khác luôn bị chặn → `'cross-site'`.
+ * - `Sec-Fetch-Site` (nếu có) chỉ chấp nhận `same-origin`/`none`; `cross-site` và mọi giá trị khác
+ *   luôn bị chặn → `'cross-site'`. Ngoại lệ `same-site`: chỉ khi danh sách có ĐÚNG MỘT origin
+ *   (cấu hình triển khai thật) và `Origin` có mặt, thuộc danh sách. Danh sách hơn một origin
+ *   (bản thử Codespaces) → `same-site` luôn bị chặn, bất kể `Origin` (quyết định 45(b), INFO-24).
+ * Origin được kiểm trước: Origin lạ luôn cho lý do `'origin-not-allowed'`.
  */
 function originRejection(req: Request): OriginRejectReason | null {
   const origin = req.get('origin');
@@ -125,9 +128,11 @@ function originRejection(req: Request): OriginRejectReason | null {
   // Trình duyệt hiện đại gửi Sec-Fetch-Site; chặn yêu cầu chéo trang rõ ràng.
   const site = req.get('sec-fetch-site');
   if (site !== undefined && site !== 'same-origin' && site !== 'none') {
-    // 'same-site' vẫn bị chặn trừ khi Origin có mặt và khớp chính xác một phần tử APP_ORIGINS
-    // (vd dev Vite proxy, quyết định 43).
-    if (!(site === 'same-site' && originListed)) return 'cross-site';
+    // 'same-site' chỉ được qua khi danh sách có đúng một origin và Origin có mặt, khớp chính xác
+    // (vd dev Vite proxy). Với hơn một origin, trang ở Codespace khác là cùng site (app.github.dev
+    // không thuộc danh sách hậu tố công khai) và Origin có thể bị viết lại → luôn chặn (quyết định 45(b)).
+    const sameSiteException = site === 'same-site' && env.APP_ORIGINS.length === 1 && originListed;
+    if (!sameSiteException) return 'cross-site';
   }
   return null;
 }

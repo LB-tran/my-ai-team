@@ -13,6 +13,13 @@ const optionalString = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === '' ? undefined : v));
 
+// Quyết định 45(a): tên máy là tên DNS viết thường (nhãn a-z0-9-, 1-63 ký tự, không đầu/cuối '-') hoặc IPv6 trong ngoặc vuông.
+const DNS_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+function isValidHostname(host: string): boolean {
+  if (host.startsWith('[') && host.endsWith(']')) return /^\[[0-9a-f:.]+\]$/.test(host);
+  return host.length <= 253 && host.split('.').every((l) => DNS_LABEL.test(l));
+}
+
 // Quyết định 43: APP_ORIGIN là danh sách origin phân tách bằng dấu phẩy (tối đa 5, loại trùng, giữ thứ tự).
 const originList = z
   .string()
@@ -24,7 +31,7 @@ const originList = z
       let ok = false;
       try {
         const u = new URL(item);
-        ok = (u.protocol === 'http:' || u.protocol === 'https:') && item === u.origin;
+        ok = (u.protocol === 'http:' || u.protocol === 'https:') && item === u.origin && isValidHostname(u.hostname);
       } catch {
         ok = false;
       }
