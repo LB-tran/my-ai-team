@@ -28,6 +28,8 @@
  *       tồn tại, KHÔNG có nội dung tệp, không mở tệp nào (0 mô tả tệp cả khi kết nối còn mở lẫn sau khi ngắt);
  *   (F) cách viết KHÔNG bắt đầu bằng `/api` theo `req.path` nhưng phân giải về tệp có thật (`/%61pi/../…`, `//api/../…`):
  *       là yêu cầu tệp tĩnh thông thường nên PHẢI chịu bộ hoãn — phản hồi xếp hàng không giữ tệp, vượt ngưỡng bị đóng.
+ *   (G) (thêm ở lần 8) kết nối chết trong lúc máy chủ còn đang `fs.stat` tệp: tệp vẫn được mở muộn sau khi kết nối đã
+ *       đóng, nhưng mô tả tệp đó phải được đóng lại ngay — đây là lý do phép đo "về 0" phải chờ trạng thái ổn định.
  *
  * Đo mô tả tệp bằng cách đếm các liên kết trong /proc/self/fd trỏ vào thư mục tĩnh tạm. Tải ở mức vừa phải.
  */
@@ -190,6 +192,33 @@ async function waitFor(cond: () => boolean, ms: number): Promise<void> {
   while (!cond() && Date.now() - t0 < ms) await sleep(10);
 }
 
+/**
+ * Chờ tới khi thư mục tĩnh KHÔNG còn mô tả tệp nào và trạng thái đó giữ nguyên liên tục `stableMs`; trả về true nếu
+ * đạt được trong thời hạn `ms`, ngược lại false.
+ *
+ * Vì sao phải "giữ ổn định" (sửa ở kiểm toán lần 8): cách đo cũ là "chờ tới lần đầu đếm được 0 rồi đếm lại ngay".
+ * Việc mở tệp chạy trong luồng nền của libuv, nên một lần mở đang dang dở (fs.stat → createReadStream của phản hồi
+ * đầu hàng, bắt đầu trước khi kết nối bị đóng) có thể hoàn tất đúng vào khe giữa hai lần đếm: lần đầu thấy 0, lần
+ * sau thấy 1 dù mô tả tệp đó chỉ tồn tại thoáng qua (luồng đọc đã bị hủy sẽ đóng nó ngay khi callback mở tệp chạy).
+ * Đã gặp một lần đỏ như vậy ở ca (F) (thất bại sau 2 giây, tức phép chờ 4 giây đã trả về sớm vì đếm được 0).
+ * Phép đo mới KHÔNG nới lỏng bất biến: mô tả tệp bị rò thật thì tồn tại mãi nên không bao giờ "ổn định ở 0".
+ */
+async function noStaticFdsLeft(ctx: Ctx, ms = 4000, stableMs = 120): Promise<boolean> {
+  const t0 = Date.now();
+  let zeroSince = -1;
+  for (;;) {
+    const now = Date.now();
+    if (ctx.heldStaticFds() === 0) {
+      if (zeroSince < 0) zeroSince = now;
+      if (now - zeroSince >= stableMs) return true;
+    } else {
+      zeroSince = -1;
+    }
+    if (now - t0 >= ms + stableMs) return false;
+    await sleep(10);
+  }
+}
+
 describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh không đọc rồi ngắt kết nối không được rò mô tả tệp', () => {
   it(
     '(A) nối ống + KHÔNG đọc + ngắt (đóng/RST), cho cả express.static và SPA sendFile → 0 mô tả tệp bị giữ sau khi ngắt',
@@ -213,8 +242,7 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
               }),
             );
             // Chờ máy chủ dọn sau khi phát hiện kết nối đóng.
-            await waitFor(() => ctx.heldStaticFds() === 0, 4000);
-            expect(ctx.heldStaticFds(), `sau khi ngắt (${url}, ${kill}) không được giữ mô tả tệp`).toBe(0);
+            expect(await noStaticFdsLeft(ctx, 4000), `sau khi ngắt (${url}, ${kill}) không được giữ mô tả tệp`).toBe(true);
           }
         }
         // Tệp LỚN, giữ kết nối 250 ms rồi mới ngắt: đầu hàng không gửi hết được nên 9 phản hồi sau chắc chắn còn xếp
@@ -229,8 +257,7 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
           await sleep(250);
           expect(ctx.heldStaticFds(), `${url}: phản hồi còn xếp hàng không được mở tệp`).toBeLessThanOrEqual(conns.length);
           conns.forEach((c, i) => (i % 2 === 0 ? c.s.destroy() : c.s.resetAndDestroy()));
-          await waitFor(() => ctx.heldStaticFds() === 0, 4000);
-          expect(ctx.heldStaticFds(), `${url}: sau khi ngắt không được giữ mô tả tệp`).toBe(0);
+          expect(await noStaticFdsLeft(ctx, 4000), `${url}: sau khi ngắt không được giữ mô tả tệp`).toBe(true);
         }
         expect(ctx.errorEntries(), 'client tự ngắt không phải lỗi máy chủ').toEqual([]);
         expect(ctx.stderr()).toBe('');
@@ -327,8 +354,7 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
           expect(r.body.toString('latin1', 0, 12).startsWith(`/*F${i}*/`)).toBe(true);
         });
         c.s.destroy();
-        await waitFor(() => ctx.heldStaticFds() === 0, 3000);
-        expect(ctx.heldStaticFds()).toBe(0);
+        expect(await noStaticFdsLeft(ctx, 3000), 'sau khi ngắt không được giữ mô tả tệp').toBe(true);
         expect(ctx.errorEntries()).toEqual([]);
         expect(ctx.stderr()).toBe('');
       });
@@ -429,16 +455,14 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
           // Mỗi kết nối chỉ có phản hồi ĐẦU HÀNG được mở tệp; 9 phản hồi xếp hàng thì không.
           expect(ctx.heldStaticFds(), `${target}: phản hồi còn xếp hàng không được mở tệp`).toBeLessThanOrEqual(conns.length);
           conns.forEach((c, i) => (i % 2 === 0 ? c.s.destroy() : c.s.resetAndDestroy()));
-          await waitFor(() => ctx.heldStaticFds() === 0, 4000);
-          expect(ctx.heldStaticFds(), `${target}: sau khi ngắt không được giữ mô tả tệp`).toBe(0);
+          expect(await noStaticFdsLeft(ctx, 4000), `${target}: sau khi ngắt không được giữ mô tả tệp`).toBe(true);
           // 18 yêu cầu nối ống (có đọc) → vượt ngưỡng hoãn 16 → máy chủ đóng kết nối: chứng tỏ yêu cầu đi qua bộ hoãn.
           const c18 = await openConn(ctx.port, true);
           await write(c18, reqLine('GET', target).repeat(18));
           await waitFor(() => c18.closed, 4000);
           expect(c18.closed, `${target}: 18 yêu cầu nối ống phải bị bộ hoãn đóng kết nối`).toBe(true);
           c18.s.destroy();
-          await waitFor(() => ctx.heldStaticFds() === 0, 4000);
-          expect(ctx.heldStaticFds()).toBe(0);
+          expect(await noStaticFdsLeft(ctx, 4000), 'sau khi ngắt không được giữ mô tả tệp').toBe(true);
         }
         // API không truy cập được qua cách viết "gần giống /api": nhận trang SPA (HTML), không phải JSON của API.
         for (const target of ['/%61pi/healthz', '//api/healthz', '/api%2fhealthz', '/%61pi/auth/me']) {
@@ -449,6 +473,57 @@ describe('[INFO-20 — đã sửa, hồi quy 13.34] Nối ống tệp tĩnh khô
         await sleep(300);
         expect(ctx.heldStaticFds()).toBe(0);
         expect(ctx.errorEntries()).toEqual([]);
+        expect(ctx.stderr()).toBe('');
+      });
+    },
+    120_000,
+  );
+
+  it(
+    '(G) kết nối chết khi máy chủ còn đang stat tệp (hệ tệp chậm): tệp vẫn được mở MUỘN sau khi kết nối đã đóng, nhưng phải được đóng lại — không rò',
+    async () => {
+      await withServer(async (ctx) => {
+        // Làm chậm callback của fs.stat với tệp trong thư mục tĩnh 60 ms: client kịp ngắt TRƯỚC khi máy chủ mở tệp.
+        // (Thư viện `send` gọi fs.stat rồi mới fs.createReadStream; cả hai được gọi qua đối tượng module `fs` dùng chung.)
+        type AnyFn = (...a: unknown[]) => unknown;
+        const realStat = fs.stat as unknown as AnyFn;
+        let delayedStats = 0;
+        vi.spyOn(fs, 'stat').mockImplementation(((p: unknown, ...rest: unknown[]) => {
+          const cb = rest[rest.length - 1];
+          if (typeof p === 'string' && p.startsWith(ctx.root) && typeof cb === 'function') {
+            delayedStats++;
+            return realStat(p, ...rest.slice(0, -1), (...res: unknown[]) => setTimeout(() => (cb as AnyFn)(...res), 60));
+          }
+          return realStat(p, ...rest);
+        }) as never);
+        const opened = vi.spyOn(fs, 'createReadStream');
+        const opensUnderRoot = () => opened.mock.calls.filter((c) => typeof c[0] === 'string' && c[0].startsWith(ctx.root)).length;
+        for (const url of ['/assets/lon.js', '/assets/f0.js', '/', '/bao-cao/muc-tieu']) {
+          for (const kill of ['destroy', 'rst'] as const) {
+            const label = `${url}, ${kill}`;
+            const before = opensUnderRoot();
+            const conns: Conn[] = [];
+            for (let i = 0; i < 6; i++) {
+              const c = await openConn(ctx.port, false);
+              conns.push(c);
+              await write(c, reqLine('GET', url));
+            }
+            // Máy chủ đã nhận yêu cầu và đang chờ stat: chưa tệp nào được mở.
+            await sleep(20);
+            expect(opensUnderRoot() - before, `${label}: chưa mở tệp khi stat chưa xong`).toBe(0);
+            expect(ctx.heldStaticFds(), `${label}: chưa giữ mô tả tệp khi stat chưa xong`).toBe(0);
+            conns.forEach((c) => (kill === 'rst' ? c.s.resetAndDestroy() : c.s.destroy()));
+            // stat xong SAU khi kết nối đã đóng → `send` vẫn mở tệp (mở muộn). Chờ cho đủ cả 6 lần mở muộn xảy ra…
+            await waitFor(() => opensUnderRoot() - before >= conns.length, 4000);
+            expect(opensUnderRoot() - before, `${label}: mỗi yêu cầu mở tệp đúng một lần, sau khi kết nối đã đóng`).toBe(conns.length);
+            // …rồi mọi mô tả tệp mở muộn phải được đóng lại và không xuất hiện trở lại.
+            expect(await noStaticFdsLeft(ctx, 4000, 250), `${label}: mô tả tệp mở muộn phải được đóng lại`).toBe(true);
+          }
+        }
+        expect(delayedStats).toBeGreaterThanOrEqual(8 * 6);
+        await sleep(300);
+        expect(ctx.heldStaticFds()).toBe(0);
+        expect(ctx.errorEntries(), 'client tự ngắt trong lúc máy chủ đang stat không phải lỗi máy chủ').toEqual([]);
         expect(ctx.stderr()).toBe('');
       });
     },
