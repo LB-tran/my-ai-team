@@ -1,7 +1,7 @@
 # Chạy: sao chép .env.example thành .env, điền đầy đủ giá trị, rồi: docker compose up -d --build
 # Các biến bắt buộc dùng cú pháp ${BIEN:?thiếu biến}: thiếu thì Compose dừng và báo lỗi.
 #
-# Lưu ý: các tùy chọn tăng cường (read_only, cap_drop, security_opt) CHƯA được chạy thử trên Docker thật.
+# Lưu ý: các tùy chọn tăng cường (read_only, cap_drop, security_opt) đã chạy thử trong môi trường phát triển (Docker 29, Compose v5, 17/12/2026), chưa chạy trên máy chủ thật.
 # Nếu gây lỗi khi triển khai, xem docs/TRIEN_KHAI.md, mục 9, để biết cách gỡ từng tùy chọn.
 
 name: bnc
@@ -60,7 +60,7 @@ services:
       target: runtime
     image: bnc-app:local
     restart: unless-stopped
-    # Tăng cường (chưa chạy thử trên Docker thật): hệ tệp gốc chỉ đọc, /tmp là tmpfs, bỏ mọi capability, chặn leo quyền.
+    # Tăng cường (đã chạy thử trong môi trường phát triển, chưa trên máy chủ thật): hệ tệp gốc chỉ đọc, /tmp là tmpfs, bỏ mọi capability, chặn leo quyền.
     read_only: true
     tmpfs:
       - /tmp

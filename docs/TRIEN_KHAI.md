@@ -7,7 +7,7 @@ Tài liệu này dành cho quản trị hạ tầng. Có hai cách triển khai:
 
 Cả hai cách đều đặt máy chủ ứng dụng sau một **reverse proxy HTTPS** trên mạng nội bộ. Mục 4 mô tả reverse proxy.
 
-> **Trạng thái kiểm chứng.** Các kết quả dưới đây đến từ **mô phỏng ngoài Docker** (không phải chạy container thật): `prisma generate` không cần `DATABASE_URL`; migrate, seed, ứng dụng và xuất Excel chạy bằng user thường không có quyền ghi vào cây mã; bố cục runtime khởi động đúng với `NODE_ENV=production`. **Chưa kiểm chứng:** dựng image và chạy `docker compose` thật, hiệu lực thực tế của `cap_drop`, `no-new-privileges` và hệ tệp gốc chỉ đọc trong container, HTTPS và reverse proxy thật, thử tải. Chi tiết ở mục 9. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật.
+> **Trạng thái kiểm chứng.** Các kết quả dưới đây đến từ **mô phỏng ngoài Docker** (không phải chạy container thật): `prisma generate` không cần `DATABASE_URL`; migrate, seed, ứng dụng và xuất Excel chạy bằng user thường không có quyền ghi vào cây mã; bố cục runtime khởi động đúng với `NODE_ENV=production`. **Đã chạy thật trong môi trường phát triển** (Docker 29, Compose v5, ngày 17/12/2026): build hai image từ `Dockerfile`, `docker compose up` (db, migrate, app), healthcheck, hiệu lực của `read_only`, `tmpfs` cho `/tmp`, `cap_drop`, `no-new-privileges`, user `node`, cổng chỉ publish trên `127.0.0.1`, và lệnh seed bằng `docker compose run`. **Chưa kiểm chứng:** trên máy chủ thật, HTTPS và reverse proxy thật, tường lửa, thử tải. Chi tiết ở mục 9. Trước khi đưa vào vận hành, phải chạy thử toàn bộ quy trình ở mục 2 trên một máy chủ giống môi trường thật.
 
 ## 1. Yêu cầu
 
@@ -22,6 +22,8 @@ Cả hai cách đều đặt máy chủ ứng dụng sau một **reverse proxy H
 Máy chủ cần đồng bộ giờ (NTP). Hạn nộp, thời điểm gửi và thời điểm duyệt đều dựa vào đồng hồ của máy chủ.
 
 ## 2. Cách A: triển khai bằng Docker Compose
+
+> Muốn chạy thử trước khi triển khai thật (miễn phí, không cần máy chủ), xem [THU_NGHIEM_CODESPACES.md](THU_NGHIEM_CODESPACES.md). Bản thử dùng `scripts/thu-nghiem-docker.sh` và dữ liệu mẫu, không thay thế các bước dưới đây cho hệ thống thật.
 
 ### 2.1. Chuẩn bị tệp `.env`
 
@@ -39,7 +41,7 @@ chmod 600 .env
 | `NODE_ENV` | `production` |
 | `POSTGRES_DB`, `POSTGRES_USER` | Tên CSDL và người dùng, ví dụ `bnc` |
 | `POSTGRES_PASSWORD` | Mật khẩu mạnh, sinh ngẫu nhiên, **không** dùng giá trị mẫu `DOI_MAT_KHAU` |
-| `APP_ORIGIN` | Địa chỉ HTTPS thật của trang web, ví dụ `https://bnc.example.gov.vn` |
+| `APP_ORIGIN` | Địa chỉ HTTPS thật của trang web, ví dụ `https://bnc.example.gov.vn`. Triển khai thật dùng đúng một origin; danh sách nhiều origin chỉ dành cho bản thử Codespaces. |
 | `TRUST_PROXY` | `1` nếu có đúng một reverse proxy phía trước |
 | `COOKIE_SECURE` | `true` |
 | `APP_BIND_ADDRESS` | `127.0.0.1` (mặc định), chỉ áp dụng cho Docker Compose: cổng publish chỉ nhận kết nối từ reverse proxy trên cùng máy. Nếu đổi sang IP nội bộ để proxy ở máy khác kết nối, **bắt buộc** chặn cổng bằng `DOCKER-USER` (mục 2.6). Không áp dụng khi chạy không dùng Docker |
@@ -127,7 +129,7 @@ Khi reverse proxy nằm **trên máy khác**, đặt `APP_BIND_ADDRESS` thành I
 
 **Lưu ý riêng cho Docker.** Cổng do Docker công bố được chuyển qua chuỗi `FORWARD` (DNAT), không đi qua chuỗi `INPUT` mà các ví dụ ufw và iptables ở mục 3.5.1 sử dụng. Vì vậy quy tắc trong mục 3.5.1 **không** chặn được cổng của container. Cần đặt quy tắc ở chuỗi `DOCKER-USER` (Docker đọc chuỗi này trước các quy tắc của chính nó) hoặc dùng tường lửa bên ngoài máy chủ.
 
-Ví dụ dưới đây dựa trên hành vi đã biết của Docker, **chưa được chạy thử** vì môi trường phát triển không có Docker daemon. Ví dụ giả định Docker chạy với quyền root và cơ chế lọc iptables mặc định. Với cấu hình khác, chuỗi `DOCKER-USER` có thể không tồn tại hoặc không áp dụng, cần tự đối chiếu với tài liệu của Docker.
+Ví dụ dưới đây dựa trên hành vi đã biết của Docker, **chưa được chạy thử** trên máy chủ thật; quy tắc `DOCKER-USER` chưa được áp dụng trong môi trường phát triển. Ví dụ giả định Docker chạy với quyền root và cơ chế lọc iptables mặc định. Với cấu hình khác, chuỗi `DOCKER-USER` có thể không tồn tại hoặc không áp dụng, cần tự đối chiếu với tài liệu của Docker.
 
 - `INTERNAL_IF` là giao diện **nhận** kết nối tới địa chỉ đặt trong `APP_BIND_ADDRESS` (mạng nội bộ), không phải giao diện hướng Internet. Quy tắc có `-i INTERNAL_IF` chỉ che đúng giao diện đó. Tìm tên giao diện bằng `ip -br addr` (giao diện đang mang IP của `APP_BIND_ADDRESS`).
 - `IP_PROXY` là IP thật của reverse proxy.
@@ -407,7 +409,7 @@ server {
 Cấu hình phải khớp với ứng dụng:
 
 - `TRUST_PROXY=1`: máy chủ tin một lớp proxy, lấy IP client từ `X-Forwarded-For`. Nếu có nhiều lớp proxy, đặt đúng số lớp. Đặt sai có thể làm giới hạn đăng nhập theo IP không đúng. Compose và `.env.example` mặc định `1`. Chỉ đặt `0` khi client truy cập thẳng vào ứng dụng (không khuyến nghị); khi đó mọi người dùng sau cùng một proxy sẽ chung một IP với bộ đếm tần suất.
-- `APP_ORIGIN` là đúng địa chỉ HTTPS người dùng gõ vào trình duyệt. Sai giá trị này khiến đăng nhập và các thao tác ghi bị chặn với lỗi CSRF.
+- `APP_ORIGIN` là đúng địa chỉ HTTPS người dùng gõ vào trình duyệt. Sai giá trị này khiến đăng nhập và các thao tác ghi bị chặn với lỗi CSRF. Khi đăng nhập bị 403 vì nguồn gốc, tìm dòng log `Từ chối yêu cầu: không qua kiểm tra nguồn gốc` (ví dụ `docker compose logs app | grep 'kiểm tra nguồn gốc'`) để biết ứng dụng nhận `Origin` nào.
 - `COOKIE_SECURE=true`: cookie phiên chỉ gửi qua HTTPS.
 - Với `NODE_ENV=production`, máy chủ gửi header HSTS. Chỉ bật khi HTTPS đã hoạt động ổn định.
 
@@ -534,25 +536,25 @@ Các mô phỏng này giảm rủi ro của `USER node` và `read_only`, nhưng 
 
 ### 9.2. Chưa kiểm chứng
 
-- **Dựng image và chạy `docker compose` thật.** Môi trường phát triển không có Docker daemon. Mục 9.1 chỉ là mô phỏng ngoài Docker.
-- **Hiệu lực thực tế của `cap_drop: [ALL]`, `no-new-privileges` và hệ tệp gốc chỉ đọc** trong container. Chưa đo được trên Docker thật.
-- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) chưa chạy thử trong container. Mô phỏng ở mục 9.1 chỉ xác nhận hành vi của lệnh seed bằng user thường.
-- **Quyền của user `node` ở tầng `migrate`** trong container thật: tầng này chạy bằng `USER node`. Mô phỏng ở 9.1 cho thấy migrate và seed không cần quyền ghi vào mã nguồn, nhưng chưa chạy trong container.
+- **Dựng image và chạy `docker compose` trên máy chủ thật.** Gói Docker đã được build và chạy thật trong môi trường phát triển (xem phần trạng thái ở đầu tài liệu). Mục 9.1 vẫn chỉ là mô phỏng ngoài Docker.
+- **Hiệu lực của `cap_drop: [ALL]`, `no-new-privileges` và hệ tệp gốc chỉ đọc** đã được kiểm tra trong môi trường phát triển; trên máy chủ thật cần kiểm tra lại.
+- **Lệnh seed trong container** (`docker compose run --rm migrate npm run db:seed`) đã chạy thật trong môi trường phát triển; trên máy chủ thật cần chạy lại.
+- **Quyền của user `node` ở tầng `migrate`** trên máy chủ thật: đã chạy được trong container ở môi trường phát triển; cần kiểm tra lại trên máy chủ thật.
 - **HTTPS và reverse proxy thật**, cookie `Secure` trên trình duyệt thật, HSTS.
 - **Thử tải** và từ chối dịch vụ.
-- **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử trên Docker thật.
+- **Các tùy chọn tăng cường Docker** (mục 9.3) chưa chạy thử trên máy chủ thật.
 - **Quy tắc tường lửa chặn cổng ứng dụng** (3000 khi dùng systemd, `APP_PORT` khi dùng Docker; mục 3.5.1 và 2.6) **và việc reverse proxy thật che chắn cổng ứng dụng**. Các ví dụ ufw, iptables và ip6tables, kể cả phần IPv6, chưa chạy thử.
 - **Quy tắc DOCKER-USER** (mục 2.6) để chặn cổng ứng dụng khi proxy ở máy khác: chưa được chạy thử trên Docker thật. Việc quy tắc còn hiệu lực sau khi khởi động lại máy hoặc Docker cũng chưa được kiểm chứng.
 - **Cấu hình nginx và systemd** trong tài liệu này là khung, cần kiểm chứng trên máy chủ thật.
 
-### 9.3. Tùy chọn tăng cường Docker (chưa chạy thử)
+### 9.3. Tùy chọn tăng cường Docker (đã chạy thử trong môi trường phát triển)
 
-Các tùy chọn sau đã được thêm vào `docker-compose.yml` và `Dockerfile` ở mức an toàn cao hơn. Chưa được chạy thử trên Docker thật. Nếu gây lỗi khi triển khai, gỡ từng tùy chọn như sau:
+Các tùy chọn sau đã được thêm vào `docker-compose.yml` và `Dockerfile` ở mức an toàn cao hơn. Đã chạy thật trong môi trường phát triển (17/12/2026), chưa chạy trên máy chủ thật. Nếu gây lỗi khi triển khai, gỡ từng tùy chọn như sau:
 
 | Tùy chọn | Vị trí | Gỡ bằng cách |
 |---|---|---|
 | `read_only: true` và `tmpfs: [/tmp]` (service `app`) | `docker-compose.yml` | Xóa hai khối này. Rủi ro đã giảm nhờ mô phỏng 9.1 (ứng dụng chỉ cần ghi `/tmp`), nhưng chưa loại hẳn. Nếu ứng dụng cần ghi vào một thư mục khác, thêm `tmpfs` cho thư mục đó. |
-| `cap_drop: [ALL]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `cap_drop`. Hiệu lực chưa đo được trên Docker thật. |
+| `cap_drop: [ALL]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `cap_drop`. Hiệu lực đã kiểm tra trong môi trường phát triển; cần kiểm tra lại trên máy chủ thật. |
 | `security_opt: [no-new-privileges:true]` (service `app` và `migrate`) | `docker-compose.yml` | Xóa khối `security_opt`. |
 | `USER node` ở tầng `migrate` | `Dockerfile` | Xóa dòng `USER node` (khi đó migrate chạy bằng root như trước). Mô phỏng 9.1 cho thấy migrate không cần quyền ghi vào mã, nên rủi ro đã giảm; chưa loại hẳn trong container thật. |
 
