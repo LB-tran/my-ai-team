@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ba phương án giao diện</title>
+<style>
+  :root {
+    --page: #f4f4f1;
+    --card: #ffffff;
+    --ink: #1d1d1b;
+    --ink-2: #4a4a46;
+    --line: #d6d6cf;
+    --accent: #3c3c38;
+    --focus: #1a4d8f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+  }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 32px;
+    line-height: 1.25;
+    margin: 0 0 10px;
+    font-weight: 700;
+  }
+  .sub { color: var(--ink-2); margin: 0 0 14px; }
+  .note {
+    display: inline-block;
+    background: #ebebe6;
+    border: 1px solid var(--line);
+    padding: 8px 12px;
+    font-size: 16px;
+    margin: 0;
+  }
+  .options {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  @media (min-width: 720px) {
+    .options { grid-template-columns: repeat(3, 1fr); }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 22px 20px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card .num {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    color: var(--ink-2);
+    margin: 0 0 4px;
+  }
+  .card h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 24px;
+    line-height: 1.3;
+    margin: 0 0 8px;
+    font-weight: 700;
+  }
+  .card .idea {
+    font-style: italic;
+    color: var(--ink-2);
+    margin: 0 0 14px;
+  }
+  .card ul {
+    margin: 0 0 18px;
+    padding-left: 20px;
+  }
+  .card li { margin-bottom: 6px; }
+  .actions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn {
+    display: block;
+    min-height: 44px;
+    line-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--accent);
+    color: var(--ink);
+    background: #fafaf7;
+    text-decoration: none;
+    text-align: center;
+    font-size: 16px;
+  }
+  .btn:hover { background: #ececE6; }
+  .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .guide {
+    margin-top: 32px;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  .guide h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+    margin: 0 0 10px;
+  }
+  .guide ol { margin: 0; padding-left: 22px; }
+  .guide li { margin-bottom: 8px; }
+  @media print {
+    .btn, .guide { display: none; }
+    body { background: #fff; color: #000; }
+    .card { border-color: #000; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Ba phương án giao diện</h1>
+    <p class="sub">Hệ thống theo dõi thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU · Ban Nội chính Tỉnh ủy Thanh Hóa</p>
+    <p class="note">Bản vẽ để chọn giao diện. Số liệu minh họa: mọi con số trên trang là số giả.</p>
+  </header>
+
+  <main class="options">
+
+    <section class="card" aria-labelledby="pa1">
+      <p class="num">Phương án 1</p>
+      <h2 id="pa1">Trống đồng</h2>
+      <p class="idea">Tình hình báo cáo là một mặt trống lớn ở đầu trang, nền tối đồng cổ, chữ sáng.</p>
+      <ul>
+        <li>Thanh điều hướng ngang trên cùng; điện thoại mở bằng nút "Mục".</li>
+        <li>Tổng quan: một vòng lớn cho tình hình báo cáo, 10 việc chung là 10 vòng nhỏ.</li>
+        <li>Báo cáo quý nhập theo ba nhóm việc; số tự tính nằm ngay cạnh nhóm tương ứng.</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="phuong-an-1/tong-quan.html">Xem trang Tổng quan</a>
+        <a class="btn" href="phuong-an-1/bao-cao-quy.html">Xem trang Báo cáo quý</a>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="pa2">
+      <p class="num">Phương án 2</p>
+      <h2 id="pa2">Cổng vòm</h2>
+      <p class="idea">Đọc như văn bản hành chính, trên nền giấy ngà, điểm nhấn son đỏ.</p>
+      <ul>
+        <li>Tiêu đề lớn và dải mục ngang dính đầu trang; điện thoại dùng ô chọn mục.</li>
+        <li>Tổng quan đọc từ trên xuống theo quy trình báo cáo: chưa nộp, chờ xác nhận, đã xác nhận; mỗi việc chung là một lưới 20 ô, mỗi ô một đơn vị.</li>
+        <li>Báo cáo quý chia bốn bước nối tiếp, có thanh bước báo lỗi phía trên.</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="phuong-an-2/tong-quan.html">Xem trang Tổng quan</a>
+        <a class="btn" href="phuong-an-2/bao-cao-quy.html">Xem trang Báo cáo quý</a>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="pa3">
+      <p class="num">Phương án 3</p>
+      <h2 id="pa3">Cầu và sóng</h2>
+      <p class="idea">Trang chia thành các chương, cách nhau bằng dải giàn thép như cầu Hàm Rồng. Đọc từ trên xuống.</p>
+      <ul>
+        <li>Cột phải: menu các trang và mục lục trong trang; điện thoại dùng thanh năm nút dưới đáy.</li>
+        <li>Tổng quan chia bốn chương; tiến độ 10 việc là các cột đứng.</li>
+        <li>Báo cáo quý: sổ nhập bên trái; cột phải có menu, khung kiểm tra và hai nút luôn nằm trên màn hình.</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="phuong-an-3/tong-quan.html">Xem trang Tổng quan</a>
+        <a class="btn" href="phuong-an-3/bao-cao-quy.html">Xem trang Báo cáo quý</a>
+      </div>
+    </section>
+
+  </main>
+
+  <section class="guide" aria-labelledby="cach-xem">
+    <h2 id="cach-xem">Cách xem</h2>
+    <ol>
+      <li>Bấm vào tên trang ở từng phương án để mở. Muốn quay lại đây, bấm "Về trang chọn phương án" ở đầu mỗi trang.</li>
+      <li>Mỗi phương án có hai trang: Tổng quan (Ban Nội chính xem) và Báo cáo quý (đơn vị nhập số).</li>
+      <li>Nên xem trên cả máy tính và điện thoại. Trên máy tính, kéo hẹp cửa sổ trình duyệt để xem trang đổi dạng ra sao.</li>
+      <li>Muốn xem bản in: bấm Ctrl+P (máy Mac: Cmd+P), xem trước rồi bấm Hủy.</li>
+      <li>Mọi con số là số giả, đơn vị tên mẫu. Các nút và đường dẫn khác trong trang chưa hoạt động vì đây mới là bản vẽ.</li>
+    </ol>
+  </section>
+
+</div>
+</body>
+</html>

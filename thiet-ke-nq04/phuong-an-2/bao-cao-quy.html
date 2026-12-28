@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo quý – Phương án 2: Cổng vòm</title>
+<link rel="stylesheet" href="giao-dien.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<p class="ve-chon"><a href="../index.html">← Về trang chọn phương án</a><a href="tong-quan.html">Xem trang Tổng quan →</a></p>
+
+<header class="dau">
+  <div class="dau-trong">
+    <div class="dau-tren">
+      <p class="co-quan">Ban Nội chính Tỉnh ủy Thanh Hóa</p>
+      <p class="nguoi"><span class="ten">Xã Mẫu 01</span><a href="#">Đổi mật khẩu</a><a href="#">Đăng xuất</a></p>
+    </div>
+    <div class="dau-chinh">
+      <div class="tieu-kem">
+        <span class="vom-nho"><svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><path class="vom-nen-tom" d="M40 160 V70 A60 60 0 0 1 160 70 V160 Z"/><path class="vom-ngoai" d="M40 160 V70 A60 60 0 0 1 160 70 V160"/><path class="vom-trong" d="M50 160 V70 A50 50 0 0 1 150 70 V160"/><rect class="chan" x="34" y="148" width="12" height="12"/><rect class="chan" x="154" y="148" width="12" height="12"/></svg></span>
+        <div>
+          <h1>Báo cáo quý II/2027 – Xã Mẫu 01</h1>
+          <p class="trang-thai">Trạng thái: <span class="nhan-nhap">NHÁP</span> · Lưu nháp lần cuối lúc 09:15 ngày 06/07/2027</p>
+          <p class="han-nop">Xã, phường · Kỳ quý II/2027 · Hạn nộp <strong>10/07/2027</strong>, còn 4 ngày</p>
+        </div>
+      </div>
+    </div>
+    <p class="so-minh-hoa">Số liệu minh họa</p>
+  </div>
+</header>
+
+<nav class="dai-muc" aria-label="Menu">
+  <div class="khung dai-muc-trong">
+    <input type="checkbox" id="mo-muc" class="muc-check">
+    <label for="mo-muc" class="muc-nut">Mục: Báo cáo quý <span aria-hidden="true">▾</span></label>
+    <ul>
+        <li><a href="#">Việc của đơn vị</a></li>
+        <li><a href="#" aria-current="page">Báo cáo quý</a></li>
+        <li><a href="#">Dự án, nhà đất của đơn vị</a></li>
+        <li><a href="#">Số liệu nền</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="khung trang" id="noi-dung">
+
+  <nav class="buoc-tab-nav" aria-label="Các bước nhập báo cáo">
+    <ol class="buoc-tab">
+      <li><a href="#buoc-1" aria-current="step"><span class="bt-so">Bước 1 trên 4</span><span class="bt-ten">Số liệu, phần 1</span><span class="tag tag-loi">Lỗi: 2</span></a></li>
+      <li><a href="#buoc-2"><span class="bt-so">Bước 2 trên 4</span><span class="bt-ten">Số liệu, phần 2</span><span class="tag tag-canh">Cảnh báo: 1</span></a></li>
+      <li><a href="#buoc-3"><span class="bt-so">Bước 3 trên 4</span><span class="bt-ten">Kết quả 7 việc</span><span class="tag tag-ok">Không lỗi</span></a></li>
+      <li><a href="#buoc-4"><span class="bt-so">Bước 4 trên 4</span><span class="bt-ten">Thông tin và gửi</span><span class="tag tag-loi">Lỗi: 1</span></a></li>
+    </ol>
+  </nav>
+
+  <section class="buoc dang-mo" id="buoc-1" aria-labelledby="h-buoc-1">
+    <h2 id="h-buoc-1" tabindex="-1">Bước 1 trên 4: Số liệu, phần 1 (S01 đến S06)</h2>
+    <p class="ghi">Nhập số, kể cả số 0. Nếu chưa có số liệu, chọn "Chưa có số liệu" và ghi lý do.</p>
+    <div class="so-dong" id="so-s01">
+        <div class="so-ten">
+          <label for="s01"><span class="ma">S01</span><span class="ten">Cuộc kiểm tra, giám sát</span></label>
+          <p class="phu">Đơn vị tính: Cuộc · Căn cứ: Ý 6, 7, 10 · Ai báo: Cơ quan chủ trì cuộc đó</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s01" inputmode="numeric" value="3">
+          <input type="checkbox" class="cls-cb" id="s01-cls">
+          <label for="s01-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s01-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s01-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s02">
+        <div class="so-ten">
+          <label for="s02"><span class="ma">S02</span><span class="ten">Vụ việc tham nhũng, lãng phí, tiêu cực phát hiện được</span></label>
+          <p class="phu">Đơn vị tính: Vụ việc · Căn cứ: Ý 4 · Ai báo: Cơ quan phát hiện</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s02" inputmode="numeric" value="1">
+          <input type="checkbox" class="cls-cb" id="s02-cls">
+          <label for="s02-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s02-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s02-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s03">
+        <div class="so-ten">
+          <label for="s03"><span class="ma">S03</span><span class="ten">Cá nhân bị xử lý</span></label>
+          <p class="phu">Đơn vị tính: Người · Căn cứ: Ý 4 · Ai báo: Cơ quan ra quyết định xử lý</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s03" inputmode="numeric" value="2">
+          <input type="checkbox" class="cls-cb" id="s03-cls">
+          <label for="s03-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s03-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s03-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s04">
+        <div class="so-ten">
+          <label for="s04"><span class="ma">S04</span><span class="ten">Trong đó là người đứng đầu</span></label>
+          <p class="phu">Đơn vị tính: Người · Căn cứ: Ý 8 · Ai báo: Như S03</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s04" inputmode="numeric" value="0">
+          <input type="checkbox" class="cls-cb" id="s04-cls">
+          <label for="s04-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s04-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s04-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s05">
+        <div class="so-ten">
+          <label for="s05"><span class="ma">S05</span><span class="ten">Trong đó do nhũng nhiễu, gây phiền hà</span></label>
+          <p class="phu">Đơn vị tính: Người · Căn cứ: Ý 7 · Ai báo: Như S03</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s05" inputmode="numeric" value="3" class="loi" aria-invalid="true" aria-describedby="s05-tb">
+          <input type="checkbox" class="cls-cb" id="s05-cls">
+          <label for="s05-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s05-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s05-ly"></textarea>
+          </div>
+          <p class="thong-bao" id="s05-tb"><span class="nhan-loi">Lỗi</span> S05 (3 người) lớn hơn S03 (2 người).</p>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s06">
+        <div class="so-ten">
+          <label for="s06"><span class="ma">S06</span><span class="ten">Tổ chức, cá nhân được bảo vệ, khen thưởng vì phát hiện, đấu tranh với vi phạm</span></label>
+          <p class="phu">Đơn vị tính: Lượt · Căn cứ: Mục III.2 CTr 27; mục II.6 NQ 04 · Ai báo: Cơ quan ra quyết định</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s06" inputmode="numeric" value="" class="loi" aria-invalid="true" aria-describedby="s06-tb">
+          <input type="checkbox" class="cls-cb" id="s06-cls">
+          <label for="s06-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s06-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s06-ly"></textarea>
+          </div>
+          <p class="thong-bao" id="s06-tb"><span class="nhan-loi">Lỗi</span> S06 đang để trống. Nhập số, kể cả số 0, hoặc chọn "Chưa có số liệu" và ghi lý do.</p>
+        </div>
+      </div>
+    <div class="dong-buoc"><span class="tom-tat">Còn 2 lỗi ở bước này</span><div class="thanh-chuyen"><button type="button" class="nut nut-chinh" data-di="1">Tiếp theo</button></div></div>
+  </section>
+
+  <section class="buoc" id="buoc-2" aria-labelledby="h-buoc-2">
+    <h2 id="h-buoc-2" tabindex="-1">Bước 2 trên 4: Số liệu, phần 2 (S07 đến S12)</h2>
+    <p class="ghi">Sáu số tự tính ở cuối bước này không sửa được; số liệu được lấy từ S07 đến S11.</p>
+    <div class="so-dong" id="so-s07">
+        <div class="so-ten">
+          <label for="s07"><span class="ma">S07</span><span class="ten">Phải thu hồi thêm trong quý</span></label>
+          <p class="phu">Đơn vị tính: Triệu đồng · Căn cứ: Ý 4 · Ai báo: Cơ quan được giao thu hồi</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s07" inputmode="decimal" value="320,0">
+          <input type="checkbox" class="cls-cb" id="s07-cls">
+          <label for="s07-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s07-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s07-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s08">
+        <div class="so-ten">
+          <label for="s08"><span class="ma">S08</span><span class="ten">Đã thu hồi trong quý</span></label>
+          <p class="phu">Đơn vị tính: Triệu đồng · Căn cứ: Ý 4 · Ai báo: Như S07</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s08" inputmode="decimal" value="480,5">
+          <input type="checkbox" class="cls-cb" id="s08-cls">
+          <label for="s08-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s08-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s08-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s09">
+        <div class="so-ten">
+          <label for="s09"><span class="ma">S09</span><span class="ten">Kiến nghị, phản ánh, khiếu nại, tố cáo tiếp nhận</span></label>
+          <p class="phu">Đơn vị tính: Đơn · Căn cứ: Ý 9 · Ai báo: Cơ quan có thẩm quyền giải quyết; đơn chuyển đi không tính</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s09" inputmode="numeric" value="11" class="canh" aria-describedby="s09-tb">
+          <input type="checkbox" class="cls-cb" id="s09-cls">
+          <label for="s09-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s09-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s09-ly"></textarea>
+          </div>
+          <p class="thong-bao canh" id="s09-tb"><span class="nhan-canh">Cảnh báo</span> S09 tăng 5,5 lần so với quý trước (quý I/2027: 2 đơn; quý này: 11 đơn).</p>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s10">
+        <div class="so-ten">
+          <label for="s10"><span class="ma">S10</span><span class="ten">Trong đó về tham nhũng, lãng phí, tiêu cực</span></label>
+          <p class="phu">Đơn vị tính: Đơn · Căn cứ: Mục III.7 · Ai báo: Như S09</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s10" inputmode="numeric" value="2">
+          <input type="checkbox" class="cls-cb" id="s10-cls">
+          <label for="s10-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s10-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s10-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s11">
+        <div class="so-ten">
+          <label for="s11"><span class="ma">S11</span><span class="ten">Đơn đã giải quyết trong quý</span></label>
+          <p class="phu">Đơn vị tính: Đơn · Căn cứ: Ý 9 · Ai báo: Như S09</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s11" inputmode="numeric" value="9">
+          <input type="checkbox" class="cls-cb" id="s11-cls">
+          <label for="s11-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s11-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s11-ly"></textarea>
+          </div>
+        </div>
+      </div>
+    <div class="so-dong" id="so-s12">
+        <div class="so-ten">
+          <label for="s12"><span class="ma">S12</span><span class="ten">Buổi người đứng đầu cấp ủy tiếp dân, đối thoại</span></label>
+          <p class="phu">Đơn vị tính: Buổi · Căn cứ: Ý 9 · Ai báo: Đơn vị tổ chức</p>
+        </div>
+        <div class="nhap">
+          <input type="text" id="s12" inputmode="numeric" value="" placeholder="–">
+          <input type="checkbox" class="cls-cb" id="s12-cls" checked>
+          <label for="s12-cls" class="cls-nhan">Chưa có số liệu</label>
+          <div class="ly-do">
+            <label for="s12-ly">Lý do chưa có số liệu (bắt buộc)</label>
+            <textarea id="s12-ly">Đang rà soát sổ tiếp dân, sẽ bổ sung trong tháng 7</textarea>
+          </div>
+        </div>
+      </div>
+    <div class="tu-tinh" aria-labelledby="h-tu-tinh">
+        <h3 id="h-tu-tinh">Số tự tính</h3>
+        <p class="khoa">Tự tính, không sửa. Hệ thống tính từ các số đã nhập ở trên.</p>
+        <p class="tu-nhom">Thu hồi tài sản</p>
+        <div class="tu-hang"><span class="tu-ten">Còn phải thu hồi đầu quý</span><span class="tu-gt">1.250,5 triệu đồng</span><span class="tu-cong">Cách tính: bằng số cuối quý I/2027.</span></div>
+        <div class="tu-hang"><span class="tu-ten">Còn phải thu hồi cuối quý</span><span class="tu-gt">1.090,0 triệu đồng</span><span class="tu-cong">Cách tính: 1.250,5 + 320,0 − 480,5</span></div>
+        <div class="tu-hang"><span class="tu-ten">Tỷ lệ thu hồi</span><span class="tu-gt">30,6%</span><span class="tu-cong">Cách tính: 480,5 / (1.250,5 + 320,0)</span></div>
+        <p class="tu-nhom">Đơn, tiếp dân</p>
+        <div class="tu-hang"><span class="tu-ten">Đơn tồn đầu quý</span><span class="tu-gt">4 đơn</span><span class="tu-cong">Cách tính: bằng số cuối quý I/2027.</span></div>
+        <div class="tu-hang"><span class="tu-ten">Đơn tồn cuối quý</span><span class="tu-gt">6 đơn</span><span class="tu-cong">Cách tính: 4 + 11 − 9</span></div>
+        <div class="tu-hang"><span class="tu-ten">Tỷ lệ giải quyết đơn</span><span class="tu-gt">60,0%</span><span class="tu-cong">Cách tính: 9 / (4 + 11)</span></div>
+      </div>
+    <div class="thanh-chuyen"><button type="button" class="nut nut-phu" data-di="-1">Quay lại</button><button type="button" class="nut nut-chinh" data-di="1">Tiếp theo</button></div>
+  </section>
+
+  <section class="buoc" id="buoc-3" aria-labelledby="h-buoc-3">
+    <h2 id="h-buoc-3" tabindex="-1">Bước 3 trên 4: Kết quả 7 việc thường xuyên</h2>
+    <p class="ghi">Mỗi việc ghi tối đa 1.000 ký tự. Bốn việc để trống là chưa ghi, không phải lỗi.</p>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-03</span><span class="ten">Sửa đổi quy chế, quy định, định mức</span></div>
+          <p class="ten-day-du">Sửa đổi, hoàn thiện quy chế, quy định, quy trình, tiêu chuẩn, định mức, chế độ chi tiêu công; quy định về công khai, giải trình, chuyển đổi vị trí công tác</p>
+          <p class="can-nop">Cần nộp: Văn bản đã sửa, đã ban hành</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-03">Kết quả trong quý II/2027</label>
+            <textarea id="chung-03" maxlength="1000" data-dem="dem-chung-03"></textarea>
+            <p class="dem-ky" id="dem-chung-03">0/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-04</span><span class="ten">Phát hiện, xử lý tham nhũng, lãng phí, tiêu cực</span></div>
+          <p class="ten-day-du">Phát hiện, xử lý nghiêm hành vi tham nhũng, lãng phí, tiêu cực; ưu tiên thu hồi tài sản, khắc phục hậu quả</p>
+          <p class="can-nop">Cần nộp: S02, S03, S07, S08 và kết quả</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-04">Kết quả trong quý II/2027</label>
+            <textarea id="chung-04" maxlength="1000" data-dem="dem-chung-04">Trong quý, đơn vị rà soát các trường hợp có dấu hiệu tham nhũng, lãng phí, tiêu cực; đã xử lý theo quy định và tiếp tục thu hồi tài sản theo kế hoạch.</textarea>
+            <p class="dem-ky" id="dem-chung-04">150/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-06</span><span class="ten">Giám sát đội ngũ cán bộ cơ sở</span></div>
+          <p class="ten-day-du">Thường xuyên giám sát hoạt động của đội ngũ cán bộ cơ sở</p>
+          <p class="can-nop">Cần nộp: S01 và kết quả</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-06">Kết quả trong quý II/2027</label>
+            <textarea id="chung-06" maxlength="1000" data-dem="dem-chung-06">Trong quý, đơn vị đã tổ chức giám sát định kỳ đối với đội ngũ cán bộ cơ sở; các trường hợp cần chấn chỉnh đã được nhắc nhở và theo dõi thêm.</textarea>
+            <p class="dem-ky" id="dem-chung-06">140/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-07</span><span class="ten">Kiểm soát quyền lực; xử lý nhũng nhiễu</span></div>
+          <p class="ten-day-du">Tăng cường kiểm soát quyền lực trong các lĩnh vực và trong vận hành chính quyền 2 cấp; xử lý tình trạng nhũng nhiễu, gây phiền hà</p>
+          <p class="can-nop">Cần nộp: S01, S05 và kết quả</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-07">Kết quả trong quý II/2027</label>
+            <textarea id="chung-07" maxlength="1000" data-dem="dem-chung-07"></textarea>
+            <p class="dem-ky" id="dem-chung-07">0/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-08</span><span class="ten">Trách nhiệm cấp ủy, người đứng đầu</span></div>
+          <p class="ten-day-du">Nâng cao vai trò, trách nhiệm cấp ủy, người đứng đầu; xử lý người đứng đầu thiếu trách nhiệm; giáo dục liêm chính</p>
+          <p class="can-nop">Cần nộp: S04 và kết quả</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-08">Kết quả trong quý II/2027</label>
+            <textarea id="chung-08" maxlength="1000" data-dem="dem-chung-08"></textarea>
+            <p class="dem-ky" id="dem-chung-08">0/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-09</span><span class="ten">Giải quyết kiến nghị, khiếu nại; tiếp dân</span></div>
+          <p class="ten-day-du">Nắm bắt dư luận; giải quyết kiến nghị, phản ánh, khiếu nại, tố cáo; người đứng đầu tiếp dân, đối thoại</p>
+          <p class="can-nop">Cần nộp: S09 đến S12 và kết quả</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-09">Kết quả trong quý II/2027</label>
+            <textarea id="chung-09" maxlength="1000" data-dem="dem-chung-09">Trong quý, đơn vị đã tiếp nhận và giải quyết các kiến nghị, phản ánh theo đúng thời hạn; người đứng đầu tiếp dân định kỳ và đối thoại với Nhân dân.</textarea>
+            <p class="dem-ky" id="dem-chung-09">147/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="viec-kq">
+          <div class="tieu"><span class="ma">CHUNG-10</span><span class="ten">Vai trò chi bộ; giám sát đảng viên</span></div>
+          <p class="ten-day-du">Nâng cao vai trò, sức chiến đấu của chi bộ; quản lý, giám sát đảng viên; kiểm tra khi có dấu hiệu vi phạm</p>
+          <p class="can-nop">Cần nộp: S01 và kết quả</p>
+          <div class="viet">
+            <label class="nhan-o" for="chung-10">Kết quả trong quý II/2027</label>
+            <textarea id="chung-10" maxlength="1000" data-dem="dem-chung-10"></textarea>
+            <p class="dem-ky" id="dem-chung-10">0/1.000 ký tự</p>
+            <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+          </div>
+        </div>
+    <div class="thanh-chuyen"><button type="button" class="nut nut-phu" data-di="-1">Quay lại</button><button type="button" class="nut nut-chinh" data-di="1">Tiếp theo</button></div>
+  </section>
+
+  <section class="buoc" id="buoc-4" aria-labelledby="h-buoc-4" data-buoc-cuoi>
+    <h2 id="h-buoc-4" tabindex="-1">Bước 4 trên 4: Thông tin và gửi</h2>
+    <p class="ghi">Số báo cáo và ngày ký là bắt buộc khi gửi. Tệp PDF đã ký số là bắt buộc khi gửi.</p>
+
+    <div class="bieu-4">
+      <div class="viet rong">
+        <label class="nhan-o" for="so-bao-cao">Số báo cáo</label>
+        <input type="text" id="so-bao-cao" class="loi" aria-invalid="true" value="31-BC/ĐU" aria-describedby="sbc-goi sbc-loi">
+        <p class="goi-y" id="sbc-goi">Ví dụ: 31-BC/ĐU</p>
+        <p class="thong-bao" id="sbc-loi"><span class="nhan-loi">Lỗi</span> Số 31 đã dùng cho báo cáo quý I/2027, ký ngày 08/04/2027.</p>
+      </div>
+      <div class="viet">
+        <label class="nhan-o" for="ngay-ky">Ngày ký (dd/mm/yyyy)</label>
+        <input type="text" id="ngay-ky" inputmode="numeric" value="05/07/2027">
+      </div>
+      <div class="viet">
+        <label class="nhan-o" for="nguoi-lap">Người lập</label>
+        <input type="text" id="nguoi-lap" value="Nguyễn Văn Mẫu">
+      </div>
+      <div class="viet">
+        <label class="nhan-o" for="dien-thoai">Số điện thoại người lập</label>
+        <input type="text" id="dien-thoai" inputmode="tel" value="0900 000 000">
+      </div>
+      <div class="viet rong">
+        <p class="nhan-o" id="tep-nhan">Tệp báo cáo đã ký số (PDF)</p>
+        <div class="tep-hang">
+          <input type="file" id="tep" class="tep-an" accept="application/pdf,.pdf" aria-labelledby="tep-nhan">
+          <label for="tep" class="nut nut-phu chon-tep">Chọn tệp PDF</label>
+          <span class="tep-ten">Bao-cao-quy-II-2027-da-ky.pdf (1,8 MB)</span>
+        </div>
+        <p class="goi-y">Chỉ nhận PDF, tối đa 20 MB.</p>
+        <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+      </div>
+    </div>
+
+    <div class="bieu-4" style="margin-top:18px">
+      <div class="viet">
+        <label class="nhan-o" for="kho-khan">Khó khăn, vướng mắc (không bắt buộc, tối đa 1.000 ký tự)</label>
+        <textarea id="kho-khan" maxlength="1000" data-dem="dem-kho-khan">Một số cơ sở nhà, đất dôi dư chưa có hướng dẫn về thủ tục chuyển công năng nên chậm lập phương án xử lý.</textarea>
+        <p class="dem-ky" id="dem-kho-khan">104/1.000 ký tự</p>
+        <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+      </div>
+      <div class="viet">
+        <label class="nhan-o" for="de-xuat">Đề xuất, kiến nghị (không bắt buộc, tối đa 1.000 ký tự)</label>
+        <textarea id="de-xuat" maxlength="1000" data-dem="dem-de-xuat"></textarea>
+        <p class="dem-ky" id="dem-de-xuat">0/1.000 ký tự</p>
+        <p class="loi-nhac">Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.</p>
+      </div>
+    </div>
+
+    <section class="khung-kiem" aria-labelledby="h-kiem">
+      <h3 id="h-kiem" class="kk-tong">Khung kiểm tra trước khi gửi</h3>
+      <p><strong>3 lỗi chặn gửi</strong> · <strong>1 cảnh báo</strong></p>
+
+      <p class="kk-nhom">Lỗi chặn gửi (phải sửa)</p>
+      <div class="kk-muc"><span class="nhan-loi">Lỗi</span><span><a href="#so-s05" data-toi>S05 (3 người) lớn hơn S03 (2 người).</a> (bước 1)</span></div>
+      <div class="kk-muc"><span class="nhan-loi">Lỗi</span><span><a href="#so-s06" data-toi>S06 đang để trống. Nhập số, kể cả số 0, hoặc chọn "Chưa có số liệu" và ghi lý do.</a> (bước 1)</span></div>
+      <div class="kk-muc"><span class="nhan-loi">Lỗi</span><span><a href="#so-bao-cao" data-toi>Số 31 đã dùng cho báo cáo quý I/2027, ký ngày 08/04/2027.</a> (bước 4)</span></div>
+
+      <p class="kk-nhom">Cảnh báo (vẫn gửi được)</p>
+      <div class="kk-muc"><span class="nhan-canh">Cảnh báo</span><span><a href="#so-s09" data-toi>S09 tăng 5,5 lần so với quý trước (quý I/2027: 2 đơn; quý này: 11 đơn).</a> (bước 2)</span></div>
+
+      <p class="kk-nhom">Các mục đã đạt</p>
+      <ul class="kk-dat">
+        <li><span class="nhan-dat">Đạt</span> Có tệp báo cáo ký số.</li>
+        <li><span class="nhan-dat">Đạt</span> Có người lập.</li>
+        <li><span class="nhan-dat">Đạt</span> Ngày ký hợp lệ.</li>
+        <li><span class="nhan-dat">Đạt</span> S04 không lớn hơn S03.</li>
+        <li><span class="nhan-dat">Đạt</span> S10 không lớn hơn S09.</li>
+        <li><span class="nhan-dat">Đạt</span> Số còn phải thu hồi và đơn tồn cuối quý không âm.</li>
+      </ul>
+
+      <div class="dong-gui">
+        <button type="button" class="nut nut-phu">Lưu nháp</button>
+        <button type="button" class="nut nut-chinh" disabled>Gửi báo cáo</button>
+        <span class="chu-khoa">Còn 3 lỗi phải sửa</span>
+      </div>
+    </section>
+
+    <div class="thanh-chuyen"><button type="button" class="nut nut-phu" data-di="-1">Quay lại</button></div>
+  </section>
+
+</main>
+
+<footer class="chan-trang">
+  <p><strong>Số liệu minh họa.</strong> Đây là số giả để so sánh bố cục, không phải số liệu thật.</p>
+</footer>
+
+<script>
+(function () {
+  var buoc = Array.prototype.slice.call(document.querySelectorAll('.buoc'));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.buoc-tab a'));
+  var hien = 0;
+
+  function chon(i, cuon) {
+    hien = Math.max(0, Math.min(buoc.length - 1, i));
+    buoc.forEach(function (b, k) { b.classList.toggle('dang-mo', k === hien); });
+    tabs.forEach(function (t, k) {
+      if (k === hien) { t.setAttribute('aria-current', 'step'); } else { t.removeAttribute('aria-current'); }
+    });
+    if (cuon) { document.querySelector('.buoc-tab').scrollIntoView({ block: 'start' }); var tieuDe = document.getElementById('h-buoc-' + (hien + 1)); if (tieuDe) { tieuDe.focus({ preventScroll: true }); } }
+  }
+
+  tabs.forEach(function (t, k) {
+    t.addEventListener('click', function (e) { e.preventDefault(); chon(k, true); });
+  });
+  document.querySelectorAll('[data-di]').forEach(function (b) {
+    b.addEventListener('click', function () { chon(hien + parseInt(b.getAttribute('data-di'), 10), true); });
+  });
+  document.querySelectorAll('a[data-toi]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var el = document.getElementById(a.getAttribute('href').slice(1));
+      if (!el) { return; }
+      e.preventDefault();
+      var b = el.closest('.buoc');
+      if (b) { chon(buoc.indexOf(b), false); }
+      el.scrollIntoView({ block: 'center' });
+      var champ = el.querySelector('input, textarea');
+      if (champ) { champ.focus({ preventScroll: true }); }
+    });
+  });
+  document.querySelectorAll('textarea[data-dem]').forEach(function (ta) {
+    var out = document.getElementById(ta.getAttribute('data-dem'));
+    ta.addEventListener('input', function () {
+      out.textContent = Array.from(ta.value).length + '/1.000 ký tự';
+    });
+  });
+  chon(0, false);
+})();
+</script>
+
+</body>
+</html>
