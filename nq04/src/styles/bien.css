@@ -1,0 +1,25 @@
+/* Biến màu và phông: chép nguyên văn từ thiet-ke-nq04/phuong-an-1/giao-dien.css (GIAO-DIEN.md mục 3, 4). Giữ nguyên tên biến. */
+:root {
+  --nen: #231710;
+  --nen-thanh: #2E1D13;
+  --nhom: #2B1C13;
+  --khoi: #33231A;
+  --chu: #F4E9D8;
+  --chu-phu: #C9B49A;
+  --nhan: #D08C3C;
+  --duong: #5C4534;
+  --chim: #3F2E23;
+  --o-nen: #FFF8EC;
+  --o-chu: #1E1A14;
+  --o-vien: #8A5A1F;
+  --o-goi: #6B5A48;
+  --ok: #8FD29A;
+  --dang: #F2DC8A;
+  --qua: #F39A8D;
+  --chua: #B9AB9A;
+  --thieu: #D9822B;
+  --loi: #FF8A7A;
+  --canh: #F2C14E;
+  --serif: "Noto Serif", Georgia, "Times New Roman", serif;
+  --sans: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+}

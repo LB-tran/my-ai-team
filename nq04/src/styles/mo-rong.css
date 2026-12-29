@@ -1,0 +1,104 @@
+/* Các khối mục 20 của GIAO-DIEN.md: mật khẩu tạm một lần, bước nhập Excel, khối thông tin,
+   dòng đếm, trạng thái đang tải, lỗi tải, trang không tìm thấy, trang không có quyền. */
+
+/* 20.7 Mật khẩu tạm: nổi bật, chữ lớn, giãn chữ để đọc từng ký tự. */
+.mat-khau-tam {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 20px;
+  background: var(--khoi);
+  border: 2px solid var(--nhan);
+  border-radius: 6px;
+}
+.mat-khau-tam__tieu { font: 600 20px/1.3 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.mat-khau-tam__chu {
+  font: 600 24px/1.4 var(--sans);
+  letter-spacing: 0.12em;
+  color: var(--chu);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.mat-khau-tam__luu-y { font-size: 16px; line-height: 1.4; color: var(--chu); }
+.mat-khau-tam__luu-y strong { color: var(--nhan); }
+
+/* 20.5 Bước nhập danh sách từ Excel: 1 2 3, bước đang làm có aria-current="step". */
+.buoc-nhap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.buoc-nhap__buoc {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--duong);
+  border-radius: 4px;
+  background: var(--nen);
+  color: var(--chu-phu);
+  font: 600 16px/1.3 var(--sans);
+}
+.buoc-nhap__so {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--chim);
+  color: var(--chu-phu);
+  font: 700 18px/1 var(--serif);
+}
+.buoc-nhap__buoc--dang { border-color: var(--nhan); color: var(--chu); }
+.buoc-nhap__buoc--dang .buoc-nhap__so { background: var(--nhan); color: var(--nen); }
+.buoc-nhap__buoc--xong { color: var(--chu); }
+.buoc-nhap__buoc--xong .buoc-nhap__so { background: var(--ok); color: var(--nen); }
+
+@media (max-width: 720px) {
+  .buoc-nhap { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Khối thông tin "nhãn: giá trị" (hồ sơ đơn vị, trang tài khoản). */
+.khoi-thong-tin {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--duong);
+}
+.khoi-thong-tin dt,
+.khoi-thong-tin dd {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--duong);
+  overflow-wrap: anywhere;
+}
+.khoi-thong-tin dt { font: 600 16px/1.4 var(--sans); color: var(--chu-phu); padding-inline-end: 12px; }
+.khoi-thong-tin dd { font: 400 16px/1.5 var(--sans); color: var(--chu); margin: 0; }
+
+@media (max-width: 720px) {
+  .khoi-thong-tin { grid-template-columns: minmax(0, 1fr); }
+  .khoi-thong-tin dt { border-bottom: 0; padding-bottom: 0; }
+  .khoi-thong-tin dd { padding-top: 2px; }
+}
+
+/* Dòng đếm: ba nhãn đặc và số (xem trước nhập Excel, tổng hợp). */
+.dong-dem { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.dong-dem__muc { display: inline-flex; align-items: center; gap: 8px; font: 600 16px/1.3 var(--sans); color: var(--chu); }
+.dong-dem__so { font: 700 20px/1 var(--serif); color: var(--chu); }
+
+/* Trạng thái tải, rỗng, lỗi tải (GIAO-DIEN.md mục 8.2). */
+.trang-trang-thai {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--duong);
+  border-radius: 6px;
+  background: var(--khoi);
+}
+.trang-trang-thai__noi-dung { font-size: 16px; color: var(--chu-phu); }
+.trang-trang-thai__tieu { font: 600 20px/1.3 var(--sans); color: var(--chu); }
+
+/* Dòng "Đang tải dữ liệu..." không dùng hình quay (không có chuyển động). */
+.dang-tai { font-size: 16px; color: var(--chu-phu); }

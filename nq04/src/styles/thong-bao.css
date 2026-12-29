@@ -1,0 +1,59 @@
+/* Khối thông báo: đạt, lỗi, cảnh báo, lưu ý (GIAO-DIEN.md mục 8.7). Có nhãn chữ và ký hiệu. */
+
+.thong-bao {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--duong);
+  border-radius: 4px;
+  background: var(--nen);
+  color: var(--chu);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.thong-bao__dau { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.thong-bao__noi-dung { overflow-wrap: anywhere; }
+
+.thong-bao--dat { border-left-color: var(--ok); }
+.thong-bao--loi { border-left-color: var(--loi); }
+.thong-bao--canh { border-left-color: var(--canh); }
+.thong-bao--luu-y { border-left-color: var(--nhan); }
+
+.thong-bao__nhan {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 3px;
+  font: 600 16px/1.5 var(--sans);
+  color: var(--nen);
+  background: var(--chu-phu);
+}
+.thong-bao--dat .thong-bao__nhan { background: var(--ok); }
+.thong-bao--loi .thong-bao__nhan { background: var(--loi); }
+.thong-bao--canh .thong-bao__nhan { background: var(--canh); }
+.thong-bao--luu-y .thong-bao__nhan { background: var(--nhan); }
+
+/* Lời nhắc mục 12 của đặc tả: không khung, dấu "!" đứng trước. */
+.loi-nhac-mat {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--chu);
+}
+.loi-nhac-mat::before {
+  content: "! ";
+  color: var(--nhan);
+  font-weight: 600;
+}
+
+/* Danh sách kiểm tra (khối thông báo nhiều dòng). */
+.kiem-tra-nhom { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--duong); }
+.kiem-tra-nhom:first-of-type { border-top: 0; padding-top: 0; }
+.kiem-tra-nhom ul { display: grid; gap: 10px; }
+.kiem-tra-nhom li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: start;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.kiem-tra-nhom li > .di-toi { grid-column: 2; justify-self: start; }

@@ -1,0 +1,92 @@
+/* Khoảng cách giữa các ô, nhóm và khối. Thang theo GIAO-DIEN.md mục 5.1: 6, 8, 12, 16, 20, 24px.
+   Frontend chỉ cần đặt các phần tử liền nhau; không cần thêm lớp bao ngoài.
+   Quy tắc liền kề dùng :where() để không tăng độ đặc hiệu. */
+
+/* Trong một ô: nhãn, ô nhập, gợi ý, lỗi cách nhau 6px (đã có ở .truong gap: 6px). Phần tử con không tự thêm lề. */
+.truong > * { margin-top: 0; margin-bottom: 0; }
+
+/* Giữa hai ô liền nhau, giữa ô và hộp chọn, nút, hàng đếm, thông báo: 16px. */
+:where(
+  .truong + .truong,
+  .truong + .thong-bao,
+  .thong-bao + .truong,
+  .truong + .hop-chon,
+  .hop-chon + .truong,
+  .truong + .loi-nhac-mat,
+  .loi-nhac-mat + .truong,
+  .truong + .nhom-nut,
+  .nhom-nut + .truong,
+  .truong + .nut,
+  .nut + .truong,
+  .truong + .dong-dem,
+  .dong-dem + .truong,
+  .truong + .khoi-thong-tin,
+  .khoi-thong-tin + .truong,
+  .truong + .bang-wrap,
+  .bang-wrap + .truong,
+  .truong + .mat-khau-tam,
+  .mat-khau-tam + .truong,
+  .thong-bao + .thong-bao,
+  .thong-bao + .nhom-nut,
+  .nhom-nut + .thong-bao,
+  .loi-nhac-mat + .thong-bao
+) {
+  margin-top: 16px;
+}
+
+/* Nhóm nội dung trong khối: 12px trên và dưới (lề gộp, nên khoảng liền nhau là 12px). */
+.nhom-nut,
+.dong-dem,
+.khoi-thong-tin,
+.buoc-nhap,
+.mat-khau-tam,
+.bang-wrap,
+.phan-trang,
+.trang-trang-thai,
+.dang-tai,
+.loi-nhac-mat {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.truong > .loi-nhac-mat { margin-top: 0; margin-bottom: 0; }
+
+/* Tiêu đề khối (h2 trực tiếp trong khối) cách nội dung 16px. */
+.khoi > h2,
+.khoi > h1 { margin: 0 0 16px; }
+
+/* Phần tử đầu và cuối của khối không có lề thừa ra ngoài đệm của khối (lề của bảng, nhóm, thông báo). */
+.khoi > :first-child { margin-top: 0; }
+.khoi > :last-child { margin-bottom: 0; }
+
+/* Tiêu đề trang: h1 cách dòng phụ 8px; dòng phụ cách hàng nút. */
+.tieu-de-trang h1 { margin-bottom: 8px; }
+.tieu-de-trang__phu { margin-top: 0; }
+
+/* Dòng kỳ và hạn nộp cách tiêu đề 12px. */
+.ky-han { margin-top: 12px; }
+
+/* Thanh mục con cách nội dung 16px. */
+.muc-con { margin-bottom: 16px; }
+
+/* ---------- Khung đăng nhập ---------- */
+.khoi-dang-nhap { gap: 20px; }
+.khoi-dang-nhap > h1 { margin: 0; }
+.khoi-dang-nhap form {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.khoi-dang-nhap .nut,
+.khoi-dang-nhap form .nut {
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+}
+.khung-dang-nhap .chan {
+  margin: 8px auto 24px;
+  max-width: calc(1240px - 2 * clamp(16px, 3vw, 32px));
+  width: calc(100% - 2 * clamp(16px, 3vw, 32px));
+  padding-inline: 0;
+}
+/* Trong form đăng nhập, khoảng cách do lưới form (20px) là đủ: bỏ lề liền kề để khỏi cộng đôi. */
+.khoi-dang-nhap form > * { margin-top: 0; }

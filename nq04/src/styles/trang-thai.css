@@ -1,0 +1,41 @@
+/* Nhãn trạng thái (GIAO-DIEN.md mục 11). Mỗi nhãn có chữ; màu chỉ là phần phụ.
+   Nhãn đặc: nền màu, chữ #231710 (`--nen`). Tỷ lệ tương phản ghi ở GIAO-DIEN.md mục 11. */
+
+.nhan-trang-thai {
+  overflow-wrap: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: var(--chua);
+  color: var(--nen);
+  font: 600 16px/1.5 var(--sans);
+  white-space: nowrap;
+}
+.nhan-trang-thai__ky-hieu { font-weight: 600; }
+
+.nhan-trang-thai--ok { background: var(--ok); }      /* Hoàn thành, Đã báo cáo, Đạt, Đã xác nhận, Đã xử lý xong */
+.nhan-trang-thai--dang { background: var(--dang); }  /* Đang làm, còn hạn; Đã gửi; Chờ xác nhận; Đã có phương án */
+.nhan-trang-thai--qua { background: var(--qua); }    /* Quá hạn; Quá hạn xử lý */
+.nhan-trang-thai--chua { background: var(--chua); }  /* Chưa làm; Nháp; Chưa có số liệu; Chưa có phương án; Không phát sinh */
+.nhan-trang-thai--thieu { background: var(--thieu); }/* Thiếu bản kế hoạch; Chưa báo cáo; Chưa nộp */
+.nhan-trang-thai--loi { background: var(--loi); }    /* Lỗi chặn gửi; Trả lại */
+.nhan-trang-thai--canh { background: var(--canh); }  /* Cảnh báo, vẫn gửi được; Cao bất thường */
+
+/* Ô màu nhỏ cạnh chú giải (có chữ đi kèm). */
+.o-mau {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 3px;
+  border: 1px solid var(--nen);
+}
+.o-mau--ok { background: var(--ok); }
+.o-mau--dang { background: var(--dang); }
+.o-mau--qua { background: var(--qua); }
+.o-mau--chua { background: var(--chua); }
+.o-mau--thieu { background: var(--thieu); }
+.o-mau--loi { background: var(--loi); }
+.o-mau--canh { background: var(--canh); }

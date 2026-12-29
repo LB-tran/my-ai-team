@@ -1,0 +1,22 @@
+[
+  { "ten": "Xã Mẫu 01", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau01", "inMatKhau": true },
+  { "ten": "Xã Mẫu 02", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau02", "inMatKhau": false },
+  { "ten": "Xã Mẫu 03", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau03", "inMatKhau": false },
+  { "ten": "Xã Mẫu 04", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau04", "inMatKhau": false },
+  { "ten": "Xã Mẫu 05", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau05", "inMatKhau": false },
+  { "ten": "Xã Mẫu 06", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau06", "inMatKhau": false },
+  { "ten": "Xã Mẫu 07", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau07", "inMatKhau": false },
+  { "ten": "Xã Mẫu 08", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau08", "inMatKhau": false },
+  { "ten": "Xã Mẫu 09", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "xa_mau09", "inMatKhau": false },
+  { "ten": "Phường Mẫu 01", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "phuong_mau01", "inMatKhau": true },
+  { "ten": "Phường Mẫu 02", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "phuong_mau02", "inMatKhau": false },
+  { "ten": "Phường Mẫu 03", "loai": "Xã, phường", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "phuong_mau03", "inMatKhau": false },
+  { "ten": "Sở Mẫu A", "loai": "Sở, ngành", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "so_maua", "inMatKhau": true },
+  { "ten": "Sở Mẫu B", "loai": "Sở, ngành", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "so_maub", "inMatKhau": false },
+  { "ten": "Sở Mẫu C", "loai": "Sở, ngành", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "so_mauc", "inMatKhau": false },
+  { "ten": "Sở Mẫu D", "loai": "Sở, ngành", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "so_maud", "inMatKhau": false },
+  { "ten": "Sở Mẫu E", "loai": "Sở, ngành", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "so_maue", "inMatKhau": false },
+  { "ten": "Cơ quan Mẫu A", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.8", "bieuSoRieng": null, "tenDangNhap": "coquan_maua", "inMatKhau": true },
+  { "ten": "Cơ quan Mẫu B", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.4", "bieuSoRieng": "Công an", "tenDangNhap": "coquan_maub", "inMatKhau": false },
+  { "ten": "Cơ quan Mẫu C", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.13", "bieuSoRieng": null, "tenDangNhap": "coquan_mauc", "inMatKhau": false }
+]

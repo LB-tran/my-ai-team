@@ -1,0 +1,88 @@
+/* Nền tảng: đặt lại cơ bản, kiểu chữ, liên kết, tiêu điểm bàn phím, lớp hỗ trợ.
+   Kiểu chữ theo GIAO-DIEN.md mục 4.2. Chữ thường từ 16px. Biến lấy từ bien.css. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Đệm cuộn dưới: dải dính đáy không che ô đang chọn (GIAO-DIEN.md mục 5.2 và 18). */
+  scroll-padding-bottom: 104px;
+}
+@media (max-width: 720px) {
+  html { scroll-padding-bottom: 132px; }
+}
+@media (max-width: 359px) {
+  html { scroll-padding-bottom: 176px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--nen);
+  color: var(--chu);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+svg { display: block; max-width: 100%; }
+
+h1 { font: 700 clamp(34px, 4vw, 44px)/1.12 var(--serif); color: var(--chu); }
+h2 { font: 700 clamp(24px, 2.4vw, 28px)/1.25 var(--serif); color: var(--chu); }
+h3 { font: 600 20px/1.35 var(--sans); color: var(--chu); }
+h1, h2, h3 { overflow-wrap: anywhere; }
+
+a { color: var(--nhan); }
+
+.nho { color: var(--chu-phu); }
+
+/* Chữ chỉ dành cho trình đọc màn hình. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Liên kết "Bỏ qua, tới nội dung chính": ẩn tới khi có tiêu điểm. */
+.bo-qua {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-start: 8px;
+  z-index: 100;
+  min-height: 44px;
+  padding: 10px 16px;
+  background: var(--chu);
+  color: var(--nen);
+  font: 600 16px/1.4 var(--sans);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.bo-qua:focus-visible { transform: none; }
+
+/* Tiêu điểm bàn phím: viền 3px màu sáng, lệch 2px (GIAO-DIEN.md mục 8.4). */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--chu);
+  outline-offset: 2px;
+}
+
+/* Tiêu đề h1 được đưa tiêu điểm bằng mã sau khi chuyển trang (tabindex="-1"): không khung viền.
+   Tiêu điểm bàn phím của nút, liên kết, ô nhập vẫn có viền (GIAO-DIEN.md mục 8.4). */
+h1[tabindex="-1"]:focus { outline: none; }
+
+/* Ô nhập, chọn, viết ngoài .truong (ví dụ ô đánh dấu, ô tìm): viền tiêu điểm 3px, lệch 2px (GIAO-DIEN.md mục 19, điểm 18). */
+input:focus-visible:not([type="file"]),
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--chu);
+  outline-offset: 2px;
+}

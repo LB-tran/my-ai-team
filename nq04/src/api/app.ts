@@ -1,0 +1,83 @@
+// Dựng ứng dụng Express, không mở cổng, không đọc biến môi trường: mọi thứ truyền qua `deps`.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import cookieParser from 'cookie-parser';
+import express from 'express';
+import type { Express } from 'express';
+import type { Logger } from 'pino';
+import type { CauHinhXacThuc } from '@/auth/context';
+import { csrfProtection, enforcePasswordChange, taoMiddlewareXacThuc, verifyLoginRequest } from '@/auth/middleware';
+import { taoAuthController } from '@/controllers/auth-controller';
+import { taoQuanTriController } from '@/controllers/quan-tri-controller';
+import type { PrismaClient } from '@/models/db';
+import { THU_MUC_GOC } from '@/models/duong-dan';
+import type { Env } from '@/models/env';
+import { dangNhapBody } from '@/models/schemas/auth';
+import { validate } from '@/models/schemas/validate';
+import { taoDichVu } from '@/services/tao-dich-vu';
+import type { DichVu } from '@/services/tao-dich-vu';
+import { apiNotFound, errorHandler } from './middleware/error-handler';
+import { createLogger, requestLogger } from './middleware/logger';
+import { loginRateLimit } from './middleware/rate-limit';
+import { noStore, securityHeaders } from './middleware/security';
+import { ganGiaoDien } from './middleware/spa';
+import { createApiRouter } from './routes';
+
+export type CauHinhUngDung = CauHinhXacThuc & Pick<Env, 'TRUST_PROXY' | 'LOG_LEVEL' | 'LOGIN_RATE_LIMIT'>;
+
+export interface AppDeps {
+  db: PrismaClient;
+  env: CauHinhUngDung;
+  /** Mặc định dựng mới từ `db` và `env`. Mỗi tiến trình chỉ nên có một (kho phiếu giao nằm trong đó). */
+  dichVu?: DichVu;
+  logger?: Logger;
+  /** false = tắt log (kiểm thử). */
+  logging?: boolean;
+  /** Thư mục giao diện đã dựng. Mặc định nq04/dist/client. */
+  staticDir?: string;
+}
+
+export function createApp(deps: AppDeps): Express {
+  const { db, env } = deps;
+  const nc = { db, env, dv: deps.dichVu ?? taoDichVu(db, env) };
+  const mw = taoMiddlewareXacThuc(db, env);
+
+  const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.set('etag', false);
+  app.disable('x-powered-by');
+
+  app.use(requestLogger(deps.logger ?? createLogger(deps.logging === false ? 'silent' : env.LOG_LEVEL)));
+  app.use(securityHeaders());
+  app.use('/api', noStore);
+  app.use(mw.kiemHost);
+
+  const thuMuc = deps.staticDir ?? path.join(THU_MUC_GOC, 'dist', 'client');
+  const coGiaoDien = existsSync(path.join(thuMuc, 'index.html'));
+  if (coGiaoDien) ganGiaoDien(app, thuMuc);
+
+  app.use(cookieParser());
+  const docJson = express.json({ limit: '100kb' });
+
+  // Đăng nhập: chưa có phiên nên chưa có CSRF token.
+  app.post(
+    '/api/auth/login',
+    loginRateLimit(env.LOGIN_RATE_LIMIT),
+    docJson,
+    verifyLoginRequest,
+    validate({ body: dangNhapBody }),
+    taoAuthController(nc).dangNhap,
+  );
+  app.get('/api/he-thong/trang-thai', validate(), taoQuanTriController(nc).trangThai);
+
+  // Kiểm phiên và CSRF trước khi đọc thân.
+  app.use('/api', mw.authenticate, csrfProtection, enforcePasswordChange, docJson, createApiRouter(nc));
+  app.use('/api', apiNotFound);
+
+  app.use((_req, res) => {
+    const cau = coGiaoDien ? 'Không tìm thấy.' : 'Chưa dựng giao diện. Chạy: npm run build';
+    res.status(404).type('text/plain; charset=utf-8').send(cau);
+  });
+  app.use(errorHandler);
+  return app;
+}

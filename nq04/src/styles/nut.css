@@ -1,0 +1,112 @@
+/* Nút và liên kết trông như nút (GIAO-DIEN.md mục 8.1). Cao tối thiểu 44px. */
+
+.nut {
+  overflow-wrap: normal;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 150px;
+  padding: 8px 18px;
+  border: 2px solid var(--nhan);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--chu);
+  font: 600 18px/1.2 var(--sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nut:hover { background: rgba(208, 140, 60, 0.18); }
+
+/* Nút chính */
+.nut--chinh { background: var(--nhan); color: var(--nen); }
+.nut--chinh:hover { background: #E0A05A; }
+
+/* Nút nguy hiểm (chữ nói rõ thao tác, không chỉ màu) */
+.nut--nguy { border-color: var(--loi); color: var(--loi); }
+.nut--nguy:hover { background: rgba(255, 138, 122, 0.14); }
+
+/* Đang xử lý: giữ kích thước, không đổi chữ quá nhiều */
+.nut[aria-busy="true"] { cursor: progress; }
+
+/* Bị khóa: nền tối, viền nhạt, chữ đọc được; lý do nằm ngay dưới bằng chữ. */
+.nut:disabled,
+.nut[aria-disabled="true"] {
+  background: var(--chim);
+  border-color: var(--duong);
+  color: var(--chu-phu);
+  cursor: not-allowed;
+}
+
+.nut__ly-do {
+  display: block;
+  margin-top: 2px;
+  font: 600 16px/1.3 var(--sans);
+  color: var(--chu-phu);
+}
+
+/* Nút khi đặt trong dải hoặc hàng nút: cho phép co vừa khối. */
+.nhom-nut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.nhom-nut--cot-doi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.nhom-nut--cot-doi .nut { min-width: 0; width: 100%; }
+
+/* Số bấm được (GIAO-DIEN.md mục 8.2). */
+.so-bam {
+  color: var(--chu);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--nhan);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  border-radius: 3px;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+.so-bam::after { content: " \203A"; color: var(--nhan); font-weight: 600; }
+.so-bam:hover { background: #4A3327; }
+.so-bam.khong-dau::after { content: none; }
+
+/* Liên kết trong dòng chữ thường (GIAO-DIEN.md mục 8.4): gạch chân, không khung. */
+.lien-ket-dong {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--nhan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Liên kết "Đi tới ...": cao 44px, chữ trắng kem. */
+.di-toi {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--chu);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Thẻ liên kết (không chứa số) */
+.the-lien-ket {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--duong);
+  border-radius: 4px;
+  background: var(--nen);
+  color: var(--chu);
+  text-decoration: none;
+}
+.the-lien-ket:hover { border-color: var(--nhan); background: #2E1F16; }

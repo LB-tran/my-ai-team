@@ -1,0 +1,17 @@
+/* Điểm vào duy nhất của kiểu giao diện. Frontend nhập tệp này một lần ở app/main.tsx.
+   Thứ tự: phông, biến, nền tảng, khung, nút, biểu mẫu, bảng, nhãn, thông báo, hộp xác nhận,
+   khối mục 20, điện thoại và in. Theo GIAO-DIEN.md; giá trị lấy từ thiet-ke-nq04/phuong-an-1/giao-dien.css. */
+
+@import "./fonts.css";
+@import "./bien.css";
+@import "./nen.css";
+@import "./khung.css";
+@import "./nut.css";
+@import "./bieu-mau.css";
+@import "./bang.css";
+@import "./trang-thai.css";
+@import "./thong-bao.css";
+@import "./hop-xac-nhan.css";
+@import "./mo-rong.css";
+@import "./khoang-cach.css";
+@import "./dien-thoai-in.css";

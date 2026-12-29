@@ -1,0 +1,156 @@
+/* Biểu mẫu: ô chữ, ô số, ô viết kèm bộ đếm, ô mật khẩu, ô chọn, hộp chọn, nút chọn tệp, ô tìm kiếm.
+   Theo GIAO-DIEN.md mục 8.5, 8.6. Ô nhập nền sáng, chữ sẫm. Cao tối thiểu 44px. */
+
+.truong {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+
+.truong__nhan { font: 600 16px/1.35 var(--sans); color: var(--chu); }
+.truong__goi-y { font-size: 16px; color: var(--chu-phu); line-height: 1.4; }
+
+.truong input[type="text"],
+.truong input[type="password"],
+.truong input[type="search"],
+.truong input[type="email"],
+.truong input[type="tel"],
+.truong input:not([type]),
+.truong select,
+.truong textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--o-vien);
+  border-radius: 4px;
+  background: var(--o-nen);
+  color: var(--o-chu);
+  font: 600 20px/1.3 var(--sans);
+}
+.truong input::placeholder,
+.truong textarea::placeholder { color: var(--o-goi); opacity: 1; }
+
+.truong textarea {
+  min-height: 120px;
+  font: 400 18px/1.5 var(--sans);
+  resize: vertical;
+}
+.truong--ly-do textarea { min-height: 96px; }
+
+.truong select { font: 600 16px/1.3 var(--sans); }
+
+/* Lỗi và cảnh báo cạnh ô (viền dày, cùng câu thông báo trong .thong-bao). */
+.truong--loi input,
+.truong--loi textarea,
+.truong--loi select { border-color: var(--loi); border-width: 3px; }
+.truong--canh input,
+.truong--canh textarea,
+.truong--canh select { border-color: var(--canh); border-width: 3px; }
+
+/* Tiêu điểm trong ô nhập: viền ngoài màu chữ, như bản mẫu (GIAO-DIEN.md mục 3.3). */
+.truong input:focus-visible,
+.truong textarea:focus-visible,
+.truong select:focus-visible {
+  outline: 3px solid var(--chu);
+  outline-offset: 2px;
+}
+
+/* Bộ đếm ký tự (ô viết, tối đa 1.000 ký tự). */
+.dem-ky-tu {
+  justify-self: end;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--chu-phu);
+}
+.dem-ky-tu--gan-het { color: var(--canh); }
+
+/* Ô mật khẩu có nút "Hiện" / "Ẩn". */
+.o-mat-khau {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+.o-mat-khau__nut {
+  min-height: 44px;
+  min-width: 96px;
+  padding: 6px 14px;
+  border: 2px solid var(--nhan);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--chu);
+  font: 600 16px/1.2 var(--sans);
+  cursor: pointer;
+}
+.o-mat-khau__nut:hover { background: rgba(208, 140, 60, 0.18); }
+
+/* Hộp chọn (checkbox) vùng bấm 44px. */
+.hop-chon {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+  color: var(--chu);
+  font: 600 16px/1.35 var(--sans);
+}
+.hop-chon input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--nhan);
+}
+.hop-chon input[type="checkbox"]:focus-visible { outline: none; }
+.hop-chon:focus-within { outline: 3px solid var(--chu); outline-offset: 2px; border-radius: 4px; }
+
+/* Nút chọn tệp: ô nhập ẩn phủ kín nút, tên tệp hiện bên cạnh. */
+.nut-chon-tep {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 2px solid var(--nhan);
+  border-radius: 4px;
+  color: var(--chu);
+  font: 600 18px/1.2 var(--sans);
+  width: fit-content;
+  cursor: pointer;
+}
+.nut-chon-tep:hover { background: var(--nhan); color: var(--nen); }
+.nut-chon-tep:focus-within { outline: 3px solid var(--chu); outline-offset: 2px; }
+.nut-chon-tep input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ten-tep { font-weight: 600; overflow-wrap: anywhere; color: var(--chu); }
+
+/* Ô tìm kiếm có nhãn hiện. */
+.o-tim-kiem input[type="search"] { font: 400 18px/1.3 var(--sans); }
+
+/* Bộ lọc trên đầu bảng dài (BoLoc): lưới theo ba mốc bề rộng; ô con không tự thêm lề. */
+.bo-loc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.bo-loc > * { margin: 0; min-width: 0; }
+@media (max-width: 1023px) {
+  .bo-loc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .bo-loc { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Nhóm ô có dòng yêu cầu hiện sẵn (ví dụ "Tối thiểu 10 ký tự.") */
+.truong__yeu-cau { font-size: 16px; color: var(--chu-phu); }

@@ -1,0 +1,76 @@
+import { createBrowserRouter, Navigate } from 'react-router';
+import { CongDangNhap, CongKhungTrang, CongQuyen, ManHinhCho, VeTrangDau } from '@/components/khung/cong-vao';
+import { DangNhapPage } from '@/pages/dang-nhap';
+import { DoiMatKhauPage } from '@/pages/doi-mat-khau';
+import { ChiTietDonViPage } from '@/pages/don-vi-chi-tiet';
+import { DanhSachDonViPage } from '@/pages/don-vi-danh-sach';
+import { TaiKhoanCuaToiPage } from '@/pages/tai-khoan-cua-toi';
+import { TongQuanPage } from '@/pages/tong-quan';
+import { LoiHienThiPage, TrangKhongTimThayPage } from '@/pages/trang-loi';
+import { ViecCuaDonViPage } from '@/pages/viec-cua-don-vi';
+
+export const router = createBrowserRouter([
+  {
+    errorElement: <LoiHienThiPage />,
+    hydrateFallbackElement: <ManHinhCho />,
+    children: [
+      { path: '/dang-nhap', element: <DangNhapPage /> },
+      {
+        element: <CongDangNhap />,
+        children: [
+          { path: '/doi-mat-khau', element: <DoiMatKhauPage /> },
+          {
+            element: <CongKhungTrang />,
+            children: [
+              { path: '/', element: <VeTrangDau /> },
+              { path: '/tai-khoan', element: <TaiKhoanCuaToiPage /> },
+              {
+                element: <CongQuyen canMot={['don_vi.xem_cua_minh']} />,
+                children: [{ path: '/viec-cua-don-vi', element: <ViecCuaDonViPage /> }],
+              },
+              {
+                element: <CongQuyen quyen={['THAM_DINH', 'LANH_DAO']} />,
+                children: [{ path: '/tong-quan', element: <TongQuanPage /> }],
+              },
+              {
+                element: <CongQuyen canMot={['don_vi.xem_tat_ca']} />,
+                children: [{ path: '/don-vi', element: <DanhSachDonViPage /> }],
+              },
+              {
+                element: <CongQuyen canMot={['don_vi.xem_tat_ca', 'don_vi.xem_cua_minh']} />,
+                children: [{ path: '/don-vi/:id', element: <ChiTietDonViPage /> }],
+              },
+              {
+                element: <CongQuyen quyen={['QUAN_TRI']} />,
+                children: [
+                  { path: '/quan-tri', element: <VeQuanTriTaiKhoan /> },
+                  {
+                    path: '/quan-tri/tai-khoan',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/tai-khoan')).TaiKhoanQuanTriPage }),
+                  },
+                  {
+                    path: '/quan-tri/nhap-danh-sach',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/nhap-danh-sach')).NhapDanhSachPage }),
+                  },
+                  {
+                    path: '/quan-tri/nhat-ky',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/nhat-ky')).NhatKyPage }),
+                  },
+                  {
+                    path: '/quan-tri/du-lieu-mau',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/du-lieu-mau')).DuLieuMauPage }),
+                  },
+                ],
+              },
+              { path: '*', element: <TrangKhongTimThayPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]);
+
+function VeQuanTriTaiKhoan() {
+  return <Navigate to="/quan-tri/tai-khoan" replace />;
+}

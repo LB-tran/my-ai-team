@@ -1,0 +1,165 @@
+/* Bảng dữ liệu (GIAO-DIEN.md mục 9): số căn phải, tiêu đề cột, dòng cộng, phân trang.
+   Trên điện thoại mỗi dòng thành một khối có nhãn đứng trước giá trị (data-nhan). */
+
+/* Khung bảng: bảng rộng hơn khung (chuỗi dài không dấu cách trên máy tính) thì cuộn ngang trong khung, trang không tràn (GIAO-DIEN.md mục 9.1). */
+.bang-wrap { width: 100%; min-width: 0; overflow-x: auto; }
+
+/* Ô đánh dấu chọn dòng: viền tiêu điểm 3px quanh chính ô (GIAO-DIEN.md mục 19, điểm 18). */
+.bang-du-lieu .o-chon input[type="checkbox"]:focus-visible { outline: 3px solid var(--chu); outline-offset: 2px; }
+
+/* Bố cục tự động (không cố định): ô co theo nội dung, không đè cột ở 721 đến 1023px. */
+.bang-du-lieu {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+/* Chú thích: trên máy tính giữ kiểu chú thích của bảng (đủ bề rộng bảng). */
+.bang-du-lieu caption {
+  text-align: start;
+  caption-side: top;
+  padding: 0 0 8px;
+  color: var(--chu-phu);
+  font-size: 16px;
+}
+.bang-du-lieu th,
+.bang-du-lieu td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--duong);
+  text-align: start;
+  vertical-align: middle;
+  /* Không ngắt giữa chữ: ô chỉ ngắt theo từ, và chỉ ngắt giữa chữ khi một từ dài hơn cả dòng (dạng khối trên điện thoại). Cột không bị bóp xuống dưới độ rộng của từ dài nhất, nên ngày, giờ, số, tiêu đề cột giữ nguyên. */
+  overflow-wrap: break-word;
+}
+.bang-du-lieu thead th {
+  font: 600 16px/1.25 var(--sans);
+  color: var(--chu-phu);
+  border-bottom-width: 2px;
+  vertical-align: bottom;
+}
+.bang-du-lieu th[scope="row"] { font-weight: 600; color: var(--chu); }
+.bang-du-lieu .o-so { text-align: end; font-variant-numeric: tabular-nums; }
+.bang-du-lieu .o-chon { width: 88px; text-align: center; }
+/* Lý do khóa ô chọn: chữ trong ô, xuống dòng được. */
+.o-chon__ly-do {
+  display: block;
+  max-width: 20ch;
+  margin: 4px auto 0;
+  font: 600 16px/1.3 var(--sans);
+  color: var(--chu-phu);
+  white-space: normal;
+}
+
+/* Nút và nhãn trạng thái trong ô: co theo ô, xuống dòng khi hẹp, không ép rộng tối thiểu. */
+.bang-du-lieu td .nut,
+.bang-du-lieu th .nut {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  white-space: normal;
+}
+.bang-du-lieu .nhan-trang-thai {
+  white-space: normal;
+  max-width: 100%;
+  text-align: start;
+}
+/* Nhóm nút trong ô (cột Thao tác): xếp ngang, tự xuống dòng, cách nhau 8px, không có lề riêng. */
+.bang-du-lieu .nhom-nut,
+.bang-du-lieu .nhom-nut--trong-o {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+/* Vùng bấm của ô chọn: tối thiểu 44 × 44px, ô đánh dấu 24px nằm giữa. */
+.bang-du-lieu .o-chon__vung {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.bang-du-lieu .o-chon input[type="checkbox"]:disabled + .o-chon__ly-do { cursor: default; }
+.bang-du-lieu .o-chon input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--nhan);
+}
+.bang-du-lieu tfoot td { font-weight: 600; border-bottom: 0; }
+.bang-du-lieu tbody tr:hover { background: rgba(208, 140, 60, 0.08); }
+
+/* Ô cao bất thường (đề xuất, bản mẫu chưa có): nền cảnh báo, chữ tối. */
+.bang-du-lieu .o-cao-bat-thuong { background: var(--canh); color: var(--nen); font-weight: 600; }
+
+/* Dòng rỗng */
+.bang-rong {
+  padding: 20px 6px;
+  color: var(--chu-phu);
+  font-size: 16px;
+  text-align: center;
+}
+
+/* Phân trang */
+.phan-trang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.phan-trang__trang { font: 600 16px/1.3 var(--sans); color: var(--chu-phu); }
+.phan-trang__nut {
+  display: flex;
+  gap: 8px;
+}
+.phan-trang__nut .nut { min-width: 96px; }
+
+/* Màn hình hẹp (721 đến 1023px): cột Chọn hẹp hơn để cột chữ có chỗ. */
+@media (max-width: 1023px) {
+  .bang-du-lieu .o-chon { width: 64px; }
+}
+
+/* Điện thoại: bảng thành khối, nhãn đứng trước giá trị. */
+@media (max-width: 720px) {
+  .bang-du-lieu,
+  .bang-du-lieu tbody,
+  .bang-du-lieu tr,
+  .bang-du-lieu td,
+  .bang-du-lieu th { display: block; width: 100%; }
+  .bang-du-lieu thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .bang-du-lieu tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 6px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--duong);
+    border-radius: 6px;
+    background: var(--khoi);
+  }
+  .bang-du-lieu td,
+  .bang-du-lieu th {
+    border: 0;
+    padding: 0;
+    text-align: start;
+  }
+  .bang-du-lieu td[data-nhan]::before {
+    content: attr(data-nhan);
+    display: block;
+    font: 600 16px/1.35 var(--sans);
+    color: var(--chu-phu);
+  }
+  .bang-du-lieu .o-chon { width: auto; text-align: start; }
+  .bang-du-lieu .nhom-nut,
+  .bang-du-lieu .nhom-nut--trong-o { gap: 8px; }
+  .bang-du-lieu .nhom-nut .nut { flex: 1 1 auto; }
+  .bang-rong { border: 1px solid var(--duong); border-radius: 6px; }
+  /* Trên điện thoại bảng thành khối: chú thích là khối đủ bề rộng, không bị bóp thành cột dọc. */
+  .bang-du-lieu caption { display: block; width: auto; }
+  .phan-trang__nut .nut { min-width: 0; flex: 1 1 0; }
+}

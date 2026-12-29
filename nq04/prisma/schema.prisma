@@ -1,0 +1,113 @@
+// Đợt 1 (ARCHITECTURE.md mục 5.1).
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum LoaiDonVi {
+  XA_PHUONG
+  SO_NGANH
+  CO_QUAN_RIENG
+}
+
+enum BieuSoRieng {
+  CONG_AN
+  VIEN_KIEM_SAT
+  TOA_AN
+}
+
+enum Quyen {
+  DON_VI
+  THAM_DINH
+  LANH_DAO
+  QUAN_TRI
+}
+
+model DonVi {
+  id           Int          @id @default(autoincrement())
+  ten          String       @unique // đã chuẩn hóa (mục 6.1)
+  tenKhongDau  String // chữ thường, bỏ dấu; để tìm kiếm
+  loai         LoaiDonVi
+  mucViecRieng String? // "IV.7,IV.1"; null nếu không có
+  bieuSoRieng  BieuSoRieng?
+  laMau        Boolean      @default(false)
+  taoLuc       DateTime     @default(now())
+  capNhatLuc   DateTime     @updatedAt
+  taiKhoan     TaiKhoan?
+
+  @@index([loai, tenKhongDau])
+  @@map("don_vi")
+}
+
+model TaiKhoan {
+  id              Int             @id @default(autoincrement())
+  tenDangNhap     String          @unique // chữ thường (mục 6.1)
+  matKhauBam      String
+  quyen           Quyen
+  donViId         Int?            @unique
+  donVi           DonVi?          @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  hoTen           String?
+  phaiDoiMatKhau  Boolean         @default(true)
+  biKhoa          Boolean         @default(false) // quản trị khóa
+  soLanSai        Int             @default(0)
+  khoaDen         DateTime? // tạm khóa do nhập sai
+  dangNhapCuoiLuc DateTime?
+  doiMatKhauLuc   DateTime?
+  laMau           Boolean         @default(false)
+  taoBoiId        Int?
+  taoLuc          DateTime        @default(now())
+  capNhatLuc      DateTime        @updatedAt
+  phien           PhienDangNhap[]
+
+  @@index([quyen])
+  @@map("tai_khoan")
+}
+
+model PhienDangNhap {
+  id              String   @id // ngẫu nhiên
+  taiKhoanId      Int
+  taiKhoan        TaiKhoan @relation(fields: [taiKhoanId], references: [id], onDelete: Cascade)
+  tokenBam        String   @unique // SHA-256 của token; không lưu token
+  csrfToken       String
+  taoLuc          DateTime @default(now())
+  hoatDongCuoiLuc DateTime
+  hetHanLuc       DateTime // hết hạn tuyệt đối
+
+  @@index([taiKhoanId])
+  @@map("phien_dang_nhap")
+}
+
+// Chỉ thêm và đọc; migration có trigger chặn sửa, xóa (mục 5.3).
+model NhatKy {
+  id          Int      @id @default(autoincrement())
+  thoiDiem    DateTime @default(now())
+  taiKhoanId  Int? // KHÔNG đặt khóa ngoại (mục 5.3)
+  tenDangNhap String? // chụp lại lúc ghi
+  quyen       Quyen?
+  hanhDong    String
+  doiTuong    String? // ví dụ "tai_khoan:12"
+  chiTiet     Json?
+  ip          String?
+
+  @@index([thoiDiem])
+  @@index([hanhDong])
+  @@index([tenDangNhap])
+  @@map("nhat_ky")
+}
+
+model LoNhap {
+  id        String   @id // ngẫu nhiên
+  taoBoiId  Int
+  taoLuc    DateTime @default(now())
+  hetHanLuc DateTime // 30 phút sau khi tạo
+  tenTep    String
+  bamTep    String // SHA-256 của tệp
+  duLieu    Json // các dòng đã đọc (mục 6.5); không có mật khẩu
+  trangThai String // CHO_XAC_NHAN | DA_THUC_HIEN | DA_HUY
+
+  @@map("lo_nhap")
+}

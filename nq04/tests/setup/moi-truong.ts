@@ -1,0 +1,27 @@
+// Chạy trước MỖI file test, trước khi nạp mã ứng dụng (src/models/env.ts đọc biến môi trường lúc import).
+//
+// Đặt mọi biến thành chuỗi rỗng: env.ts coi chuỗi rỗng là "không đặt" nên dùng GIÁ TRỊ MẶC ĐỊNH của mã
+// (đúng thứ cần nghiệm thu: 5 lần, 15 phút, 30 phút), còn dotenv thì không ghi đè biến đã có, nên một tệp
+// nq04/.env trên máy người chạy không làm lệch kết quả.
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { inject } from 'vitest';
+
+for (const ten of [
+  'HOST',
+  'PORT',
+  'ALLOWED_HOSTS',
+  'TRUST_PROXY',
+  'COOKIE_SECURE',
+  'SESSION_IDLE_MINUTES',
+  'SESSION_ABSOLUTE_HOURS',
+  'LOGIN_MAX_FAILURES',
+  'LOGIN_LOCK_MINUTES',
+  'LOGIN_RATE_LIMIT',
+]) {
+  process.env[ten] = '';
+}
+process.env.NODE_ENV = 'test';
+process.env.LOG_LEVEL = 'silent';
+// CSDL mặc định của module env: một tệp tạm riêng, KHÔNG BAO GIỜ là nq04/du-lieu/nq04.db.
+process.env.DATABASE_URL = `file:${path.join(inject('thuMucTam'), `mac-dinh-${randomUUID()}.db`)}`;

@@ -1,0 +1,794 @@
+# Quy ước giao diện: Hệ thống theo dõi NQ 04 và CTr 27
+
+Tài liệu này là quy ước giao diện đã chọn: **phương án 1, "Trống đồng"**. Mọi trang làm sau (12 màn hình ở mục 10.1 của đặc tả) phải theo file này. Khi xong mỗi đợt, rà trang mới so với file này (mục 19).
+
+File này tự đủ để người viết trang khác làm theo, không cần xem cuộc trò chuyện nào. Giá trị lấy từ file mẫu, ghi tên biến CSS kèm giá trị. Dòng nào không có trong file mẫu và chỉ là đề xuất được đánh dấu **(đề xuất, bản mẫu chưa có)**.
+
+## 1. Phạm vi và file mẫu
+
+- Dùng cho mọi trang của hệ thống. Trang mới phải lấy CSS từ file mẫu, không viết lại màu, phông hay khoảng cách.
+- File mẫu tham chiếu, đường dẫn tương đối trong kho:
+  - `thiet-ke-nq04/phuong-an-1/giao-dien.css`: toàn bộ biến màu, phông, khoảng cách, nút, ô nhập, bảng, vòng, in ấn.
+  - `thiet-ke-nq04/phuong-an-1/tong-quan.html`: mẫu khung trang Ban xem (đầu trang, vòng lớn, lưới 10 việc, bảng loại đơn vị, dự án và nhà đất, chân trang).
+  - `thiet-ke-nq04/phuong-an-1/bao-cao-quy.html`: mẫu khung trang đơn vị nhập (ô số, ô tự tính, ô viết, tệp PDF, khối kiểm tra, dải dính đáy).
+- Trang mẫu là bản vẽ tĩnh với số giả. Khi viết trang thật, thay số giả bằng dữ liệu thật, giữ nguyên cấu trúc và lớp CSS.
+- Phông, hình, CSS đều nạp từ chỗ lưu tại chỗ. Trang không gọi địa chỉ ngoài nào.
+- CSS của ứng dụng thật đặt tại `nq04/src/styles/`, chép từ file mẫu và giữ nguyên tên biến. Thành phần giao diện dùng chung đặt tại `nq04/src/components/ui/`.
+
+## 2. Những điều phải giữ
+
+Viết lại đủ ý của đặc tả mục 10.3:
+
+1. Không thêm, bớt, đổi tên nhiệm vụ, số liệu, trường nhập, trạng thái, quyền và quy tắc kiểm tra của đặc tả. Tên nhiệm vụ CHUNG-01 đến CHUNG-10 và tên số liệu S01 đến S12 chép đúng từ đặc tả.
+2. Đăng nhập một cổng, hai ô: "Tên đăng nhập" và "Mật khẩu". Chưa đăng nhập thì không hiện bất kỳ số liệu nào.
+3. Không xếp hạng đơn vị dưới mọi hình thức, kể cả ghi "hạng 33/72" hay sắp bảng từ cao xuống thấp. Chỉ phân nhóm: đúng hạn, chậm, thiếu số liệu.
+4. Không có trang xem công khai. Mọi trang và mọi tệp đều cần đăng nhập và đúng quyền.
+5. Số `0` và "chưa có số liệu" phải nhìn khác nhau. Trạng thái luôn có chữ hoặc số đi kèm, không chỉ phân biệt bằng màu.
+6. Đơn vị ở xã nhập được mà không cần tập huấn nhiều: chữ thường từ 16px, ô và nút cao từ 44px, chữ đủ tương phản với nền.
+7. Dùng được trên điện thoại (390px, không kéo ngang cả trang), in được, chạy được khi không có Internet. Phông, thư viện, hình ảnh lưu tại chỗ.
+8. Phông hiển thị đủ dấu tiếng Việt.
+9. Không giống trang của Sơn La: menu dọc nền xanh đen bên trái, thẻ trắng, tông xanh dương, bản đồ các xã tô xanh lá.
+10. Không tự vẽ cờ, huy hiệu, búa liềm, quốc huy, biểu trưng của tỉnh. Chỉ dùng cờ, huy hiệu theo mẫu Ban cung cấp, không tự vẽ. Chỗ cần huy hiệu để ô trống có chữ "Chỗ đặt huy hiệu (chờ Ban cung cấp)".
+11. Số liệu trên trang mẫu là số giả, đơn vị tên "Xã Mẫu 01", "Phường Mẫu 01", "Sở Mẫu A", "Cơ quan Mẫu A". Không gán số giả cho đơn vị có thật.
+12. Dữ liệu là số thật khi triển khai. Số giả và dòng "Số liệu minh họa" chỉ dùng cho bản dùng thử (mục 14 của đặc tả).
+
+Thêm từ mục 16 (chưa làm trong bản này): không chia cụm địa bàn, không bản đồ, không xếp hạng đơn vị, không trang xem công khai, không biểu nhiệm vụ riêng theo KH 03, không nhắn tin nhắc tự động, không kết nối phần mềm khác, không đơn vị có hai cấp duyệt trên hệ thống. Không vẽ bản đồ, không có ô cụm địa bàn trên bất kỳ trang nào.
+
+## 3. Màu
+
+### 3.1. Bảng biến màu
+
+Tên biến khai báo trong `:root` của `giao-dien.css`.
+
+| Biến CSS | Mã | Dùng cho |
+|---|---|---|
+| `--nen` | `#231710` | Nền trang |
+| `--nen-thanh` | `#2E1D13` | Thanh trên cùng, nền menu khi mở trên điện thoại |
+| `--nhom` | `#2B1C13` | Nền nhóm nhập số (khối chứa nhiều ô) |
+| `--khoi` | `#33231A` | Nền khối nội dung, nền ô nhập số (ô trên nền nhóm) |
+| `--chu` | `#F4E9D8` | Chữ chính, tiêu đề, số lớn, chữ trên nút phụ |
+| `--chu-phu` | `#C9B49A` | Chữ phụ, nhãn nhỏ, dòng công thức, gợi ý |
+| `--nhan` | `#D08C3C` | Màu nhấn: đường viền nút chính, gạch chân số bấm được, đường kẻ thanh trên, mũi tên |
+| `--duong` | `#5C4534` | Đường kẻ khối, viền nhạt |
+| `--chim` | `#3F2E23` | Nền nút bị khóa, nền rãnh của vòng |
+| `--o-nen` | `#FFF8EC` | Nền ô nhập, ô viết, ô chọn |
+| `--o-chu` | `#1E1A14` | Chữ trong ô nhập |
+| `--o-vien` | `#8A5A1F` | Viền ô nhập (2px) |
+| `--o-goi` | `#6B5A48` | Chữ gợi ý (placeholder) trong ô nhập |
+| `--ok` | `#8FD29A` | Hoàn thành, đã báo cáo, đạt, đã xác nhận, đã xử lý xong |
+| `--dang` | `#F2DC8A` | Đang làm, còn hạn; đã gửi, chờ xác nhận |
+| `--qua` | `#F39A8D` | Quá hạn |
+| `--chua` | `#B9AB9A` | Chưa làm, nháp, chưa có số liệu, không phát sinh (đề xuất) |
+| `--thieu` | `#D9822B` | Thiếu bản kế hoạch, chưa báo cáo, chưa nộp |
+| `--loi` | `#FF8A7A` | Lỗi chặn gửi, trả lại, nút nguy hiểm |
+| `--canh` | `#F2C14E` | Cảnh báo (vẫn gửi được), cao bất thường |
+
+Các màu ngoài biến, dùng đúng một chỗ:
+
+| Mã | Dùng cho |
+|---|---|
+| `#4A2E1C` | Nền dải "Số liệu minh họa" |
+| `#1A110C` | Nền dải dính đáy |
+| `#4A3327` | Nền số bấm được khi rê chuột |
+| `#E0A05A` | Nút chính khi rê chuột |
+
+### 3.2. Cặp chữ và nền đã tính
+
+Tỷ lệ tương phản tính theo công thức WCAG (độ sáng tương đối), làm tròn hai chữ số. Chữ thường phải đạt từ 4,5:1.
+
+| Chữ | Nền | Tỷ lệ | Dùng cho |
+|---|---|---|---|
+| `#F4E9D8` | `#231710` | 14,56:1 | Chữ chính trên nền trang |
+| `#F4E9D8` | `#33231A` | 12,53:1 | Chữ chính trên khối |
+| `#F4E9D8` | `#2B1C13` | 13,69:1 | Chữ chính trên nhóm nhập số |
+| `#F4E9D8` | `#1A110C` | 15,49:1 | Chữ trên dải dính đáy |
+| `#F4E9D8` | `#4A2E1C` | 10,30:1 | Chữ trên dải "Số liệu minh họa" |
+| `#F4E9D8` | `#4A3327` | 9,75:1 | Số bấm được khi rê chuột |
+| `#C9B49A` | `#231710` | 8,72:1 | Chữ phụ trên nền trang |
+| `#C9B49A` | `#33231A` | 7,51:1 | Chữ phụ trên khối |
+| `#C9B49A` | `#2B1C13` | 8,20:1 | Chữ phụ trên nhóm |
+| `#C9B49A` | `#1A110C` | 9,28:1 | Chữ phụ trên dải dính đáy |
+| `#C9B49A` | `#3F2E23` | 6,44:1 | Chữ trên nút bị khóa |
+| `#D08C3C` | `#231710` | 6,24:1 | Liên kết và nhấn trên nền trang |
+| `#D08C3C` | `#33231A` | 5,37:1 | Liên kết và nhấn trên khối |
+| `#D08C3C` | `#2B1C13` | 5,87:1 | Liên kết và nhấn trên nhóm |
+| `#D08C3C` | `#1A110C` | 6,64:1 | Liên kết và nhấn trên dải dính đáy |
+| `#231710` | `#D08C3C` | 6,24:1 | Chữ trên nút chính |
+| `#231710` | `#E0A05A` | 7,78:1 | Chữ trên nút chính khi rê chuột |
+| `#8FD29A` | `#33231A` | 8,49:1 | Trạng thái "ok" dạng chữ trên khối |
+| `#F2DC8A` | `#33231A` | 11,02:1 | Trạng thái "dang" dạng chữ trên khối |
+| `#F39A8D` | `#33231A` | 7,03:1 | Trạng thái "qua" dạng chữ trên khối |
+| `#B9AB9A` | `#33231A` | 6,70:1 | Trạng thái "chua" dạng chữ trên khối |
+| `#D9822B` | `#33231A` | 5,14:1 | Trạng thái "thieu" dạng chữ trên khối |
+| `#FF8A7A` | `#33231A` | 6,57:1 | Trạng thái "loi" dạng chữ trên khối |
+| `#F2C14E` | `#33231A` | 8,96:1 | Trạng thái "canh" dạng chữ trên khối |
+| `#231710` | `#8FD29A` | 9,87:1 | Nhãn đặc (nền màu, chữ tối): "Đạt", "Hoàn thành" |
+| `#231710` | `#F2DC8A` | 12,80:1 | Nhãn đặc: "Đang làm, còn hạn" |
+| `#231710` | `#F39A8D` | 8,17:1 | Nhãn đặc: "Quá hạn" |
+| `#231710` | `#B9AB9A` | 7,79:1 | Nhãn đặc: "Chưa có số liệu" |
+| `#231710` | `#D9822B` | 5,97:1 | Nhãn đặc: "Thiếu bản kế hoạch", "Chưa báo cáo" |
+| `#231710` | `#FF8A7A` | 7,63:1 | Nhãn đặc: "Lỗi" |
+| `#231710` | `#F2C14E` | 10,41:1 | Nhãn đặc: "Cảnh báo" |
+| `#1E1A14` | `#FFF8EC` | 16,40:1 | Chữ trong ô nhập |
+| `#6B5A48` | `#FFF8EC` | 6,25:1 | Chữ gợi ý trong ô nhập |
+| `#FF8A7A` | `#231710` | 7,63:1 | Chữ lỗi trên nền trang |
+
+Cặp không được dùng cho chữ thường:
+
+- `#D08C3C` trên `#4A2E1C`: 4,41:1. Không đặt chữ liên kết hay chữ nhấn trên dải "Số liệu minh họa". Chữ đậm trên dải dùng `#F4E9D8`.
+- `#D08C3C` trên `#F2C14E`: 1,67:1. Mũi tên và gạch chân trong ô cao bất thường không dùng màu này; dùng màu chữ của ô (`#231710`, 10,41:1).
+- `#8A5A1F` trên `#231710`: 2,97:1. Viền này chỉ dùng trên nền sáng của ô nhập. Trên nền tối không dùng viền này làm cách nhận biết duy nhất.
+- `#5C4534` trên `#231710`: 1,96:1. Chỉ dùng làm đường kẻ trang trí, không mang thông tin.
+- Mọi chữ màu trạng thái đặt trên nền màu trạng thái khác. Chữ tối trên nhãn màu, không đặt chữ màu trên nền màu.
+
+Dấu hiệu đi kèm màu trạng thái luôn là chữ. Ô màu chỉ là phần phụ.
+
+### 3.3. Màu của ô nhập và trạng thái nhập
+
+- Ô nhập bình thường: nền `--o-nen`, chữ `--o-chu`, viền 2px `--o-vien`.
+- Ô có lỗi chặn gửi: viền 3px `--loi`. Thêm câu lỗi cạnh ô (mục 8).
+- Ô có cảnh báo: viền 3px `--canh`. Thêm câu cảnh báo cạnh ô.
+- Ô đang có tiêu điểm: viền ngoài 3px `--chu`, lệch ra 2px (theo bản mẫu, đo ở 1440px: 16 ô chữ và 10 ô viết đều hiện viền này, kể cả khi bấm chuột). Viền ngoài này là đường nhận biết, không chỉ đổi màu.
+
+## 4. Phông chữ
+
+### 4.1. Họ phông và tệp
+
+| Họ | Độ đậm | Tệp tại chỗ (trong `thiet-ke-nq04/phuong-an-1/phong-chu/`) | Dùng cho |
+|---|---|---|---|
+| Noto Serif | 700 | `noto-serif-vietnamese-700-normal.woff2`, `noto-serif-latin-700-normal.woff2` | Tiêu đề trang, tiêu đề khối, số lớn, số trong vòng |
+| Source Sans 3 | 400 | `source-sans-3-vietnamese-400-normal.woff2`, `source-sans-3-latin-400-normal.woff2` | Chữ thân, ghi chú, ô viết |
+| Source Sans 3 | 600 | `source-sans-3-vietnamese-600-normal.woff2`, `source-sans-3-latin-600-normal.woff2` | Nhãn, nút, tên mục menu, mã việc |
+
+- Mỗi họ có hai tệp (bản `vietnamese` và `latin`) và có dải `unicode-range` riêng. Khi viết `@font-face` mới, chép đúng `unicode-range` từ file mẫu.
+- Giấy phép: `GIAY-PHEP-Noto-Serif.txt` và `GIAY-PHEP-Source-Sans-3.txt` nằm cùng thư mục phông.
+- Phông dự phòng: `--serif` là `"Noto Serif", Georgia, "Times New Roman", serif`; `--sans` là `"Source Sans 3", "Segoe UI", Arial, sans-serif`.
+- Giới hạn: mỗi phương án tối đa hai họ phông và năm tệp độ đậm. Mẫu dùng ba độ đậm.
+- Độ đậm trong ứng dụng thật chỉ dùng các tổ hợp có tệp: Noto Serif 700; Source Sans 3 400 và 600. Chữ Source Sans 3 đậm dùng 600, không dùng 700: trình duyệt sẽ lấy tệp gần nhất, nên chữ không đúng độ đậm ghi trong bảng.
+
+### 4.2. Cỡ chữ theo vai trò
+
+Giá trị lấy từ file mẫu. Không dưới 16px cho bất kỳ chữ nào nhìn thấy được, kể cả chữ trong SVG (chữ SVG tính theo kích thước sau khi co giãn, nên đặt chữ bằng HTML phủ lên SVG).
+
+| Vai trò | Font | Ghi chú |
+|---|---|---|
+| Tiêu đề trang (`h1`) | `700 clamp(34px, 4vw, 44px)/1.12 var(--serif)` | Một lần mỗi trang |
+| Tiêu đề khối (`h2`) | `700 clamp(24px, 2.4vw, 28px)/1.25 var(--serif)` | |
+| Tiêu đề nhóm nhỏ (`h3`) | `600 20px/1.35 var(--sans)` | |
+| Câu bắt buộc (mục 8 của đặc tả; xem mục 10.5) | `700 clamp(22px, 2.4vw, 28px)/1.35 var(--serif)` | Noto Serif có tệp 700 |
+| Số lớn ở giữa vòng lớn | `700 clamp(44px, 6vw, 56px)/1 var(--serif)` | Trên điện thoại 44px |
+| Số trong vòng nhỏ | `700 30px/1 var(--serif)` | Kèm "/ 20" 16px |
+| Số lớn trong ô tự tính và dự án | `700 26px/1.2 var(--serif)` đến `700 30px/1.1 var(--serif)` | |
+| Chữ thân | `400 16px/1.5 var(--sans)` | Chữ thường tối thiểu 16px |
+| Nhãn ô nhập | `600 16px/1.35 var(--sans)` | |
+| Chữ trong ô nhập | `600 20px/1.3 var(--sans)` | |
+| Chữ trong ô viết | `400 18px/1.5 var(--sans)` | |
+| Nút | `600 18px/1.2 var(--sans)` | |
+| Mã việc, mã số S01 | `600 16px/1.4 var(--sans)` (mã số) và `600 18px/1.2 var(--sans)` (mã việc) | |
+| Tên thương hiệu trên thanh | `600 18px/1.25 var(--sans)` | Trên điện thoại 17px |
+
+Ghi chú: một số chỗ dùng 17px hoặc 18px trên điện thoại. Không dùng cỡ dưới 16px.
+
+### 4.3. Số, ngày, ký hiệu
+
+- Số: dấu chấm ngăn nghìn, dấu phẩy thập phân: `1.250,5`, `320,0`, `480,5`. Số không có phần thập phân vẫn viết không phẩy: `11`, `1.090`. Tỷ lệ: `30,6%`.
+- Ngày: `dd/mm/yyyy`, ngày và tháng luôn hai chữ số: `06/07/2027`, `10/07/2027`, `01/04/2027`, `08/04/2027`.
+- Số 0 hiện là `0`. Ô số liệu trống hiện là dấu gạch ngang `–` đi kèm chữ "Chưa có số liệu" (xem mục 9).
+- Ký hiệu: chỉ dùng ký tự có trong bộ phông đã nạp. Có sẵn: chữ Latin, dấu tiếng Việt, `›` (mũi tên đơn, dùng sau số bấm được), `·` (chấm giữa), `–` (gạch ngang), `×` và `!`. Không dùng `✓`, `▲`, `●`, `→` vì không nằm trong bộ phông đã nạp. Nếu cần dấu tích hoặc tam giác, vẽ bằng SVG nội tuyến có chữ đi kèm.
+
+## 5. Khoảng cách, lưới, bo góc, viền
+
+### 5.1. Thang khoảng cách (giá trị đang dùng)
+
+| Vai trò | Giá trị | Nơi dùng |
+|---|---|---|
+| Khoảng giữa các khối trang | `gap: 24px` | `.trang` |
+| Khoảng giữa các khối trên điện thoại | `gap: 18px` | `.trang` dưới 721px |
+| Đệm trong khối | `clamp(18px, 2.4vw, 28px)` (điện thoại 16px) | `.khoi` |
+| Đệm trong nhóm nhập số | `clamp(16px, 2vw, 22px)` (điện thoại 14px) | `.nhom` |
+| Đệm trong ô nhập số | 14px (điện thoại 12px) | `.so-nhap` |
+| Khoảng trong ô nhập số | 10px (điện thoại 8px) | `.so-nhap` |
+| Khoảng giữa các lưới thẻ | 16px (điện thoại 12px) | `.luoi-vong` |
+| Khoảng giữa các ô số | 14px ở mọi bề rộng (bản mẫu đo) | `.luoi-so` |
+| Đệm mục menu | 10px ngang, 6px dọc | `.muc a` |
+| Đệm dải dính đáy | 10px dọc, `clamp(16px, 3vw, 32px)` ngang | `.day-dinh` |
+
+### 5.2. Bề rộng, mốc màn hình, cuộn
+
+- Bề rộng tối đa của nội dung: 1240px, căn giữa. Đệm hai bên: `clamp(16px, 3vw, 32px)`.
+- Mốc bề rộng đang dùng:
+  - từ 1100px trở xuống: lưới 6 việc chung thành 3 cột; lưới 3 cột nhập số thành 2 cột;
+  - từ 1023px trở xuống: menu chuyển thành nút "Mục" và lớp phủ;
+  - từ 1024px: thanh mục hiện đầy đủ, ô đánh dấu của menu ẩn khỏi thứ tự Tab;
+  - từ 721px đến 1023px: khung "Xuất báo cáo" neo về phía trái của khối tiêu đề;
+  - 720px trở xuống: điện thoại (một cột, thẻ thời hạn bố cục ngang);
+  - 400px trở xuống: nút không có chiều rộng tối thiểu.
+- Đệm cuộn cho tiêu điểm (để ô đang chọn không khuất dưới dải dính): `html { scroll-padding-bottom: 104px }` từ 721px; `132px` dưới 721px. Đo: dải dính cao 85,4px từ 721px; 115,5px dưới 721px.
+- Đệm đáy trang có dải dính: trang cần dải phải có `padding-bottom` bằng chiều cao dải cộng 24px. Đang dùng: 110px từ 721px, 140px dưới 721px. Đo lại khi đổi nội dung dải.
+
+### 5.3. Bo góc, viền, bóng
+
+- Bo góc: 3px cho nhãn và ô màu chú giải; 4px cho nút, ô nhập, khung nhỏ; 6px cho khối, thẻ, nhóm; 50% cho vòng tròn số; 999px cho chip số đếm.
+- Viền: 1px `--duong` cho khối và thẻ; 2px cho ô nhập và nút; 3px cho tiêu điểm, lỗi và cảnh báo; viền nét đứt 1px `--chu-phu` cho khối tự tính; viền nét đứt 2px cho ô huy hiệu.
+- Bóng: không dùng bóng đổ trên màn hình. Trong bản in không dùng bóng.
+- Chuyển động: không có hiệu ứng chuyển động trong mẫu. Trang thật không thêm chuyển động; nếu thêm thì bọc trong `@media (prefers-reduced-motion: no-preference)`.
+
+## 6. Khung trang dùng chung
+
+Mọi trang có các phần sau, theo đúng thứ tự:
+
+1. **Thanh trên cùng** (`.thanh`): nền `--nen-thanh`, đường kẻ dưới 3px `--nhan`, đệm `12px clamp(16px, 3vw, 40px)`, cao tối thiểu một dòng. Từ trái sang phải:
+   - Tên hệ thống: "Hệ thống theo dõi NQ 04 / CTr 27" (18px, đậm) và dòng phụ "Ban Nội chính Tỉnh ủy Thanh Hóa" (16px, `--chu-phu`). Tên đầy đủ "Hệ thống theo dõi thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU" đặt trong thuộc tính `title`.
+   - Hoa văn trống đồng 44 × 44px màu `--nhan` cạnh tên hệ thống. Đây là **hình trang trí, không phải huy hiệu**. Đang chờ Ban quyết giữ hay bỏ (mục 18). Mặc định: giữ, không dùng làm biểu trưng chính thức.
+   - Thanh mục chính (`nav aria-label="Mục chính"`) và khối người dùng.
+   - Khối người dùng: tên người đăng nhập (16px, 600), "Đổi mật khẩu", "Đăng xuất" (cao 44px).
+2. **Đường phụ trên thanh:** liên kết "← Về trang chọn phương án" (chỉ trong bản mẫu, không dùng ở trang thật) và liên kết sang trang đối ứng. Chữ 16px, `--chu-phu`, gạch chân, cao 44px.
+3. **Nút "Mục" trên điện thoại:** nhãn `label` cao 44px, có ba vạch và chữ "Mục". Khi mở, lớp phủ toàn màn hình (xem mục 12).
+4. **Dòng kỳ và hạn nộp** (dưới thanh, trên tiêu đề): "Kỳ quý II/2027 (01/04/2027 – 30/06/2027)" và "Hạn nộp 10/07/2027, còn 4 ngày" (chữ `--nhan`, đậm). Dòng kỳ và hạn nộp chỉ có ở trang gắn với một kỳ báo cáo; trang Đăng nhập, Đổi mật khẩu và Quản trị không có dòng này.
+5. **Tiêu đề trang** (`h1`), và dòng người đang xem: "Đang xem: [tên người dùng], quyền [tên quyền]" (16px, `--chu-phu`). Tên quyền lấy từ mục 3.1 của đặc tả.
+6. **Dải "Số liệu minh họa"**: chỉ hiện khi hệ thống còn dữ liệu mẫu, ở mọi trang kể cả trang Đăng nhập. Vị trí: trên trang đã đăng nhập, ở đầu phần nội dung và phía trên tiêu đề trang; trên trang Đăng nhập, ngay dưới khối đăng nhập (mục 20.1). Khung: nền `#4A2E1C`, viền 2px `--nhan`, bo góc 4px, đệm `10px 14px`, chữ `--chu` 16px. Chữ "Số liệu minh họa." đậm, phần còn lại thường: "Đây là dữ liệu mẫu của bản dùng thử, không phải số liệu thật." Dải này có cả ở chân trang. Khi hệ thống hết dữ liệu mẫu thì bỏ dải.
+7. **Nội dung chính**, chia thành khối.
+8. **Chân trang:** dòng "Số liệu minh họa." đậm ở chân trang (dòng thứ hai) và ô huy hiệu bên phải (xem mục 6.1 dưới đây). Viền trên 1px `--duong`.
+
+### 6.1. Ô huy hiệu
+
+- Kích thước: tối thiểu 240px rộng, 96px cao, bố cục nằm giữa.
+- Viền nét đứt 2px `--chu-phu`, bo góc 6px, chữ `--chu-phu` 16px.
+- Chữ đúng: "Chỗ đặt huy hiệu (chờ Ban cung cấp)".
+- Không vẽ huy hiệu, cờ, búa liềm, quốc huy trên bất kỳ trang nào.
+
+### 6.2. Hoa văn trống đồng
+
+- Hình SVG 240 × 240, tâm (120, 120): ba vòng tròn bán kính 40, 80, 112, nét 1,5; mười hai tia từ bán kính 96 đến 112 cách đều 30 độ; một ngôi sao tám cánh bán kính 14 ở tâm; màu `--nhan`, không tô đầy.
+- Vị trí và số lần: nền vòng lớn trên trang Tổng quan (một lần); góc thanh trên (một lần, 44px); trang Báo cáo quý có một hoa văn mờ 30% ở đầu trang: 150px trên máy tính, 110px khi thu hẹp (từ 1023px), 96px trên điện thoại (từ 720px).
+- Trên trang Tổng quan, đĩa nền `#33231A` che ngôi sao và vòng bên trong để số giữa vòng đọc được. Trong bản in đĩa đổi sang trắng.
+
+## 7. Điều hướng và tiêu đề
+
+### 7.1. Thanh mục chính (màn hình từ 1024px)
+
+- Các mục đặt ngang, `gap: 4px 6px`. Mỗi mục là liên kết cao 44px, đệm `6px 10px`, viền dưới 3px trong suốt.
+- Mục đang mở: chữ `--nhan`, viền dưới 3px `--nhan`, đậm 600, có `aria-current="page"`.
+- Rê chuột: viền dưới 3px `--nhan`.
+- Mục có số đếm (ví dụ "Chờ xác nhận (4)"): chip `--nhan` nền, chữ `--nen`, đậm, bo 999px, tối thiểu 28px rộng.
+- Tên mục của trang Tổng quan (Ban xem): Tổng quan; Chờ xác nhận; Dự án, nhà đất toàn tỉnh; Số liệu và biểu đồ; Bảng từng đơn vị; Hồ sơ đơn vị.
+- Tên mục của trang đơn vị: Việc của đơn vị; Báo cáo quý; Dự án, nhà đất của đơn vị; Số liệu nền.
+- Mục menu đặt trong `<nav aria-label="Mục chính">`.
+- Mỗi quyền chỉ thấy mục của mình (mục 3.1 và 3.2 của đặc tả): đơn vị vào "Việc của đơn vị"; thẩm định và lãnh đạo vào "Tổng quan"; quản trị vào "Quản trị" (mục chính riêng, thêm vào menu cho quyền Quản trị).
+- Mục "Chờ xác nhận" (trang Tổng quan) dành cho quyền Thẩm định: đặc tả mục 10.1 ghi Thẩm định là người dùng màn hình này; mục 3.1 không cho Lãnh đạo xác nhận. Lãnh đạo có thấy mục này hay không chờ Ban quyết (câu hỏi số 11, mục 17); nếu thấy thì mục đó không có nút xác nhận hay trả lại.
+
+### 7.2. Nút "Mục" và lớp phủ trên điện thoại (dưới 1024px)
+
+- Nhãn "Mục" cao 44px, viền 2px `--nhan`, bo 4px, đệm `6px 14px`, ba vạch cao 2px rộng 20px.
+- (Cách của bản mẫu tĩnh.) Nhãn là phần nhìn thấy. Ô đánh dấu thật nằm ngay trước thanh, ẩn bằng opacity 0. Tab tới được ô đánh dấu, phím cách mở menu.
+- Trang thật (ứng dụng): nút "Mục" là nút thật có `aria-expanded`. Enter và phím cách đều mở; Esc đóng; khi mở, tiêu điểm chuyển vào lớp phủ và quay về nút "Mục" khi đóng.
+- Lớp phủ: toàn màn hình, nền `--nen`, đệm `20px 16px 40px`, cuộn dọc được.
+- Đầu lớp phủ: tên hệ thống 20px `--nhan`, đậm.
+- Lưới 2 cột cho sáu mục; mỗi ô cao tối thiểu 88px, viền 2px `--duong`, nền `--khoi`, chữ 20px đậm, đệm 12px. Mục đang mở viền `--nhan`.
+- Khối người dùng bên dưới lưới, mỗi liên kết cao 48px, chữ 18px.
+- Nút "Đóng menu" dưới cùng bên phải, viền 2px `--chu-phu`, cao 44px.
+
+### 7.3. Tiêu đề trang
+
+- `h1` một lần mỗi trang. Tiêu đề đặt ngay dưới dòng kỳ và hạn nộp.
+- Trang Báo cáo quý: "Báo cáo quý II/2027", dòng dưới có tên đơn vị "Đơn vị: Xã Mẫu 01, loại Xã, phường", chip trạng thái và dòng "Lưu nháp lần cuối lúc 09:15 ngày 06/07/2027".
+- Thẻ `<title>` của mỗi trang: "<Tên trang> · Theo dõi NQ 04 / CTr 27" (ví dụ "Tổng quan · Theo dõi NQ 04 / CTr 27"); tên trang lấy từ tên mục menu của trang đó. Quy ước này là đề xuất.
+
+### 7.4. Liên kết trong trang
+
+- Liên kết bình thường: chữ `--nhan`, gạch chân 1px, khoảng cách gạch 3 đến 4px, cao 44px khi là khối bấm.
+- Liên kết "Đi tới S05" (trong khối kiểm tra) đặt cao 44px, chữ `--chu`, gạch chân.
+- Không dùng liên kết bọc cả một khối chứa nhiều liên kết khác.
+
+## 8. Nút, liên kết, ô nhập và biểu mẫu
+
+### 8.1. Nút
+
+| Loại | Nền | Chữ | Viền | Tỷ lệ | Ghi chú |
+|---|---|---|---|---|---|
+| Chính (`.nut.chinh`) | `--nhan` | `--nen` | 2px `--nhan` | 6,24:1 | Hành động chính: "Xuất báo cáo" (dạng menu), "Lưu" |
+| Chính khi rê chuột | `#E0A05A` | `--nen` | 2px `--nhan` | 7,78:1 | |
+| Phụ (`.nut`) | trong suốt | `--chu` | 2px `--nhan` | 14,56:1 trên nền trang | "Lưu nháp", "Chọn tệp PDF" |
+| Phụ khi rê chuột | `rgba(208, 140, 60, 0.18)` | `--chu` | 2px `--nhan` | | |
+| Nguy hiểm (đề xuất, bản mẫu chưa có) | trong suốt | `--loi` | 2px `--loi` | 7,63:1 trên nền trang | Dùng cho "Xóa", "Khóa tài khoản". Chữ kèm chữ "Xóa" hoặc "Khóa", không chỉ màu |
+| Bị khóa (`.nut:disabled`) | `--chim` | `--chu-phu` | 2px `--duong` | 6,44:1 | Lý do hiện trong nút, dưới chữ nhãn, chữ 16px |
+
+- Chiều cao mọi nút tối thiểu 44px. Chiều rộng tối thiểu 150px trên máy tính; trên điện thoại chiều rộng bằng hai cột.
+- Nút bị khóa phải nói lý do ngay trong nút (ví dụ "Gửi báo cáo" và dòng dưới "Còn 3 lỗi phải sửa"). Chữ nói lý do 16px.
+- Nút "Xuất báo cáo" là dạng menu (`details` và `summary`): nền `--nhan`, chữ `--nen`, cao 44px. Mẫu có thêm mũi tên "▾" (U+25BE), ký tự nằm ngoài bộ phông đã nạp, nên trang thật bỏ mũi tên này (đề xuất). Menu mở ra gồm: chọn kỳ (`select`, 44px) với hai lựa chọn "Quý II/2027" và "Cả năm 2027"; bốn liên kết (Excel: bảng số liệu từng đơn vị; Excel: danh mục nhiệm vụ; Excel: danh mục dự án, nhà đất; Word: dự thảo báo cáo quý trình Ban Thường vụ Tỉnh ủy), mỗi liên kết cao 44px; dòng "Chọn được theo quý hoặc cả năm." (16px).
+
+### 8.2. Số bấm được (mục 11 của đặc tả)
+
+- Mọi con số trên trang tổng hợp đều bấm được. Số đứng một mình hoặc trong câu đều dùng cùng kiểu.
+- Kiểu: chữ `--chu`, đậm 700, gạch chân 2px `--nhan`, khoảng cách gạch 4px, đệm ngang 2px, bo 3px.
+- Mũi tên: `›` màu `--nhan` ngay sau số, cách một khoảng trắng. (Đề xuất.) Trong ô có nền màu (ô cao bất thường, ô đậm nhạt ở mục 9.3), số, gạch chân và mũi tên dùng chung màu chữ của ô: `--nen` trên `--canh` (10,41:1), `--chu` trên `#4A2E1C` (10,30:1).
+- Rê chuột: nền `#4A3327`; mũi tên đổi sang `--chu` (9,75:1 trên nền này; `--nhan` chỉ đạt 4,18:1).
+- Trong dòng chữ thường, số bấm được dùng `white-space: nowrap` để số và mũi tên không tách dòng.
+- Vùng bấm: số bấm được thấp hơn 44px. Đây là điểm còn mở (mục 18). Mặc định của mẫu: giữ như hiện nay. Ô nhập, ô viết, nút và khối bấm khác đều đạt 44px.
+- Số bấm được không dùng trong chữ mô tả quy tắc (ví dụ "Bấm vào con số để xem danh sách" là chữ thường, không có số).
+
+### 8.3. Liên kết dạng khối
+
+- Dòng việc cần xử lý trước: khối cao tối thiểu 44px, viền 1px `--duong`, nền `--nen`, bo 4px, đệm `12px 14px`. Rê chuột: viền `--nhan`, nền `#2E1F16`. Số thứ tự là vòng tròn 40px nền `--nhan`, chữ `--nen`, đậm.
+- Thẻ liên kết không chứa số: viền 1px `--duong`, cao 44px.
+
+### 8.4. Tiêu điểm bằng bàn phím
+
+- Liên kết, nút và `summary` khi có tiêu điểm: viền ngoài 3px `--chu`, lệch 2px. Đây là viền `:focus-visible`.
+- Ô nhập có tiêu điểm: viền ngoài 3px `--chu`, lệch 2px (như bản mẫu, mục 3.3).
+- Ô đánh dấu "Chưa có số liệu": viền ngoài 3px `--chu` trên chính ô đánh dấu 24px (bản mẫu đo).
+- Ô đánh dấu chọn dòng trong bảng: viền ngoài 3px `--chu`, lệch 2px quanh chính ô đánh dấu (cùng quy tắc mục 19, điểm 18).
+- Ô đánh dấu ẩn của menu (điện thoại): viền ngoài 3px `--chu` trên nhãn "Mục".
+
+### 8.5. Ô nhập số
+
+Mỗi ô số có, theo thứ tự:
+
+1. Mã và tên: mã "S01" trên nền `--nhan`, chữ `--nen`, cao 16px (đậm); tên 16px, 600, `--chu`.
+2. Dòng thông tin 16px `--chu-phu`, một đoạn: "Đơn vị tính: Cuộc · Căn cứ: Ý 6, 7, 10 · Ai báo: Cơ quan chủ trì cuộc đó". Ghép một dòng để gọn trên điện thoại.
+3. Nhãn ô: "Số (cuộc)" 16px 600, `--chu`, đặt trên ô.
+4. Ô nhập: `<input type="text" inputmode="decimal">`, cao 44px, chữ 20px 600, nền `--o-nen`, chữ `--o-chu`, viền 2px `--o-vien`, bo 4px, đệm `8px 12px`. Gợi ý trong ô "Nhập số" bằng `--o-goi`.
+5. Hộp "Chưa có số liệu": `label` cao 44px, ô đánh dấu 24px, màu nhấn `--nhan`, chữ 16px `--chu`. Khi chọn, hiện ô lý do.
+6. Ô lý do (bắt buộc khi chọn "Chưa có số liệu"): nhãn "Lý do chưa có số liệu (bắt buộc)", textarea nền `--o-nen`, cao tối thiểu 96px, chữ 18px.
+7. Thông báo lỗi hoặc cảnh báo ngay dưới ô (mục 8.7).
+
+Quy tắc hiện ô lý do (cách của bản mẫu tĩnh): trên trình duyệt có `:has()`, ô lý do ẩn khi không chọn, hiện khi chọn; trình duyệt cũ không có `:has()` thì hiện sẵn. Trang thật: ô lý do hiện khi người dùng chọn "Chưa có số liệu", bằng trạng thái của ứng dụng.
+
+Ô số không có ô lý do khi đã nhập số. Ô số để trống mà không chọn "Chưa có số liệu" là lỗi chặn gửi.
+
+### 8.6. Ô viết, ô ngày, tệp PDF
+
+- Ô viết kết quả, khó khăn, đề xuất: textarea nền `--o-nen`, viền 2px `--o-vien`, chữ 18px, cao tối thiểu 120px, `resize: vertical`, `maxlength="1000"`.
+- Bộ đếm dưới ô viết: chữ 16px đậm, `--chu-phu`, căn phải, dạng "110/1.000 ký tự". Số dùng dấu chấm ngăn nghìn.
+- Lời nhắc cạnh ô viết, cạnh nút tải tệp và cạnh ô khó khăn, đề xuất (bắt buộc, mục 12 của đặc tả). Chữ nguyên văn: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." Trình bày: chữ 16px, `--chu`, không khung, dấu "!" màu `--nhan` đậm đứng trước. Đặt ngay dưới ô hoặc nút.
+- Ô ngày: nhãn "Ngày ký", ô `type="text"` cao 44px, `inputmode="numeric"`, gợi ý "Định dạng dd/mm/yyyy" (16px).
+- Tệp PDF: khối có tên tệp (16px, đậm), dòng "Đã tải lên · 1,8 MB · Chỉ nhận PDF, tối đa 20 MB. Bắt buộc khi gửi." (16px), nút "Chọn tệp PDF" (phụ, 44px) là `label` chứa `input type="file" accept="application/pdf"` phủ kín nút, rồi lời nhắc mục 8.6.
+- Ô số báo cáo: ô chữ, gợi ý "Ghi đủ ký hiệu, ví dụ: 31-BC/ĐU." (16px).
+
+### 8.7. Ba mức: lỗi chặn gửi, cảnh báo vẫn gửi được, đạt
+
+Mỗi mức có màu, chữ và ký hiệu riêng, và luôn hiện ở ô liên quan lẫn khối kiểm tra.
+
+| Mức | Nhãn (chữ) | Ký hiệu | Màu nhãn (nền) | Màu chữ nhãn | Viền ô | Màu viền khối thông báo | Tỷ lệ nhãn |
+|---|---|---|---|---|---|---|---|
+| Lỗi chặn gửi | "Lỗi" | × | `#FF8A7A` | `#231710` | 3px `--loi` | 4px trái `--loi` | 7,63:1 |
+| Cảnh báo, vẫn gửi được | "Cảnh báo" | ! | `#F2C14E` | `#231710` | 3px `--canh` | 4px trái `--canh` | 10,41:1 |
+| Đạt | "Đạt" | (không có) | `#8FD29A` | `#231710` | không | không | 9,87:1 |
+
+- Nhãn là chữ 16px đậm, đệm `2px 10px`, bo 3px, nền theo bảng.
+- Ký hiệu "×" hoặc "!" đặt trước nhãn trong cùng khung (đề xuất cho trang thật; mẫu chỉ có chữ).
+- Thông báo lỗi nói rõ sai ở đâu. Ví dụ đúng: "Lỗi chặn gửi: S05 (3 người) lớn hơn S03 (2 người)." và "Lỗi chặn gửi: Số 31 đã dùng cho báo cáo quý I/2027, ký ngày 08/04/2027." Ví dụ sai: "Dữ liệu không hợp lệ".
+- Ví dụ cảnh báo: "Cảnh báo: S09 tăng 5,5 lần so với quý trước (quý I/2027: 2 đơn; quý này: 11 đơn). Vẫn gửi được."
+- Ô sai có `aria-invalid="true"` và `aria-describedby` trỏ tới id của câu thông báo (`err-S05`, `err-S06`, `err-bc`). Ô cảnh báo có `aria-describedby` trỏ tới `canh-S09`.
+
+Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang):
+
+- Tiêu đề "Kiểm tra trước khi gửi" và dòng "Lỗi và cảnh báo cũng hiện ngay tại ô liên quan."
+- Ba nhóm, mỗi nhóm có tiêu đề 20px: "Lỗi chặn gửi (3)", "Cảnh báo, vẫn gửi được (1)", "Các mục đã đạt (6)".
+- Mỗi dòng: nhãn (mức) rồi câu thông báo. Dòng lỗi và cảnh báo có liên kết "Đi tới S05" (cao 44px, dưới câu, chữ `--chu`, gạch chân), trỏ tới neo của ô liên quan. Neo có `scroll-margin-block-start` đủ để không bị dải dính che.
+- Mục đã đạt không có liên kết.
+
+### 8.8. Thanh dính đáy (dải gửi báo cáo)
+
+- Cố định dưới màn hình (`position: fixed`, `inset-inline: 0`, `bottom: 0`), `z-index: 60`.
+- Nền `#1A110C`, viền trên 3px `--nhan`, đệm `10px clamp(16px, 3vw, 32px)`.
+- Nội dung: tóm tắt "3 lỗi · 1 cảnh báo" (18px, đậm, "lỗi" màu `--loi`, "cảnh báo" màu `--canh`); nút "Lưu nháp" (phụ); nút "Gửi báo cáo" (bị khóa khi còn lỗi, dòng lý do "Còn 3 lỗi phải sửa").
+- Chiều cao đo được: 85,4px từ 721px; 115,5px dưới 721px. Trên điện thoại hai nút nằm hai cột, tóm tắt một dòng riêng.
+- Trang có dải dính phải đặt đệm đáy và `scroll-padding-bottom` theo mục 5.2.
+
+### 8.9. Trợ năng cho biểu mẫu
+
+- Nhãn (`label`) đặt trước mọi ô, không dùng gợi ý làm nhãn.
+- Ô bắt buộc có chữ "(bắt buộc)" trong nhãn; không chỉ dùng dấu sao.
+- Liên kết chỉ có số (ví dụ "11") trong bảng và dòng tổng hợp: thêm thuộc tính `aria-label` nêu rõ nghĩa (ví dụ "11 đơn vị đã xác nhận"). Đây là việc còn mở (mục 18).
+- Vùng thông báo lỗi tự đọc (`aria-live="polite"`) cho khối kiểm tra: còn mở (mục 18).
+
+## 9. Bảng
+
+### 9.1. Bảng đơn vị theo loại (trang Tổng quan)
+
+- Bảng có chú thích (`caption`) 16px `--chu-phu` ở trên: "Theo loại đơn vị (đơn vị mẫu)".
+- Hàng tiêu đề: `th scope="col"`, chữ 16px 600 `--chu-phu`, căn phải với cột số, căn trái với cột tên.
+- Cột đầu: `th scope="row"`, chữ 16px `--chu`, rộng 34% (điện thoại 30%).
+- Cột số: căn phải, mỗi số là liên kết số bấm được (mục 8.2).
+- Dòng cộng: đậm, viền trên 1px `--duong`. Không có dòng cộng trùng với tiêu đề.
+- Đường kẻ dưới mỗi hàng 1px `--duong`.
+- Tiêu đề cột theo bảng 11.1: "Đã xác nhận" và "Trả lại" là nhãn trên trang; "Đã gửi, chờ xác nhận" là cách hiện đề xuất, chờ Ban quyết (câu hỏi số 3, mục 17), còn đặc tả mục 8 gọi trạng thái này là "Đã gửi". "Chưa nộp" là nhóm đếm, không phải trạng thái.
+- Trên điện thoại: bảng giữ năm cột, tiêu đề 16px, ô số căn phải, không cuộn ngang. Tiêu đề cột có thể xuống hai dòng.
+- Chuỗi dài không có dấu cách (tên đăng nhập, tên tệp, tên đơn vị, tiêu đề) không làm cả trang tràn ngang. Ngoài bảng, chuỗi đó ngắt giữa chữ trong vùng nội dung của trang (lớp `.trang`, tiêu đề `h1` đến `h3`, khối mật khẩu tạm, tên tệp). Trong ô bảng trên máy tính, ô chỉ ngắt theo từ và không bị bóp hẹp: nếu chuỗi dài hơn bảng thì bảng cuộn ngang bên trong khung bảng (`.bang-wrap`), trang không cuộn. Trên điện thoại, mỗi ô là một khối đủ bề rộng và chuỗi dài ngắt giữa chữ khi cần. Ngày, giờ, số, địa chỉ mạng, tiêu đề cột, nhãn trạng thái và nút trong bảng không bao giờ ngắt giữa chữ ở mọi bề rộng từ 320 đến 1440px; chỉ ngắt giữa các từ. Tên đăng nhập và chữ ngắn thông thường không bị ngắt khi còn chỗ. Đã đo ở 320, 390, 768, 1024 và 1440px (đề xuất cho trang thật).
+
+### 9.2. Việc giao riêng (trang Tổng quan)
+
+- Khối dạng lưới (không dùng `table`), cột: tên cơ quan, số việc riêng, việc có thời hạn, việc mỗi quý, việc mỗi năm.
+- Hàng tiêu đề chữ `--chu-phu` 600, viền dưới 2px `--duong`.
+- Hàng cộng cuối, đậm, không viền dưới.
+- Tên cơ quan dài tới khoảng 70 ký tự được xuống dòng, không cắt. Khối phải chịu được số nhóm việc riêng tăng thêm, không cố định ở một con số.
+- Tiêu đề khối không ghi số nhóm hay số việc.
+- Trên điện thoại: mỗi nhóm là một khối một cột, mỗi ô có nhãn 16px đứng trước (ví dụ "Việc mỗi quý: "), tiêu đề hàng ẩn.
+
+### 9.3. Bảng từng đơn vị (đề xuất, bản mẫu chưa có)
+
+- Mỗi đơn vị một dòng. Sắp theo loại đơn vị rồi theo tên. Không có nút sắp từ cao xuống thấp.
+- So sánh chỉ trong cùng loại đơn vị và cùng một số liệu (đặc tả mục 11). Khi so, bỏ qua các ô cao bất thường.
+- Cột: tên đơn vị (liên kết mở hồ sơ), loại, đủ 12 số chung (S01 đến S12), tình trạng báo cáo (có ghi rõ, ví dụ "Đã xác nhận", "Đã gửi, chờ xác nhận" theo bảng 11.1).
+- Bộ lọc: loại đơn vị; có số cao bất thường; còn ô chưa có số liệu; chưa nộp báo cáo. Ô tìm theo tên, gõ có dấu hoặc không dấu đều được.
+- Ô số `0` hiện là `0`. Ô chưa có số liệu hiện dấu "–" kèm chữ "Chưa có số liệu" (đặt trong chú thích hàng hoặc tiêu đề phụ, không chỉ dấu gạch).
+- Dòng cộng: chỉ tính báo cáo đã xác nhận. Ghi rõ dòng cộng là "Cộng (báo cáo đã xác nhận)".
+- Ô cao bất thường (cảnh báo số cao, mục 9 của đặc tả): nền `--canh`, chữ `--nen` đậm, ký hiệu "!" và chữ "Cao bất thường". Khác hẳn ô đậm nhạt thường.
+- Ô đậm nhạt (đề xuất, bản mẫu chưa có; chưa dựng): nền `--khoi` cho ô thấp, nền `#4A2E1C` cho ô cao bình thường, chữ `--chu` (12,53:1 trên `--khoi`, 10,30:1 trên `#4A2E1C`). Hai nền chỉ lệch nhau 1,22:1, nên hai mức này không đủ để nhìn ra ngay số lớn và số nhỏ. Cần thêm một dấu hiệu ngoài màu (ví dụ thêm mức thứ ba, hoặc chữ trong ô); cách làm chốt sau khi dựng thử. Chú giải bắt buộc nêu rõ ô đậm là số lớn.
+- Cột toàn số nhỏ (lớn nhất dưới 4) không làm nổi bật số 1.
+- Số có dấu chấm ngăn nghìn (mục 4.3): `tabular-nums` nếu phông hỗ trợ. Căn phải.
+- Trên điện thoại: mỗi đơn vị là một khối, các số đặt thành lưới hai cột có nhãn 16px. Không có cột cuộn ngang.
+
+### 9.4. Mẫu số bằng 0
+
+- Tỷ lệ có mẫu số bằng 0 hiện "Không phát sinh", không hiện 0%. Áp dụng cho tỷ lệ thu hồi và tỷ lệ giải quyết đơn (mục 5.3 của đặc tả).
+
+### 9.5. Số tự tính (khối không sửa)
+
+- Khối nền `--nen`, viền nét đứt 1px `--chu-phu`, bo 6px, đệm 16px (điện thoại 12px).
+- Tiêu đề khối: biểu tượng khóa vẽ bằng SVG (16 đến 20px) và chữ "Tự tính, không sửa" (16px, đậm, `--chu-phu`).
+- Mỗi số: nhãn 600 `--chu`, số 26px serif đậm, đơn vị 16px `--chu-phu`, dòng "Cách tính: ..." 16px `--chu-phu`.
+- Đường kẻ giữa các số 1px `--duong`.
+
+## 10. Biểu đồ và thanh tiến độ
+
+### 10.1. Vòng kiểu mặt trống (đã dùng)
+
+- Vòng lớn: SVG 240 × 240 với đường tròn bán kính 60, nét 16, `pathLength="20"`. Mỗi đoạn là một `circle` với `stroke-dasharray="n 20"` và `stroke-dashoffset="-tổng trước"`. Mỗi trạng thái có một đoạn; đoạn 0 không vẽ. Tổng các đoạn phải bằng đúng mẫu số. Hệ thống kiểm tổng khi sinh trang.
+- Vòng xoay -90° để bắt đầu từ 12 giờ. Mẫu của trang tổng quan dùng `transform="rotate(-90 120 120)"`.
+- Vòng nhỏ: SVG 100 × 100, bán kính 40, nét 12, cùng cách vẽ.
+- Số giữa vòng là HTML phủ lên SVG (không đặt chữ trong SVG).
+- Mỗi vòng có chú giải bằng chữ và số đầy đủ mọi trạng thái, kể cả đoạn 0 ("0"). Không chỉ phân biệt bằng màu.
+- Hoa văn trống đồng nằm sau vòng lớn cùng tâm (mục 6.2).
+
+### 10.2. Thanh tiến độ (đề xuất, bản mẫu chưa có)
+
+- Thanh ngang, cao 16px, nền rãnh `--chim`, bo 3px. Đoạn màu theo bảng trạng thái (mục 11), đoạn đầu là trạng thái tốt nhất.
+- Nhãn bên trái: tên việc (16px). Nhãn bên phải: "13/20" (số bấm được).
+- Có chữ số của mỗi đoạn trong chú giải dưới thanh, 16px. Đoạn 0 ghi "0".
+- Không dùng thanh để so sánh đơn vị với nhau.
+
+### 10.3. Biểu đồ cột theo quý (đề xuất, bản mẫu chưa có)
+
+- Cột màu `--nhan` trên nền `--khoi`; độ tương phản của cột với nền 5,37:1 (đạt 3:1 cho đồ họa).
+- Số trên đầu mỗi cột là HTML 16px đậm, không chữ trong SVG.
+- Dưới mỗi cột: nhãn quý (16px, `--chu-phu`).
+- Mức tăng, giảm: ghi bằng chữ bên cạnh số của quý hiện tại, ví dụ "tăng 5,5 lần so với quý I/2027". Không ghi tỷ lệ phần trăm nếu quý trước bằng 0.
+- Khi chưa có quý trước: ghi "Chưa có số để so sánh" (16px).
+- Trục đứng không cần; số trên cột thay trục.
+- Trên điện thoại: cột nằm ngang (thanh), mỗi thanh có số và nhãn quý ngay trên đầu thanh.
+
+### 10.4. Biểu đồ theo loại đơn vị (đề xuất, bản mẫu chưa có)
+
+- Ba nhóm: xã, phường; sở, ngành; cơ quan có việc riêng (mục 11 của đặc tả). Mỗi nhóm một dải thanh ngang với số và nhãn.
+- Màu thanh không phải là cách duy nhất phân biệt: nhãn nhóm đứng ngay bên trái.
+
+### 10.5. Quy tắc chung của biểu đồ
+
+- Mọi số trong biểu đồ bấm được (mục 11 của đặc tả). Bấm mở danh sách đơn vị tạo nên số đó.
+- Màu luôn đi kèm chữ. Chú giải nằm cạnh biểu đồ.
+- Vẽ bằng SVG nội tuyến hoặc HTML tại chỗ. Không gọi thư viện ngoài, không gọi địa chỉ ngoài.
+- Chữ trong SVG tính theo kích thước sau khi co giãn: không đặt chữ SVG; đặt chữ bằng HTML.
+- Không có bản đồ, không chia theo cụm địa bàn (mục 16 của đặc tả).
+- Câu bắt buộc của đặc tả mục 8: "Màn hình tổng hợp luôn ghi rõ đang tính trên bao nhiêu đơn vị đã xác nhận." Mọi màn hình tổng hợp của Ban xem (Tổng quan, Dự án, nhà đất toàn tỉnh, Số liệu và biểu đồ, Bảng từng đơn vị) có câu này ở đầu phần số liệu, cỡ chữ theo mục 4.2. Mẫu của trang Tổng quan viết: "Số liệu tổng hợp đang tính trên 11/20 đơn vị đã xác nhận." (số giả). Trang của đơn vị không có câu này. Danh sách màn hình là đề xuất, chờ đối chiếu mục 10.1 của đặc tả.
+
+## 11. Màu và nhãn trạng thái
+
+Bảng này là một chỗ duy nhất cho mọi nhãn trạng thái. Nhãn chép đúng đặc tả mục 8 và mục 5.3 (có ghi chú khi đặc tả không ghi rõ). Dấu "(đề xuất, bản mẫu chưa có)" đánh dấu dòng chưa có trong bản mẫu.
+
+Cột "Tỷ lệ" là tỷ lệ của nhãn đặc (chữ `#231710` trên nền màu) hoặc chữ dạng khối (chữ màu trên `#33231A`), tùy cách hiển thị ghi trong cột "Cách hiện".
+
+### 11.1. Báo cáo quý và số liệu nền
+
+| Nhãn (đặc tả mục 8) | Chữ hiện trên trang | Biến và mã | Cách hiện | Ký hiệu (đề xuất) | Tỷ lệ |
+|---|---|---|---|---|---|
+| Nháp | Nháp | `--chua` `#B9AB9A` | Nhãn đặc, chữ `#231710` | không | 7,79:1 |
+| Đã gửi | Đã gửi, chờ xác nhận (chờ Ban quyết, câu hỏi số 3, mục 17) | `--dang` `#F2DC8A` | Nhãn đặc | không | 12,80:1 |
+| Trả lại | Trả lại | `--loi` `#FF8A7A` | Nhãn đặc, kèm ý kiến trả lại | × | 7,63:1 |
+| Đã xác nhận | Đã xác nhận | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
+| Khóa (đề xuất, bản mẫu chưa có) | Khóa | `--chua` `#B9AB9A` có khóa SVG | Nhãn đặc, kèm chữ "Khóa" | biểu tượng khóa | 7,79:1 |
+
+Ghi chú: "Chờ xác nhận" của mục menu Ban là tên trang, không phải trạng thái báo cáo. "Chưa nộp" là nhóm đếm trên trang tổng hợp, không phải trạng thái lưu của báo cáo; không tạo thêm trạng thái cho nó. Đặc tả mục 8 ghi trạng thái này là "Đã gửi"; cách gọi "Đã gửi, chờ xác nhận" trên trang là đề xuất, chờ Ban quyết. Trên trang mẫu chỉ "Lỗi", "Cảnh báo" và "Đạt" có nhãn đặc; các trạng thái khác hiện bằng ô màu kèm chữ, nên cột "Cách hiện" của các dòng khác là cách hiện đề xuất cho trang thật.
+
+### 11.2. Trạng thái một nhiệm vụ có thời hạn (mục 8 của đặc tả)
+
+Nhãn nguyên văn của mục 8: Chưa làm, Đang làm, Chờ xác nhận, Hoàn thành, Không phát sinh. Kèm dấu hiệu tự gắn "Quá hạn", nhãn "Thiếu bản kế hoạch" (chỉ CHUNG-01), và phân biệt "hoàn thành đúng hạn" với "hoàn thành chậm".
+
+| Nhãn (đặc tả mục 8) | Biến và mã | Cách hiện | Ký hiệu | Tỷ lệ |
+|---|---|---|---|---|
+| Chưa làm (đề xuất, bản mẫu chưa có) | `--chua` `#B9AB9A` | Nhãn đặc | không | 7,79:1 |
+| Đang làm (đề xuất, bản mẫu chưa có) | `--dang` `#F2DC8A` | Nhãn đặc | không | 12,80:1 |
+| Chờ xác nhận (đề xuất, bản mẫu chưa có) | `--dang` `#F2DC8A`, viền nét đứt `--chu` | Nhãn đặc (phân biệt bằng chữ và viền) | không | 12,80:1 |
+| Hoàn thành | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
+| Hoàn thành đúng hạn | `--ok` `#8FD29A` | Nhãn đặc, chữ "đúng hạn" | không | 9,87:1 |
+| Hoàn thành chậm (đề xuất, bản mẫu chưa có) | `--ok` `#8FD29A` | Nhãn đặc, chữ "chậm" | không | 9,87:1 |
+| Không phát sinh (đề xuất, bản mẫu chưa có) | `--chua` `#B9AB9A` | Nhãn đặc, kèm lý do và "Được Phòng 2 đồng ý" | không | 7,79:1 |
+| Quá hạn (dấu hiệu tự gắn, không chọn tay) | `--qua` `#F39A8D` | Nhãn đặc | không | 8,17:1 |
+| Thiếu bản kế hoạch (chỉ CHUNG-01) | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
+
+Ba mức tình trạng kế hoạch của CHUNG-01 (đặc tả mục 6.1) và dấu gửi theo đường văn bản mật (đặc tả mục 8 và 12). Bản mẫu chưa có các dòng này; màu là đề xuất, đặc tả không chọn màu.
+
+| Nhãn (đặc tả, nguyên văn) | Biến và mã (đề xuất) | Cách hiện | Ký hiệu (đề xuất) | Tỷ lệ |
+|---|---|---|---|---|
+| đã có bản kế hoạch | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
+| đã nêu số, ngày nhưng chưa gửi bản | `--dang` `#F2DC8A` | Nhãn đặc | không | 12,80:1 |
+| chưa có thông tin | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
+| Gửi theo đường văn bản mật | không màu, chữ đi kèm | Chữ trong khối trạng thái | không | theo nền khối |
+
+### 11.2b Năm nhóm đếm trên trang tổng hợp (mục 5.3 của đặc tả)
+
+Nhãn nguyên văn của mục 5.3: Hoàn thành; Đang làm, còn hạn; Quá hạn; Chưa có số liệu; Thiếu bản kế hoạch (chỉ có ở CHUNG-01). Đây là bộ nhãn đếm số đơn vị, không phải trạng thái của một đơn vị. Dòng "Đang làm, còn hạn" chỉ nằm ở bảng này.
+
+| Nhãn (đặc tả mục 5.3) | Biến và mã | Cách hiện | Ký hiệu | Tỷ lệ |
+|---|---|---|---|---|
+| Hoàn thành | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
+| Đang làm, còn hạn | `--dang` `#F2DC8A` | Nhãn đặc | không | 12,80:1 |
+| Quá hạn | `--qua` `#F39A8D` | Nhãn đặc | không | 8,17:1 |
+| Chưa có số liệu | `--chua` `#B9AB9A` | Nhãn đặc | không | 7,79:1 |
+| Thiếu bản kế hoạch (chỉ CHUNG-01) | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
+
+Ghi chú: đặc tả chưa nói một đơn vị ở trạng thái nào thì được đếm vào nhóm nào (mục 17). Không tự quy đổi giữa hai bộ nhãn.
+
+### 11.3. Nhiệm vụ mỗi quý
+
+| Nhãn | Biến và mã | Cách hiện | Ký hiệu | Tỷ lệ |
+|---|---|---|---|---|
+| Đã báo cáo | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
+| Chưa báo cáo | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
+
+Nhiệm vụ mỗi quý không có nhãn "Hoàn thành" (đặc tả mục 8).
+
+### 11.4. Danh mục dự án, nhà đất
+
+| Nhãn | Biến và mã | Cách hiện | Ký hiệu | Tỷ lệ |
+|---|---|---|---|---|
+| Chưa có phương án | `--chua` `#B9AB9A` | Nhãn đặc | không | 7,79:1 |
+| Đã có phương án | `--dang` `#F2DC8A` | Nhãn đặc | không | 12,80:1 |
+| Đã xử lý xong | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
+| Quá hạn xử lý | `--qua` `#F39A8D` | Nhãn đặc, kèm chữ "quá hạn xử lý" | không | 8,17:1 |
+
+Quá hạn xử lý là dấu hiệu tự tính (đặc tả mục 7). Không phải nhãn chọn tay.
+
+### 11.5. Các dấu hiệu khác
+
+| Nhãn | Biến và mã | Cách hiện | Ký hiệu | Tỷ lệ |
+|---|---|---|---|---|
+| Quá hạn (dấu hiệu nhiệm vụ) | `--qua` `#F39A8D` | Nhãn đặc | không | 8,17:1 |
+| Chưa nộp (đơn vị) | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
+| Chưa có số liệu (ô số) | dấu "–" kèm chữ, không màu | Chữ `--chu-phu` | – | 8,72:1 trên nền trang |
+| Cao bất thường (đề xuất, bản mẫu chưa có) | `--canh` `#F2C14E` | Nhãn đặc, chữ "Cao bất thường" | ! | 10,41:1 |
+| Lỗi chặn gửi | `--loi` `#FF8A7A` | Nhãn đặc "Lỗi" | × | 7,63:1 |
+| Cảnh báo, vẫn gửi được | `--canh` `#F2C14E` | Nhãn đặc "Cảnh báo" | ! | 10,41:1 |
+| Đạt | `--ok` `#8FD29A` | Nhãn đặc "Đạt" | không | 9,87:1 |
+| Số 0 | chữ `--chu` đậm | Số "0" | không | 14,56:1 |
+
+- "Chưa nộp" và "Chưa báo cáo" dùng cùng màu `--thieu`, khác chữ.
+- Dấu "–" của ô số trống dùng chữ `--chu-phu` (8,72:1), không dùng màu.
+- Mọi nhãn có chữ đi kèm. Không có trạng thái chỉ có màu.
+- Cột ký hiệu (×, !) là đề xuất; bản mẫu chỉ có chữ.
+
+Khi một đơn vị có nhiều dấu hiệu (lỗi chặn gửi, cảnh báo, quá hạn, chưa nộp), cách hiện trên danh sách của Ban chưa quy định; xem câu hỏi số 9, mục 17.
+
+## 12. Điện thoại
+
+- Tới 720px: một cột. Khối xếp dọc, khoảng cách 18px.
+- Bảng: giữ cột số, nhãn không cắt, không cuộn ngang (mục 9).
+- Thẻ việc thời hạn và việc mỗi quý: bố cục ngang, vòng 116px bên trái, chữ bên phải, mỗi thẻ một hàng (mẫu đã dùng cho cả hai nhóm).
+- Lưới 2 cột cho số tổng hợp khi đủ rộng. Bản mẫu không có lưới nào đổi số cột ở mốc 400px (đo ở 720, 400, 399, 390, 360 và 320px); lưới ô số của khối Dự án, nhà đất giữ 2 cột tới 320px; lưới ô số của trang Báo cáo quý đã về 1 cột từ 720px. Mốc 400px chỉ bỏ bề rộng tối thiểu của nút (mục 5.2).
+- Ô nhập: giữ cao 44px. Nhóm nhập số một cột; khối số tự tính đặt ngay dưới nhóm đó.
+- Dải dính đáy: hai nút hai cột, tóm tắt một dòng, cao khoảng 115,5px. Đệm đáy trang 140px.
+- Menu: nút "Mục" và lớp phủ (mục 7.2).
+- Không có cuộn ngang trên toàn trang ở 320px trở lên.
+- Chữ trên điện thoại không nhỏ hơn 16px; tiêu đề có thể rút 1 đến 2px.
+
+## 13. In
+
+- Khổ A4. Lề 14mm (`@page { margin: 14mm }`).
+- Chữ đen, nền trắng. Mọi `body *` có màu đen; nhãn đặc giữ màu nền khi in nhờ `print-color-adjust: exact`.
+- Ẩn: thanh trên cùng, phần đường phụ, nút, menu xuất báo cáo, mục "Mục", ô đánh dấu, hoa văn trang trí, dải dính đáy.
+- Giữ: toàn bộ chữ và số, vòng tình hình (đĩa giữa đổi sang trắng để số đọc được), chú giải, dòng "Số liệu minh họa", lời nhắc mật (mục 8.6), khối kiểm tra, nhãn Lỗi, Cảnh báo, Đạt và ô huy hiệu (bản mẫu in ô này).
+- Ô màu chú giải và vòng: có viền đen 1px để nhìn thấy khi máy in không in nền.
+- Ô lý do chưa có số liệu: chỉ in ô của những số có chọn "Chưa có số liệu". Các ô khác không in ô lý do trống.
+- Khối không bị cắt đôi qua trang (`break-inside: avoid`). Khối cao hơn một trang (vòng lớn kèm chú giải trên trang tổng quan) được thu nhỏ khi in để vừa trang: vòng lớn 260px.
+- Trang Tổng quan khi in có khối "Tên đầy đủ của 10 việc chung (mục 6.1)" hiện một lần, liệt kê mã và tên đầy đủ nguyên văn.
+- Trang in đầu tiên có nội dung, không gần như trống.
+- Khối số kiểm tra và nhãn "Nháp" in ra; nếu người dùng không muốn in hai phần đó thì sửa (câu hỏi số 5, mục 17).
+
+## 14. Bàn phím và trợ năng
+
+- Trang thật (ứng dụng): nút "Mục" là nút thật có `aria-expanded`; Enter và phím cách đều mở; Esc đóng; khi mở, tiêu điểm ở trong lớp phủ. Phần sau mô tả bản mẫu tĩnh.
+- Mọi điểm dừng Tab có viền tiêu điểm nhìn thấy: viền ngoài 3px `--chu`, lệch 2px, kể cả ô nhập (mục 3.3 và 8.4).
+- Thứ tự Tab theo thứ tự đọc của trang. Ô đánh dấu ẩn không xuất hiện trên máy tính (menu hiện đầy đủ); trên điện thoại ô đánh dấu của "Mục" được Tab tới, phím cách mở menu.
+- Đã kiểm: Tab tới được "Mục", phím cách mở; Tab đi hết trang cả hai chiều ở 1440, 1024 và 390px, không dừng trên phần tử không nhìn thấy. Dải dính đáy không che ô đang chọn, trừ một số ô viết trên điện thoại (đệm `scroll-padding-bottom`, mục 5.2). Trên điện thoại, một số ô viết có phần đáy bị dải che một phần khi lấy tiêu điểm (8 ô viết khác nhau, ở 6 trên 11 cỡ cửa sổ đã đo; mục 18).
+- Phím Enter không bật ô đánh dấu (checkbox). Phím cách làm được. Trang thật dùng nút thật có `aria-expanded` cho "Mục": Enter và phím cách đều mở (mục 7.2).
+- Liên kết "bỏ qua, tới nội dung chính" và vùng thông báo tự đọc: chưa có. Thêm khi viết trang thật (mục 18).
+- Ô sai có `aria-invalid="true"`; mô tả lỗi qua `aria-describedby`.
+- Hình trang trí SVG ẩn khỏi trình đọc màn hình (`aria-hidden="true"`).
+- Bảng có `th scope`.
+- Mục menu có `aria-current="page"` cho trang đang mở.
+- Chuyển động: không có. Nếu thêm, phải nằm trong `prefers-reduced-motion: no-preference`.
+- Không có bẫy tiêu điểm trong lớp phủ menu: nút "Đóng menu" nằm cuối lớp phủ; trang thật cần khóa tiêu điểm trong lớp phủ khi mở (đề xuất).
+
+## 15. Chạy không cần Internet
+
+- Phông, CSS, hình SVG đều nằm trong thư mục trang. Trang không gọi địa chỉ ngoài, không gọi CDN, không tải thư viện.
+- Kiểm: không có địa chỉ mạng ra ngoài trong HTML hay CSS của thư mục mẫu.
+- Ứng dụng có JavaScript. Thư viện JavaScript, phông và hình đều đóng gói cùng ứng dụng và phục vụ từ chính máy chủ của hệ thống; không nạp gì từ mạng ngoài.
+
+## 16. Tên rút gọn của 10 việc chung
+
+Tạm dùng, chờ Ban duyệt. Tên đầy đủ là nguyên văn mục 6.1 của đặc tả và không đổi. Mọi chỗ hiện tên rút gọn phải có cách xem tên đầy đủ: thuộc tính `title` và khối "Tên đầy đủ" mở ra được (hoặc dòng phụ "Tên đầy đủ: ..." như trang đơn vị).
+
+| Mã | Tên rút gọn (tạm dùng) | Tên đầy đủ (mục 6.1, nguyên văn) |
+|---|---|---|
+| CHUNG-01 | Quán triệt, xây dựng kế hoạch thực hiện | Nghiên cứu, học tập, quán triệt; xây dựng chương trình hoặc kế hoạch thực hiện NQ 04 và CTr 27, triển khai đến chi bộ, cơ sở |
+| CHUNG-02 | Xử lý dự án tồn đọng; nhà, đất dôi dư | Rà soát, xử lý công trình, dự án chậm tiến độ, tồn đọng, có nguy cơ thất thoát, lãng phí; hoàn thành xử lý cơ sở nhà, đất dôi dư sau sắp xếp |
+| CHUNG-03 | Sửa đổi quy chế, quy định, định mức | Sửa đổi, hoàn thiện quy chế, quy định, quy trình, tiêu chuẩn, định mức, chế độ chi tiêu công; quy định về công khai, giải trình, chuyển đổi vị trí công tác |
+| CHUNG-04 | Phát hiện, xử lý tham nhũng, lãng phí, tiêu cực | Phát hiện, xử lý nghiêm hành vi tham nhũng, lãng phí, tiêu cực; ưu tiên thu hồi tài sản, khắc phục hậu quả |
+| CHUNG-05 | Rà soát, sửa đổi văn bản quy phạm pháp luật | Rà soát, sửa đổi hoặc kiến nghị sửa đổi văn bản quy phạm pháp luật |
+| CHUNG-06 | Giám sát đội ngũ cán bộ cơ sở | Thường xuyên giám sát hoạt động của đội ngũ cán bộ cơ sở |
+| CHUNG-07 | Kiểm soát quyền lực; xử lý nhũng nhiễu | Tăng cường kiểm soát quyền lực trong các lĩnh vực và trong vận hành chính quyền 2 cấp; xử lý tình trạng nhũng nhiễu, gây phiền hà |
+| CHUNG-08 | Trách nhiệm cấp ủy, người đứng đầu | Nâng cao vai trò, trách nhiệm cấp ủy, người đứng đầu; xử lý người đứng đầu thiếu trách nhiệm; giáo dục liêm chính |
+| CHUNG-09 | Giải quyết kiến nghị, khiếu nại; tiếp dân | Nắm bắt dư luận; giải quyết kiến nghị, phản ánh, khiếu nại, tố cáo; người đứng đầu tiếp dân, đối thoại |
+| CHUNG-10 | Vai trò chi bộ; giám sát đảng viên | Nâng cao vai trò, sức chiến đấu của chi bộ; quản lý, giám sát đảng viên; kiểm tra khi có dấu hiệu vi phạm |
+
+Ghi chú: đặc tả ghi "10 nhóm việc chung" ở bảng 10.1 (dòng 4), còn mục 6 gọi là "10 việc chung". Mẫu dùng "việc".
+
+## 17. Điểm còn chờ người dùng quyết
+
+Mặc định đang dùng cho đến khi có trả lời. Số thứ tự dùng để dẫn tới từng câu hỏi trong file.
+
+| Số | Nội dung | Mặc định đang dùng |
+|---|---|---|
+| 1 | Hoa văn trống đồng 44 × 44px cạnh tên hệ thống: giữ như trang trí hay bỏ để dành chỗ huy hiệu | Giữ, là hình trang trí, không phải huy hiệu |
+| 2 | Số bấm được có vùng bấm cao 44px hay không (hiện thấp hơn 44px) | Không yêu cầu; giữ như hiện nay, tổng quan xem chủ yếu trên máy tính |
+| 3 | Nhãn trạng thái "Đã gửi, chờ xác nhận" trên trang, còn mục menu Ban giữ "Chờ xác nhận" | Dùng cách gọi này |
+| 4 | Thêm câu cảnh báo mục 12 cạnh ô "Lý do chưa có số liệu" | Chưa thêm; đặc tả mục 12 chỉ nêu ba vị trí (tệp, ô kết quả, ô khó khăn và đề xuất) |
+| 5 | Bản in có khối kiểm tra và nhãn "Nháp" | In cả hai |
+| 6 | Đặc tả chưa nói một đơn vị ở trạng thái nào (ví dụ "Chưa làm", "Đang làm") thì được đếm vào nhóm nào (ví dụ "Chưa có số liệu") | Chờ Ban trả lời; chưa tự quy đổi |
+| 7 | Ngưỡng cảnh báo số cao bất thường và tăng giảm 5 lần | Theo đặc tả mục 9; quản trị sửa được (chưa vẽ trang quản trị) |
+| 8 | Hạn khai số liệu nền và hạn nộp báo cáo quý | Theo đặc tả mục 17: 15/3/2027 và ngày 10 tháng sau quý |
+| 9 | Khi một đơn vị có nhiều dấu hiệu (lỗi chặn gửi, cảnh báo, quá hạn, chưa nộp), danh sách của Ban hiện dấu hiệu nào | Chưa quy định. Danh sách của Ban không được ẩn dấu hiệu cảnh báo và tình trạng nộp báo cáo; cách hiện cụ thể chờ Ban quyết |
+| 10 | Khóa nút tạo tài khoản khi còn dòng lỗi (mục 20.5) | Giữ. Quyết định kỹ thuật theo ARCHITECTURE.md mục 6.5 (đặc tả mục 3.3 chỉ nói hiện bảng xem trước và báo dòng lỗi); Ban xác nhận |
+| 11 | Lãnh đạo có thấy mục "Chờ xác nhận" trên menu hay không (mục 7.1; đặc tả mục 3.1 không cho Lãnh đạo xác nhận) | Chưa quyết. Nếu thấy thì mục đó không có nút xác nhận hay trả lại |
+| 12 | Cụm xác nhận xóa dữ liệu mẫu: cố định "XOA DU LIEU MAU" hay quản trị đặt (mục 20.6; đặc tả mục 14 chỉ nói "gõ lại một cụm từ") | Cố định "XOA DU LIEU MAU" theo ARCHITECTURE.md mục 6.8; Ban xác nhận |
+
+## 18. Điểm bản mẫu còn tồn, sửa khi viết trang thật
+
+- Số bấm được có vùng bấm dưới 44px (đã chấp nhận ở bản mẫu; xem mục 17). Trang thật: quyết xong thì áp dụng.
+- Liên kết chỉ có một con số thiếu tên đọc được (ví dụ "11"). Trang thật thêm `aria-label` nêu nghĩa, ví dụ "11 đơn vị đã xác nhận".
+- Chưa có liên kết "bỏ qua, tới nội dung chính" đầu trang. Trang thật thêm.
+- Chưa có vùng thông báo tự đọc cho khối kiểm tra. Trang thật thêm `aria-live`.
+- Ô viết trên điện thoại cao hơn khoảng trống còn lại: 8 ô viết khác nhau, ở 6 trên 11 cỡ cửa sổ đã đo, có phần đáy bị dải dính đáy che một phần khi lấy tiêu điểm (đo lần bốn). Trang thật: giảm chiều cao ô trên điện thoại (đề xuất 96px) hoặc chấp nhận.
+- Menu điện thoại của bản mẫu dùng ô đánh dấu nên Enter không mở. Trang thật dùng nút thật có `aria-expanded` (mục 7.2).
+- Lớp phủ menu chưa khóa tiêu điểm trong lớp phủ.
+- Ở bề rộng 746 đến 1023px, khung "Xuất báo cáo" của bản mẫu không nằm ngay dưới nút. Trang thật: khung luôn mở ngay dưới nút ở mọi bề rộng.
+- Dưới 360px, dải dính đáy cao hơn khoảng đệm cuộn 132px. Trang thật: dưới 360px đặt khoảng đệm cuộn 176px, hoặc đo chiều cao dải rồi cộng 24px.
+- Bản mẫu chưa có: nút nguy hiểm, nút khóa đầy đủ, trạng thái "Khóa", "Chưa làm", "Đang làm", "Chờ xác nhận" (trạng thái nhiệm vụ), "Không phát sinh", "Hoàn thành chậm", nhãn "Cao bất thường", ô đậm nhạt, biểu đồ cột, thanh tiến độ, bảng từng đơn vị, hồ sơ đơn vị, lọc bảng. Các dòng này trong mục 11 và 9 đánh dấu "(đề xuất, bản mẫu chưa có)".
+- Độ đậm phông: bản mẫu chỉ có tệp Noto Serif 700 và Source Sans 3 400, 600. Trang thật chỉ dùng các tổ hợp này (mục 4.1); chữ Source Sans 3 đậm dùng 600.
+- Bản in: số "11/20" trên vòng lớn của trang Tổng quan có thể in đè lên vành màu của vòng (đo lần bốn). Trang thật kiểm lại bản in.
+- Trang thật hiện họ tên hoặc tên đơn vị của người đang đăng nhập, và tên quyền theo mục 3.1 của đặc tả. Dữ liệu mẫu của bản dùng thử chỉ dùng tên mẫu.
+
+## 19. Bảng rà cuối mỗi đợt
+
+Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (Playwright hoặc tương đương).
+
+1. Khi hệ thống còn dữ liệu mẫu: mọi trang có dải "Số liệu minh họa" (trên trang đã đăng nhập, ở đầu phần nội dung; trên trang Đăng nhập, ngay dưới khối đăng nhập) và dòng "Số liệu minh họa." ở chân trang?
+2. Mọi chữ nhìn thấy có cỡ từ 16px, kể cả chữ trong ô nhập, nhãn và chú giải?
+3. Mọi ô nhập, ô chọn và nút cao từ 44px (kể cả nhãn của ô đánh dấu)?
+4. Đo `scrollWidth` của trang: không lớn hơn `clientWidth` ở 320px, 390px và 1440px?
+5. Mọi màu chữ và nền dùng đúng biến và tỷ lệ ở mục 3.2, không có cặp dưới 4,5:1 cho chữ thường?
+6. Không có địa chỉ mạng ra ngoài trong HTML và CSS?
+7. Trang không có chữ hay bảng nào xếp hạng đơn vị (mục 2, điểm 3)?
+8. Dữ liệu mẫu chỉ dùng tên mẫu ("Xã Mẫu 01", "Sở Mẫu A"...), không gán số giả cho đơn vị có thật?
+9. Mọi ngày là dd/mm/yyyy, ngày và tháng hai chữ số?
+10. Mọi số dùng dấu chấm ngăn nghìn và dấu phẩy thập phân?
+11. Số 0 hiện là "0"; ô trống hiện "–" kèm chữ "Chưa có số liệu"?
+12. Mọi trạng thái có chữ hoặc số đi kèm, không chỉ có màu?
+13. Mọi số trên trang tổng hợp là liên kết bấm được?
+14. Mọi chỗ hiện tên rút gọn có tên đầy đủ đọc được (`title` và khối mở ra)?
+15. Câu cảnh báo mục 12 có đủ ở tệp, ô kết quả, ô khó khăn và đề xuất, bằng đúng nguyên văn?
+16. Lỗi và cảnh báo có nhãn chữ, ký hiệu (× và !) và màu riêng; đạt có nhãn chữ và màu, không có ký hiệu (mục 8.7); lỗi và cảnh báo hiện cạnh ô liên quan?
+17. Ô sai có `aria-invalid` và `aria-describedby` trỏ tới câu thông báo?
+18. Bấm Tab đi hết trang theo hai chiều ở 390px, 1024px và 1440px: mọi điểm dừng có viền tiêu điểm 3px; không điểm nào bị dải dính đáy che hoàn toàn (che một phần chỉ được phép với ô viết trên điện thoại, mục 18)?
+19. Trên điện thoại, Tab tới nút "Mục"; Enter và phím cách đều mở menu, Esc đóng và trả tiêu điểm về nút (mục 7.2 và 14)?
+20. Khi in: chữ đen trên nền trắng, nhãn và ô màu vẫn in, không khối nào bị cắt đôi, ô lý do chỉ in khi có chọn "Chưa có số liệu"?
+21. Có câu bắt buộc của đặc tả mục 8 ("Màn hình tổng hợp luôn ghi rõ đang tính trên bao nhiêu đơn vị đã xác nhận.") trên mọi màn hình tổng hợp (mục 10.5), với số đơn vị đã xác nhận đúng số thật?
+22. Không có tên nhiệm vụ, số liệu, trường nhập, trạng thái, quyền hay quy tắc nào được thêm, bớt hoặc đổi tên so với đặc tả (mục 2, điểm 1)?
+23. Trang Đăng nhập chỉ có một cổng với hai ô "Tên đăng nhập" và "Mật khẩu" (mục 2, điểm 2 và mục 20.1)?
+24. Không có trang xem công khai: khi chưa đăng nhập, mọi địa chỉ đều chuyển về trang Đăng nhập (mục 2, điểm 4)?
+25. Mọi chữ có dấu tiếng Việt hiện bằng phông đã nạp (Noto Serif hoặc Source Sans 3), không rơi về phông dự phòng (kiểm trong công cụ phát triển; mục 4.1 và 2, điểm 8)?
+26. Trang không giống trang Sơn La (mục 2, điểm 9): không có menu dọc nền xanh đen bên trái, thẻ trắng, tông xanh dương, hay bản đồ xã tô xanh lá?
+27. Không có cờ, huy hiệu, quốc huy hay biểu trưng tự vẽ; ô huy hiệu chỉ có chữ "Chỗ đặt huy hiệu (chờ Ban cung cấp)" (mục 2, điểm 10)?
+28. Tỷ lệ có mẫu số bằng 0 hiện "Không phát sinh", không hiện 0% (mục 9.4)?
+29. Không có bản đồ, và không có ô hay nhóm theo cụm địa bàn (đặc tả mục 16)?
+30. Mọi nhãn trạng thái đúng bảng mục 11 và mọi trường nhập đúng đặc tả?
+
+## 20. Mẫu cho các loại trang chưa có trong bản mẫu
+
+Toàn bộ mục này là đề xuất (bản mẫu chưa có các trang này). Chỉ dùng biến màu, phông và khoảng cách đã có ở mục 3 đến mục 5. Không có cặp màu mới nào trong mục này; nếu thêm màu mới phải tính tương phản trước khi dùng.
+
+### 20.1. Trang Đăng nhập (đặc tả mục 3.2)
+
+- Khung: không có thanh mục và không có khối người dùng. Thanh trên chỉ có hai dòng: "Hệ thống theo dõi thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU" (18px, đậm) và "Ban Nội chính Tỉnh ủy Thanh Hóa" (16px, `--chu-phu`).
+- Hoa văn trống đồng trang trí: 150px, mờ 30%, đặt ở đầu khối đăng nhập. Không đặt ở ô nhập.
+- Khối biểu mẫu một cột, bề rộng tối đa 420px, căn giữa. Nền `--khoi`, viền 1px `--duong`, bo 6px, đệm 24px.
+- Đúng hai ô: "Tên đăng nhập" và "Mật khẩu". Nhãn 16px, 600, `--chu`, đặt trên ô. Ô cao 44px, chữ 20px 600, kiểu ô nhập ở mục 8.5. Ô mật khẩu có nút hiện hoặc ẩn bằng chữ "Hiện" và "Ẩn" (cao 44px).
+- Nút chính "Đăng nhập", rộng đủ khối, cao 44px.
+- Chỗ hiện lỗi: một khung ngay trên nút, nhãn "Lỗi" và một câu chung: "Tên đăng nhập hoặc mật khẩu chưa đúng." Sai 5 lần thì câu thay bằng "Tài khoản tạm khóa 15 phút. Thử lại sau 15 phút." Không nói rõ ô nào sai.
+- Dưới nút, chữ 16px `--chu-phu`: "Quên mật khẩu? Liên hệ quản trị để được cấp mật khẩu tạm." (đề xuất).
+- Không hiện số liệu nào. Dải "Số liệu minh họa" ở mục 6 khi còn dữ liệu mẫu, đặt ngay dưới khối đăng nhập.
+- Chân trang có ô huy hiệu, đúng mục 6.1: "Chỗ đặt huy hiệu (chờ Ban cung cấp)".
+
+### 20.2. Trang Đổi mật khẩu (đặc tả mục 3.3)
+
+- Bắt buộc ở lần đăng nhập đầu. Khối cùng bề rộng như trang đăng nhập.
+- Ba ô: "Mật khẩu hiện tại", "Mật khẩu mới", "Nhập lại mật khẩu mới". Mỗi ô cao 44px.
+- Dòng yêu cầu "Tối thiểu 10 ký tự." hiện sẵn dưới ô "Mật khẩu mới", chữ 16px `--chu-phu`. Dòng này hiện cả khi chưa có lỗi.
+- Lỗi cạnh ô: viền 3px `--loi`, nhãn "Lỗi" và câu nói rõ sai gì, ví dụ "Mật khẩu mới phải có ít nhất 10 ký tự." hoặc "Hai ô mật khẩu mới không giống nhau."
+- Nút chính "Đổi mật khẩu", cao 44px. Không hiện cách băm hay thuật toán mật khẩu.
+
+### 20.3. Trang Quản trị (đặc tả mục 10.1, dòng 6)
+
+- Mục con dạng thanh ngang dưới tiêu đề, không dùng menu dọc. Các mục: "Tài khoản", "Đơn vị", "Nhập danh sách từ Excel", "Nhật ký", "Dữ liệu mẫu". Sau này thêm "Nhiệm vụ", "Biểu số liệu", "Kỳ báo cáo" (đặc tả mục 3.1 và 10.1).
+- Trên điện thoại thanh xuống dòng, mỗi mục cao 44px, lưới hai cột, không cuộn ngang.
+- Mục đang mở: chữ `--chu` 600, viền dưới 3px `--nhan`, có `aria-current="page"`.
+- Chỉ người có quyền Quản trị thấy trang này (đặc tả mục 3.1).
+
+### 20.4. Bảng danh sách dài (tài khoản, đơn vị, nhật ký)
+
+- Trên đầu bảng: ô tìm cao 44px, gợi ý "Tìm theo tên, gõ có dấu hay không dấu đều được." (16px). Bên cạnh là ô lọc dạng `select` cao 44px.
+- Phân trang dưới bảng: nút "Trước" và "Sau" (phụ, 44px), dòng ở giữa "Trang 2/10" (16px, `--chu-phu`). Mỗi trang 20 dòng (đề xuất).
+- Bảng rỗng: một dòng chữ "Chưa có dòng nào" (16px, `--chu-phu`), không chỉ để trống.
+- Tiêu đề cột `th scope="col"`, chữ 16px 600 `--chu-phu`. Cột đầu `th scope="row"` khi có.
+- Trên điện thoại mỗi dòng thành một khối. Mỗi ô có nhãn 16px `--chu-phu` đứng trước giá trị, không có hàng tiêu đề.
+- Bộ lọc trên đầu bảng dài (đề xuất, bản mẫu chưa có): các ô tìm và ô chọn xếp thành lưới bằng thành phần BoLoc. Các ô đều rộng bằng nhau, tối thiểu 200px mỗi ô; khi không đủ chỗ trên một hàng thì các ô tự xuống hàng (không ép một hàng, không có ô nào rộng gấp đôi). Từ 721 đến 1023px hai cột; điện thoại một cột. Nhãn luôn nằm trên ô, ô cao 44px ở mọi bề rộng.
+- Cột "Thao tác" của bảng (đề xuất, bản mẫu chưa có): nhóm nút trong ô xếp ngang, tự xuống dòng, cách nhau 8px (lớp nhom-nut trong bảng). Nút trong ô co theo ô, không ép rộng tối thiểu lớn. Ở mọi bề rộng, mỗi nút cao từ 44px.
+- Ô chọn của một dòng có thể bị khóa, kèm lý do bằng chữ trong ô (đề xuất, bản mẫu chưa có); lý do được đọc bằng trình đọc màn hình. Vùng bấm của ô chọn trong bảng tối thiểu 44 × 44px: ô đánh dấu 24px nằm trong nhãn 44px (đề xuất).
+
+### 20.5. Nhập danh sách từ Excel (đặc tả mục 3.3)
+
+- Bước 1, chọn tệp: nút "Chọn tệp Excel" (phụ, 44px) và lời nhắc mục 8.6 ngay dưới: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo."
+- Bước 2, xem trước: một dòng đếm, ba nhãn đặc: "Sẽ tạo N" (nhãn `--ok`), "Không cấp N" (nhãn `--chua`), "Lỗi N" (nhãn `--loi`). Bảng xem trước, mỗi dòng có cột "Trạng thái". Dòng lỗi ghi nhãn "Lỗi" và câu nói rõ sai gì: "Thiếu tên đơn vị", "Trùng tên đăng nhập với dòng 7", "Sai loại đơn vị".
+- Nút chính ghi rõ số tài khoản sẽ tạo: "Tạo N tài khoản". Khi còn dòng lỗi, nút bị khóa và có dòng "Còn K dòng lỗi phải sửa" (16px) (đề xuất; quyết định kỹ thuật theo ARCHITECTURE.md mục 6.5; Ban xác nhận, câu hỏi số 10, mục 17).
+- Bước 3, kết quả: thông báo "Đã tạo N tài khoản." (nhãn "Đạt"). Nút "Tải danh sách giao tài khoản" (chính, 44px). Ngay cạnh nút, một dòng 16px: "Chỉ tải được một lần. Mật khẩu tạm không hiện lại sau khi rời trang." Mỗi đơn vị một phiếu (đặc tả mục 3.3).
+
+### 20.6. Hộp xác nhận cho thao tác khó hoàn lại
+
+Dùng cho: khóa tài khoản, đặt lại mật khẩu, xóa toàn bộ dữ liệu mẫu (đặc tả mục 14).
+
+- Khung: nền `--khoi`, viền 2px `--loi`, bo 6px, đệm 20px, bề rộng tối đa 520px, căn giữa trên lớp phủ `rgba(35, 23, 16, 0.72)` (màu đã có trong file mẫu).
+- Tiêu đề 20px đậm, nêu thao tác. Nội dung 16px nêu hậu quả và việc không hoàn lại được.
+- Hai nút: nút nguy hiểm (viền 2px `--loi`, chữ `--loi`, cao 44px, nhãn chữ như "Khóa tài khoản", "Đặt lại mật khẩu", "Xóa dữ liệu mẫu") và nút "Hủy" (phụ, 44px).
+- Với xóa dữ liệu mẫu: ô nhập cụm từ xác nhận; nút nguy hiểm bị khóa cho đến khi gõ lại đúng cụm "XOA DU LIEU MAU" (đề xuất; đặc tả mục 14 chỉ nói "gõ lại một cụm từ"; cụm cố định theo ARCHITECTURE.md mục 6.8, không do quản trị đặt; câu hỏi số 12, mục 17).
+- Tiêu điểm khi mở: nút "Hủy". Esc đóng và tương đương "Hủy". Không có hành động nào chạy khi chỉ bấm Enter lần đầu vào hộp (đề xuất).
+
+### 20.7. Hiện mật khẩu tạm một lần
+
+- Khối nổi bật: nền `--khoi`, viền 2px `--nhan`, bo 6px, đệm 20px. Tiêu đề "Mật khẩu tạm của tài khoản" (20px đậm).
+- Mật khẩu hiện chữ 24px, 600, giãn chữ `letter-spacing: 0.12em` để đọc từng ký tự. Phông mono không có trong bộ phông, nên dùng Source Sans 3 (đề xuất).
+- Câu nhắc, nhãn "Lưu ý" màu `--nhan` đậm, chữ 16px: "Mật khẩu tạm chỉ hiện một lần. Ghi lại hoặc tải phiếu ngay; sau khi rời trang không xem lại được."
+- Không có nút sao chép tự động trong bản này (đề xuất).
+
+### 20.8. Thông báo, trạng thái và trang lỗi
+
+| Trường hợp | Cách hiện |
+|---|---|
+| Thành công | Khối có viền trái 4px `--ok`, nhãn "Đạt", câu "Đã lưu." (16px) |
+| Lỗi thao tác | Khối có viền trái 4px `--loi`, nhãn "Lỗi", câu nói rõ sai gì |
+| Đang tải | Dòng chữ "Đang tải dữ liệu..." 16px `--chu-phu`. Không dùng hình quay (không có chuyển động) |
+| Lỗi tải | "Không tải được dữ liệu. Thử lại sau ít phút." và nút "Thử lại" (phụ, 44px) |
+| Không tìm thấy trang | Tiêu đề "Không tìm thấy trang", dòng "Địa chỉ này không có trong hệ thống.", nút "Về trang chính" (chính, 44px) |
+| Không có quyền | "Bạn không có quyền xem mục này." và nút "Về trang của bạn" (chính, 44px). Không hiện dữ liệu nào |
+| Phiên hết hạn | Sau 30 phút không thao tác: hộp xác nhận, nội dung "Phiên làm việc đã hết vì không thao tác trong 30 phút." (số phút đổi theo cấu hình, mặc định 30). Câu "Nội dung đang nhập đã được lưu nháp." chỉ hiện ở trang có biểu nhập, từ đợt 2 (đợt 1 chưa có biểu nhập nên chưa có gì được lưu nháp), nút "Đăng nhập lại" (chính, 44px) |
+
+Mỗi thông báo có chữ và nhãn, không chỉ có màu. Thông báo lỗi tự đọc cho trình đọc màn hình (đề xuất, xem mục 14).
+
+## Kiểm tra của người viết (ghi lại khi viết file này)
+
+- Mọi mã màu ghi trong file, trừ các dòng đánh dấu "(đề xuất, bản mẫu chưa có)", đều có trong `giao-dien.css`.
+- Mọi tỷ lệ tương phản tính theo công thức WCAG. Cặp chữ thường thấp nhất đạt: `#D9822B` trên `#33231A` 5,14:1; `#4A2E1C` dưới chữ nhấn 4,41:1 không dùng.
+- Mọi giá trị px ghi là "đang dùng" đều có trong `giao-dien.css`; khoảng giữa ô số 14px và viền tiêu điểm `--chu` đã đối chiếu với bản mẫu.
+- Tỷ lệ tính theo WCAG: `#231710` trên `#F2C14E` 10,41:1; `#F4E9D8` trên `#4A2E1C` 10,30:1; `#F4E9D8` trên `#4A3327` 9,75:1; `#D08C3C` trên `#F2C14E` 1,67:1 (không dùng); `#33231A` trên `#4A2E1C` 1,22:1 (mục 9.3).
+- Không có chữ cấm, không có địa chỉ đường dẫn nội bộ, không có nháy cong.

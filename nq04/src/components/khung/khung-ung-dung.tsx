@@ -1,0 +1,63 @@
+/* Khung trang đã đăng nhập: mục chính theo quyền (ARCHITECTURE.md mục 8.1), khối người dùng. */
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
+import { useToi } from '@app/lib/phien';
+import { KhungTrang } from '@/components/ui';
+import type { MucChinh } from '@/components/ui';
+import type { Quyen } from '@/core/kieu';
+import { TEN_QUYEN } from '@/core/nhan';
+import { useCoDuLieuMau } from '@/hooks/use-trang-thai-he-thong';
+import { NutDangXuat } from './nut-dang-xuat';
+
+const HO_SO: MucChinh = { nhan: 'Hồ sơ đơn vị', href: '/don-vi' };
+const TONG_QUAN: MucChinh = { nhan: 'Tổng quan', href: '/tong-quan' };
+
+const MUC_THEO_QUYEN: Record<Quyen, MucChinh[]> = {
+  DON_VI: [{ nhan: 'Việc của đơn vị', href: '/viec-cua-don-vi' }],
+  THAM_DINH: [TONG_QUAN, HO_SO],
+  LANH_DAO: [TONG_QUAN, HO_SO],
+  QUAN_TRI: [{ nhan: 'Quản trị', href: '/quan-tri' }, HO_SO],
+};
+
+export function KhungUngDung({ children }: { children: ReactNode }) {
+  const toi = useToi();
+  const { pathname } = useLocation();
+  const coDuLieuMau = useCoDuLieuMau();
+
+  const muc = MUC_THEO_QUYEN[toi.quyen].map((m) => ({
+    ...m,
+    dangMo: pathname === m.href || pathname.startsWith(`${m.href}/`),
+  }));
+
+  return (
+    <KhungTrang
+      mucChinh={muc}
+      hoTen={toi.tenHienThi}
+      tenQuyen={TEN_QUYEN[toi.quyen]}
+      coDuLieuMau={coDuLieuMau}
+      renderTenHeThong={({ className, children: ten }) => (
+        <Link
+          className={className}
+          to={toi.trangDau}
+          title="Hệ thống theo dõi thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU"
+        >
+          {ten}
+        </Link>
+      )}
+      renderLienKet={(m, noiDung) => (
+        <Link to={m.href} aria-current={m.dangMo ? 'page' : undefined}>
+          {noiDung}
+        </Link>
+      )}
+      taiKhoan={
+        <>
+          <Link to="/tai-khoan">Tài khoản của tôi</Link>
+          <Link to="/doi-mat-khau">Đổi mật khẩu</Link>
+        </>
+      }
+      dangXuat={<NutDangXuat />}
+    >
+      {children}
+    </KhungTrang>
+  );
+}
