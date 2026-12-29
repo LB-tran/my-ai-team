@@ -19,9 +19,11 @@ import { HoaVanTrong } from "./hoa-van-trong";
 export interface KhungDangNhapProps {
   children: ReactNode;
   coDuLieuMau?: boolean;
+  /* Ngày giả lập dd/mm/yyyy: hiện trong dải "Số liệu minh họa" của trang đăng nhập. */
+  ngayGiaLap?: string;
 }
 
-export function KhungDangNhap({ children, coDuLieuMau = false }: KhungDangNhapProps) {
+export function KhungDangNhap({ children, coDuLieuMau = false, ngayGiaLap }: KhungDangNhapProps) {
   return (
     <div className="khung-dang-nhap">
       <a className="bo-qua" href="#noi-dung">
@@ -40,7 +42,7 @@ export function KhungDangNhap({ children, coDuLieuMau = false }: KhungDangNhapPr
           <HoaVanTrong className="hoa-van hoa-van--vua" />
           {children}
         </div>
-        {coDuLieuMau && <DaiMinhHoa />}
+        {coDuLieuMau && <DaiMinhHoa ngayGiaLap={ngayGiaLap} />}
       </main>
 
       <footer className="chan">

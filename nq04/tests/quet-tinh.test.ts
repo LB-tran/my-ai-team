@@ -16,6 +16,20 @@ const BO_QUA_DUONG_DAN = new Set(['prisma/generated']);
 const TEP_PDF_MINH_HOA = 'mocks/tep-minh-hoa.pdf';
 /** SHA-256 của tệp trên, đã rà nội dung từng byte. Thay tệp có chủ ý thì rà lại nội dung rồi mới sửa mã băm này. */
 const BAM_TEP_PDF_MINH_HOA = 'f9ec45ab930e0b835cbb75faf1f2c59fd63d145e59d832170c9aa7e8c89b2bb6';
+/**
+ * Đợt 3 (ARCHITECTURE.md mục 18.10): thêm ĐÚNG MỘT tệp PDF minh họa thứ hai, để dữ liệu mẫu có hai báo cáo quý của cùng
+ * một đơn vị mang hai tệp khác nội dung (điều chặn C7 cấm dùng lại tệp của kỳ trước). Cũng so nguyên văn một đường dẫn,
+ * cũng bị kiểm chặt và ghim mã băm. Đã rà từng byte ở lượt kiểm toán đợt 3: 615 byte, toàn ký tự in được, năm đối tượng,
+ * một trang, một dòng chữ.
+ */
+const TEP_PDF_MINH_HOA_2 = 'mocks/tep-minh-hoa-2.pdf';
+const BAM_TEP_PDF_MINH_HOA_2 = 'e615f5df6697f4af5b1da913aff719ad26c0cb018258e71013296e9205dbea18';
+const CAC_TEP_PDF_MINH_HOA: readonly string[] = [TEP_PDF_MINH_HOA, TEP_PDF_MINH_HOA_2];
+/** Dòng chữ duy nhất được vẽ trong từng tệp. */
+const DONG_CHU_PDF = {
+  [TEP_PDF_MINH_HOA]: 'BT /F1 20 Tf 60 740 Td (TEP MINH HOA - KHONG PHAI VAN BAN THAT) Tj ET',
+  [TEP_PDF_MINH_HOA_2]: 'BT /F1 14 Tf 40 760 Td (TEP MINH HOA 2 - KHONG PHAI VAN BAN THAT) Tj ET',
+} as const;
 
 function lietKe(thuMuc: string, ket: string[] = []): string[] {
   for (const ten of readdirSync(thuMuc)) {
@@ -124,25 +138,45 @@ describe('Mã chạy trên trình duyệt: không có đường chèn mã (XSS)'
     expect(lop).toMatch(/export const API_BASE = '\/api';/);
     // Token CSRF của phiên, cùng biến với các lệnh fetch.
     expect(ham).toContain("if (csrfToken) x.setRequestHeader('X-CSRF-Token', csrfToken);");
-    // Đúng bốn header, đều là hằng hoặc tham số đã mã hóa; kiểu thân cố định là PDF.
+    // Đúng bốn header ghi cứng, đều là hằng hoặc tham số đã mã hóa; kiểu thân cố định là PDF.
     expect([...ham.matchAll(/setRequestHeader\('([^']+)'/g)].map((m) => m[1]).sort()).toEqual(['Accept', 'Content-Type', 'X-CSRF-Token', 'X-Ten-Tep']);
     expect(ham).toContain("x.setRequestHeader('Content-Type', 'application/pdf');");
+    // Đợt 3 (mục 18.5): thêm ĐÚNG MỘT lối đặt header theo tên do nơi gọi đưa vào (để gửi X-Phien-Ban của báo cáo quý). Lối này
+    // đặt SAU bốn header ghi cứng, và mọi nơi gọi có truyền `headers` được ghim ở dưới: chỉ một nơi, đúng một header, giá trị
+    // là con số phiên bản. Thêm nơi gọi hay thêm header thì phải rà rồi mới sửa test này.
+    expect(ham.match(/setRequestHeader\(/g)).toHaveLength(5);
+    expect(ham).toContain('for (const [ten, giaTri] of Object.entries(tc.headers ?? {})) x.setRequestHeader(ten, giaTri);');
+    expect(ham.indexOf('Object.entries(tc.headers')).toBeGreaterThan(ham.indexOf("x.setRequestHeader('X-CSRF-Token', csrfToken)"));
     // Không gửi cookie sang nguồn khác, không đọc phản hồi dạng tài liệu, không đổi kiểu phản hồi.
     expect(ham).not.toMatch(/withCredentials|responseXML|responseType|overrideMimeType|responseURL|getResponseHeader|getAllResponseHeaders/);
     // Phản hồi chỉ được đọc như JSON, không đưa vào DOM.
     expect(ham).toMatch(/JSON\.parse\(x\.responseText\)/);
 
-    // Nơi gọi: đúng một tệp giao diện, đúng hai đường dẫn nhận PDF của mục 17.5, dựng từ mã số chứ không từ chữ người dùng gõ.
+    // Nơi gọi: đúng hai tệp giao diện. Minh chứng của việc (hai đường dẫn nhận PDF của mục 17.5) và tệp báo cáo quý (một đường
+    // dẫn của mục 18.5). Đường dẫn dựng từ mã số chứ không từ chữ người dùng gõ.
     const noiGoi = timViPham(TRINH_DUYET.filter((t) => t !== 'app/lib/api-client.ts'), /\btaiTepLen\s*[<(]/).map((d) => d.split(':')[0]);
-    expect([...new Set(noiGoi)]).toEqual(['src/components/viec/minh-chung-viec.tsx']);
+    expect([...new Set(noiGoi)].sort()).toEqual(['src/components/bao-cao/tep-bao-cao.tsx', 'src/components/viec/minh-chung-viec.tsx']);
     const giaoDien = boChuThich(doc('src/components/viec/minh-chung-viec.tsx'));
     expect(giaoDien.match(/\btaiTepLen\s*[<(]/g)).toHaveLength(1);
     expect(giaoDien).toContain("? (['POST', `${goc}/minh-chung/tep`] as const)");
     expect(giaoDien).toContain(": (['PUT', `/minh-chung/${dongId}/tep`] as const);");
     expect(giaoDien).toContain('const goc = `/viec-cua-toi/${nv.id}`;');
     expect(giaoDien).toContain('taiTepLen<ViecChiTiet>(method, path, tep, maHoaTenPdf(tep.name), {');
-    // Tên tệp đi qua encodeURIComponent trước khi thành header (không chèn được dòng header mới).
-    expect(giaoDien).toMatch(/function maHoaTenPdf\(ten: string\): string \{[\s\S]{0,200}return encodeURIComponent\(/);
+    // Lượt tải minh chứng không truyền header riêng nào.
+    expect(giaoDien).not.toMatch(/\bheaders\s*:/);
+    const baoCao = boChuThich(doc('src/components/bao-cao/tep-bao-cao.tsx'));
+    expect(baoCao.match(/\btaiTepLen\s*[<(]/g)).toHaveLength(1);
+    expect(baoCao).toContain('const goc = `/bao-cao-quy/cua-toi/${d.ky.id}/tep`;');
+    expect(baoCao).toContain("taiTepLen<BaoCaoQuy>('PUT', goc, tep, maHoaTenPdf(tep.name), {");
+    // Header riêng duy nhất trong cả phần trình duyệt: X-Phien-Ban, giá trị là con số phiên bản máy chủ đã trả.
+    expect(baoCao.match(/\bheaders\s*:/g)).toHaveLength(1);
+    expect(baoCao).toContain("headers: { 'X-Phien-Ban': String(d.phienBan) },");
+    expect(timViPham(TRINH_DUYET.filter((t) => t !== 'app/lib/api-client.ts'), /X-Phien-Ban/).map((d) => d.split(':')[0])).toEqual(['src/components/bao-cao/tep-bao-cao.tsx']);
+    // Tên tệp đi qua encodeURIComponent trước khi thành header (không chèn được dòng header mới). Từ đợt 3 hàm này dùng chung
+    // cho cả hai nơi gọi, nằm ở một tệp riêng; không nơi nào tự định nghĩa bản khác.
+    const tepPdf = boChuThich(doc('src/components/chung/tep-pdf.ts'));
+    expect(tepPdf).toMatch(/export function maHoaTenPdf\(ten: string\): string \{[\s\S]{0,200}return encodeURIComponent\(/);
+    expect(timViPham(TRINH_DUYET, /function maHoaTenPdf\b/).map((d) => d.split(':')[0])).toEqual(['src/components/chung/tep-pdf.ts']);
   });
 
   it('mọi tệp url(...) trong CSS là tệp phông nằm trong kho; không nhúng data: (CSP font-src chỉ cho phép cùng nguồn)', () => {
@@ -204,10 +238,13 @@ describe('Mã chạy trên trình duyệt: không có đường chèn mã (XSS)'
     expect(lop).toContain("taiTep: (path: string, tenMacDinh: string) => taiXuong('POST', path, tenMacDinh),");
     expect(lop).toContain("taiVe: (path: string, tenMacDinh: string) => taiXuong('GET', path, tenMacDinh),");
     expect(lop.match(/\btaiXuong\(/g)).toHaveLength(3);
-    // Nơi gọi api.taiVe: đúng một chỗ, địa chỉ dựng từ mã số tệp.
-    const noiGoi = timViPham(khac, /\bapi\.taiVe\s*\(/);
-    expect(noiGoi).toHaveLength(1);
-    expect(noiGoi[0]).toMatch(/^src\/components\/viec\/minh-chung-viec\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{tepId\}`, tenGoc\)/);
+    // Nơi gọi api.taiVe: đúng ba chỗ (minh chứng của việc; từ đợt 3 thêm tệp báo cáo quý ở màn nhập và màn chỉ xem). Cả ba
+    // đều tải qua GET /api/tep/:id, địa chỉ dựng từ mã số tệp máy chủ trả về, không từ chữ người dùng gõ.
+    const noiGoi = timViPham(khac, /\bapi\.taiVe\s*\(/).sort();
+    expect(noiGoi).toHaveLength(3);
+    expect(noiGoi[0]).toMatch(/^src\/components\/bao-cao\/chi-xem\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{tep\.id\}`, tep\.tenGoc\)/);
+    expect(noiGoi[1]).toMatch(/^src\/components\/bao-cao\/tep-bao-cao\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{d\.tep\.id\}`, d\.tep\.tenGoc\)/);
+    expect(noiGoi[2]).toMatch(/^src\/components\/viec\/minh-chung-viec\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{tepId\}`, tenGoc\)/);
   });
 });
 
@@ -329,7 +366,7 @@ describe('Giao diện không xếp hạng, không so đơn vị với nhau (đ�
  * Máy chủ không phân tích PDF (mục 17.3.7), còn tệp này được chép vào kho tệp của bản thử và người dùng thử sẽ mở nó,
  * nên nó phải là một trang chữ thuần, không nén, đọc được bằng mắt.
  */
-function loiTepPdfMinhHoa(b: Buffer): string[] {
+function loiTepPdfMinhHoa(b: Buffer, tep: keyof typeof DONG_CHU_PDF = TEP_PDF_MINH_HOA): string[] {
   const loi: string[] = [];
   const kiem = (dat: boolean, cau: string): void => {
     if (!dat) loi.push(cau);
@@ -345,10 +382,15 @@ function loiTepPdfMinhHoa(b: Buffer): string[] {
 
   // Git coi tệp này là văn bản (không có byte 0) nên có thể đổi kiểu xuống dòng khi lấy mã về trên Windows; khi đó tệp hỏng và mã băm lệch.
   kiem(!b.includes(0x0d), 'có ký tự CR: tệp đã bị đổi kiểu xuống dòng (cần đánh dấu là nhị phân trong .gitattributes)');
-  // Chỉ có ký tự in được và xuống dòng; ngoại lệ duy nhất là bốn byte đánh dấu nhị phân của dòng 2.
+  // Chỉ có ký tự in được và xuống dòng; ngoại lệ duy nhất là bốn byte đánh dấu nhị phân của dòng 2 ở tệp thứ nhất.
+  // Tệp thứ hai không có dòng đánh dấu đó: không byte nào ngoài ký tự in được.
   const dong = s.split('\n');
-  kiem(/^%[\x80-\xff]{4}$/.test(dong[1] ?? ''), 'dòng 2 không phải dấu nhị phân bốn byte');
-  kiem(/^[\x20-\x7e\n]*$/.test([dong[0], ...dong.slice(2)].join('\n')), 'có byte không in được ngoài dòng 2');
+  if (tep === TEP_PDF_MINH_HOA) {
+    kiem(/^%[\x80-\xff]{4}$/.test(dong[1] ?? ''), 'dòng 2 không phải dấu nhị phân bốn byte');
+    kiem(/^[\x20-\x7e\n]*$/.test([dong[0], ...dong.slice(2)].join('\n')), 'có byte không in được ngoài dòng 2');
+  } else {
+    kiem(/^[\x20-\x7e\n]*$/.test(s), 'có byte không in được');
+  }
 
   // Tên PDF không viết ở dạng mã hóa (#xx), nên hai phép so tên dưới đây không bị lách bằng cách viết /J#61vaScript.
   kiem(!s.includes('#'), 'có ký tự #');
@@ -366,7 +408,7 @@ function loiTepPdfMinhHoa(b: Buffer): string[] {
   kiem((s.match(/\/Type \/Page(?![A-Za-z])/g) ?? []).length === 1 && s.includes('/Count 1 '), 'không đúng một trang');
   const luong = [...s.matchAll(/\nstream\n([\s\S]*?)\nendstream\n/g)];
   kiem(luong.length === 1 && s.split('endstream').length === 2, 'không đúng một luồng nội dung');
-  kiem(luong[0]?.[1] === 'BT /F1 20 Tf 60 740 Td (TEP MINH HOA - KHONG PHAI VAN BAN THAT) Tj ET', 'luồng nội dung không phải đúng dòng chữ minh họa');
+  kiem(luong[0]?.[1] === DONG_CHU_PDF[tep], 'luồng nội dung không phải đúng dòng chữ minh họa');
   return loi;
 }
 
@@ -376,18 +418,19 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     for (const can of ['node_modules', 'dist', '.env', '.env.*', '!.env.example', 'prisma/generated', 'du-lieu']) expect(dong, can).toContain(can);
   });
 
-  it('không có tệp cơ sở dữ liệu, bảng tính, văn bản Word, tệp nén, khóa, chứng thư trong kho; tệp PDF duy nhất là tệp minh họa của dữ liệu mẫu', () => {
+  it('không có tệp cơ sở dữ liệu, bảng tính, văn bản Word, tệp nén, khóa, chứng thư trong kho; tệp PDF chỉ là hai tệp minh họa của dữ liệu mẫu', () => {
     const la = TAT_CA.filter((t) => /\.(db|sqlite|sqlite3|db-wal|db-shm|xlsx|xls|xlsm|csv|docx|doc|pdf|zip|7z|rar|gz|tar|pem|key|p12|pfx|crt|cer|jks|bak|dump|log)$/i.test(t));
-    expect(la.filter((t) => t !== TEP_PDF_MINH_HOA)).toEqual([]);
+    expect(la.filter((t) => !CAC_TEP_PDF_MINH_HOA.includes(t))).toEqual([]);
+    expect(la.sort()).toEqual([...CAC_TEP_PDF_MINH_HOA].sort());
   });
 
-  it('tệp nhị phân trong kho chỉ là sáu tệp phông chữ và đúng một tệp PDF minh họa', () => {
+  it('tệp nhị phân trong kho chỉ là sáu tệp phông chữ và đúng hai tệp PDF minh họa', () => {
     const nhiPhan = TAT_CA.filter((t) => !laVanBan(t));
-    const phongChu = nhiPhan.filter((t) => t !== TEP_PDF_MINH_HOA);
+    const phongChu = nhiPhan.filter((t) => !CAC_TEP_PDF_MINH_HOA.includes(t));
     expect(phongChu.every((t) => /^src\/styles\/phong-chu\/[a-z0-9-]+\.woff2$/.test(t)), phongChu.join(', ')).toBe(true);
     expect(phongChu).toHaveLength(6);
-    expect(nhiPhan.filter((t) => t === TEP_PDF_MINH_HOA)).toEqual([TEP_PDF_MINH_HOA]);
-    expect(nhiPhan).toHaveLength(7);
+    expect(nhiPhan.filter((t) => CAC_TEP_PDF_MINH_HOA.includes(t)).sort()).toEqual([...CAC_TEP_PDF_MINH_HOA].sort());
+    expect(nhiPhan).toHaveLength(8);
   });
 
   it('.gitattributes (17.11 điểm 9): tệp PDF, Excel, Word, phông chữ là nhị phân; .bat không bị đổi xuống dòng; không có bộ lọc hay lệnh nào', () => {
@@ -416,6 +459,32 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     expect(loiTepPdfMinhHoa(b)).toEqual([]);
     // Ghim nội dung: mọi thay đổi của tệp, dù một byte, phải được rà lại rồi mới sửa mã băm ở đầu tệp test này.
     expect(createHash('sha256').update(b).digest('hex')).toBe(BAM_TEP_PDF_MINH_HOA);
+  });
+
+  it('tệp PDF minh họa thứ hai (đợt 3): cùng bộ kiểm, cùng danh sách trắng tên PDF, không byte nào ngoài ký tự in được, đúng mã băm đã rà; khác nội dung với tệp thứ nhất', () => {
+    const b = readFileSync(path.join(GOC, TEP_PDF_MINH_HOA_2));
+    expect(loiTepPdfMinhHoa(b, TEP_PDF_MINH_HOA_2)).toEqual([]);
+    expect(createHash('sha256').update(b).digest('hex')).toBe(BAM_TEP_PDF_MINH_HOA_2);
+    // Hai tệp phải khác mã băm: dữ liệu mẫu dùng chúng cho hai kỳ liền nhau của cùng đơn vị, trùng thì C7 chặn lượt nạp.
+    expect(BAM_TEP_PDF_MINH_HOA_2).not.toBe(BAM_TEP_PDF_MINH_HOA);
+    // Bộ kiểm không cho tệp này đội lốt tệp kia, và bắt được biến thể nguy hiểm trên chính tệp thứ hai.
+    const goc = b.toString('latin1');
+    expect(loiTepPdfMinhHoa(b, TEP_PDF_MINH_HOA).length).toBeGreaterThan(0);
+    expect(loiTepPdfMinhHoa(readFileSync(path.join(GOC, TEP_PDF_MINH_HOA)), TEP_PDF_MINH_HOA_2).length).toBeGreaterThan(0);
+    const BIEN_THE: [string, string][] = [
+      ['tự chạy khi mở', goc.replace('/Type /Catalog', '/Type /Catalog /OpenAction 6 0 R')],
+      ['mã JavaScript', goc.replace('5 0 obj\n', '6 0 obj\n<< /S /JavaScript /JS (app.alert(1)) >>\nendobj\n5 0 obj\n')],
+      ['liên kết ra ngoài', goc.replace('5 0 obj\n', '6 0 obj\n<< /S /URI /URI (http://example.com/) >>\nendobj\n5 0 obj\n')],
+      ['luồng nén', goc.replace('<< /Length 71 >>', '<< /Length 71 /Filter /FlateDecode >>')],
+      ['dòng chữ khác', goc.replace('KHONG PHAI VAN BAN THAT', 'VAN BAN CHINH THUC')],
+      ['byte nhị phân', goc.replace('%PDF-1.4\n', '%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n')],
+      ['dữ liệu nối sau %%EOF', `${goc}<script>alert(1)</script>\n`],
+      ['xuống dòng kiểu Windows', goc.replaceAll('\n', '\r\n')],
+    ];
+    for (const [ten, noiDung] of BIEN_THE) {
+      expect(noiDung, ten).not.toBe(goc);
+      expect(loiTepPdfMinhHoa(Buffer.from(noiDung, 'latin1'), TEP_PDF_MINH_HOA_2).length, ten).toBeGreaterThan(0);
+    }
   });
 
   it('bộ kiểm tệp PDF minh họa bắt được từng biến thể nguy hiểm (để ngoại lệ không thành chỗ lọt, kể cả khi có người sửa mã băm)', () => {
@@ -503,12 +572,20 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     const dong = doc('.env.example').split('\n').filter((d) => d.trim() !== '');
     expect(dong.every((d) => d.startsWith('#'))).toBe(true);
     const bien = dong.map((d) => /^#\s*([A-Z][A-Z0-9_]*)=/.exec(d)?.[1]).filter(Boolean);
-    expect(bien.sort()).toEqual(['ALLOWED_HOSTS', 'COOKIE_SECURE', 'DATABASE_URL', 'HOST', 'LOGIN_LOCK_MINUTES', 'LOGIN_MAX_FAILURES', 'LOGIN_RATE_LIMIT', 'LOG_LEVEL', 'NODE_ENV', 'PORT', 'SESSION_ABSOLUTE_HOURS', 'SESSION_IDLE_MINUTES', 'TEP_MOI_DON_VI_MB', 'TEP_TONG_GB', 'THU_MUC_TEP', 'TRUST_PROXY']);
+    // Đợt 3 (mục 18.9) thêm đúng một biến: NGAY_GIA_LAP. Không phải bí mật; chỉ có hiệu lực ở bản thử có dữ liệu mẫu.
+    expect(bien.sort()).toEqual(['ALLOWED_HOSTS', 'COOKIE_SECURE', 'DATABASE_URL', 'HOST', 'LOGIN_LOCK_MINUTES', 'LOGIN_MAX_FAILURES', 'LOGIN_RATE_LIMIT', 'LOG_LEVEL', 'NGAY_GIA_LAP', 'NODE_ENV', 'PORT', 'SESSION_ABSOLUTE_HOURS', 'SESSION_IDLE_MINUTES', 'TEP_MOI_DON_VI_MB', 'TEP_TONG_GB', 'THU_MUC_TEP', 'TRUST_PROXY']);
     // Ba biến của kho tệp (mục 17.8): giá trị mẫu là đúng mặc định của kiến trúc, kho tệp nằm trong du-lieu/ (đã có trong .gitignore).
     const giaTri = new Map(dong.map((d) => /^#\s*([A-Z][A-Z0-9_]*)=(.*)$/.exec(d)).filter((m) => m !== null).map((m) => [m[1]!, m[2]!.trim()]));
     expect(giaTri.get('THU_MUC_TEP')).toBe('./du-lieu/tep');
     expect(giaTri.get('TEP_MOI_DON_VI_MB')).toBe('300');
     expect(giaTri.get('TEP_TONG_GB')).toBe('40');
+    // Ngày giả lập mẫu là đúng ngày của dữ liệu mẫu (mục 18.3.7, 18.10); dòng này đang là chú thích (đã kiểm ở trên), và
+    // phần chú giải phải nói rõ bản chính để trống và chỉ có hiệu lực khi có dữ liệu mẫu.
+    expect(giaTri.get('NGAY_GIA_LAP')).toBe('2027-07-15');
+    const viTri = dong.findIndex((d) => /^#\s*NGAY_GIA_LAP=/.test(d));
+    const chuGiai = dong.slice(viTri - 2, viTri).join(' ');
+    expect(chuGiai).toMatch(/bản chính/);
+    expect(chuGiai).toMatch(/Chỉ có hiệu lực khi hệ thống đang có dữ liệu mẫu/);
   });
 
   it('tệp test không chứa mật khẩu cố định: mật khẩu thử sinh ngẫu nhiên khi chạy', () => {

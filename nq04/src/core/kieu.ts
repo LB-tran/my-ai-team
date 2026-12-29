@@ -71,6 +71,8 @@ export interface PhienThongTin {
 
 export interface TrangThaiHeThong {
   coDuLieuMau: boolean;
+  /** Hôm nay theo đồng hồ giả lập của bản thử (mục 18.3.7); null khi đang chạy theo ngày thật. */
+  ngayGiaLap: Ngay | null;
 }
 
 export interface MucNhatKy {
@@ -242,6 +244,12 @@ export interface ViecHienThi {
   phienBan: number;
 }
 
+/** Lần hủy xác nhận gần nhất. Không kèm tên người hủy. */
+export interface HuyXacNhan {
+  lyDo: string;
+  luc: string;
+}
+
 export interface ViecChiTiet extends ViecHienThi {
   donVi: DonViTomTat;
   minhChung: MinhChung[];
@@ -250,6 +258,7 @@ export interface ViecChiTiet extends ViecHienThi {
   laDonViCuaBan: boolean;
   /** Chỉ người của Ban thấy; đơn vị luôn nhận null. */
   xacNhanBoiTen: string | null;
+  huyXacNhan: HuyXacNhan | null;
 }
 
 export interface ViecCuaDonVi {
@@ -273,6 +282,8 @@ export interface KyBaoCao {
   denNgay: Ngay;
   hanNop: Ngay;
   trangThai: TrangThaiKy;
+  /** Lý do lần mở lại gần nhất. Đơn vị luôn nhận null. */
+  lyDoMoLai: string | null;
 }
 
 /** Một điều kiện gửi chưa đạt. */
@@ -301,6 +312,7 @@ export interface SoLieuNen {
   traLaiLuc: string | null;
   guiLuc: string | null;
   xacNhanLuc: string | null;
+  huyXacNhan: HuyXacNhan | null;
   phienBan: number;
 }
 
@@ -321,4 +333,132 @@ export interface BanNhap {
   khoa: string;
   duLieu: Record<string, unknown>;
   capNhatLuc: string;
+}
+
+// ---------- Đợt 3: báo cáo quý (mục 18.5) ----------
+
+export const CAC_KIEU_CHI_TIEU = ['DEM', 'TIEN'] as const;
+export type KieuChiTieu = (typeof CAC_KIEU_CHI_TIEU)[number];
+
+export interface ChiTieu {
+  id: number;
+  ma: string;
+  ten: string;
+  donViTinh: string;
+  kieu: KieuChiTieu;
+  bieuSoRieng: BieuSoRieng | null;
+  canCu: string;
+  aiBao: string | null;
+}
+
+export interface OSoLieu {
+  chiTieu: ChiTieu;
+  /** DEM: số đếm; TIEN: nghìn đồng, số nguyên. */
+  giaTri: number | null;
+  chuaCoSoLieu: boolean;
+  lyDoTrong: string | null;
+  /** Cùng ô ở báo cáo quý liền trước của đơn vị; null: không có số. */
+  quyTruoc: number | null;
+}
+
+export const CAC_MA_SO_TU_TINH = ['THU_HOI_DAU', 'THU_HOI_CUOI', 'TY_LE_THU_HOI', 'DON_DAU', 'DON_CUOI', 'TY_LE_DON'] as const;
+export type MaSoTuTinh = (typeof CAC_MA_SO_TU_TINH)[number];
+
+export interface SoTuTinh {
+  ma: MaSoTuTinh;
+  kieu: 'TIEN' | 'DEM' | 'TY_LE';
+  /** TIEN: nghìn đồng; DEM: số; với TY_LE luôn null. */
+  giaTri: number | null;
+  /** Chỉ với TY_LE; `mau` = 0 thì hiện "Không phát sinh". */
+  tyLe: { tu: number; mau: number } | null;
+  /** Các ô chưa có số đang bị coi là 0 ("S07", hoặc "S07 của quý I/2027"); rỗng: không tạm tính. */
+  tamTinhVi: string[];
+  /** Lý do chưa tính được; khi đó `giaTri` và `tyLe` đều null. */
+  chuaTinhDuocVi: string | null;
+}
+
+/** Kết quả trong quý của một việc thường xuyên; null: "Chưa báo cáo". */
+export interface KetQuaViec {
+  nhiemVu: NhiemVu;
+  noiDung: string | null;
+}
+
+export type MaKiemTra = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'W1' | 'W2' | 'W3' | 'W4';
+
+export interface MucKiemTra {
+  ma: MaKiemTra;
+  /** Mã ô ("S05") hoặc tên trường ("soBaoCao", "tep"). */
+  o: string | null;
+  thongBao: string;
+}
+
+export interface KetQuaKiemTra {
+  loi: MucKiemTra[];
+  canhBao: MucKiemTra[];
+}
+
+/** Điều kiện ngoài 8 điều chặn: kỳ, số liệu nền, báo cáo quý liền trước. */
+export interface ChuaGuiDuocVi {
+  ma: 'KY' | 'SO_LIEU_NEN' | 'QUY_TRUOC';
+  thongBao: string;
+}
+
+export interface BaoCaoQuy {
+  id: number | null;
+  donVi: DonViTomTat;
+  ky: KyBaoCao;
+  homNay: Ngay;
+  /** null: chưa lưu lần nào. */
+  trangThai: TrangThaiBaoCao | null;
+  nhapSo: boolean;
+  laDonViCuaBan: boolean;
+  duocSua: boolean;
+  /** `soLieu` và `soTuTinh` đều rỗng khi đơn vị không nhập số. */
+  soLieu: OSoLieu[];
+  soTuTinh: SoTuTinh[];
+  ketQuaViec: KetQuaViec[];
+  soBaoCao: string | null;
+  ngayKy: Ngay | null;
+  khoKhan: string | null;
+  deXuat: string | null;
+  nguoiLapHoTen: string | null;
+  nguoiLapSdt: string | null;
+  tep: TepTomTat | null;
+  /** Tính trên dữ liệu đã lưu. */
+  kiemTra: KetQuaKiemTra;
+  chuaGuiDuocVi: ChuaGuiDuocVi[];
+  nopSauHan: boolean;
+  yKienTraLai: string | null;
+  traLaiLuc: string | null;
+  huyXacNhan: HuyXacNhan | null;
+  guiLuc: string | null;
+  xacNhanLuc: string | null;
+  /** Chỉ người của Ban thấy; đơn vị luôn nhận null. */
+  xacNhanBoiTen: string | null;
+  phienBan: number;
+}
+
+export interface BaoCaoQuyTomTat {
+  ky: KyBaoCao;
+  id: number | null;
+  trangThai: TrangThaiBaoCao | null;
+  guiLuc: string | null;
+  nopSauHan: boolean;
+  duocSua: boolean;
+}
+
+export const CAC_DAU_HIEU_BAO_CAO = ['W1', 'W2', 'W4', 'NOP_SAU_HAN'] as const;
+export type DauHieuBaoCao = (typeof CAC_DAU_HIEU_BAO_CAO)[number];
+
+export interface BaoCaoChoXacNhan {
+  id: number;
+  donVi: DonViTomTat & { laDonViCuaBan: boolean };
+  ky: KyBaoCao;
+  trangThai: TrangThaiBaoCao;
+  soBaoCao: string | null;
+  ngayKy: Ngay | null;
+  guiLuc: string | null;
+  dauHieu: DauHieuBaoCao[];
+  coKhoKhan: boolean;
+  coDeXuat: boolean;
 }

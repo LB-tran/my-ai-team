@@ -1,10 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@app/lib/api-client';
-
-export interface DemCho {
-  viec: number;
-  soLieuNen: number;
-}
+import type { DemCho } from '@app/lib/api-types';
 
 /** Số mục đang chờ Thẩm định. Không gọi theo chu kỳ; làm mới sau mỗi lần xử lý và khi chuyển trang. */
 export function useDemCho(bat: boolean) {

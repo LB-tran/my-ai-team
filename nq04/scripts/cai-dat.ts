@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { taoDb } from '@/models/db';
+import { napDuLieuGocDot3 } from '@/models/du-lieu-goc';
 import { THU_MUC_GOC } from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
@@ -33,10 +34,14 @@ async function capNhatCsdl(): Promise<void> {
   if (r.status !== 0) throw new LoiLenh(`Không tạo được cơ sở dữ liệu.\n${r.stdout ?? ''}${r.stderr ?? ''}`);
 }
 
-await chayLenh(async (dv) => {
+await chayLenh(async (dv, db) => {
   // Chỉ nạp khi còn trống. Không gọi dv.khoiDong(): nó dọn tệp tạm của máy chủ đang chạy.
   const danhMuc = await dv.danhMuc.khoiTao();
   if (danhMuc.soNhom > 0) console.log(`Đã nạp danh mục: ${danhMuc.soNhom} nhóm, ${danhMuc.soNhiemVu} nhiệm vụ.`);
+  const dot3 = await napDuLieuGocDot3(db);
+  if (dot3.soChiTieu + dot3.soKy + dot3.soCauHinh > 0) {
+    console.log(`Đã nạp biểu số liệu quý: ${dot3.soChiTieu} chỉ tiêu, ${dot3.soKy} kỳ quý, ${dot3.soCauHinh} ngưỡng cảnh báo.`);
+  }
   if (await dv.taiKhoan.daCoQuanTri()) {
     console.log('Tài khoản quantri đã có. Không thay đổi gì.');
     console.log('Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri');

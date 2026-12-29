@@ -40,6 +40,7 @@ model DonVi {
   taiKhoan     TaiKhoan?
   viecDonVi    ViecDonVi[]
   soLieuNen    SoLieuNen?
+  baoCaoKy     BaoCaoKy[]
 
   @@index([loai, tenKhongDau])
   @@map("don_vi")
@@ -194,6 +195,7 @@ model NhiemVu {
   taoLuc        DateTime    @default(now())
   capNhatLuc    DateTime    @updatedAt
   viecDonVi     ViecDonVi[]
+  ketQuaViec    KetQuaViec[]
 
   @@index([nhomId, thuTu])
   @@map("nhiem_vu")
@@ -220,6 +222,9 @@ model ViecDonVi {
   yKienTraLai       String? // ≤ 1.000; xóa khi đơn vị gửi lại
   traLaiLuc         DateTime?
   traLaiBoiId       Int?
+  lyDoHuyXacNhan    String? // ≤ 1.000; lần hủy xác nhận gần nhất (mục 18.13)
+  huyXacNhanLuc     DateTime?
+  huyXacNhanBoiId   Int?
   phienBan          Int           @default(0) // tăng 1 mỗi lần ghi (khóa lạc quan)
   taoLuc            DateTime      @default(now())
   capNhatLuc        DateTime      @updatedAt
@@ -259,6 +264,7 @@ model Tep {
   taiLenBoiId Int
   taoLuc      DateTime   @default(now())
   minhChung   MinhChung?
+  baoCaoKy    BaoCaoKy?
 
   @@index([donViId])
   @@index([bam])
@@ -276,7 +282,9 @@ model KyBaoCao {
   trangThai  TrangThaiKy
   taoLuc     DateTime    @default(now())
   capNhatLuc DateTime    @updatedAt
+  lyDoMoLai  String? // ≤ 500; lý do lần mở lại gần nhất
   soLieuNen  SoLieuNen[]
+  baoCaoKy   BaoCaoKy[]
 
   @@unique([loai, nam, quy])
   @@map("ky_bao_cao")
@@ -298,6 +306,9 @@ model SoLieuNen {
   yKienTraLai   String?
   traLaiLuc     DateTime?
   traLaiBoiId   Int?
+  lyDoHuyXacNhan  String? // ≤ 1.000; lần hủy xác nhận gần nhất (mục 18.13)
+  huyXacNhanLuc   DateTime?
+  huyXacNhanBoiId Int?
   phienBan      Int             @default(0)
   taoLuc        DateTime        @default(now())
   capNhatLuc    DateTime        @updatedAt
@@ -316,4 +327,110 @@ model BanNhap {
 
   @@unique([taiKhoanId, khoa])
   @@map("ban_nhap")
+}
+
+// Đợt 3 (ARCHITECTURE.md mục 18.2). Số của ô: DEM là số đếm, TIEN là nghìn đồng.
+enum KieuChiTieu {
+  DEM
+  TIEN
+}
+
+// Biểu số liệu quý: 12 số chung và 8 số riêng. Ẩn (anTuLuc), không xóa.
+model ChiTieu {
+  id          Int          @id @default(autoincrement())
+  ma          String       @unique // S01..S12, CA1, CA2, KS1..KS3, TA1..TA3
+  ten         String // cột "Số liệu", nguyên văn đặc tả
+  donViTinh   String
+  kieu        KieuChiTieu
+  bieuSoRieng BieuSoRieng? // null = số chung
+  canCu       String
+  aiBao       String? // cột "Ai báo"; số riêng không có
+  tuKyId      Int? // đợt 6: ô mới chỉ tính từ kỳ được thêm; null = từ đầu
+  anTuLuc     DateTime?
+  thuTu       Int
+  taoLuc      DateTime     @default(now())
+  capNhatLuc  DateTime     @updatedAt
+  soLieu      SoLieu[]
+
+  @@map("chi_tieu")
+}
+
+// Báo cáo quý của một đơn vị ở một kỳ.
+model BaoCaoKy {
+  id              Int             @id @default(autoincrement())
+  donViId         Int
+  donVi           DonVi           @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  kyId            Int
+  ky              KyBaoCao        @relation(fields: [kyId], references: [id], onDelete: Restrict)
+  trangThai       TrangThaiBaoCao
+  soBaoCao        String? // ≤ 50
+  ngayKy          String?
+  khoaSoBaoCao    String? // "<phần số>/<năm ký>"; đặt khi gửi, dùng dò trùng
+  khoKhan         String? // ≤ 1.000
+  deXuat          String? // ≤ 1.000
+  nguoiLapHoTen   String? // ≤ 100
+  nguoiLapSdt     String? // ≤ 20
+  tepId           Int?            @unique // tệp báo cáo đã ký số
+  tep             Tep?            @relation(fields: [tepId], references: [id], onDelete: Restrict)
+  guiLuc          DateTime?
+  guiBoiId        Int?
+  xacNhanLuc      DateTime?
+  xacNhanBoiId    Int?
+  yKienTraLai     String?
+  traLaiLuc       DateTime?
+  traLaiBoiId     Int?
+  lyDoHuyXacNhan  String? // ≤ 1.000
+  huyXacNhanLuc   DateTime?
+  huyXacNhanBoiId Int?
+  phienBan        Int             @default(0)
+  taoLuc          DateTime        @default(now())
+  capNhatLuc      DateTime        @updatedAt
+  soLieu          SoLieu[]
+  ketQuaViec      KetQuaViec[]
+
+  @@unique([donViId, kyId])
+  @@index([kyId, trangThai])
+  @@map("bao_cao_ky")
+}
+
+model SoLieu {
+  id         Int      @id @default(autoincrement())
+  baoCaoKyId Int
+  baoCaoKy   BaoCaoKy @relation(fields: [baoCaoKyId], references: [id], onDelete: Restrict)
+  chiTieuId  Int
+  chiTieu    ChiTieu  @relation(fields: [chiTieuId], references: [id], onDelete: Restrict)
+  giaTri     BigInt? // null = chưa có số liệu (khác 0)
+  lyDoTrong  String? // ≤ 500
+  taoLuc     DateTime @default(now())
+  capNhatLuc DateTime @updatedAt
+
+  @@unique([baoCaoKyId, chiTieuId])
+  @@index([chiTieuId])
+  @@map("so_lieu")
+}
+
+// Kết quả trong quý của việc thường xuyên.
+model KetQuaViec {
+  id         Int      @id @default(autoincrement())
+  baoCaoKyId Int
+  baoCaoKy   BaoCaoKy @relation(fields: [baoCaoKyId], references: [id], onDelete: Restrict)
+  nhiemVuId  Int
+  nhiemVu    NhiemVu  @relation(fields: [nhiemVuId], references: [id], onDelete: Restrict)
+  noiDung    String // 1 đến 1.000
+  taoLuc     DateTime @default(now())
+  capNhatLuc DateTime @updatedAt
+
+  @@unique([baoCaoKyId, nhiemVuId])
+  @@index([nhiemVuId])
+  @@map("ket_qua_viec")
+}
+
+// Ngưỡng cảnh báo và cấu hình sửa được từ giao diện.
+model CauHinh {
+  khoa         String   @id
+  giaTri       Json
+  capNhatLuc   DateTime @updatedAt
+  capNhatBoiId Int?
+
+  @@map("cau_hinh")
 }

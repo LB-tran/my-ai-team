@@ -1,6 +1,85 @@
-# Hướng dẫn cập nhật từ bản đợt 1 lên bản đợt 2 (Windows)
+# Hướng dẫn cập nhật phần mềm (Windows)
 
-Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu**.
+Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có hai phần: cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2, dùng cho bản hiện tại), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+
+---
+
+## Phần 2. Cập nhật từ bản đợt 2 lên bản đợt 3
+
+Bản đợt 3 thêm phần **báo cáo quý**: đơn vị nhập số và gửi báo cáo, Phòng 2 xác nhận hoặc trả lại, Quản trị mở và khóa kỳ báo cáo. Dữ liệu thật của đợt 2 (đơn vị, tài khoản, việc, số liệu nền, nhật ký) được giữ nguyên.
+
+**Lưu ý trước khi bắt đầu:**
+
+- Làm đúng thứ tự. Bước 2 (sao lưu) là bản để quay về nếu có sự cố.
+- Bước cài đặt (Bước 4) cần **mạng Internet**.
+- Bước 5 (xóa và nạp lại dữ liệu mẫu) chỉ làm trên **bản thử**, không làm trên bản chính.
+- Các tệp `.bat` và bước này **chưa được thử trên máy Windows thật**. Nếu màn hình khác với hướng dẫn, dừng lại, chụp màn hình và gửi người hỗ trợ.
+
+### Bước 1. Dừng hệ thống
+
+Làm như Bước 1 của Phần 1: đóng cửa sổ **chay.bat** và đợi cho cửa sổ đóng hẳn.
+
+### Bước 2. Sao lưu toàn bộ dữ liệu
+
+1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-3-dd-mm-yyyy`.
+2. Mở thư mục đích và kiểm tra: phải có tệp cơ sở dữ liệu **và** thư mục `tep`.
+3. Nên chép thêm cả thư mục `C:\nq04` (bản đợt 2) sang nơi khác, đặt tên `nq04-truoc-dot-3`, để có thể quay về bản đợt 2 nguyên vẹn (xem cuối Phần 2).
+
+### Bước 3. Chép bản mới đè lên bản cũ
+
+1. Lấy bản mới của phần mềm từ người phát triển.
+2. Chép các tệp của bản mới vào `C:\nq04`, chọn **Đồng ý / Thay thế** khi Windows hỏi có ghi đè không.
+3. **Giữ nguyên** thư mục **`du-lieu`** và tệp **`.env`** trong `C:\nq04`. Không chép đè hai thứ này. Nếu Windows hỏi "Có muốn thay thế thư mục `du-lieu`?", chọn **Bỏ qua**.
+4. Nếu `.env` có dòng `THU_MUC_TEP` đặt sai chỗ, sửa theo Bước 3 của Phần 1.
+
+### Bước 4. Chạy cài đặt để tạo bảng báo cáo quý
+
+1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
+2. Khi xong, cửa sổ hiện `CAI DAT XONG. Chay tep chay.bat de mo he thong.`. Bấm phím bất kỳ để đóng.
+3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không phải đặt lại mật khẩu `quantri`.
+
+Bước này thêm các bảng của báo cáo quý và tạo bốn kỳ quý năm 2027 ở trạng thái **chưa mở**. Quản trị mở từng kỳ khi cần (xem bản hướng dẫn thử đợt 3).
+
+### Bước 5. Chỉ trên bản thử: xóa dữ liệu mẫu đợt 2 và nạp lại
+
+Nếu bản thử đang có dữ liệu mẫu của đợt 2 (các đơn vị "Xã Mẫu 01", "Sở Mẫu A"...), phải nạp lại để có báo cáo quý mẫu. Bản chính không có dữ liệu mẫu, bỏ qua bước này.
+
+1. Bấm đúp **chay.bat** để mở hệ thống (cửa sổ có chữ `DANG CHAY HE THONG`). Đăng nhập `quantri`, bấm **Quản trị**, rồi bấm **Dữ liệu mẫu**, rồi bấm **Xóa toàn bộ dữ liệu mẫu**.
+2. Trong hộp, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp. Máy báo **Đã xóa 23 đơn vị mẫu và 25 tài khoản mẫu.** Dữ liệu thật và nhật ký được giữ nguyên.
+3. Đóng cửa sổ **chay.bat** (nên đóng trước cho chắc). Bấm đúp **nap-du-lieu-mau.bat**, gõ **C**. Sau khi nạp xong, bấm đúp **chay.bat** để mở lại hệ thống.
+
+   Nếu bản thử đã nhập đơn vị thật từ Excel, lệnh nạp từ chối với câu "Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.". Khi đó không nạp được dữ liệu mẫu; dùng một bản thử mới, không dùng bản đã có đơn vị thật.
+4. Tệp này tự thêm dòng `NGAY_GIA_LAP=2027-07-15` vào cuối `.env` nếu `.env` chưa có dòng đó, và báo "đã thêm". Không cần tự mở `.env`. Dòng này làm máy tính giả như đang ở tháng 7/2027, để thử báo cáo quý. Chỉ có hiệu lực khi còn dữ liệu mẫu.
+5. Máy in ra tài khoản thử và mật khẩu tạm. Ghi lại ngay, vì chỉ hiện một lần.
+6. Sau khi xóa dữ liệu mẫu, dải **Số liệu minh họa. Ngày giả lập: 15/07/2027.** không còn hiện trên các trang (đã đo ở trang Quản trị). Nếu sau khi nạp lại dải đầu trang không có "Ngày giả lập: 15/07/2027.", đóng cửa sổ **chay.bat** rồi mở lại.
+
+### Bước 6. Mở hệ thống và kiểm tra
+
+1. Bấm đúp **chay.bat**. Nếu cửa sổ báo `Cơ sở dữ liệu chưa được cập nhật cho bản mới`, đóng cửa sổ, làm lại Bước 4, rồi mở lại.
+2. Mở trình duyệt, vào `http://localhost:3004` (bản thử: `http://localhost:3005`).
+3. Kiểm tra theo bảng sau.
+
+| Đăng nhập bằng | Phải thấy |
+|---|---|
+| `canbo_mau1` (Phòng 2) | Thanh mục có **Chờ xác nhận**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ**. Trong **Chờ xác nhận** có chip **Báo cáo quý** |
+| `xa_mau01` (đơn vị, bản thử) | Thanh mục đầu trang có **Việc của đơn vị**, **Số liệu nền**, **Báo cáo quý** |
+| `quantri` | Mục **Quản trị** có **Kỳ báo cáo**. Trong đó có bốn kỳ quý năm 2027 |
+
+**Cách nhận biết đã lên bản đợt 3:** thanh mục đầu trang của đơn vị có mục **Báo cáo quý**, Phòng 2 thấy chip **Báo cáo quý**, và Quản trị có mục **Kỳ báo cáo**. Trên bản thử có dữ liệu mẫu, mọi trang có dải "Số liệu minh họa. Ngày giả lập: 15/07/2027.".
+
+### Sự cố thường gặp
+
+- Khi nạp dữ liệu mẫu, nếu máy báo **"Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa dữ liệu mẫu rồi nạp lại."**: đăng nhập `quantri`, vào **Quản trị**, mục **Dữ liệu mẫu**, bấm **Xóa toàn bộ dữ liệu mẫu**, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp. Sau đó đóng **chay.bat**, chạy **nap-du-lieu-mau.bat** (gõ **C**), rồi mở lại **chay.bat**.
+
+### Quay về bản đợt 2
+
+Làm như mục **Quay về bản cũ** của Phần 1, với một khác biệt: bản cũ là bản đợt 2 có thư mục `nq04-truoc-dot-3`. Bước chép lại `du-lieu` **từ bản sao lưu ở Bước 2** là **bắt buộc**. Bản đợt 2 gặp dữ liệu đã lên đợt 3 thì **từ chối chạy** với câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.". Vì vậy phải chép lại `du-lieu` từ bản sao lưu, như trên, rồi mới mở được.
+
+Nếu bản đợt 2 không mở được và cửa sổ in câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này...", thì đó là dấu hiệu dữ liệu đã lên đợt 3: làm lại các bước trên bằng đúng bản sao lưu `du-lieu` ở Bước 2.
+
+---
+
+## Phần 1. Cập nhật từ bản đợt 1 lên bản đợt 2
 
 **Lưu ý trước khi bắt đầu:**
 
@@ -139,3 +218,4 @@ Sau khi quay về bản cũ, **không** chạy `cai-dat.bat` của bản mới t
 - Bản cập nhật này **chưa được thử trên máy Windows thật**. Các bước ở trên dựa trên thiết kế của phần mềm.
 - Nên cập nhật ở bản thử trước. Khi bản thử chạy ổn, mới cập nhật bản chính.
 - Sao lưu thủ công là cách duy nhất ở đợt 2. Lệnh sao lưu tự động sẽ có ở đợt sau.
+- Đường cập nhật từ đợt 2 lên đợt 3 đã thử một phần trên Linux: xóa dữ liệu mẫu bằng giao diện quản trị, nạp lại bằng lệnh tương đương với `nap-du-lieu-mau.bat`, và chạy lại cài đặt (báo "Tài khoản quantri đã có. Không thay đổi gì."). Chưa thử được bản đợt 2 thật có dữ liệu đơn vị thật, chưa thử tệp `.bat` trên Windows.

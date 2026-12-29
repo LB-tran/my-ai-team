@@ -13,6 +13,8 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'INVALID_STATE'
+  | 'KY_KHONG_MO'
+  | 'KIEM_TRA_KHONG_DAT'
   | 'GONE'
   | 'PAYLOAD_TOO_LARGE'
   | 'RATE_LIMITED'
@@ -32,6 +34,8 @@ export const ERROR_HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
   NOT_FOUND: 404,
   CONFLICT: 409,
   INVALID_STATE: 409,
+  KY_KHONG_MO: 409,
+  KIEM_TRA_KHONG_DAT: 422,
   GONE: 410,
   PAYLOAD_TOO_LARGE: 413,
   RATE_LIMITED: 429,
@@ -52,6 +56,8 @@ export const DEFAULT_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   NOT_FOUND: 'Không tìm thấy dữ liệu.',
   CONFLICT: 'Dữ liệu bị trùng hoặc đã thay đổi.',
   INVALID_STATE: 'Không thực hiện được thao tác này ở trạng thái hiện tại.',
+  KY_KHONG_MO: 'Kỳ báo cáo này không mở nên không thay đổi được.',
+  KIEM_TRA_KHONG_DAT: 'Báo cáo chưa đủ điều kiện gửi. Xem phần kiểm tra trước khi gửi.',
   GONE: 'Danh sách này chỉ tải được một lần và không còn nữa. Dùng chức năng đặt lại mật khẩu nếu cần cấp lại.',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên vượt quá giới hạn cho phép.',
   RATE_LIMITED: 'Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau.',
@@ -114,6 +120,10 @@ export const notFound = (message?: string): AppError => new AppError('NOT_FOUND'
 export const conflict = (message?: string, details?: unknown): AppError => new AppError('CONFLICT', message, details);
 export const invalidState = (message?: string, details?: unknown): AppError =>
   new AppError('INVALID_STATE', message, details);
+export const kyKhongMo = (message?: string): AppError => new AppError('KY_KHONG_MO', message);
+/** `details` là KetQuaKiemTra cùng `chuaGuiDuocVi`. */
+export const kiemTraKhongDat = (details: unknown, message?: string): AppError =>
+  new AppError('KIEM_TRA_KHONG_DAT', message, details);
 export const gone = (message?: string): AppError => new AppError('GONE', message);
 export const payloadTooLarge = (message?: string): AppError => new AppError('PAYLOAD_TOO_LARGE', message);
 export const rateLimited = (message?: string): AppError => new AppError('RATE_LIMITED', message);

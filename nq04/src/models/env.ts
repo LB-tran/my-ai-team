@@ -1,5 +1,6 @@
 // Đọc và kiểm biến môi trường (ARCHITECTURE.md mục 10.1, 17.8). Chạy được khi không có .env.
 import { z } from 'zod';
+import { laNgay } from '../core/ngay';
 import { CSDL_MAC_DINH, namTrongThuMucCam, napTepEnv, quyDoiThuMucTep, quyDoiUrlCsdl, THU_MUC_TEP_MAC_DINH } from './duong-dan';
 
 napTepEnv();
@@ -55,6 +56,8 @@ const schema = z.object({
     ),
   TEP_MOI_DON_VI_MB: soNguyen(300, 1, 10000),
   TEP_TONG_GB: soNguyen(40, 1, 10000),
+  // Ngày giả lập cho bản thử (mục 18.3.7). Ở đây chỉ kiểm dạng.
+  NGAY_GIA_LAP: z.string().refine(laNgay, 'phải là ngày có thật dạng yyyy-mm-dd').optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'], { error: 'mức log không hợp lệ' })
     .default('info'),
@@ -71,7 +74,9 @@ const parsed = schema.safeParse(nguon);
 if (!parsed.success) {
   // Chỉ in tên biến và lý do, không in giá trị.
   const loi = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
-  throw new Error(`Cấu hình môi trường không hợp lệ:\n${loi}`);
+  // Không ném lỗi: để Node không in vết lỗi cho người dùng (mục 18.14).
+  console.error(`Cấu hình môi trường không hợp lệ:\n${loi}`);
+  process.exit(1);
 }
 
 export const env = {

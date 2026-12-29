@@ -34,7 +34,7 @@ function tepGuiLen(req: Request): TepGuiLen {
 }
 
 /** Bị từ chối giữa chừng: đọc bỏ phần còn lại để phía gửi nhận được câu báo và kết nối không bị treo. */
-async function nhan<T>(req: Request, viec: (vao: TepGuiLen) => Promise<T>): Promise<T> {
+export async function nhanTep<T>(req: Request, viec: (vao: TepGuiLen) => Promise<T>): Promise<T> {
   try {
     return await viec(tepGuiLen(req));
   } catch (e) {
@@ -52,11 +52,11 @@ export function taoTepController({ dv }: NguCanhUngDung) {
   return {
     async them(req: Request, res: Response) {
       const id = layThamSo(res, nhiemVuParams).nhiemVuId;
-      res.status(201).json({ data: await nhan(req, (vao) => dv.viec.themTep(id, vao, nguoi(req))) });
+      res.status(201).json({ data: await nhanTep(req, (vao) => dv.viec.themTep(id, vao, nguoi(req))) });
     },
     async gan(req: Request, res: Response) {
       const id = layThamSo(res, idParams).id;
-      res.json({ data: await nhan(req, (vao) => dv.viec.ganTep(id, vao, nguoi(req))) });
+      res.json({ data: await nhanTep(req, (vao) => dv.viec.ganTep(id, vao, nguoi(req))) });
     },
     async taiVe(req: Request, res: Response) {
       const { id } = layThamSo(res, idParams);

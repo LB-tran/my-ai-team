@@ -7,7 +7,7 @@ import { doiHoiQuyen } from '@/auth/context';
 import { gone, invalidState } from '@/core/errors';
 import type { PhieuGiao } from '@/core/kieu';
 import { MAT_KHAU_TOI_THIEU } from '@/core/mat-khau';
-import { PHUT, bayGio, dauThoiGianTep, dinhDangNgay } from '@/core/thoi-gian';
+import { PHUT, bayGio, dauThoiGianTep, dinhDangNgay, gioThat } from '@/core/thoi-gian';
 import { ghiNhatKy } from './audit-service';
 import { giaoDich } from './giao-dich';
 import type { Db } from './giao-dich';
@@ -63,7 +63,7 @@ export function taoPhieuGiaoService(db: Db, thongSo: { LOGIN_MAX_FAILURES: numbe
   }
 
   function donHetHan(): void {
-    const luc = bayGio();
+    const luc = gioThat();
     for (const [token, m] of kho) {
       if (m.hetHanLuc <= luc) {
         boMuc(token);
@@ -94,7 +94,7 @@ export function taoPhieuGiaoService(db: Db, thongSo: { LOGIN_MAX_FAILURES: numbe
       luu(phieu) {
         bo();
         const token = randomBytes(32).toString('base64url');
-        const hetHanLuc = new Date(bayGio().getTime() + THOI_HAN);
+        const hetHanLuc = new Date(gioThat().getTime() + THOI_HAN);
         const henGio = setTimeout(() => {
           const m = boMuc(token);
           if (m) xoaTrang(m.phieu);

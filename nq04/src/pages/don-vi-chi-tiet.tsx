@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api, ApiError } from '@app/lib/api-client';
 import { dinhDangNgayGio } from '@app/lib/dinh-dang';
 import { usePhien } from '@app/lib/phien';
+import { HoSoBaoCao } from '@/components/bao-cao/ho-so-bao-cao';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { NhanTaiKhoan } from '@/components/chung/nhan-tai-khoan';
 import { HoSoViec } from '@/components/viec/ho-so-viec';
@@ -30,7 +31,10 @@ function ChiTiet({ id }: { id: string }) {
     <>
       <NoiDung q={q} xemTatCa={coQuyenHan('don_vi.xem_tat_ca')} quanTri={coQuyenHan('tai_khoan.quan_ly')} />
       {q.data && coQuyenHan('du_lieu.xem_tat_ca') && (
-        <HoSoViec donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
+        <>
+          <HoSoViec donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
+          <HoSoBaoCao donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
+        </>
       )}
     </>
   );

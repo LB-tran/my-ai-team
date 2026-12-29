@@ -17,6 +17,7 @@ export type CauHinhXacThuc = Pick<
   | 'THU_MUC_TEP'
   | 'TEP_MOI_DON_VI_MB'
   | 'TEP_TONG_GB'
+  | 'NGAY_GIA_LAP'
 >;
 
 /** Lấy từ CSDL ở mỗi yêu cầu, không bao giờ từ dữ liệu trình duyệt gửi lên. */

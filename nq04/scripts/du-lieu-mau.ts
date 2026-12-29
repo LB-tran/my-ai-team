@@ -31,16 +31,25 @@ await chayLenh(async (dv) => {
     viec: await docMau('viec-mau.json'),
     soLieuNen: await docMau('so-lieu-nen-mau.json'),
     tepMinhHoa: await docTepMau('tep-minh-hoa.pdf'),
+    baoCao: await docMau('bao-cao-mau.json'),
+    tepMinhHoa2: await docTepMau('tep-minh-hoa-2.pdf'),
   };
   const ket = await dv.duLieuMau.nap(vao, { vanNap: thamSo.includes('--van-nap') }).catch((e: unknown) => {
     if (isAppError(e) && e.code === 'INVALID_STATE') {
-      throw new LoiLenh('Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.');
+      // Câu của service nói đúng lý do (có đơn vị thật, dữ liệu mẫu không khớp...).
+      throw new LoiLenh(e.message);
     }
     throw e;
   });
 
   console.log(`Đã tạo ${ket.soDonViDaTao} đơn vị mẫu, ${ket.soTaiKhoanDaTao} tài khoản mẫu. Đã có sẵn: ${ket.soDaCo}.`);
   console.log(`Đã nạp ${ket.soViecDaNap} việc mẫu, ${ket.soSoLieuNenDaNap} số liệu nền mẫu.`);
+  console.log(`Đã nạp ${ket.soBaoCaoDaNap} báo cáo quý mẫu.`);
+  if (ket.canDatNgayGiaLap !== null) {
+    console.log(`\nĐể thử báo cáo quý, tệp .env cần có dòng sau (chưa có thì thêm, khác ngày thì sửa), rồi đóng và mở lại chay.bat:`);
+    console.log(`NGAY_GIA_LAP=${ket.canDatNgayGiaLap}`);
+    console.log('Chỉ đặt ở bản thử.');
+  }
   if (ket.taiKhoanThu.length === 0) {
     console.log('Không tạo tài khoản thử mới. Cần mật khẩu thì quản trị dùng chức năng đặt lại mật khẩu.');
     return;

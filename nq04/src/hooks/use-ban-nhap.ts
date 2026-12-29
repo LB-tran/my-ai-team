@@ -111,17 +111,17 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     return () => clearTimeout(hen.current);
   }, [chuoi, gui, xoa]);
 
-  // Ngay trước khi tự đăng xuất: gửi nốt phần chưa lưu, không đợi đủ 20 giây.
-  useEffect(
-    () =>
-      dangKyLuuNgay(() => {
-        clearTimeout(hen.current);
-        const s = moi.current.chuoi;
-        if (s !== null && s !== daGui.current) gui(s);
-        return hang.current;
-      }),
-    [gui],
-  );
+  /** Gửi ngay phần chưa lưu, không đợi đủ 20 giây. Đúng khi nội dung đang nhập dở đã nằm trên máy chủ. */
+  const luuNgay = useCallback(async (): Promise<boolean> => {
+    clearTimeout(hen.current);
+    const s = moi.current.chuoi;
+    if (s !== null && s !== daGui.current) gui(s);
+    await hang.current;
+    return s !== null && daGui.current === s;
+  }, [gui]);
+
+  // Ngay trước khi tự đăng xuất: gửi nốt phần chưa lưu.
+  useEffect(() => dangKyLuuNgay(luuNgay), [luuNgay]);
 
   // Rời biểu khi chưa đủ 20 giây: gửi nốt để nội dung không mất.
   useEffect(
@@ -131,5 +131,5 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     [gui],
   );
 
-  return { gioLuu, gioKhoiPhuc, xoa };
+  return { gioLuu, gioKhoiPhuc, xoa, luuNgay };
 }

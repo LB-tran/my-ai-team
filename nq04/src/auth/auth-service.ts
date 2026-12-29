@@ -6,7 +6,7 @@ import { accountDisabled, accountTempLocked, fieldError, invalidCredentials, una
 import type { AppError } from '@/core/errors';
 import type { PhienThongTin } from '@/core/kieu';
 import { CAU_TRUNG_MAT_KHAU_CU, kiemTraMatKhauMoi } from '@/core/mat-khau';
-import { NGAY, PHUT, bayGio } from '@/core/thoi-gian';
+import { NGAY, PHUT, bayGio, gioThat } from '@/core/thoi-gian';
 import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from '@/services/audit-service';
 import { giaoDich } from '@/services/giao-dich';
@@ -70,7 +70,7 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
   const mocMoKhoa = (luc: Date): Date => new Date(luc.getTime() + cauHinh.LOGIN_LOCK_MINUTES * PHUT);
 
   const loiTamKhoa = (khoaDen: Date | null): AppError => {
-    const luc = bayGio();
+    const luc = gioThat();
     const con = (khoaDen ?? mocMoKhoa(luc)).getTime() - luc.getTime();
     return accountTempLocked(Math.max(1, Math.ceil(con / PHUT)), TOI_DA);
   };
@@ -78,7 +78,7 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
   /** (R), không được thì (H). */
   const thuGiuCho = (id: number): Promise<GiuCho> =>
     giaoDich(db, async (tx) => {
-      const luc = bayGio();
+      const luc = gioThat();
       const r = await tx.taiKhoan.updateMany({
         where: { id, soLanSai: { lt: TOI_DA }, ...chuaKhoa(luc) },
         data: { soLanSai: { increment: 1 }, capNhatLuc: luc },
@@ -106,14 +106,14 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
   /** Mốc hết tạm khóa đang có hiệu lực, hoặc null. */
   async function dangTamKhoa(id: number): Promise<Date | null> {
     const t = await db.taiKhoan.findUnique({ where: { id }, select: { khoaDen: true } });
-    return t?.khoaDen && t.khoaDen > bayGio() ? t.khoaDen : null;
+    return t?.khoaDen && t.khoaDen > gioThat() ? t.khoaDen : null;
   }
 
   /** Phiên hết hạn và lô nhập đã hết hạn quá 7 ngày. Không đụng nhật ký. */
   const donDep = (): Promise<void> =>
     giaoDich(db, async (tx) => {
       await donPhienHetHan(tx, cauHinh);
-      await tx.loNhap.deleteMany({ where: { hetHanLuc: { lt: new Date(bayGio().getTime() - GIU_LO_NHAP) } } });
+      await tx.loNhap.deleteMany({ where: { hetHanLuc: { lt: new Date(gioThat().getTime() - GIU_LO_NHAP) } } });
     });
 
   // ---------- Đăng nhập ----------
@@ -125,7 +125,7 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
     /** Ghi nhật ký, kèm (L) trong cùng giao dịch khi đây là lần sai chạm ngưỡng. Trả mốc khóa nếu vừa khóa. */
     const ghiThatBai = (lyDo: LyDoThatBai, id: number | null, chamNguong = false): Promise<Date | null> =>
       giaoDich(db, async (tx) => {
-        const luc = bayGio();
+        const luc = gioThat();
         const khoaDen = mocMoKhoa(luc);
         let vuaKhoa = false;
         if (id !== null && chamNguong) {
@@ -170,14 +170,15 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
 
     const bamMoi = canBamLai(t.matKhauBam) ? await bamMatKhau(vao.matKhau) : null;
     const ket = await giaoDich(db, async (tx) => {
-      const luc = bayGio();
+      const luc = gioThat();
       // (S). Kèm bản băm cũ: quản trị vừa đặt lại mật khẩu thì mật khẩu cũ không mở được phiên nữa.
       const dung = { id: t.id, matKhauBam: t.matKhauBam, ...chuaKhoa(luc) } satisfies Prisma.TaiKhoanWhereInput;
       const r = await tx.taiKhoan.updateMany({ where: dung, data: { soLanSai: 0, khoaDen: null, capNhatLuc: luc } });
       if (r.count === 0) return null;
       const ghi = await tx.taiKhoan.updateMany({
         where: { id: t.id, biKhoa: false },
-        data: { dangNhapCuoiLuc: luc, capNhatLuc: luc, ...(bamMoi ? { matKhauBam: bamMoi } : {}) },
+        // Chỉ để hiện cho người xem nên theo giờ nghiệp vụ; mọi mốc khác ở đây là thời hạn bảo mật.
+        data: { dangNhapCuoiLuc: bayGio(), capNhatLuc: luc, ...(bamMoi ? { matKhauBam: bamMoi } : {}) },
       });
       if (ghi.count === 0) return 'BI_KHOA' as const;
       const phien = await taoPhien(tx, t.id, cauHinh);
@@ -239,7 +240,7 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
 
     if (!(await xacMinhMatKhau(t.matKhauBam, vao.matKhauHienTai))) {
       const khoaDen = await giaoDich(db, async (tx) => {
-        const luc = bayGio();
+        const luc = gioThat();
         const den = mocMoKhoa(luc);
         let daKhoa = false;
         if (giu.luot >= TOI_DA) {
@@ -274,7 +275,7 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
     };
 
     const datLai = await giaoDich(db, (tx) => {
-      const luc = bayGio();
+      const luc = gioThat();
       return tx.taiKhoan.updateMany({ where: conDung(luc), data: { soLanSai: 0, khoaDen: null, capNhatLuc: luc } });
     });
     if (datLai.count === 0) throw await loiKhongConDung();
@@ -287,7 +288,7 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
 
     const matKhauBam = await bamMatKhau(vao.matKhauMoi);
     const phien = await giaoDich(db, async (tx) => {
-      const luc = bayGio();
+      const luc = gioThat();
       const r = await tx.taiKhoan.updateMany({
         where: conDung(luc),
         data: { matKhauBam, phaiDoiMatKhau: false, doiMatKhauLuc: luc, soLanSai: 0, khoaDen: null, capNhatLuc: luc },

@@ -4,6 +4,8 @@ import { isAppError } from '@/core/errors';
 import { kiemTraMatKhauMoi } from '@/core/mat-khau';
 import { TEN_QUAN_TRI } from '@/auth/account-service';
 import { dongDb, layDb } from '@/models/db';
+import type { PrismaClient } from '@/models/db';
+import { thieuTepCsdl } from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationKhongBiet } from '@/models/migration';
 import { taoDichVu } from '@/services/tao-dich-vu';
@@ -20,14 +22,24 @@ export const laCsdlBiKhoa = (e: unknown): boolean => {
   return loi.code === 'P1008' || /database is locked|SQLITE_BUSY/i.test(String(loi.message));
 };
 
+export const CAU_CHUA_CO_CSDL = 'Chưa có cơ sở dữ liệu. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi chạy lại.';
+
+// Chỉ cai-dat được tạo CSDL; lệnh khác gặp tệp chưa có thì dừng, không tạo tệp hay thư mục (mục 18.14).
+async function canCoCsdl(): Promise<void> {
+  if (thieuTepCsdl(env.DATABASE_URL)) throw new LoiLenh(CAU_CHUA_CO_CSDL);
+}
+
 /** `chuanBi` chạy TRƯỚC khi mở CSDL (migration không chạy được khi tiến trình này đang giữ kết nối). */
-export async function chayLenh(viec: (dv: DichVu) => Promise<void>, chuanBi?: () => Promise<void>): Promise<void> {
+export async function chayLenh(
+  viec: (dv: DichVu, db: PrismaClient) => Promise<void>,
+  chuanBi: () => Promise<void> = canCoCsdl,
+): Promise<void> {
   try {
-    await chuanBi?.();
+    await chuanBi();
     const db = await layDb();
     // CSDL của bản mới hơn: dừng trước khi ghi bất cứ gì (mục 17.11.20). Thiếu migration thì để từng lệnh tự xử lý.
     if ((await migrationKhongBiet(db)).length > 0) throw new LoiLenh(CAU_CSDL_MOI_HON);
-    await viec(taoDichVu(db, env));
+    await viec(taoDichVu(db, env), db);
   } catch (e) {
     if (e instanceof LoiLenh) console.error(e.message);
     else if (isAppError(e)) console.error(`Lỗi: ${e.message}`);

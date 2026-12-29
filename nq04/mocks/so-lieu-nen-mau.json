@@ -1,6 +1,13 @@
 [
-  { "donVi": "Xã Mẫu 01", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 125.5, "donTon": 3, "yKienTraLai": null },
-  { "donVi": "Xã Mẫu 04", "buoc": "NHAP", "conPhaiThuHoiTrieu": 42, "donTon": null, "yKienTraLai": null },
-  { "donVi": "Xã Mẫu 05", "buoc": "GUI", "conPhaiThuHoiTrieu": 0, "donTon": 0, "yKienTraLai": null },
-  { "donVi": "Xã Mẫu 06", "buoc": "TRA_LAI", "conPhaiThuHoiTrieu": 10, "donTon": 2, "yKienTraLai": "Đề nghị ghi rõ số tiền còn phải thu hồi (mẫu)" }
+  {"donVi": "Xã Mẫu 01", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 125.5, "donTon": 3, "yKienTraLai": null},
+  {"donVi": "Xã Mẫu 04", "buoc": "NHAP", "conPhaiThuHoiTrieu": 42, "donTon": null, "yKienTraLai": null},
+  {"donVi": "Xã Mẫu 05", "buoc": "GUI", "conPhaiThuHoiTrieu": 0, "donTon": 0, "yKienTraLai": null},
+  {"donVi": "Xã Mẫu 06", "buoc": "TRA_LAI", "conPhaiThuHoiTrieu": 10, "donTon": 2, "yKienTraLai": "Đề nghị ghi rõ số tiền còn phải thu hồi (mẫu)"},
+  {"donVi": "Xã Mẫu 02", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 40, "donTon": 1, "yKienTraLai": null},
+  {"donVi": "Xã Mẫu 03", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 0, "donTon": 0, "yKienTraLai": null},
+  {"donVi": "Xã Mẫu 07", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 15, "donTon": 4, "yKienTraLai": null},
+  {"donVi": "Phường Mẫu 02", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 5, "donTon": 1, "yKienTraLai": null},
+  {"donVi": "Sở Mẫu A", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 300, "donTon": 12, "yKienTraLai": null},
+  {"donVi": "Sở Mẫu C", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 1, "donTon": 0, "yKienTraLai": null},
+  {"donVi": "Cơ quan Mẫu B", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 60, "donTon": 2, "yKienTraLai": null}
 ]

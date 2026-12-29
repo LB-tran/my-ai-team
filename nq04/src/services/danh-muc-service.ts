@@ -5,7 +5,7 @@ import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { notFound } from '@/core/errors';
 import { CAC_CHU_KY } from '@/core/kieu';
-import type { DanhMucNhiemVu, DonViTomTat, NhiemVu, NhomNhiemVu } from '@/core/kieu';
+import type { BieuSoRieng, DanhMucNhiemVu, DonViTomTat, NhiemVu, NhomNhiemVu } from '@/core/kieu';
 import { laNgay } from '@/core/ngay';
 import { phanLoaiDonVi, viecCuaDonVi } from '@/core/viec';
 import { TEP_DANH_MUC_GOC } from '@/models/duong-dan';
@@ -75,17 +75,18 @@ export async function docDanhMuc(kho: Tx): Promise<NhomKemViec[]> {
 /** Đơn vị cùng tập việc của nó: nơi duy nhất quyết định đơn vị được chạm vào việc nào. */
 export interface PhamViDonVi {
   donVi: DonViTomTat;
+  bieuSoRieng: BieuSoRieng | null;
   nhapSo: boolean;
   laDonViCuaBan: boolean;
   viec: NhiemVu[];
 }
 
 export async function docPhamViDonVi(kho: Tx, donViId: number): Promise<PhamViDonVi> {
-  const d = await kho.donVi.findUnique({ where: { id: donViId }, select: { ...cotDonViTomTat, mucViecRieng: true } });
+  const d = await kho.donVi.findUnique({ where: { id: donViId }, select: { ...cotDonViTomTat, mucViecRieng: true, bieuSoRieng: true } });
   if (!d) throw notFound('Không tìm thấy đơn vị.');
   const muc = docMucViecRieng(d.mucViecRieng);
   const nhom = await docDanhMuc(kho);
-  return { donVi: sangDonViTomTat(d), ...phanLoaiDonVi(muc, nhom), viec: viecCuaDonVi(muc, nhom) };
+  return { donVi: sangDonViTomTat(d), bieuSoRieng: d.bieuSoRieng, ...phanLoaiDonVi(muc, nhom), viec: viecCuaDonVi(muc, nhom) };
 }
 
 export interface KetQuaKhoiTao {

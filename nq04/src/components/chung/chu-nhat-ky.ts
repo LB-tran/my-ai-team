@@ -1,5 +1,6 @@
 /* Đổi "chi tiết" và "đối tượng" của nhật ký thành chữ tiếng Việt (ARCHITECTURE.md mục 6.9).
    Khóa hoặc dạng lạ thì hiện nguyên. */
+import { hienNgay } from '@/core/ngay';
 import type { MucNhatKy } from '@/core/kieu';
 import { TEN_DE_NGHI_VIEC, TEN_QUYEN, TEN_TRANG_THAI_TAI_KHOAN } from '@/core/nhan';
 import { chuDungLuong } from './dung-luong';
@@ -35,9 +36,13 @@ const TEN_KHOA: Record<string, string> = {
   soNhom: 'Số nhóm',
   soNhiemVu: 'Số nhiệm vụ',
   daTaoKy: 'Đã tạo kỳ số liệu nền',
+  ky: 'Kỳ',
+  hanNop: 'Hạn nộp',
+  hanNopCu: 'Hạn nộp trước đó',
+  soKyTraVe: 'Số kỳ trả về chưa mở',
 };
 
-const TEN_DOI_TUONG: Record<string, string> = { viec: 'Việc', tep: 'Tệp', so_lieu_nen: 'Số liệu nền' };
+const TEN_DOI_TUONG: Record<string, string> = { viec: 'Việc', tep: 'Tệp', so_lieu_nen: 'Số liệu nền', ky: 'Kỳ báo cáo', bao_cao_quy: 'Báo cáo quý' };
 
 const LY_DO: Record<string, string> = {
   SAI_MAT_KHAU: 'Sai mật khẩu',
@@ -66,6 +71,7 @@ function mucChiTiet(khoa: string, v: unknown): string {
   else if (khoa === 'trangThaiTruoc') giaTri = tra(TEN_TRANG_THAI_TAI_KHOAN, chu);
   else if (khoa === 'maBamTep') giaTri = chu.slice(0, 12);
   else if (khoa === 'deNghi') giaTri = tra(TEN_DE_NGHI_VIEC, chu);
+  else if (khoa === 'hanNop' || khoa === 'hanNopCu') giaTri = hienNgay(chu);
   else if (khoa === 'kichThuoc' && typeof v === 'number') giaTri = chuDungLuong(v);
   return `${tra(TEN_KHOA, khoa)}: ${giaTri}`;
 }
@@ -78,7 +84,7 @@ export function chuDoiTuong(doiTuong: string | null): string {
   if (!doiTuong) return '–';
   const so = /^(tai_khoan|don_vi):(\d+)$/.exec(doiTuong);
   if (so) return `${so[1] === 'tai_khoan' ? 'Tài khoản' : 'Đơn vị'} số ${so[2]}`;
-  const khac = /^(viec|tep|so_lieu_nen):(\d+)$/.exec(doiTuong);
+  const khac = /^(viec|tep|so_lieu_nen|ky|bao_cao_quy):(\d+)$/.exec(doiTuong);
   if (khac) return `${tra(TEN_DOI_TUONG, khac[1] ?? '')} số ${khac[2]}`;
   const lo = /^lo_nhap:(.+)$/.exec(doiTuong);
   if (lo?.[1]) return `Lượt nhập ${lo[1].slice(0, 8)}`;

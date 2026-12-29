@@ -21,6 +21,10 @@ export interface KiemTraGuiProps {
   loi: MucKiemTra[];
   canh: MucKiemTra[];
   dat: MucKiemTra[];
+  /* Điều kiện chưa gửi được ngoài 8 điều chặn (ARCHITECTURE.md 18.5, chuaGuiDuocVi). Hiện nhóm riêng "Chưa gửi được". */
+  chuaGui?: MucKiemTra[];
+  /* Có nội dung đang sửa chưa lưu: hiện dòng nhắc bấm "Lưu nháp". */
+  coNoiDungChuaLuu?: boolean;
 }
 
 function Nhom({ tieu, muc, loai }: { tieu: string; muc: MucKiemTra[]; loai: "loi" | "canh" | "ok" }) {
@@ -50,12 +54,14 @@ function Nhom({ tieu, muc, loai }: { tieu: string; muc: MucKiemTra[]; loai: "loi
   );
 }
 
-export function KiemTraGui({ loi, canh, dat }: KiemTraGuiProps) {
+export function KiemTraGui({ loi, canh, dat, chuaGui = [], coNoiDungChuaLuu = false }: KiemTraGuiProps) {
   return (
     <section className="khoi kiem-tra-gui" aria-labelledby="kiem-tra-gui-tieu">
       <h2 id="kiem-tra-gui-tieu">Kiểm tra trước khi gửi</h2>
       <p className="truong__goi-y">Lỗi và cảnh báo cũng hiện ngay tại ô liên quan.</p>
+      {coNoiDungChuaLuu && <p className="kiem-tra-gui__chua-luu">Có nội dung chưa lưu. Bấm "Lưu nháp" để kiểm tra lại.</p>}
       <Nhom tieu="Lỗi chặn gửi" muc={loi} loai="loi" />
+      {chuaGui.length > 0 && <Nhom tieu="Chưa gửi được" muc={chuaGui} loai="loi" />}
       <Nhom tieu="Cảnh báo, vẫn gửi được" muc={canh} loai="canh" />
       <Nhom tieu="Các mục đã đạt" muc={dat} loai="ok" />
     </section>

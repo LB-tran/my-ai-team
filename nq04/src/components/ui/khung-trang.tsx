@@ -47,6 +47,8 @@ export interface KhungTrangProps {
   dangXuat: ReactNode;
   taiKhoan?: ReactNode;
   coDuLieuMau?: boolean;
+  /* Ngày giả lập đã định dạng dd/mm/yyyy (ARCHITECTURE.md 18.3.7): hiện thêm trong dải dữ liệu mẫu. */
+  ngayGiaLap?: string;
   trangChu?: string;
   renderLienKet?: (muc: MucChinh, noiDung: ReactNode) => ReactNode;
   /* Tên hệ thống ở thanh trên là liên kết. Frontend truyền Link của router để bấm không tải lại trang. */
@@ -61,6 +63,7 @@ export function KhungTrang({
   dangXuat,
   taiKhoan,
   coDuLieuMau = false,
+  ngayGiaLap,
   trangChu = "/",
   renderLienKet,
   renderTenHeThong,
@@ -208,7 +211,7 @@ export function KhungTrang({
       </header>
 
       <main id="noi-dung" className="trang" tabIndex={-1}>
-        {coDuLieuMau && <DaiMinhHoa />}
+        {coDuLieuMau && <DaiMinhHoa ngayGiaLap={ngayGiaLap} />}
         {children}
       </main>
 
@@ -217,6 +220,7 @@ export function KhungTrang({
           <div className="minh-hoa-chan">
             <strong>Số liệu minh họa.</strong>
             <span>Đây là dữ liệu mẫu của bản dùng thử, không phải số liệu thật.</span>
+            {ngayGiaLap && <span>Ngày giả lập: {ngayGiaLap}.</span>}
           </div>
         )}
         <HuyHieu />

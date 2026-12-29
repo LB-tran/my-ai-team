@@ -824,7 +824,7 @@ describe('Hàng chờ của Phòng 2 (mục 17.5)', () => {
       const p2 = await vao(rieng.app, dc.thamDinh.tenDangNhap, dc.thamDinh.matKhau);
       const id2 = await idNhiemVu(rieng.db, 'CHUNG-02');
       const id5 = await idNhiemVu(rieng.db, 'CHUNG-05');
-      expect(doi(await p2.get('/api/tham-dinh/dem'))).toEqual({ viec: 0, soLieuNen: 0 });
+      expect(doi(await p2.get('/api/tham-dinh/dem'))).toEqual({ viec: 0, soLieuNen: 0, baoCaoQuy: 0 });
       const ten = ['Xã Mẫu hàng chờ 1', 'Sở Mẫu hàng chờ 2', 'Xã Mẫu hàng chờ 3'];
       const khach: Khach[] = [];
       for (const [i, t] of ten.entries()) {
@@ -844,7 +844,7 @@ describe('Hàng chờ của Phòng 2 (mục 17.5)', () => {
       expect(dong.map((d) => d.donVi.ten)).toEqual([ten[2], ten[0], ten[1]]);
       expect(dong.every((d) => d.viec.tinhTrang === 'CHO_XAC_NHAN' && d.viec.nhiemVu.ma === 'CHUNG-02')).toBe(true);
       expect(hang.body.meta).toMatchObject({ total: 3 });
-      expect(doi(await p2.get('/api/tham-dinh/dem'))).toEqual({ viec: 3, soLieuNen: 0 });
+      expect(doi(await p2.get('/api/tham-dinh/dem'))).toEqual({ viec: 3, soLieuNen: 0, baoCaoQuy: 0 });
       // Lọc.
       const so = await p2.get('/api/tham-dinh/viec?loai=SO_NGANH');
       expect((so.body.data as { donVi: { ten: string } }[]).map((d) => d.donVi.ten)).toEqual([ten[1]]);
@@ -865,7 +865,7 @@ describe('Hàng chờ của Phòng 2 (mục 17.5)', () => {
       // Xác nhận một việc: ra khỏi hàng chờ.
       const dau = (hang.body.data as { viec: { id: number; phienBan: number } }[])[0]!.viec;
       doi(await xacNhanViec(p2, dau.id, { phienBan: dau.phienBan }));
-      expect(doi(await p2.get('/api/tham-dinh/dem'))).toEqual({ viec: 2, soLieuNen: 0 });
+      expect(doi(await p2.get('/api/tham-dinh/dem'))).toEqual({ viec: 2, soLieuNen: 0, baoCaoQuy: 0 });
       // Lãnh đạo xem được hàng chờ nhưng không thao tác được.
       const lanhDao = await vao(rieng.app, dc.lanhDao.tenDangNhap, dc.lanhDao.matKhau);
       expect((await lanhDao.get('/api/tham-dinh/viec')).body.meta.total).toBe(2);

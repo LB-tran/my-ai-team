@@ -710,6 +710,12 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 28. Tỷ lệ có mẫu số bằng 0 hiện "Không phát sinh", không hiện 0% (mục 9.4)?
 29. Không có bản đồ, và không có ô hay nhóm theo cụm địa bàn (đặc tả mục 16)?
 30. Mọi nhãn trạng thái đúng bảng mục 11 và mọi trường nhập đúng đặc tả?
+31. Sáu số tự tính có đủ, đúng tên ở 18.6.1 của ARCHITECTURE.md; tỷ lệ hiện một chữ số thập phân; mẫu số 0 hiện "Không phát sinh", không hiện 0%?
+32. Ô số có "Chưa có số liệu" và số 0 nhìn khác nhau rõ (chữ và ô đánh dấu khác nhau), không chỉ dựa vào màu?
+33. Số tự tính không đủ số đầu quý hiện "Chưa tính được" kèm lý do; số tạm tính hiện "tạm tính, vì S07 chưa có số liệu"?
+34. Câu cảnh báo mục 12 (đúng nguyên văn) hiện cạnh ô lý do chưa có số liệu, ô kết quả việc, khó khăn, đề xuất, ý kiến trả lại, lý do hủy xác nhận?
+35. Không có chữ "đợt N" trên giao diện báo cáo quý; ngày đủ hai chữ số (dd/mm/yyyy)?
+36. Khi có ngày giả lập, dải dữ liệu mẫu ghi "Ngày giả lập: dd/mm/yyyy"; không có dữ liệu mẫu thì không ghi?
 
 ## 20. Mẫu cho các loại trang chưa có trong bản mẫu
 
@@ -831,6 +837,43 @@ Toàn bộ mục này là đề xuất (bản mẫu chưa có). Mẫu nằm ở 
 ### 20.13. Hồ sơ đơn vị (phần thêm của đợt 2)
 
 - Thêm sau phần đợt 1: danh sách việc của đơn vị với tình trạng và minh chứng; số liệu nền. Thẩm định có nút "Xác nhận", "Trả lại", "Hủy xác nhận" ngay tại đây; Quản trị chỉ thấy phần đợt 1.
+
+### 20.14. Báo cáo quý: chọn kỳ và biểu nhập (`/bao-cao-quy`, `/bao-cao-quy/:kyId`; ARCHITECTURE.md mục 18.6)
+
+Toàn bộ mục này là đề xuất đợt 3 (bản mẫu chưa có). Mẫu nằm ở `src/components/ui/_mau/Dot3Mau.tsx`. Chữ bắt buộc theo ARCHITECTURE.md 18.6.1; chữ không có trong bảng đó đánh dấu "(đề xuất)".
+
+- Chọn kỳ: mỗi kỳ quý một dòng: tên kỳ ("Quý II/2027"), hạn nộp "Hạn nộp 10/07/2027, còn 4 ngày" hoặc "Hạn nộp 10/07/2027, đã quá 2 ngày", nhãn trạng thái kỳ ("Chưa mở", "Đang mở", "Đã khóa"), nhãn trạng thái báo cáo (mục 11.1) hoặc "Chưa có báo cáo" (đề xuất), nút "Mở báo cáo" (44px).
+- Biểu nhập theo phương án "Trống đồng" (mục 8 và 9.5). Tiêu đề trang "Báo cáo quý I/2027"; dòng hạn theo 18.6.1; các phần theo đúng thứ tự: "Số liệu trong quý", "Số hệ thống tự tính", "Kết quả việc thường xuyên", "Khó khăn, vướng mắc", "Đề xuất, kiến nghị", "Số báo cáo và ngày ký", "Người lập", "Tệp báo cáo đã ký số", "Kiểm tra trước khi gửi".
+- Ô số (mục 8.5 nhưng không có mã "Căn cứ" và "Ai báo" bắt buộc): mã và tên trên một dòng (mã nền `--nhan`, không xuống dòng); dòng "Đơn vị tính: Triệu đồng · Căn cứ: Ý 6 · Ai báo: Đơn vị"; dòng "Quý trước: 1.200,0" hoặc "Quý trước: chưa có số" (đề xuất); nhãn "Số (Triệu đồng)" trên ô; ô nhập 44px, số kiểu 1.250,5 (tiền triệu đồng, tối đa 3 chữ số thập phân) hoặc số đếm (chỉ số nguyên).
+- Hộp chọn "Chưa có số liệu" (mục 8.5): khi chọn, ô nhập mờ đi và hiện ô "Lý do chưa có số liệu (bắt buộc)" với câu cảnh báo mục 12 dạng gọn ngay dưới. Ô lý do tối đa 500 ký tự, có bộ đếm (khớp máy chủ; ARCHITECTURE.md 18.15 điểm 7). Số 0 là số đã có, không dùng hộp này. Ô trống mà không chọn hộp là lỗi chặn gửi (C4).
+- Khối "Số hệ thống tự tính" (mục 9.5, tiêu đề theo 18.6.1): tiêu đề "Số hệ thống tự tính"; dòng nhỏ "Tự tính, không sửa" dưới tiêu đề; sáu dòng, mỗi dòng có nhãn và giá trị. Ba trạng thái: giá trị; "Không phát sinh" (mẫu số 0); "Chưa tính được" kèm lý do (đề xuất đặt ngay dưới nhãn). Dòng "tạm tính, vì S07 chưa có số liệu" đặt dưới giá trị khi có ô chưa có số liệu (nhiều ô: "vì S07 và S08 chưa có số liệu"). Tỷ lệ hiện một chữ số thập phân: "30,6%".
+- Kết quả việc thường xuyên: mỗi việc có tiêu đề (mã, tên) và nhãn "Đã báo cáo" (nền `--ok`) hoặc "Chưa báo cáo" (nền `--chua`), ô viết tối đa 1.000 ký tự có bộ đếm, và câu cảnh báo mục 12 dạng gọn bên dưới. Việc mỗi năm chỉ có ở quý IV.
+- Khó khăn, vướng mắc và Đề xuất, kiến nghị: mỗi ô viết tối đa 1.000 ký tự, bộ đếm, câu cảnh báo mục 12 dạng gọn.
+- Số báo cáo và ngày ký (mục 8.6): ô chữ "Số báo cáo" có gợi ý "Ghi đủ ký hiệu, ví dụ: 31-BC/ĐU."; ô ngày "Ngày ký" dd/mm/yyyy.
+- Người lập: "Họ tên người lập", "Số điện thoại" (ô chữ thường).
+- Tệp báo cáo đã ký số: khi chưa có tệp, nút "Chọn tệp PDF" và dòng "Chưa có tệp." Khi có tệp: dòng "Đã tải lên tenTep · 1,8 MB", nút "Tải tệp về", nút "Thay tệp", nút nguy hiểm "Xóa tệp" (đề xuất). Khi đang tải lên: dòng "Đang tải lên ... Xin chờ.", thanh tiến độ kèm phần trăm, nút "Hủy". Dòng "Chỉ nhận PDF, tối đa 20 MB. Bắt buộc khi gửi." và câu cảnh báo mục 12.
+- Kiểm tra trước khi gửi (mục 8.7): ba nhóm "Lỗi chặn gửi (n)", "Cảnh báo, vẫn gửi được (n)", "Các mục đã đạt (n)" và thêm nhóm "Chưa gửi được (n)" cho các điều kiện ngoài 8 điều chặn (ARCHITECTURE.md 18.3.4). Khi còn nội dung đang sửa chưa lưu, dòng "Có nội dung chưa lưu. Bấm "Lưu nháp" để kiểm tra lại." hiện đầu khung.
+- Dải gửi dính đáy (mục 8.8): tóm tắt "1 lỗi · 1 cảnh báo", nút "Lưu nháp" (phụ), nút "Gửi Phòng 2 xác nhận" (chính; bị khóa kèm lý do trong nút khi còn lỗi).
+- Sau khi gửi: "Đã gửi Phòng 2. Chờ xác nhận." (18.6.1).
+- Dải "Số liệu minh họa" hiện "Ngày giả lập" ở mọi chỗ dải đang hiện (đầu trang, trang đăng nhập, chân trang), đúng chữ của 18.6.1: "Số liệu minh họa. Ngày giả lập: 15/07/2027." Khi không có dữ liệu mẫu hoặc không có ngày giả lập thì không ghi (ARCHITECTURE.md 18.15 điểm 8).
+
+### 20.15. Kỳ báo cáo của Quản trị (`/quan-tri/ky-bao-cao`; ARCHITECTURE.md 18.3.1)
+
+- Danh sách kỳ, cũ trước mới sau. Mỗi kỳ: tên, "Hạn nộp dd/mm/yyyy", nhãn "Chưa mở", "Đang mở" hoặc "Đã khóa".
+- Nút theo trạng thái: "Chưa mở": "Mở kỳ". "Đang mở": "Sửa hạn nộp", "Khóa kỳ" (nguy hiểm). "Đã khóa": "Mở lại kỳ". Nút "Tạo kỳ quý" ở đầu danh sách (18.6.1).
+- Hộp "Tạo kỳ quý": năm (2027 đến 2100), quý (I đến IV), hạn nộp mặc định ngày 10 tháng sau quý; hạn phải sau ngày cuối quý. Hộp "Sửa hạn nộp": một ô hạn. Hộp "Mở lại kỳ": ô "Lý do mở lại (bắt buộc)", 1 đến 500 ký tự. Các hộp dùng khung xác nhận chung (mục 20.6) với nút xác nhận "chính", không phải nguy hiểm, trừ "Khóa kỳ" (nguy hiểm: khóa kỳ không hoàn lại dễ dàng).
+- Nhãn "Đã khóa" của kỳ dùng kiểu trung tính như nhãn "Khóa" của báo cáo (mục 11.1), không dùng màu xanh "đạt" (ARCHITECTURE.md 18.15 điểm 7).
+
+### 20.16. Hàng chờ báo cáo quý và phần báo cáo quý ở hồ sơ đơn vị
+
+- Trang "Chờ xác nhận" (Thẩm định) có thêm thẻ "Báo cáo quý" (18.6): chọn kỳ; mỗi dòng có tên đơn vị và loại, "Số báo cáo: 31-BC/ĐU · Ngày ký: 08/07/2027", "Gửi lúc hh:mm dd/mm/yyyy", các dấu hiệu "Số cao bất thường", "Tăng, giảm mạnh so với quý trước", "Ký trước ngày cuối quý", "Nộp sau hạn" (bốn dấu hiệu ở 18.6.1; cảnh báo kiểu canh, nộp sau hạn kiểu qua), "Có khó khăn, vướng mắc" và "Có đề xuất, kiến nghị" (đề xuất), nút "Mở chi tiết".
+- Khung chi tiết chỉ xem (dùng cho Thẩm định, Lãnh đạo, Hồ sơ đơn vị): tiêu đề "Báo cáo quý" có nhãn trạng thái báo cáo; các dòng "Số báo cáo", "Ngày ký", "Người lập", "Tệp đã ký số" (dòng "chưa có tệp" nếu thiếu); khối "Khó khăn, vướng mắc", "Đề xuất, kiến nghị" giữ nguyên xuống dòng; khi Phòng 2 trả lại hoặc đã hủy xác nhận, dòng ở 18.13 (mục 20.13) hiện dưới khối. Thẩm định thêm nút "Xác nhận", "Trả lại" (ô "Ý kiến trả lại (bắt buộc)"), "Hủy xác nhận" (ô "Lý do hủy xác nhận (bắt buộc)") ngay bên dưới.
+- Dòng "Phòng 2 đã hủy xác nhận ngày dd/mm/yyyy. Lý do: …" dùng chung cho việc, số liệu nền và báo cáo quý (ARCHITECTURE.md 18.13).
+- Hồ sơ đơn vị (`/don-vi/:id`): thêm phần "Báo cáo quý" từng kỳ, chỉ xem; Thẩm định có nút theo 20.16 trên dòng báo cáo đang chờ. Quản trị thấy phần đợt 1 như cũ.
+- Khối "Ý kiến đã trả lại" (kiểu lỗi, nhãn "Ý kiến đã trả lại", có "Ngày dd/mm/yyyy." trước ý kiến) hiện khi báo cáo bị trả lại, trong khung chi tiết chỉ xem. Dòng "Phòng 2 đã hủy xác nhận ngày dd/mm/yyyy. Lý do: …" là dòng riêng, không lẫn với ý kiến trả lại (18.13).
+- Nhãn ô ý kiến trả lại ở mọi nơi (việc, số liệu nền, báo cáo quý) thống nhất: "Ý kiến trả lại (bắt buộc khi trả lại)".
+- Nút "Tải tệp về" cách dòng dung lượng tệp 12px (thang mục 5.1).
+
 
 ## Kiểm tra của người viết (ghi lại khi viết file này)
 

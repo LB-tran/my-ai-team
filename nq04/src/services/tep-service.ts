@@ -67,10 +67,10 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
     return path.join(goc, maLuu.slice(0, 2), `${maLuu}.pdf`);
   }
 
-  async function doiHoiConCho(kho: Tx, donViId: number, them: number): Promise<void> {
+  async function doiHoiConCho(kho: Tx, donViId: number, them: number, cauHetCho: string): Promise<void> {
     const tong = async (where: object): Promise<number> =>
       Number((await kho.tep.aggregate({ where, _sum: { kichThuoc: true } }))._sum.kichThuoc ?? 0);
-    if ((await tong({ donViId })) + them > cauHinh.TEP_MOI_DON_VI_MB * MB) throw storageFull(DON_VI_DAY);
+    if ((await tong({ donViId })) + them > cauHinh.TEP_MOI_DON_VI_MB * MB) throw storageFull(cauHetCho);
     if ((await tong({})) + them > cauHinh.TEP_TONG_GB * 1024 * MB) throw storageFull();
   }
 
@@ -127,6 +127,8 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
     vao: TepGuiLen,
     nguoi: NguoiThucHien & { donViId: number },
     ganVao: (tx: Tx, tepId: number) => Promise<T>,
+    /** Câu báo khi kho của đơn vị không đủ chỗ; người gọi thay khi có cách gỡ cụ thể hơn. */
+    cauHetCho = DON_VI_DAY,
   ): Promise<T> {
     if (dangTai.has(nguoi.taiKhoanId)) throw rateLimited('Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp.');
     if (dangTai.size >= SO_LUOT_TOI_DA) {
@@ -137,7 +139,7 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
     try {
       const doDai = vao.doDai ?? 0;
       if (doDai > TEP_TOI_DA) throw payloadTooLarge(QUA_LON);
-      await doiHoiConCho(db, nguoi.donViId, doDai);
+      await doiHoiConCho(db, nguoi.donViId, doDai, cauHetCho);
       await mkdir(thuMucTam, { recursive: true });
       const daKiem: TepDaKiem = { maLuu: randomBytes(16).toString('hex'), ...(await ghiTam(vao.luong, tam)) };
       const dich = duongDan(daKiem.maLuu);
@@ -146,7 +148,7 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
       try {
         return await giaoDich(db, async (tx) => {
           // Kiểm lại trong giao dịch: hai lượt tải song song có thể cùng qua lần kiểm đầu.
-          await doiHoiConCho(tx, nguoi.donViId, daKiem.kichThuoc);
+          await doiHoiConCho(tx, nguoi.donViId, daKiem.kichThuoc, cauHetCho);
           const { id } = await tx.tep.create({
             data: { ...daKiem, tenGoc: lamSachTenGoc(vao.tenTep), donViId: nguoi.donViId, taiLenBoiId: nguoi.taiKhoanId, taoLuc: bayGio() },
           });

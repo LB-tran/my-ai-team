@@ -69,3 +69,11 @@ export { BangNhiemVu } from "./bang-nhiem-vu";
 export type { BangNhiemVuProps, NhomNhiemVu, NhiemVuMuc } from "./bang-nhiem-vu";
 export { DongChoXacNhan } from "./dong-cho-xac-nhan";
 export type { DongChoXacNhanProps } from "./dong-cho-xac-nhan";
+
+/* Đợt 3: báo cáo quý (ARCHITECTURE.md mục 18). Trình bày thuần. */
+export { OSoBaoCao, OVietMuc12, KhoiSoTuTinh, KhoiKetQuaViec, KhoiTepBaoCao, KhoiBaoCao, DongHuyXacNhan } from "./bao-cao-quy";
+export type { OSoBaoCaoProps, MucTuTinh, ViecBaoCao, KhoiTepBaoCaoProps, KhoiBaoCaoProps } from "./bao-cao-quy";
+export { NhanKy, BangKyDonVi, BangKyQuanTri, chuHanNop } from "./ky-bao-cao";
+export type { TrangKy, KyDonVi, KyQuanTri, BangKyDonViProps, BangKyQuanTriProps } from "./ky-bao-cao";
+export { DauHieuBaoCao, DongBaoCaoChoXacNhan, KhoiBaoCaoChiXem } from "./cho-bao-cao";
+export type { DauHieuBaoCaoMa, DongBaoCaoChoXacNhanProps, KhoiBaoCaoChiXemProps } from "./cho-bao-cao";

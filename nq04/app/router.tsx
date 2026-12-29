@@ -32,6 +32,14 @@ export const router = createBrowserRouter([
                     path: '/so-lieu-nen',
                     lazy: async () => ({ Component: (await import('@/pages/so-lieu-nen')).SoLieuNenPage }),
                   },
+                  {
+                    path: '/bao-cao-quy',
+                    lazy: async () => ({ Component: (await import('@/pages/bao-cao-quy')).BaoCaoQuyPage }),
+                  },
+                  {
+                    path: '/bao-cao-quy/:kyId',
+                    lazy: async () => ({ Component: (await import('@/pages/bao-cao-quy-chi-tiet')).BaoCaoQuyChiTietPage }),
+                  },
                 ],
               },
               {
@@ -75,6 +83,10 @@ export const router = createBrowserRouter([
                   {
                     path: '/quan-tri/nhap-danh-sach',
                     lazy: async () => ({ Component: (await import('@/pages/quan-tri/nhap-danh-sach')).NhapDanhSachPage }),
+                  },
+                  {
+                    path: '/quan-tri/ky-bao-cao',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/ky-bao-cao')).KyBaoCaoPage }),
                   },
                   {
                     path: '/quan-tri/nhat-ky',

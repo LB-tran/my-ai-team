@@ -1,0 +1,184 @@
+{
+  "chiTieu": [
+    {
+      "ma": "S01",
+      "ten": "Cuộc kiểm tra, giám sát",
+      "donViTinh": "Cuộc",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 6, 7, 10",
+      "aiBao": "Cơ quan chủ trì cuộc đó"
+    },
+    {
+      "ma": "S02",
+      "ten": "Vụ việc tham nhũng, lãng phí, tiêu cực phát hiện được",
+      "donViTinh": "Vụ việc",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 4",
+      "aiBao": "Cơ quan phát hiện"
+    },
+    {
+      "ma": "S03",
+      "ten": "Cá nhân bị xử lý",
+      "donViTinh": "Người",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 4",
+      "aiBao": "Cơ quan ra quyết định xử lý"
+    },
+    {
+      "ma": "S04",
+      "ten": "Trong đó là người đứng đầu",
+      "donViTinh": "Người",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 8",
+      "aiBao": "Như S03"
+    },
+    {
+      "ma": "S05",
+      "ten": "Trong đó do nhũng nhiễu, gây phiền hà",
+      "donViTinh": "Người",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 7",
+      "aiBao": "Như S03"
+    },
+    {
+      "ma": "S06",
+      "ten": "Tổ chức, cá nhân được bảo vệ, khen thưởng vì phát hiện, đấu tranh với vi phạm",
+      "donViTinh": "Lượt",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Mục III.2 CTr 27; mục II.6 NQ 04",
+      "aiBao": "Cơ quan ra quyết định"
+    },
+    {
+      "ma": "S07",
+      "ten": "Phải thu hồi thêm trong quý",
+      "donViTinh": "Triệu đồng",
+      "kieu": "TIEN",
+      "bieuSoRieng": null,
+      "canCu": "Ý 4",
+      "aiBao": "Cơ quan được giao thu hồi"
+    },
+    {
+      "ma": "S08",
+      "ten": "Đã thu hồi trong quý",
+      "donViTinh": "Triệu đồng",
+      "kieu": "TIEN",
+      "bieuSoRieng": null,
+      "canCu": "Ý 4",
+      "aiBao": "Như S07"
+    },
+    {
+      "ma": "S09",
+      "ten": "Kiến nghị, phản ánh, khiếu nại, tố cáo tiếp nhận",
+      "donViTinh": "Đơn",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 9",
+      "aiBao": "Cơ quan có thẩm quyền giải quyết; đơn chuyển đi không tính"
+    },
+    {
+      "ma": "S10",
+      "ten": "Trong đó về tham nhũng, lãng phí, tiêu cực",
+      "donViTinh": "Đơn",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Mục III.7",
+      "aiBao": "Như S09"
+    },
+    {
+      "ma": "S11",
+      "ten": "Đơn đã giải quyết trong quý",
+      "donViTinh": "Đơn",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 9",
+      "aiBao": "Như S09"
+    },
+    {
+      "ma": "S12",
+      "ten": "Buổi người đứng đầu cấp ủy tiếp dân, đối thoại",
+      "donViTinh": "Buổi",
+      "kieu": "DEM",
+      "bieuSoRieng": null,
+      "canCu": "Ý 9",
+      "aiBao": "Đơn vị tổ chức"
+    },
+    {
+      "ma": "CA1",
+      "ten": "Vụ án tham nhũng, lãng phí, tiêu cực khởi tố",
+      "donViTinh": "Vụ án",
+      "kieu": "DEM",
+      "bieuSoRieng": "CONG_AN",
+      "canCu": "IV.4",
+      "aiBao": null
+    },
+    {
+      "ma": "CA2",
+      "ten": "Thông tin sai phạm của cán bộ, đảng viên chuyển Ủy ban Kiểm tra",
+      "donViTinh": "Thông tin",
+      "kieu": "DEM",
+      "bieuSoRieng": "CONG_AN",
+      "canCu": "IV.4",
+      "aiBao": null
+    },
+    {
+      "ma": "KS1",
+      "ten": "Vụ án tham nhũng, lãng phí, tiêu cực truy tố",
+      "donViTinh": "Vụ án",
+      "kieu": "DEM",
+      "bieuSoRieng": "VIEN_KIEM_SAT",
+      "canCu": "IV.5",
+      "aiBao": null
+    },
+    {
+      "ma": "KS2",
+      "ten": "Tài sản thu hồi ở giai đoạn truy tố (triệu đồng)",
+      "donViTinh": "Triệu đồng",
+      "kieu": "TIEN",
+      "bieuSoRieng": "VIEN_KIEM_SAT",
+      "canCu": "IV.5",
+      "aiBao": null
+    },
+    {
+      "ma": "KS3",
+      "ten": "Thông tin sai phạm chuyển Ủy ban Kiểm tra",
+      "donViTinh": "Thông tin",
+      "kieu": "DEM",
+      "bieuSoRieng": "VIEN_KIEM_SAT",
+      "canCu": "IV.5",
+      "aiBao": null
+    },
+    {
+      "ma": "TA1",
+      "ten": "Vụ án tham nhũng, lãng phí, tiêu cực xét xử",
+      "donViTinh": "Vụ án",
+      "kieu": "DEM",
+      "bieuSoRieng": "TOA_AN",
+      "canCu": "IV.6",
+      "aiBao": null
+    },
+    {
+      "ma": "TA2",
+      "ten": "Tài sản thu hồi ở giai đoạn xét xử (triệu đồng)",
+      "donViTinh": "Triệu đồng",
+      "kieu": "TIEN",
+      "bieuSoRieng": "TOA_AN",
+      "canCu": "IV.6",
+      "aiBao": null
+    },
+    {
+      "ma": "TA3",
+      "ten": "Thông tin sai phạm chuyển Ủy ban Kiểm tra",
+      "donViTinh": "Thông tin",
+      "kieu": "DEM",
+      "bieuSoRieng": "TOA_AN",
+      "canCu": "IV.6",
+      "aiBao": null
+    }
+  ]
+}

@@ -109,7 +109,7 @@ async function goi(method: PhuongThuc, path: string, tc: TuyChon = {}): Promise<
   const headers: Record<string, string> = { Accept: 'application/json' };
   let body: BodyInit | undefined;
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
-  if (method === 'POST' || method === 'PUT') {
+  if (method === 'POST' || method === 'PUT' || (method === 'DELETE' && tc.body !== undefined)) {
     if (tc.tep) {
       Object.assign(headers, tc.tep.headers);
       body = tc.tep.noiDung;
@@ -200,7 +200,7 @@ export const api = {
     duLieu<T>(await goi('POST', path, { tep: { noiDung, headers } })),
   put: async <T = void>(path: string, body?: unknown, tc?: Pick<TuyChon, 'boQuaXuLyChung'>) =>
     duLieu<T>(await goi('PUT', path, { body, ...tc })),
-  xoa: async <T = void>(path: string, tc?: Pick<TuyChon, 'boQuaXuLyChung'>) =>
+  xoa: async <T = void>(path: string, tc?: Pick<TuyChon, 'body' | 'boQuaXuLyChung'>) =>
     duLieu<T>(await goi('DELETE', path, tc)),
   /** POST rồi tải tệp trả về. */
   taiTep: (path: string, tenMacDinh: string) => taiXuong('POST', path, tenMacDinh),
@@ -218,7 +218,7 @@ export function taiTepLen<T>(
   path: string,
   tep: Blob,
   tenTepDaMaHoa: string,
-  tc: { onTienDo: (phanTram: number) => void; signal: AbortSignal },
+  tc: { onTienDo: (phanTram: number) => void; signal: AbortSignal; headers?: Record<string, string> },
 ): Promise<T> {
   return new Promise<T>((xong, hong) => {
     const daHuy = () => new DOMException('Đã hủy', 'AbortError');
@@ -229,6 +229,7 @@ export function taiTepLen<T>(
     x.setRequestHeader('Content-Type', 'application/pdf');
     x.setRequestHeader('X-Ten-Tep', tenTepDaMaHoa);
     if (csrfToken) x.setRequestHeader('X-CSRF-Token', csrfToken);
+    for (const [ten, giaTri] of Object.entries(tc.headers ?? {})) x.setRequestHeader(ten, giaTri);
     x.upload.onprogress = (e) => {
       if (e.lengthComputable && e.total > 0) tc.onTienDo((e.loaded / e.total) * 100);
     };

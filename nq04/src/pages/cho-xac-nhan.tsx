@@ -3,6 +3,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '@app/lib/api-client';
+import { BaoCaoCuaBan } from '@/components/bao-cao/ban-bao-cao';
+import { HangBaoCao, LOC_BAN_DAU } from '@/components/bao-cao/hang-bao-cao';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import {
   BoLoc,
@@ -32,7 +34,11 @@ const so = (s: string | null): number | null => (s && /^[1-9]\d{0,8}$/.test(s) ?
 export function ChoXacNhanPage() {
   useTrang('Chờ xác nhận');
   const [ts, setTs] = useSearchParams();
-  const the = ts.get('the') === 'so-lieu' ? 'so-lieu' : 'viec';
+  const theTs = ts.get('the');
+  const the = theTs === 'so-lieu' || theTs === 'bao-cao' ? theTs : 'viec';
+  const kyId = so(ts.get('ky'));
+  // Bộ lọc giữ ở trang, để mở chi tiết rồi quay về vẫn như cũ.
+  const [locBaoCao, setLocBaoCao] = useState(LOC_BAN_DAU);
   const donViId = so(ts.get('donVi'));
   const nhiemVuId = so(ts.get('nhiemVu'));
   const dem = useDemCho(true);
@@ -41,14 +47,16 @@ export function ChoXacNhanPage() {
   const [trang, setTrang] = useState(1);
   const tuKhoa = useTre(tim.trim());
 
-  const moDanhSach = () => setTs(the === 'so-lieu' ? { the } : {});
+  const moDanhSach = () => setTs(the === 'viec' ? {} : { the });
 
   if (donViId !== null) {
     return (
       <>
         <TieuDeTrang tieu="Chờ xác nhận" />
         <Nut onClick={moDanhSach}>Về danh sách chờ</Nut>
-        {nhiemVuId !== null ? (
+        {the === 'bao-cao' && kyId !== null ? (
+          <BaoCaoCuaBan key={`${donViId}-${kyId}`} donViId={donViId} kyId={kyId} duyet lienKetHoSo />
+        ) : nhiemVuId !== null ? (
           <ViecCuaBan key={`${donViId}-${nhiemVuId}`} donViId={donViId} nhiemVuId={nhiemVuId} duyet />
         ) : (
           <SoLieuCuaBan
@@ -70,14 +78,23 @@ export function ChoXacNhanPage() {
         dangChon={the}
         onDoi={(ma) => {
           setTrang(1);
-          setTs(ma === 'so-lieu' ? { the: ma } : {});
+          setTs(ma === 'viec' ? {} : { the: ma });
         }}
         muc={[
           { ma: 'viec', nhan: 'Việc có thời hạn', soDem: dem.data?.viec },
           { ma: 'so-lieu', nhan: 'Số liệu nền', soDem: dem.data?.soLieuNen },
+          { ma: 'bao-cao', nhan: 'Báo cáo quý', soDem: dem.data?.baoCaoQuy },
         ]}
       />
       <section className="khoi" id={`noi-dung-${the}`} role="tabpanel" aria-labelledby={`the-${the}`}>
+        {the === 'bao-cao' ? (
+          <HangBaoCao
+            loc={locBaoCao}
+            onLoc={setLocBaoCao}
+            onMo={(donVi, ky) => setTs({ the, donVi: String(donVi), ky: String(ky) })}
+          />
+        ) : (
+          <>
         <BoLoc ariaLabel="Bộ lọc hàng chờ">
           <OTimKiem
             nhan="Tìm theo tên đơn vị"
@@ -116,6 +133,8 @@ export function ChoXacNhanPage() {
             onTrang={setTrang}
             onMo={(c) => setTs({ the, donVi: String(c.donVi.id) })}
           />
+        )}
+          </>
         )}
       </section>
     </>

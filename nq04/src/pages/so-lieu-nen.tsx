@@ -8,6 +8,7 @@ import {
   DaiGuiDinh,
   DanhSachViec,
   DauHieuViec,
+  DongHuyXacNhan,
   DongKhoiPhucNhap,
   DongKyHan,
   DongLuuNhap,
@@ -20,7 +21,7 @@ import {
   ThongBao,
   TieuDeTrang,
 } from '@/components/ui';
-import { dongViec, gioNgay } from '@/components/viec/hien-viec';
+import { dongViec, gioNgay, ngayVN } from '@/components/viec/hien-viec';
 import { LoiGhi, loiTheoO } from '@/components/viec/loi-ghi';
 import type { Ngay, SoLieuNen, ViecCuaDonVi } from '@/core/kieu';
 import { hienNgay } from '@/core/ngay';
@@ -174,6 +175,7 @@ function NoiDung({ d, taiLai }: { d: SoLieuNen; taiLai: () => void }) {
           {d.yKienTraLai}
         </ThongBao>
       )}
+      {d.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(d.huyXacNhan.luc)} lyDo={d.huyXacNhan.lyDo} />}
       {nhap.gioKhoiPhuc && (
         <DongKhoiPhucNhap
           gioLuu={nhap.gioKhoiPhuc}
@@ -298,7 +300,9 @@ function NoiDung({ d, taiLai }: { d: SoLieuNen; taiLai: () => void }) {
         onHuy={() => setHoi(false)}
         onXacNhan={gui}
       >
-        Sau khi gửi, không sửa được hai số cho tới khi Phòng 2 trả lại.
+        {d.nhapSo
+          ? 'Sau khi gửi, không sửa được hai số cho tới khi Phòng 2 trả lại.'
+          : 'Sau khi gửi, không sửa được phần đã khai cho tới khi Phòng 2 trả lại.'}
       </HopXacNhan>
     </>
   );

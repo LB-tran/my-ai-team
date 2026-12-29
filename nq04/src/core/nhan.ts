@@ -1,10 +1,12 @@
 // Tên hiển thị tiếng Việt của các mã trong hệ thống.
 import type {
   BieuSoRieng,
+  DauHieuBaoCao,
   DeNghiViec,
   LoaiDonVi,
   LoaiKy,
   LoaiMinhChung,
+  MaSoTuTinh,
   Quyen,
   TinhTrangViec,
   TrangThaiBaoCao,
@@ -93,7 +95,24 @@ export const TEN_TRANG_THAI_BAO_CAO: Readonly<Record<TrangThaiBaoCao, string>> =
 export const TEN_TRANG_THAI_KY: Readonly<Record<TrangThaiKy, string>> = {
   CHUA_MO: 'Chưa mở',
   DANG_MO: 'Đang mở',
-  DA_KHOA: 'Khóa',
+  DA_KHOA: 'Đã khóa',
+};
+
+/** Sáu số hệ thống tự tính (mục 18.6.1). */
+export const TEN_SO_TU_TINH: Readonly<Record<MaSoTuTinh, string>> = {
+  THU_HOI_DAU: 'Còn phải thu hồi đầu quý',
+  THU_HOI_CUOI: 'Còn phải thu hồi cuối quý',
+  TY_LE_THU_HOI: 'Tỷ lệ thu hồi',
+  DON_DAU: 'Đơn tồn đầu quý',
+  DON_CUOI: 'Đơn tồn cuối quý',
+  TY_LE_DON: 'Tỷ lệ giải quyết đơn',
+};
+
+export const TEN_DAU_HIEU_BAO_CAO: Readonly<Record<DauHieuBaoCao, string>> = {
+  W1: 'Số cao bất thường',
+  W2: 'Tăng, giảm mạnh so với quý trước',
+  W4: 'Ký trước ngày cuối quý',
+  NOP_SAU_HAN: 'Nộp sau hạn',
 };
 
 /** "Số liệu nền đến 31/12/2026", "Quý I/2027". */
@@ -102,7 +121,7 @@ export function tenKy(k: { loai: LoaiKy; nam: number; quy: number; denNgay: stri
   return `Quý ${['I', 'II', 'III', 'IV'][k.quy - 1] ?? k.quy}/${k.nam}`;
 }
 
-/** Hành động nhật ký (mục 6.9, 17.3.12). */
+/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8). */
 export const TEN_HANH_DONG = {
   'dang_nhap.thanh_cong': 'Đăng nhập',
   'dang_nhap.that_bai': 'Đăng nhập không thành công',
@@ -127,6 +146,15 @@ export const TEN_HANH_DONG = {
   'so_lieu_nen.xac_nhan': 'Xác nhận số liệu nền',
   'so_lieu_nen.tra_lai': 'Trả lại số liệu nền',
   'so_lieu_nen.huy_xac_nhan': 'Hủy xác nhận số liệu nền',
+  'bao_cao.gui': 'Gửi báo cáo quý',
+  'bao_cao.xac_nhan': 'Xác nhận báo cáo quý',
+  'bao_cao.tra_lai': 'Trả lại báo cáo quý',
+  'bao_cao.huy_xac_nhan': 'Hủy xác nhận báo cáo quý',
+  'ky.tao': 'Tạo kỳ báo cáo',
+  'ky.mo': 'Mở kỳ báo cáo',
+  'ky.khoa': 'Khóa kỳ báo cáo',
+  'ky.mo_lai': 'Mở lại kỳ báo cáo',
+  'ky.sua_han': 'Sửa hạn nộp của kỳ báo cáo',
   'tep.tai_len': 'Tải tệp lên',
   'tep.xoa': 'Xóa tệp',
   'quan_tri.khoi_tao': 'Tạo tài khoản quản trị trên máy chủ',

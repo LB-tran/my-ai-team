@@ -18,8 +18,8 @@ export function taoThamDinhController({ db, dv }: NguCanhUngDung) {
   const nguoi = (req: Request) => layAuth(req).nguoi;
   const id = (res: Response) => layThamSo(res, idParams).id;
   return {
-    async dem(_req: Request, res: Response) {
-      res.json({ data: await demCho(db) });
+    async dem(req: Request, res: Response) {
+      res.json({ data: { ...(await demCho(db)), baoCaoQuy: await dv.baoCao.demCho(nguoi(req)) } });
     },
     async dsViec(_req: Request, res: Response) {
       res.json(await dsViecCho(db, layQuery(res, dsViecChoQuery)));

@@ -1,9 +1,11 @@
-// Bản ghi Prisma → kiểu của API (ARCHITECTURE.md mục 7.2, 17.5).
+// Bản ghi Prisma → kiểu của API (ARCHITECTURE.md mục 7.2, 17.5, 18.5).
 import type { Prisma } from '@/models/db';
 import type {
   BanNhap,
+  ChiTieu,
   DonVi,
   DonViTomTat,
+  HuyXacNhan,
   KyBaoCao,
   MinhChung,
   MucNhatKy,
@@ -19,7 +21,7 @@ import type {
 import { ngayCua } from '@/core/ngay';
 import { tenHanhDong, tenKy } from '@/core/nhan';
 import { quyenHanCua, trangDauCua } from '@/core/permissions';
-import { bayGio } from '@/core/thoi-gian';
+import { gioThat } from '@/core/thoi-gian';
 import { phanLoaiDonVi, xetViec } from '@/core/viec';
 import type { ViecXet } from '@/core/viec';
 
@@ -34,14 +36,14 @@ export const ghiMucViecRieng = (ds: readonly string[]): string | null => (ds.len
 
 type CotTrangThai = { biKhoa: boolean; khoaDen: Date | null; dangNhapCuoiLuc: Date | null };
 
-export function trangThaiTaiKhoan(t: CotTrangThai, luc: Date = bayGio()): TrangThaiTaiKhoan {
+export function trangThaiTaiKhoan(t: CotTrangThai, luc: Date = gioThat()): TrangThaiTaiKhoan {
   if (t.biKhoa) return 'BI_KHOA';
   if (t.khoaDen && t.khoaDen > luc) return 'TAM_KHOA';
   return t.dangNhapCuoiLuc ? 'BINH_THUONG' : 'CHUA_DANG_NHAP';
 }
 
 /** Điều kiện lọc danh sách, đặt cạnh trangThaiTaiKhoan() để hai nơi không lệch nhau. */
-export function dieuKienTrangThai(trangThai: TrangThaiTaiKhoan, luc: Date = bayGio()): Prisma.TaiKhoanWhereInput {
+export function dieuKienTrangThai(trangThai: TrangThaiTaiKhoan, luc: Date = gioThat()): Prisma.TaiKhoanWhereInput {
   const khongTamKhoa: Prisma.TaiKhoanWhereInput = { OR: [{ khoaDen: null }, { khoaDen: { lte: luc } }] };
   switch (trangThai) {
     case 'BI_KHOA':
@@ -77,7 +79,7 @@ export function sangDonVi(
   d: DongDonVi,
   xemTaiKhoan: boolean,
   nhom: readonly NhomNhiemVu[] = [],
-  luc: Date = bayGio(),
+  luc: Date = gioThat(),
 ): DonVi {
   const t = xemTaiKhoan ? d.taiKhoan : null;
   const mucViecRieng = docMucViecRieng(d.mucViecRieng);
@@ -114,7 +116,7 @@ export const cotTaiKhoan = {
 } as const satisfies Prisma.TaiKhoanSelect;
 export type DongTaiKhoan = Prisma.TaiKhoanGetPayload<{ select: typeof cotTaiKhoan }>;
 
-export function sangTaiKhoan(t: DongTaiKhoan, luc: Date = bayGio()): TaiKhoan {
+export function sangTaiKhoan(t: DongTaiKhoan, luc: Date = gioThat()): TaiKhoan {
   return {
     id: t.id,
     tenDangNhap: t.tenDangNhap,
@@ -269,9 +271,26 @@ export function sangViecHienThi(nhiemVu: NhiemVu, v: DongViec | null, homNay: Ng
   };
 }
 
-// ---------- Kỳ và số liệu nền ----------
+// ---------- Kỳ, số liệu nền, báo cáo quý ----------
 
-export function sangKy(k: Prisma.KyBaoCaoGetPayload<object>): KyBaoCao {
+export const sangHuyXacNhan = (
+  x: { lyDoHuyXacNhan: string | null; huyXacNhanLuc: Date | null } | null,
+): HuyXacNhan | null =>
+  x?.lyDoHuyXacNhan && x.huyXacNhanLuc ? { lyDo: x.lyDoHuyXacNhan, luc: x.huyXacNhanLuc.toISOString() } : null;
+
+export const sangChiTieu = (c: ChiTieu): ChiTieu => ({
+  id: c.id,
+  ma: c.ma,
+  ten: c.ten,
+  donViTinh: c.donViTinh,
+  kieu: c.kieu,
+  bieuSoRieng: c.bieuSoRieng,
+  canCu: c.canCu,
+  aiBao: c.aiBao,
+});
+
+/** `xemLyDo`: true khi người xem là người của Ban hoặc quản trị. */
+export function sangKy(k: Prisma.KyBaoCaoGetPayload<object>, xemLyDo: boolean): KyBaoCao {
   return {
     id: k.id,
     loai: k.loai,
@@ -282,6 +301,7 @@ export function sangKy(k: Prisma.KyBaoCaoGetPayload<object>): KyBaoCao {
     denNgay: k.denNgay,
     hanNop: k.hanNop,
     trangThai: k.trangThai,
+    lyDoMoLai: xemLyDo ? k.lyDoMoLai : null,
   };
 }
 

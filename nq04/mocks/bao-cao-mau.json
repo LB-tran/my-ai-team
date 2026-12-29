@@ -1,0 +1,597 @@
+{
+  "ghiChu": "Dữ liệu báo cáo quý mẫu. Tiền ghi bằng nghìn đồng, số nguyên (giaTri của ô TIEN). Ngày theo yyyy-mm-dd; giờ gửi theo giờ Việt Nam (+07:00). Xem mocks/README.md.",
+  "ngayGiaLap": "2027-07-15",
+  "ky": [
+    {
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_KHOA",
+      "hanNop": "2027-04-10"
+    },
+    {
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DANG_MO",
+      "hanNop": "2027-07-10"
+    },
+    {
+      "nam": 2027,
+      "quy": 3,
+      "trangThai": "CHUA_MO",
+      "hanNop": "2027-10-10"
+    },
+    {
+      "nam": 2027,
+      "quy": 4,
+      "trangThai": "CHUA_MO",
+      "hanNop": "2028-01-10"
+    }
+  ],
+  "baoCao": [
+    {
+      "donVi": "Xã Mẫu 01",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 2,
+        "S02": 1,
+        "S03": 2,
+        "S04": 1,
+        "S05": 0,
+        "S06": 0,
+        "S07": 4000,
+        "S08": 4000,
+        "S09": 3,
+        "S10": 1,
+        "S11": 2,
+        "S12": null
+      },
+      "lyDoTrong": {
+        "S12": "Buổi tiếp dân chưa tổng hợp xong, bổ sung ở quý II (mẫu)"
+      },
+      "ketQuaViec": {
+        "CHUNG-03": "Đã rà soát quy chế nội bộ trong quý (mẫu)."
+      },
+      "soBaoCao": "12-BC/XM01",
+      "ngayKy": "2027-04-05",
+      "guiLuc": "2027-04-06T10:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": "Đề nghị Ban hướng dẫn thêm cách ghi số liệu (mẫu).",
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230001"
+      },
+      "xacNhanLuc": "2027-04-09T14:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Xã Mẫu 02",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 3,
+        "S02": 1,
+        "S03": 2,
+        "S04": 0,
+        "S05": 1,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 1,
+        "S10": 0,
+        "S11": 1,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "08-BC/XM02",
+      "ngayKy": "2027-04-04",
+      "guiLuc": "2027-04-05T08:30:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230002"
+      },
+      "xacNhanLuc": "2027-04-08T09:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Xã Mẫu 03",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 1,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 2,
+        "S10": 0,
+        "S11": 2,
+        "S12": 1
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "05-BC/XM03",
+      "ngayKy": "2027-04-06",
+      "guiLuc": "2027-04-07T09:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": null,
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230003"
+      },
+      "xacNhanLuc": "2027-04-09T09:30:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Xã Mẫu 07",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 3,
+        "S02": 1,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 1,
+        "S07": 3000,
+        "S08": 1000,
+        "S09": 4,
+        "S10": 1,
+        "S11": 2,
+        "S12": 7
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "03-BC/XM07",
+      "ngayKy": "2027-04-05",
+      "guiLuc": "2027-04-06T11:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230007"
+      },
+      "xacNhanLuc": "2027-04-09T10:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Phường Mẫu 02",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 2,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 2,
+        "S10": 0,
+        "S11": 1,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "09-BC/PM02",
+      "ngayKy": "2027-04-04",
+      "guiLuc": "2027-04-05T13:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": null,
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230008"
+      },
+      "xacNhanLuc": "2027-04-08T15:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Sở Mẫu A",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 2,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 20000,
+        "S08": 10000,
+        "S09": 6,
+        "S10": 1,
+        "S11": 5,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "07-BC/SA",
+      "ngayKy": "2027-04-09",
+      "guiLuc": "2027-04-10T08:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230004"
+      },
+      "xacNhanLuc": "2027-04-12T09:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Sở Mẫu C",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 1,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 1,
+        "S07": 0,
+        "S08": 0,
+        "S09": 0,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "02-BC/SC",
+      "ngayKy": "2027-04-07",
+      "guiLuc": "2027-04-08T09:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": null,
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230005"
+      },
+      "xacNhanLuc": "2027-04-12T09:30:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Cơ quan Mẫu B",
+      "nam": 2027,
+      "quy": 1,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 4,
+        "S02": 2,
+        "S03": 3,
+        "S04": 1,
+        "S05": 0,
+        "S06": 2,
+        "S07": 5000,
+        "S08": 2000,
+        "S09": 5,
+        "S10": 2,
+        "S11": 4,
+        "S12": 2,
+        "CA1": 1,
+        "CA2": null
+      },
+      "lyDoTrong": {
+        "CA2": "Thông tin chưa đối chiếu xong với Ủy ban Kiểm tra (mẫu)"
+      },
+      "ketQuaViec": {},
+      "soBaoCao": "04-BC/CAB",
+      "ngayKy": "2027-04-07",
+      "guiLuc": "2027-04-08T10:00:00+07:00",
+      "tep": "tep-minh-hoa.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230006"
+      },
+      "xacNhanLuc": "2027-04-12T10:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Xã Mẫu 01",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_XAC_NHAN",
+      "soLieu": {
+        "S01": 2,
+        "S02": 0,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 1,
+        "S07": 5000,
+        "S08": 6000,
+        "S09": 4,
+        "S10": 0,
+        "S11": 3,
+        "S12": 1
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {
+        "CHUNG-03": "Đã rà soát quy chế nội bộ, không có sửa đổi (mẫu).",
+        "CHUNG-04": "Không phát hiện vụ việc mới trong quý (mẫu)."
+      },
+      "soBaoCao": "27-BC/XM01",
+      "ngayKy": "2027-07-05",
+      "guiLuc": "2027-07-06T09:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": "Đề nghị Ban hướng dẫn thêm cách ghi số liệu (mẫu).",
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230001"
+      },
+      "xacNhanLuc": "2027-07-08T09:00:00+07:00",
+      "xacNhanBoi": "canbo_mau1"
+    },
+    {
+      "donVi": "Xã Mẫu 02",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_GUI",
+      "soLieu": {
+        "S01": 3,
+        "S02": 1,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 2000,
+        "S08": 0,
+        "S09": 2,
+        "S10": 1,
+        "S11": 0,
+        "S12": 2
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {
+        "CHUNG-06": "Đã giám sát đội ngũ cán bộ cơ sở (mẫu)."
+      },
+      "soBaoCao": "21-BC/XM02",
+      "ngayKy": "2027-07-03",
+      "guiLuc": "2027-07-05T08:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230002"
+      }
+    },
+    {
+      "donVi": "Xã Mẫu 03",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_GUI",
+      "soLieu": {
+        "S01": 1,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 1,
+        "S10": 0,
+        "S11": 1,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "22-BC/XM03",
+      "ngayKy": "2027-07-08",
+      "guiLuc": "2027-07-12T15:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": null,
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230003"
+      }
+    },
+    {
+      "donVi": "Xã Mẫu 07",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_GUI",
+      "soLieu": {
+        "S01": 3,
+        "S02": 2,
+        "S03": 3,
+        "S04": 1,
+        "S05": 0,
+        "S06": 0,
+        "S07": 4000,
+        "S08": 1000,
+        "S09": 5,
+        "S10": 2,
+        "S11": 3,
+        "S12": 30
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {
+        "CHUNG-07": "Đã kiểm soát quyền lực trong quý (mẫu)."
+      },
+      "soBaoCao": "24-BC/XM07",
+      "ngayKy": "2027-07-02",
+      "guiLuc": "2027-07-05T10:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230007"
+      }
+    },
+    {
+      "donVi": "Phường Mẫu 02",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_GUI",
+      "soLieu": {
+        "S01": 2,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 0,
+        "S08": 0,
+        "S09": 3,
+        "S10": 1,
+        "S11": 2,
+        "S12": 1
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "18-BC/PM02",
+      "ngayKy": "2027-06-25",
+      "guiLuc": "2027-07-08T09:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": null,
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230008"
+      }
+    },
+    {
+      "donVi": "Sở Mẫu A",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_GUI",
+      "soLieu": {
+        "S01": 12,
+        "S02": 1,
+        "S03": 1,
+        "S04": 0,
+        "S05": 0,
+        "S06": 0,
+        "S07": 5000,
+        "S08": 8000,
+        "S09": 3,
+        "S10": 0,
+        "S11": 2,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {
+        "CHUNG-03": "Đã rà soát quy định nội bộ (mẫu).",
+        "CHUNG-04": "Đã xử lý một đơn trong quý (mẫu)."
+      },
+      "soBaoCao": "19-BC/SA",
+      "ngayKy": "2027-07-02",
+      "guiLuc": "2027-07-05T08:30:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230004"
+      }
+    },
+    {
+      "donVi": "Sở Mẫu C",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "TRA_LAI",
+      "soLieu": {
+        "S01": 1,
+        "S02": 0,
+        "S03": 0,
+        "S04": 0,
+        "S05": 0,
+        "S06": 1,
+        "S07": 0,
+        "S08": 0,
+        "S09": 1,
+        "S10": 0,
+        "S11": 0,
+        "S12": 0
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "14-BC/SC",
+      "ngayKy": "2027-07-05",
+      "guiLuc": "2027-07-06T09:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": null,
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230005"
+      },
+      "traLaiLuc": "2027-07-09T09:00:00+07:00",
+      "traLaiBoi": "canbo_mau1",
+      "yKienTraLai": "Đề nghị ghi rõ kết quả việc thường xuyên (mẫu)."
+    },
+    {
+      "donVi": "Cơ quan Mẫu B",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "DA_GUI",
+      "soLieu": {
+        "S01": 5,
+        "S02": 1,
+        "S03": 2,
+        "S04": 0,
+        "S05": 1,
+        "S06": 0,
+        "S07": 0,
+        "S08": 3000,
+        "S09": 4,
+        "S10": 1,
+        "S11": 3,
+        "S12": 0,
+        "CA1": 2,
+        "CA2": 4
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {},
+      "soBaoCao": "16-BC/CAB",
+      "ngayKy": "2027-07-06",
+      "guiLuc": "2027-07-07T10:00:00+07:00",
+      "tep": "tep-minh-hoa-2.pdf",
+      "khoKhan": "Khó khăn chung về thời gian tổng hợp số liệu (mẫu).",
+      "deXuat": null,
+      "nguoiLap": {
+        "hoTen": "Người lập (mẫu)",
+        "sdt": "0001230006"
+      }
+    },
+    {
+      "donVi": "Xã Mẫu 04",
+      "nam": 2027,
+      "quy": 2,
+      "trangThai": "NHAP",
+      "soLieu": {
+        "S01": 2,
+        "S02": 1
+      },
+      "lyDoTrong": {},
+      "ketQuaViec": {}
+    }
+  ]
+}

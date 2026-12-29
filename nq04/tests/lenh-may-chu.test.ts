@@ -77,7 +77,9 @@ describe('npm run cai-dat', () => {
     // Từ đợt 2 (mục 17.2, 17.11 điểm 2): lệnh cài đặt nạp danh mục nhiệm vụ và mở kỳ số liệu nền TRƯỚC khi hỏi mật khẩu,
     // nên lần chạy đầu này đã nạp xong, dù mật khẩu bị từ chối.
     expect(r.ra).toContain('Đã nạp danh mục: 14 nhóm, 79 nhiệm vụ.');
-    expect([await d.nhomNhiemVu.count(), await d.nhiemVu.count(), await d.kyBaoCao.count()]).toEqual([14, 79, 1]);
+    // Từ đợt 3 (mục 18.15 điểm 9): cùng lúc đó nạp 20 chỉ tiêu, bốn kỳ quý năm 2027 (chưa mở) và sáu ngưỡng cảnh báo.
+    expect([await d.nhomNhiemVu.count(), await d.nhiemVu.count(), await d.kyBaoCao.count()]).toEqual([14, 79, 5]);
+    expect([await d.chiTieu.count(), await d.cauHinh.count(), await d.kyBaoCao.count({ where: { loai: 'QUY', trangThai: 'CHUA_MO' } })]).toEqual([20, 6, 4]);
     await dong();
   });
 
@@ -105,7 +107,8 @@ describe('npm run cai-dat', () => {
     expect(await xacMinhMatKhau(ds[0]!.matKhauBam, mkDau)).toBe(true);
     // Danh mục đã nạp ở lần chạy đầu của tệp test này: không nạp lại, không in lại.
     expect(r.ra).not.toContain('Đã nạp danh mục');
-    expect([await d.nhomNhiemVu.count(), await d.nhiemVu.count(), await d.kyBaoCao.count()]).toEqual([14, 79, 1]);
+    expect([await d.nhomNhiemVu.count(), await d.nhiemVu.count(), await d.kyBaoCao.count()]).toEqual([14, 79, 5]);
+    expect([await d.chiTieu.count(), await d.cauHinh.count()]).toEqual([20, 6]);
     // Nhật ký: đúng hai dòng. Dòng khởi tạo danh mục (đợt 2, ghi ở lần chạy đầu) rồi dòng tạo quantri.
     const nk = await d.nhatKy.findMany({ orderBy: { id: 'asc' } });
     expect(nk.map((n) => n.hanhDong)).toEqual(['danh_muc.khoi_tao', 'quan_tri.khoi_tao']);
@@ -144,11 +147,15 @@ describe('npm run cai-dat', () => {
 });
 
 describe('npm run dat-lai-quan-tri', () => {
-  it('CSDL chưa cài đặt → báo chạy cai-dat trước, mã lỗi 1, không lộ chi tiết kỹ thuật', () => {
-    const r = chay('dat-lai-quan-tri', path.join(thuMuc, 'lenh', 'chua-cai.db'), `${matKhauMoi()}\n`);
+  it('CSDL chưa cài đặt → báo chạy cai-dat trước, mã lỗi 1, không lộ chi tiết kỹ thuật, KHÔNG để lại tệp cơ sở dữ liệu rỗng', () => {
+    // Từ đợt 3 (mục 18.14, ghi chú INFO-36 của lượt kiểm toán đợt 2): đúng một câu, và không tạo tệp. Test đủ ở tests/dot3-lenh.test.ts.
+    const chuaCai = path.join(thuMuc, 'lenh', 'chua-cai.db');
+    const r = chay('dat-lai-quan-tri', chuaCai, `${matKhauMoi()}\n`);
     expect(r.ma).toBe(1);
-    expect(r.loi).toMatch(/Cơ sở dữ liệu chưa được cài đặt\. Chạy trước: npm run cai-dat|Chưa có tài khoản quantri\. Chạy trước: npm run cai-dat/);
+    expect(r.loi.trim()).toBe('Chưa có cơ sở dữ liệu. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi chạy lại.');
+    expect(r.ra).toBe('');
     expect(r.loi).not.toMatch(/at \w+ \(|node_modules|PrismaClient/);
+    expect(existsSync(chuaCai)).toBe(false);
   });
 
   it('mật khẩu yếu → từ chối, mật khẩu cũ vẫn dùng được', async () => {

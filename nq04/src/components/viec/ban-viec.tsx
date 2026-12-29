@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
-import { DauHieuViec, KhoiCapNhatViec, KhoiThongTin, ThongBao } from '@/components/ui';
+import { DauHieuViec, DongHuyXacNhan, KhoiCapNhatViec, KhoiThongTin, ThongBao } from '@/components/ui';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import type { ViecChiTiet } from '@/core/kieu';
 import { hienNgay, ngayHaiChuSoTrongChu } from '@/core/ngay';
 import { TEN_TINH_TRANG_VIEC } from '@/core/nhan';
 import { canNhanBanMat, CAU_XAC_NHAN_THIEU_MINH_CHUNG } from '@/core/viec';
-import { gioNgay, NhanViec, xongSauHan } from './hien-viec';
+import { gioNgay, ngayVN, NhanViec, xongSauHan } from './hien-viec';
 import { MinhChungViec } from './minh-chung-viec';
 import { ThaoTacThamDinh } from './thao-tac-tham-dinh';
 
@@ -51,6 +51,7 @@ export function ViecCuaBan({ donViId, nhiemVuId, duyet }: { donViId: number; nhi
               <strong>{v.donVi.ten}</strong> <NhanViec v={v} />
               <DauHieuViec xongSauHan={xongSauHan(v)} />
             </p>
+            {v.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(v.huyXacNhan.luc)} lyDo={v.huyXacNhan.lyDo} />}
             <KhoiThongTin
               dong={[
                 ...(v.ngayXongThucTe ? [{ nhan: 'Ngày xong thực tế', giaTri: hienNgay(v.ngayXongThucTe) }] : []),

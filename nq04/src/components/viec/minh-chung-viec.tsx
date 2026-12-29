@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { api, ApiError, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
 import { chuDungLuong } from '@/components/chung/dung-luong';
+import { loiTepPdf, maHoaTenPdf } from '@/components/chung/tep-pdf';
 import {
   DanhSachMinhChung,
   HopXacNhan,
@@ -20,8 +21,6 @@ import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
 import { LoiGhi, loiTheoO } from './loi-ghi';
 
-const TEP_TOI_DA = 20 * 1024 * 1024;
-
 export interface VanBanDangGo {
   so: string;
   ngay: string;
@@ -29,11 +28,6 @@ export interface VanBanDangGo {
 }
 export const VAN_BAN_TRONG: VanBanDangGo = { so: '', ngay: '', trichYeu: '' };
 
-/** Cắt tên gốc còn tối đa 200 ký tự (giữ đuôi .pdf) rồi mới mã hóa. */
-function maHoaTenPdf(ten: string): string {
-  const goc = Array.from(ten.replace(/\.pdf$/i, '').replace(/\p{Surrogate}/gu, ''));
-  return encodeURIComponent(`${goc.slice(0, 196).join('')}.pdf`);
-}
 
 interface Props {
   viec: ViecChiTiet;
@@ -92,9 +86,8 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
     const baoLoi = (cau: string, xungDot = false) => setLoiTai({ dongId, cau, xungDot });
     setLoiTai(null);
     setDaDung(true);
-    if (!/\.pdf$/i.test(tep.name)) return baoLoi('Chỉ nhận tệp PDF (đuôi .pdf).');
-    if (tep.size > TEP_TOI_DA) return baoLoi('Tệp vượt quá 20 MB.');
-    if (tep.size === 0) return baoLoi('Tệp đang trống.');
+    const sai = loiTepPdf(tep);
+    if (sai) return baoLoi(sai);
     const [method, path] =
       dongId === null
         ? (['POST', `${goc}/minh-chung/tep`] as const)

@@ -3,14 +3,14 @@ import type { Logger } from 'pino';
 import { AppError, internalError, isAppError, notFound, payloadTooLarge, validationError } from '@/core/errors';
 import { isClientAbort } from './client-abort';
 
-type LoiHttp = { status?: number; statusCode?: number; type?: string };
+type LoiHttp = { status?: number; statusCode?: number; type?: string; limit?: number };
 
 function tuBodyParser(err: LoiHttp): AppError | null {
   switch (err.type) {
     case 'entity.parse.failed':
       return validationError([], 'Nội dung JSON không hợp lệ.');
     case 'entity.too.large':
-      return payloadTooLarge('Nội dung gửi lên quá lớn (tối đa 100 KB).');
+      return payloadTooLarge(`Nội dung gửi lên quá lớn (tối đa ${Math.round((err.limit ?? 102_400) / 1024)} KB).`);
     case 'encoding.unsupported':
     case 'charset.unsupported':
     case 'request.aborted':

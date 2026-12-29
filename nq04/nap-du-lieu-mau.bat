@@ -21,16 +21,29 @@ if /i "!TRA_LOI!"=="C" set "DONG_Y=1"
 endlocal & set "DONG_Y=%DONG_Y%"
 if not "%DONG_Y%"=="1" goto thoi
 set "TAO_ENV="
+set "THEM_NGAY="
 if exist ".env" goto giu_env
 >.env echo PORT=3005
 if not exist ".env" goto loi_env
 set "TAO_ENV=1"
+rem Ngay gia lap: chi co hieu luc khi dang co du lieu mau, de thu duoc bao cao quy.
+>>.env echo NGAY_GIA_LAP=2027-07-15
 echo Thu muc nay la BAN THU, tu nay chay o cong 3005, dia chi http://localhost:3005
 echo Neu cua so chay.bat cua thu muc nay dang mo, hay dong lai roi mo lai de nhan cong moi.
 goto nap
 
 :giu_env
-echo Da co tep .env: giu nguyen cau hinh dang co, khong sua.
+echo Da co tep .env: giu nguyen cau hinh dang co.
+findstr /b /c:"NGAY_GIA_LAP=" .env >nul 2>nul
+if "%errorlevel%"=="0" goto nap
+rem Xuong dong truoc vi dong cuoi cua .env co the chua ket thuc. Khong dung vao dong nao dang co.
+>>.env echo.
+>>.env echo NGAY_GIA_LAP=2027-07-15
+findstr /b /c:"NGAY_GIA_LAP=" .env >nul 2>nul
+if not "%errorlevel%"=="0" goto loi_ghi_env
+set "THEM_NGAY=1"
+echo Da them dong NGAY_GIA_LAP=2027-07-15 vao tep .env de thu bao cao quy.
+echo Neu cua so chay.bat cua thu muc nay dang mo, hay dong lai roi mo lai.
 
 :nap
 echo.
@@ -51,6 +64,11 @@ echo LOI: He thong chua duoc cai dat. Chay tep cai-dat.bat truoc.
 pause
 exit /b 1
 
+:loi_ghi_env
+echo LOI: Khong them duoc dong NGAY_GIA_LAP vao tep .env. Kiem tra tep .env co bi khoa hoac chi doc khong. Chua nap du lieu.
+pause
+exit /b 1
+
 :loi_env
 echo LOI o buoc tao tep .env. Kiem tra quyen ghi vao thu muc nay. Chua nap du lieu.
 pause
@@ -59,6 +77,7 @@ exit /b 1
 :loi
 echo.
 echo LOI o buoc nap du lieu mau (npm run du-lieu-mau). Doc thong bao phia tren.
+if "%THEM_NGAY%"=="1" echo Dong NGAY_GIA_LAP vua them vao .env duoc giu nguyen: chi co tac dung khi co du lieu mau.
 if not "%TAO_ENV%"=="1" goto dung
 del ".env"
 if exist ".env" goto loi_xoa

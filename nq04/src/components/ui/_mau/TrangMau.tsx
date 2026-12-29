@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Dot2Mau } from "./Dot2Mau";
+import { Dot3Mau } from "./Dot3Mau";
 import {
   KhungTrang,
   TieuDeTrang,
@@ -63,6 +64,7 @@ export function TrangMau() {
   return (
     <KhungTrang
       coDuLieuMau
+      ngayGiaLap="15/07/2027"
       mucChinh={[
         { nhan: "Tổng quan", href: "#", dangMo: true },
         { nhan: "Chờ xác nhận", href: "#", soDem: 4 },
@@ -265,6 +267,8 @@ export function TrangMau() {
       </section>
 
       <Dot2Mau />
+
+      <Dot3Mau />
     </KhungTrang>
   );
 }

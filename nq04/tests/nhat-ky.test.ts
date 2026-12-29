@@ -28,6 +28,7 @@ import {
   xacNhanViec,
   xoaMinhChung,
 } from './helpers/dot-2';
+import { MA_DOT_3 } from './helpers/dot-3';
 import { dungDanCu, matKhauMoi, taoDonVi, taoDonViCoTaiKhoan, taoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
 import { taoTepDanhSach } from './helpers/excel';
@@ -203,7 +204,7 @@ afterEach(() => datDongHo(null));
 afterAll(() => kb.bo.dong());
 
 describe('Ghi đủ các hành động của mục 6.9', () => {
-  it('bảng tên hành động có đúng 27 mã: 16 mã của mục 6.9 và 11 mã của mục 17.3.12, tên hiển thị đúng bảng kiến trúc', () => {
+  it('bảng tên hành động có đúng 36 mã: 16 mã của mục 6.9, 11 mã của mục 17.3.12 và 9 mã của mục 18.3.8, tên hiển thị đúng bảng kiến trúc', () => {
     const DOT_1 = [
       'dang_nhap.thanh_cong', 'dang_nhap.that_bai', 'dang_xuat', 'mat_khau.doi', 'mat_khau.doi_that_bai',
       'tai_khoan.tao', 'tai_khoan.khoa', 'tai_khoan.mo_khoa', 'tai_khoan.dat_lai_mat_khau', 'tai_khoan.cap_lai_hang_loat',
@@ -223,17 +224,36 @@ describe('Ghi đủ các hành động của mục 6.9', () => {
       'tep.tai_len': 'Tải tệp lên',
       'tep.xoa': 'Xóa tệp',
     };
+    // Mã chép tay từ mục 18.3.1 và 18.3.8 (kiến trúc chỉ định mã; tên hiển thị do mã đặt, ghim ở đây để đổi là phải rà).
+    // Đặc tả mục 12 đòi nhật ký ghi: gửi, xác nhận, trả lại, mở và khóa kỳ.
+    const DOT_3: Record<string, string> = {
+      'bao_cao.gui': 'Gửi báo cáo quý',
+      'bao_cao.xac_nhan': 'Xác nhận báo cáo quý',
+      'bao_cao.tra_lai': 'Trả lại báo cáo quý',
+      'bao_cao.huy_xac_nhan': 'Hủy xác nhận báo cáo quý',
+      'ky.tao': 'Tạo kỳ báo cáo',
+      'ky.mo': 'Mở kỳ báo cáo',
+      'ky.khoa': 'Khóa kỳ báo cáo',
+      'ky.mo_lai': 'Mở lại kỳ báo cáo',
+      'ky.sua_han': 'Sửa hạn nộp của kỳ báo cáo',
+    };
     expect(DOT_1).toHaveLength(16);
     expect(Object.keys(DOT_2)).toHaveLength(11);
-    expect([...CAC_HANH_DONG].sort()).toEqual([...DOT_1, ...Object.keys(DOT_2)].sort());
-    expect(CAC_HANH_DONG).toHaveLength(27);
-    for (const [ma, ten] of Object.entries(DOT_2)) expect(TEN_HANH_DONG[ma as keyof typeof TEN_HANH_DONG], ma).toBe(ten);
+    expect(Object.keys(DOT_3)).toHaveLength(9);
+    expect(Object.keys(DOT_3).sort()).toEqual([...MA_DOT_3].sort());
+    expect([...CAC_HANH_DONG].sort()).toEqual([...DOT_1, ...Object.keys(DOT_2), ...Object.keys(DOT_3)].sort());
+    expect(CAC_HANH_DONG).toHaveLength(36);
+    for (const [ma, ten] of Object.entries({ ...DOT_2, ...DOT_3 })) expect(TEN_HANH_DONG[ma as keyof typeof TEN_HANH_DONG], ma).toBe(ten);
   });
 
-  it('sau một lượt dùng đủ chức năng, MỖI hành động đều có ít nhất một dòng nhật ký', async () => {
+  it('sau một lượt dùng đủ chức năng, MỖI hành động của đợt 1 và đợt 2 đều có ít nhất một dòng nhật ký (9 hành động của đợt 3: tests/dot3-nhat-ky.test.ts)', async () => {
     const nhom = await kb.bo.db.nhatKy.groupBy({ by: ['hanhDong'], _count: true });
     const daGhi = new Map(nhom.map((g) => [g.hanhDong, g._count]));
-    for (const ma of CAC_HANH_DONG) expect(daGhi.get(ma) ?? 0, ma).toBeGreaterThan(0);
+    // Báo cáo quý chỉ gửi được khi "hôm nay" của nghiệp vụ nằm trong năm 2027, nên kịch bản của đợt 3 chạy ở tệp test riêng
+    // với đồng hồ nghiệp vụ dời đi; tệp đó đòi đủ chín mã MA_DOT_3. Hai tệp cộng lại phủ hết CAC_HANH_DONG (test trên).
+    const maDot12 = CAC_HANH_DONG.filter((m) => !(MA_DOT_3 as readonly string[]).includes(m));
+    expect(maDot12).toHaveLength(27);
+    for (const ma of maDot12) expect(daGhi.get(ma) ?? 0, ma).toBeGreaterThan(0);
     // Không có mã lạ ngoài bảng.
     expect([...daGhi.keys()].filter((m) => !(CAC_HANH_DONG as string[]).includes(m))).toEqual([]);
     // Đợt 2: đúng số dòng của từng hành động trong kịch bản (mỗi lần làm đúng một dòng, không thừa không thiếu).
@@ -321,8 +341,9 @@ describe('Ghi đủ các hành động của mục 6.9', () => {
     // Hai ý kiến trả lại đã từng được lưu và trả về (rồi bị xóa khi đơn vị gửi lại).
     expect(kb.yKienDaLuu).toHaveLength(2);
     for (const y of kb.yKienDaLuu) expect(kb.chuNguoiDung).toContain(y);
-    // Lý do hủy xác nhận: kiến trúc mục 17.5 quy định KHÔNG lưu ở đâu cả (bắt buộc gõ, nhưng chỉ nhật ký ghi là có hủy).
-    for (const o of ['ly-do-huy', 'ly-do-huy-nen']) expect(coThat.some((c) => c.startsWith(`CHU-${o}-`)), o).toBe(false);
+    // Lý do hủy xác nhận: từ đợt 3 (kiến trúc mục 18.13, thay quy định cũ ở mục 17.5) ĐƯỢC LƯU ở bảng nghiệp vụ để các bên
+    // xem lại; nhật ký thì vẫn chỉ ghi là có hủy, không chép nội dung lý do (vòng lặp dưới kiểm cả hai chuỗi này).
+    for (const o of ['ly-do-huy', 'ly-do-huy-nen']) expect(coThat.some((c) => c.startsWith(`CHU-${o}-`)), o).toBe(true);
     const tho = await kb.bo.db.$queryRawUnsafe<Record<string, unknown>[]>('SELECT * FROM nhat_ky');
     const nhatKy = tho.map((d) => Object.values(d).map((v) => (v instanceof Uint8Array ? Buffer.from(v).toString('utf8') : String(v))).join('\u0001')).join('\n');
     expect(nhatKy).toContain('viec.huy_xac_nhan');

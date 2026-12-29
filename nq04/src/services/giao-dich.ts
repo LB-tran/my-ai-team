@@ -4,6 +4,7 @@
 // kết nối: lệnh ghi chạy ngoài giao dịch mà rơi vào giữa giao dịch của yêu cầu khác sẽ nhập chung vào
 // giao dịch đó, và mất theo nếu giao dịch đó bị hủy (ví dụ mất lượt đếm sai mật khẩu). Bắt đầu giao dịch
 // thì phải xếp hàng, nên không xảy ra chuyện này.
+import { conflict } from '@/core/errors';
 import type { Prisma, PrismaClient } from '@/models/db';
 
 export type Db = PrismaClient;
@@ -19,6 +20,17 @@ export function giaoDich<T>(db: Db, viec: (tx: Tx) => Promise<T>): Promise<T> {
 export function laLoiTrungKhoa(e: unknown): boolean {
   return e instanceof Error && (e as Error & { code?: unknown }).code === 'P2002';
 }
+
+export const DA_DOI_NOI_KHAC = 'Dữ liệu đã thay đổi ở nơi khác. Tải lại trang rồi làm lại.';
+
+/** Hai yêu cầu cùng tạo bản ghi đầu tiên: người sau nhận CONFLICT như khi lệch phienBan. */
+export function trungKhoaThanhConflict(e: unknown): never {
+  throw laLoiTrungKhoa(e) ? conflict(DA_DOI_NOI_KHAC) : e;
+}
+
+/** giaoDich() cho các bản ghi có khóa lạc quan `phienBan`. */
+export const giaoDichPhienBan = <T>(db: Db, viec: (tx: Tx) => Promise<T>): Promise<T> =>
+  giaoDich(db, viec).catch(trungKhoaThanhConflict);
 
 /** Chạy `viec` cho từng phần tử, tối đa `gioiHan` việc cùng lúc, giữ thứ tự kết quả. */
 export async function chaySongSong<A, B>(ds: readonly A[], gioiHan: number, viec: (a: A) => Promise<B>): Promise<B[]> {

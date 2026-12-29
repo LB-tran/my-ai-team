@@ -3,11 +3,16 @@
 import { taoAccountService } from '@/auth/account-service';
 import { taoAuthService } from '@/auth/auth-service';
 import type { CauHinhXacThuc } from '@/auth/context';
+import { napDuLieuGocDot3 } from '@/models/du-lieu-goc';
 import { taoBanNhapService } from './ban-nhap-service';
+import { taoBaoCaoService } from './bao-cao-service';
+import { taoChiTieuService } from './chi-tieu-service';
 import { taoDanhMucService } from './danh-muc-service';
 import { taoDonViService } from './don-vi-service';
+import { taoDongHoService } from './dong-ho-service';
 import { taoDuLieuMauService } from './du-lieu-mau-service';
 import type { Db } from './giao-dich';
+import { taoKyService } from './ky-service';
 import { taoNhapDanhSachService } from './nhap-danh-sach-service';
 import { taoPhieuGiaoService } from './phieu-giao-service';
 import { taoSoLieuNenService } from './so-lieu-nen-service';
@@ -21,17 +26,23 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
   const tep = taoTepService(db, cauHinh);
   const viec = taoViecService(db, tep);
   const soLieuNen = taoSoLieuNenService(db);
+  const baoCao = taoBaoCaoService(db, tep);
+  const dongHo = taoDongHoService(cauHinh);
+  const duLieuMau = taoDuLieuMauService(db, { danhMuc, viec, soLieuNen, baoCao, tep, dongHo });
   return {
     xacThuc,
     taiKhoan: taoAccountService(db, phieuGiao),
     nhapDanhSach: taoNhapDanhSachService(db, phieuGiao),
     phieuGiao,
-    duLieuMau: taoDuLieuMauService(db, { danhMuc, viec, soLieuNen, tep }),
+    duLieuMau,
     donVi: taoDonViService(db),
     danhMuc,
     tep,
     viec,
     soLieuNen,
+    ky: taoKyService(db),
+    chiTieu: taoChiTieuService(db),
+    baoCao,
     banNhap: taoBanNhapService(db),
     /**
      * Mọi việc phải làm trước khi máy chủ nhận yêu cầu đầu tiên. Chỉ máy chủ gọi, các lệnh khác thì không:
@@ -39,7 +50,17 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
      */
     khoiDong: async () => {
       await xacThuc.khoiDong();
-      return { danhMuc: await danhMuc.khoiTao(), tep: await tep.donDep() };
+      const ket = { danhMuc: await danhMuc.khoiTao(), bieuSoLieu: await napDuLieuGocDot3(db), tep: await tep.donDep() };
+      dongHo.tat();
+      const { ngayGiaLap } = await duLieuMau.trangThai();
+      return {
+        ...ket,
+        ngayGiaLap,
+        /** Câu phải ghi vào log ở mức cảnh báo; null khi không có gì để báo. */
+        canhBaoNgayGiaLap: dongHo.biBoQua()
+          ? 'NGAY_GIA_LAP không có hiệu lực vì hệ thống không có dữ liệu mẫu. Đang chạy theo ngày thật.'
+          : null,
+      };
     },
   };
 }

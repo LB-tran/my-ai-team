@@ -2,6 +2,10 @@
 
 Tài liệu này dành cho người thử. Mục đích là tự kiểm các chức năng của đợt 2 với **dữ liệu mẫu**: việc của đơn vị, số liệu nền, xác nhận của Phòng 2, tệp PDF và bản nháp.
 
+**Ngày giả lập:** hướng dẫn này nay dùng **ngày giả lập 15/07/2027** (bản thử đặt `NGAY_GIA_LAP=2027-07-15`, xem [Hướng dẫn tự thử đợt 3](HUONG-DAN-DUNG-THU-DOT-3.md), Phần A). Các câu "sẽ thấy" dưới đây đã được đối chiếu với ngày này.
+
+**Trước khi bắt đầu:** nếu vừa làm bản hướng dẫn kia (hoặc đã bấm thử lung tung): đăng nhập `quantri`, vào **Quản trị**, mục **Dữ liệu mẫu**, bấm **Xóa toàn bộ dữ liệu mẫu**, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp. Sau đó đóng cửa sổ **chay.bat**, bấm đúp **nap-du-lieu-mau.bat** (gõ **C**), rồi bấm đúp **chay.bat** để mở lại. Mật khẩu thử sẽ đổi, hãy ghi lại bảng mới. Ở ngày giả lập này, các việc hạn 31/12/2026 đã quá hạn. Chỉ trước 31/12/2026 (ngày thật) các việc đó mới còn hạn.
+
 **Lưu ý:**
 
 - Chỉ thử trên **bản thử** (cổng 3005, địa chỉ `http://localhost:3005`), không thử trên bản chính.
@@ -31,20 +35,20 @@ Quy tắc nhãn khi việc đã qua hạn mà chưa làm:
 
 | Tài khoản | Đơn vị | Nhóm | Tình trạng ban đầu của việc và số liệu | Dùng ở bài |
 |---|---|---|---|---|
-| `xa_mau01` | Xã Mẫu 01 | 1 | CHUNG-01, CHUNG-02 **Hoàn thành đúng hạn**; CHUNG-03 **Hoàn thành chậm**; CHUNG-05 **Đang làm** (còn hạn đến 31/12/2026). Số liệu nền **Đã xác nhận** | 2, 7, 11 |
+| `xa_mau01` | Xã Mẫu 01 | 1 | CHUNG-01, CHUNG-02 **Hoàn thành đúng hạn**; CHUNG-03 **Hoàn thành chậm**; CHUNG-05 **Quá hạn, đang làm** (có lý do chậm ghi sẵn). Số liệu nền **Đã xác nhận** | 2, 7, 11 |
 | `phuong_mau01` | Phường Mẫu 01 | 1 | CHUNG-01, CHUNG-02 **Hoàn thành đúng hạn**. Số liệu nền **chưa lưu lần nào** | 6, 9 |
-| `so_maua` | Sở Mẫu A | 1 | CHUNG-03 **Chờ xác nhận**, đề nghị "Không phát sinh" | 1, 2 |
-| `coquan_maua` | Cơ quan Mẫu A | 1 | CHUNG-01 **Chờ xác nhận**, đề nghị hoàn thành, có tệp; CHUNG-02 **Hoàn thành đúng hạn**; BTC-01 **Hoàn thành chậm**; BTC-02 **Đang làm** (còn hạn); CHUNG-03 **Cần xử lý trước**, nhãn **Chưa có số liệu, đã qua thời hạn** | 2 |
+| `so_maua` | Sở Mẫu A | 1 | CHUNG-01 **Hoàn thành đúng hạn**; CHUNG-02 **Quá hạn, đang làm**; CHUNG-03 **Chờ xác nhận**, đề nghị "Không phát sinh"; CHUNG-05 **Hoàn thành đúng hạn** | 1, 2 |
+| `coquan_maua` | Cơ quan Mẫu A | 1 | CHUNG-01 **Chờ xác nhận**, đề nghị hoàn thành, có tệp; CHUNG-02 **Hoàn thành đúng hạn**; BTC-01 **Hoàn thành chậm**; BTC-02 **Quá hạn, đang làm**; CHUNG-03, CHUNG-05, BTC-03, BTC-04 **Cần xử lý trước**, nhãn **Chưa có số liệu, đã qua thời hạn** | 2 |
 | `coquan_maud` | Cơ quan Mẫu D | 1 | Chỉ có việc nhóm UBND. UBND-02 **Hoàn thành đúng hạn**; UBND-03 **Quá hạn, chưa làm**; UBND-04 **Chờ xác nhận**, đề nghị hoàn thành, **thiếu minh chứng**; UBND-08 **Chờ xác nhận**, đề nghị "Không phát sinh" | 2, 3, 5 |
-| `coquan_maue` | Cơ quan Mẫu E | 1 | BCD-04 và BNC-01 **Hoàn thành đúng hạn**; BNC-02 **Quá hạn, đang làm**, bị Phòng 2 **trả lại** (nằm ở "Cần xử lý trước"); CHUNG-01, 02, 03 **Cần xử lý trước**, nhãn **Chưa có số liệu, đã qua thời hạn** | 2, 8 |
+| `coquan_maue` | Cơ quan Mẫu E | 1 | BCD-04 và BNC-01 **Hoàn thành đúng hạn**; BNC-02 **Quá hạn, đang làm**, bị Phòng 2 **trả lại** (nằm ở "Cần xử lý trước"); CHUNG-01, 02, 03, 05 **Cần xử lý trước**, nhãn **Chưa có số liệu, đã qua thời hạn** | 2, 8 |
 | `canbo_mau1` | Cán bộ Phòng 2 | 1 | Thẩm định: mục **Chờ xác nhận**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** | 1, 5, 8, 11, 13 |
 | `lanhdao_mau1` | Lãnh đạo Ban | 1 | Chỉ xem: **Tổng quan**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** | 1, 11 |
-| `xa_mau02` | Xã Mẫu 02 | 2 | CHUNG-01 **Đang làm**, **thiếu bản kế hoạch** PDF; CHUNG-02 **Quá hạn, chưa làm**; CHUNG-05 **Chưa có số liệu** (còn hạn), chưa chọn tình trạng nào | 4, 13 |
+| `xa_mau02` | Xã Mẫu 02 | 2 | CHUNG-01 **Đang làm**, **thiếu bản kế hoạch** PDF; CHUNG-02 **Quá hạn, chưa làm**; CHUNG-03 **Hoàn thành đúng hạn**; CHUNG-05 **Quá hạn, chưa làm** (có lý do chậm ghi sẵn), chưa chọn tình trạng nào khác | 4, 13 |
 | `xa_mau05` | Xã Mẫu 05 | 2 | CHUNG-01 **Hoàn thành**, bằng dấu "Gửi theo đường văn bản mật"; CHUNG-02 **Hoàn thành**, chỉ có tệp. Số liệu nền **Đã gửi** | 4 |
 | `xa_mau06` | Xã Mẫu 06 | 2 | CHUNG-01 **Chờ xác nhận** có tệp; CHUNG-02 **Chờ xác nhận** thiếu minh chứng. Số liệu nền **bị trả lại** | (xem Phần C) |
-| `xa_mau03` | Xã Mẫu 03 | 2 | CHUNG-02 **Không phát sinh** (đã xác nhận) | (xem Phần C) |
+| `xa_mau03` | Xã Mẫu 03 | 2 | CHUNG-01 **Hoàn thành đúng hạn**; CHUNG-02 **Không phát sinh** (đã xác nhận); CHUNG-03 **Quá hạn, chưa làm**; CHUNG-05 **Chờ xác nhận**, đề nghị hoàn thành | (xem Phần C) |
 | `xa_mau04` | Xã Mẫu 04 | 2 | Số liệu nền ở trạng thái **nháp** | 9 |
-| `xa_mau07` | Xã Mẫu 07 | 2 | CHUNG-02 **bị trả lại** và đang quá hạn | (xem Phần C) |
+| `xa_mau07` | Xã Mẫu 07 | 2 | CHUNG-01 **Hoàn thành đúng hạn**; CHUNG-02 **bị trả lại** và đang quá hạn; CHUNG-03 **Quá hạn, đang làm**; CHUNG-05 **Không phát sinh** | (xem Phần C) |
 | `xa_mau08`, `xa_mau09`, `phuong_mau03` | Các đơn vị này | 2 | Có việc, nhưng chưa có số liệu nào và chưa có số liệu nền nào: để thấy "Chưa có số liệu" | (xem Phần C) |
 | `coquan_mauf` | Cơ quan Mẫu F | 2 | MTTQ-02 **Đang làm**, hạn 31/12/2027 (việc còn hạn lâu dài) | (xem Phần C) |
 
@@ -65,14 +69,14 @@ Mỗi bài có: **đăng nhập bằng** tài khoản nào, **bấm gì**, và *
 | 3 | Xem nhóm **Việc chung** | Bảng có các mã CHUNG-01 đến CHUNG-10. CHUNG-01 có thời hạn **30/06/2026** (hai chữ số, đúng dạng) |
 | 4 | Tìm dòng CHUNG-02 | Cột **Cần nộp** ghi: "Danh mục từng mục (dự án tồn đọng và nhà, đất dôi dư)" |
 | 5 | Bấm **Đăng xuất**. Đăng nhập `lanhdao_mau1`, bấm **Danh mục nhiệm vụ** | Trang có dòng **Có 79 nhiệm vụ trong 14 nhóm.** Không có nút sửa nào |
-| 6 | Bấm **Đăng xuất**. Đăng nhập `xa_mau01` | Thanh mục chỉ có **Việc của đơn vị** và **Số liệu nền**. Không có **Danh mục nhiệm vụ** |
+| 6 | Bấm **Đăng xuất**. Đăng nhập `xa_mau01` | Thanh mục chỉ có **Việc của đơn vị**, **Số liệu nền** và **Báo cáo quý**. Không có **Danh mục nhiệm vụ**|
 
 ### Bài 2. Mỗi loại đơn vị chỉ thấy việc của mình
 
 | Bước | Làm gì | Kết quả đúng là |
 |---|---|---|
-| 1 | Đăng nhập `xa_mau01`, bấm **Việc của đơn vị** | Mục **Việc có thời hạn (1)** có CHUNG-05 (đang làm). Mục **Đã hoàn thành (3)** có CHUNG-01, CHUNG-02, CHUNG-03. Không có việc của nhóm BCD, BNC hay UBND |
-| 2 | Xem phần cuối trang | Có dòng **Việc mỗi quý: 7 việc, chỉ xem** và bảng CHUNG-03, CHUNG-04, CHUNG-06 đến CHUNG-10. Có dòng "Kết quả từng quý ghi trong Báo cáo quý. Phần này chưa có trong bản dùng thử này." |
+| 1 | Đăng nhập `xa_mau01`, bấm **Việc của đơn vị** | Mục **Cần xử lý trước (1)** có CHUNG-05 (**Quá hạn, đang làm**). Mục **Đã hoàn thành (3)** có CHUNG-01, CHUNG-02, CHUNG-03. Không có việc của nhóm BCD, BNC hay UBND |
+| 2 | Xem phần cuối trang | Có dòng **Việc mỗi quý** với **Việc mỗi quý: 7 việc, chỉ xem**, bảng CHUNG-03, CHUNG-04, CHUNG-06 đến CHUNG-10, và liên kết **Ghi kết quả trong Báo cáo quý**. Liên kết này dẫn tới báo cáo quý đang mở (bài thử đợt 3)|
 | 3 | Bấm **Đăng xuất**. Đăng nhập `coquan_maud` | Chỉ có việc nhóm UBND: UBND-02, UBND-03, UBND-04, UBND-08 ở các mục có thời hạn, và các việc UBND khác ở **Việc mỗi quý** và **Việc mỗi năm**, chỉ xem. **Không có việc CHUNG** |
 | 4 | Bấm **Đăng xuất**. Đăng nhập `coquan_maue` | Có CHUNG-01, CHUNG-02, CHUNG-03 (ở **Cần xử lý trước**), CHUNG-05, cùng BCD-04, BNC-01, BNC-02 |
 
@@ -83,7 +87,7 @@ Ghi chú: trang **Việc của đơn vị** có bộ lọc **Tất cả / Việc
 | Bước | Làm gì | Kết quả đúng là |
 |---|---|---|
 | 1 | Đăng nhập `coquan_maud`, bấm **Việc của đơn vị** | Việc **UBND-03** (hạn 30/09/2026) nằm ở mục **Cần xử lý trước**, với chữ **Quá hạn, chưa làm** (vì việc này đã được khai "Chưa làm") |
-| 2 | Bấm vào UBND-03 | Trong khung cập nhật, ô **Lý do chậm (bắt buộc)** đã có sẵn chữ "Chờ kết quả họp (mẫu)". Ô **Ngày dự kiến hoàn thành (bắt buộc)** đã có ngày 28/01/2027, cách ngày nạp dữ liệu 30 ngày. Dưới các ô có dòng: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." |
+| 2 | Bấm vào UBND-03 | Trong khung cập nhật, ô **Lý do chậm (bắt buộc)** đã có sẵn chữ "Chờ kết quả họp (mẫu)". Ô **Ngày dự kiến hoàn thành (bắt buộc)** đã có ngày 14/08/2027, cách ngày nạp dữ liệu 30 ngày. Dưới các ô có dòng: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." |
 
 Ghi chú: việc quá hạn không cần bấm gì để hiện. Máy tính lại mỗi lần mở trang. Nếu bạn sửa ngày dự kiến, phải nhập một ngày từ hôm nay trở đi.
 
@@ -106,11 +110,11 @@ Bài này dùng hai người: một đơn vị và một cán bộ Phòng 2.
 | 2 | Bấm **Đăng xuất**. Đăng nhập `canbo_mau1`, bấm **Chờ xác nhận** | Danh sách có thẻ UBND-08 của Cơ quan Mẫu D, nút **Mở chi tiết** |
 | 3 | Bấm **Mở chi tiết** của UBND-08, bấm **Xác nhận**, rồi bấm **Xác nhận** trong hộp hỏi "Xác nhận?" | Hiện **Xác nhận?** với dòng "Nội dung đơn vị gửi sẽ được ghi là đã xác nhận." Sau khi xác nhận, trạng thái chuyển thành **Không phát sinh**. Việc không còn ở danh sách chờ |
 | 4 | Bấm **Đăng xuất**. Đăng nhập lại `canbo_mau1`, bấm **Hồ sơ đơn vị**. Trong ô **Tìm theo tên đơn vị**, gõ **Cơ quan Mẫu D** (danh sách có 23 đơn vị, mỗi trang 20 đơn vị, nên đơn vị này có thể nằm ở trang 2; dùng ô tìm cho nhanh), bấm vào tên đơn vị, rồi bấm UBND-08 | Trong chi tiết việc có nút **Hủy xác nhận**. Ô **Lý do hủy xác nhận (bắt buộc)** đã hiện sẵn ngay trên trang. Nếu bấm **Hủy xác nhận** khi ô còn trống, dưới ô hiện: "Ghi lý do hủy xác nhận." |
-| 5 | Điền lý do, rồi bấm **Hủy xác nhận** lần nữa, và bấm **Hủy xác nhận** trong hộp "Hủy xác nhận?" | Trang báo **Đã hủy xác nhận.** Việc quay về **Chờ xác nhận**, kèm chữ "đề nghị: không phát sinh". Lý do vừa nhập **chưa được lưu** trong bản thử này (sẽ có ở đợt sau) |
+| 5 | Điền lý do, rồi bấm **Hủy xác nhận** lần nữa, và bấm **Hủy xác nhận** trong hộp "Hủy xác nhận?" | Trang báo **Đã hủy xác nhận.** Việc quay về **Chờ xác nhận**, kèm chữ "đề nghị: không phát sinh". Lý do vừa nhập được lưu: Phòng 2 và đơn vị đều thấy dòng **Phòng 2 đã hủy xác nhận ngày 15/07/2027. Lý do: ...** |
 | 6 | Bấm **Đăng xuất**. Đăng nhập `coquan_maud`, mở **UBND-04** | Việc đang **Chờ xác nhận**, có chữ **Thiếu minh chứng** |
 | 7 | Đăng nhập `canbo_mau1`, bấm **Chờ xác nhận**, mở UBND-04 (bấm **Mở chi tiết**), xem nút **Xác nhận** | Nút **Xác nhận** **mờ, không bấm được**: việc chưa có minh chứng. Phòng 2 không xác nhận được hoàn thành khi chưa có minh chứng |
 | 8 | Vẫn ở UBND-04, để trống ô **Ý kiến trả lại (bắt buộc khi trả lại)**, bấm **Trả lại** | Không có hộp hỏi. Dưới ô hiện dòng **Ghi ý kiến trả lại.** Việc chưa bị trả lại |
-| 9 | Gõ ý kiến vào ô ý kiến (ví dụ "Bổ sung minh chứng (thử)"), bấm **Trả lại**, rồi bấm **Trả lại** trong hộp "Trả lại cho đơn vị?" | Trang báo **Đã trả lại.** Việc về **Đang làm**, kèm mục **Ý kiến đã trả lại** |
+| 9 | Gõ ý kiến vào ô ý kiến (ví dụ "Bổ sung minh chứng (thử)"), bấm **Trả lại**, rồi bấm **Trả lại** trong hộp "Trả lại cho đơn vị?" | Trang báo **Đã trả lại.** Việc về **Quá hạn, đang làm**, kèm mục **Ý kiến đã trả lại** |
 | 10 | Đăng nhập `coquan_maud`, bấm **Việc của đơn vị** | UBND-04 nằm trong **Cần xử lý trước**, có chữ **Phòng 2 trả lại** và mục ý kiến |
 
 Ghi chú: dưới các ô **Lý do chậm**, **Lý do không phát sinh**, **Ý kiến trả lại** và **Lý do hủy xác nhận** đều có dòng cảnh báo "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." Đây là nhắc nhở, không phải lỗi.
@@ -121,7 +125,7 @@ Dùng `phuong_mau01`. Trang là **Số liệu nền**. Phần 3 "Hai số đến
 
 | Bước | Làm gì | Kết quả đúng là |
 |---|---|---|
-| 0 | Mở **Số liệu nền** | Đầu trang có dòng **Hạn nộp 15/03/2027, còn 76 ngày** (số ngày tính theo ngày mở trang) |
+| 0 | Mở **Số liệu nền** | Đầu trang có dòng **Hạn nộp 15/03/2027, đã quá 122 ngày** (số ngày tính theo ngày mở trang, ngày 15/07/2027) |
 | 1 | Để trống cả hai ô, bấm **Lưu nháp** | Hiện **Đã lưu nháp số liệu.** Hai ô vẫn trống. Trống khác với số 0: trống nghĩa là chưa có số liệu |
 | 2 | Nhập **1.234,5** vào ô số tiền và **12** vào ô số đơn, bấm **Lưu nháp** | Hiện **Đã lưu nháp số liệu.** Số giữ đúng **1.234,5** |
 | 3 | Sửa ô số tiền thành **1,234.5** (kiểu viết sai). Trước khi bấm gì, dòng **Có nội dung chưa lưu. Bấm 'Lưu nháp' để kiểm tra lại.** hiện ra. Bấm **Lưu nháp** | Dưới ô hiện câu: "Số chưa đúng dạng. Ví dụ đúng: 1.234,5" |
@@ -147,7 +151,7 @@ Chỉ thêm hoặc sửa minh chứng khi việc đang **Chưa làm** hoặc **�
 | 6 | Bấm nút **Tải tệp về** | Máy **tải tệp về** và không mở ngay trong trang. Mở tệp đã tải bằng trình đọc PDF |
 | 7 | Bấm vào **tên tệp** (không phải nút) | Không tải về. Đây là đúng: chỉ nút **Tải tệp về** mới tải |
 | 8 | Đăng nhập `quantri`, bấm **Hồ sơ đơn vị**, bấm **Xã Mẫu 01** | Quản trị chỉ thấy thông tin đơn vị. **Không thấy** việc, minh chứng, tệp hay số liệu nền |
-| 9 | Đăng nhập `canbo_mau1`, vào lại **CHUNG-01** của Xã Mẫu 01. Xóa cookie của trình duyệt hoặc đăng xuất ở tab khác để phiên hết, rồi bấm **Tải tệp về** | Máy về trang **Đăng nhập**. Không tải tệp. Đăng nhập lại để tiếp tục |
+| 9 | Đăng nhập `canbo_mau1`, vào lại **CHUNG-01** của Xã Mẫu 01. Xóa cookie của trình duyệt hoặc đăng xuất ở tab khác để phiên hết, rồi bấm **Tải tệp về** | Máy về trang **Đăng nhập**, có dòng "Phiên làm việc đã hết. Đăng nhập lại để tiếp tục.". Không tải tệp |
 | 10 | Chỉ trên bản thử, sau khi báo quản trị hoặc khi đã xóa tệp trong thư mục tệp: đăng nhập `canbo_mau1`, bấm **Tải tệp về** ở CHUNG-01 | Máy báo: "Tệp không còn trong kho. Báo quản trị." Bước này không làm trên bản chính |
 
 Ghi chú: nút **Hủy tải lên** chỉ hiện trong lúc tệp đang tải lên. Với tệp nhỏ trên máy thử thì không kịp quan sát. Nếu bạn có tệp lớn và thấy nút này, thử bấm và ghi lại ở Phần D. Tên tệp tải về là tên gốc của tệp, đã bỏ các ký tự không an toàn. Không phải tên do máy chủ đặt.
@@ -187,7 +191,7 @@ Dùng `xa_mau01`. Gõ từng địa chỉ vào thanh địa chỉ trình duyệt
 
 | Bước | Địa chỉ | Kết quả đúng là |
 |---|---|---|
-| 1 | `/don-vi/3` | Hiện **Không tìm thấy trang**. Hồ sơ đơn vị khác không hiện ra |
+| 1 | `/don-vi/3` (mã 3 là **Xã Mẫu 03**, đơn vị khác) | Hiện **Không tìm thấy trang** và nút **Về trang chính**. Hồ sơ Xã Mẫu 03 không hiện ra |
 | 2 | `/don-vi` | Hiện **Không có quyền** và dòng "Bạn không có quyền xem mục này." |
 | 3 | `/nhiem-vu` | Hiện **Không có quyền** |
 | 4 | `/cho-xac-nhan` | Hiện **Không có quyền** |
@@ -200,6 +204,8 @@ Dùng `xa_mau01`. Gõ từng địa chỉ vào thanh địa chỉ trình duyệt
 | 1 | Đăng nhập `quantri`, bấm **Hồ sơ đơn vị**, bấm **Xã Mẫu 01** | Chỉ thấy **Thông tin đơn vị** (tên, loại, mục việc riêng, tên đăng nhập, trạng thái tài khoản). **Không thấy** việc, minh chứng hay số liệu nền |
 | 2 | Đăng nhập `lanhdao_mau1`, bấm **Hồ sơ đơn vị**, bấm **Xã Mẫu 01**, bấm CHUNG-01 | Thấy việc và tình trạng. **Không có** nút **Xác nhận**, **Trả lại** hay **Hủy xác nhận** |
 | 3 | Đăng nhập `canbo_mau1`, bấm **Hồ sơ đơn vị**, bấm **Xã Mẫu 01** | Có khung **Thẩm định số liệu nền** kèm nút **Hủy xác nhận** (số liệu đã xác nhận) |
+
+Ghi chú: trên thanh mục của Phòng 2, mục **Chờ xác nhận** có số đếm tổng (16 khi đo), và trên trang Chờ xác nhận các chip ghi số riêng: **Việc có thời hạn** (9), **Số liệu nền** (1), **Báo cáo quý** (6). Các số này thay đổi theo số việc đang chờ, không phải số cố định.
 
 ### Bài 12. Đổi mật khẩu và hết phiên
 
@@ -216,7 +222,7 @@ Ghi chú: bước 3 mất 30 phút. Bước này do người kiểm toán đo. T
 
 Việc chỉ có dấu văn bản mật (không có văn bản hay tệp nào) thì Phòng 2 phải tích ô **Đã nhận bản theo đường văn bản mật** mới xác nhận được.
 
-Dùng `xa_mau02` (đặt lại mật khẩu trước). Việc **CHUNG-05** đang ở nhãn **Chưa có số liệu** (còn hạn), chưa chọn tình trạng nào.
+Dùng `xa_mau02` (đặt lại mật khẩu trước). Việc **CHUNG-05** đang ở nhãn **Quá hạn, chưa làm**, có lý do chậm ghi sẵn; chưa chọn tình trạng nào khác. Sau bài này, việc được hoàn thành đúng hạn (ngày xong 20/12/2026 trước hạn 31/12/2026).
 
 | Bước | Làm gì | Kết quả đúng là |
 |---|---|---|
@@ -236,10 +242,10 @@ Ghi chú: VPTU-01 (Văn phòng Tỉnh ủy, chỉ báo tình trạng, không t�
 Các đơn vị này có để kiểm tình trạng hiển thị khi cần. Mô tả dưới đây là tình trạng theo dữ liệu mẫu. Đăng nhập bằng tài khoản sau khi đặt lại mật khẩu để xem.
 
 - `xa_mau06`: CHUNG-01 chờ xác nhận có tệp, CHUNG-02 chờ xác nhận thiếu minh chứng, số liệu nền bị trả lại (có ý kiến).
-- `xa_mau03`: CHUNG-02 đã xác nhận "Không phát sinh", có lý do không phát sinh.
+- `xa_mau03`: CHUNG-02 đã xác nhận "Không phát sinh", có lý do không phát sinh. CHUNG-01 hoàn thành đúng hạn, CHUNG-03 quá hạn chưa làm, CHUNG-05 chờ xác nhận.
 - `xa_mau04`: số liệu nền ở trạng thái nháp.
-- `xa_mau07`: CHUNG-02 bị trả lại và đã quá hạn. Có chữ **Phòng 2 trả lại** và ý kiến.
-- `xa_mau08`, `xa_mau09`, `phuong_mau03`: có việc nhưng chưa có số liệu nào và chưa có số liệu nền nào. Các việc chưa có số liệu hiện **Chưa có số liệu**; việc đã qua hạn hiện **Chưa có số liệu, đã qua thời hạn**. Với `phuong_mau03` đã đo: 4 việc chưa có số liệu, trong đó 3 việc đã qua hạn.
+- `xa_mau07`: CHUNG-02 bị trả lại và đã quá hạn. Có chữ **Phòng 2 trả lại** và ý kiến. CHUNG-01 hoàn thành đúng hạn, CHUNG-03 đang làm (quá hạn), CHUNG-05 không phát sinh.
+- `xa_mau08`, `xa_mau09`, `phuong_mau03`: có việc nhưng chưa có số liệu nào và chưa có số liệu nền nào. Các việc chưa có số liệu hiện **Chưa có số liệu**; việc đã qua hạn hiện **Chưa có số liệu, đã qua thời hạn**. Với `phuong_mau03`: cả 4 việc đều hiện **Chưa có số liệu, đã qua thời hạn**.
 - `coquan_mauf`: MTTQ-02 đang làm, hạn 31/12/2027. Việc này còn hạn lâu dài.
 
 ---

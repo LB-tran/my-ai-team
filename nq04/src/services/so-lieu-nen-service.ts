@@ -1,8 +1,9 @@
-// Số liệu nền của đơn vị (ARCHITECTURE.md mục 17.3.6, 17.3.9).
+// Số liệu nền của đơn vị (ARCHITECTURE.md mục 17.3.6, 17.3.9, 18.3.6).
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { conflict, fieldError, invalidState, notFound } from '@/core/errors';
-import type { SoLieuNen, TrangThaiBaoCao } from '@/core/kieu';
+import type { Ngay, SoLieuNen, TrangThaiBaoCao } from '@/core/kieu';
+import { tenKyTrongCau } from '@/core/ky';
 import type { HanhDong } from '@/core/nhan';
 import { homNay } from '@/core/ngay';
 import { DON_TON_TOI_DA, TIEN_NGHIN_TOI_DA, hienSo, hienTienTrieu, laDonTon, laTienNghin } from '@/core/so';
@@ -11,10 +12,10 @@ import { CAU_HAI_NGUOI, dieuKienGuiSoLieuNen, kiemDoanVan } from '@/core/viec';
 import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from './audit-service';
 import { docPhamViDonVi } from './danh-muc-service';
-import { giaoDich, laLoiTrungKhoa } from './giao-dich';
+import { DA_DOI_NOI_KHAC, giaoDichPhienBan } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
-import { isoHoacNull, kemMinhChung, laNopSauHan, sangKy, sangTien, sangViecHienThi } from './mappers';
-import { DA_DOI_NOI_KHAC, doiHoiDonVi, giaTriDat } from './viec-service';
+import { isoHoacNull, kemMinhChung, laNopSauHan, sangHuyXacNhan, sangKy, sangTien, sangViecHienThi } from './mappers';
+import { dataHuyXacNhan, doiHoiDonVi, giaTriDat } from './viec-service';
 
 const KHONG_CO = 'Không tìm thấy số liệu nền này.';
 
@@ -24,11 +25,36 @@ export interface VaoLuuSoLieuNen {
   donTon: number | null;
 }
 
+type DuLieuGhi = { trangThai: TrangThaiBaoCao } & Prisma.SoLieuNenUncheckedUpdateManyInput;
+
+/**
+ * Chuỗi số tồn (mục 18.3.6): số đã chốt mà báo cáo quý sau đang dựa vào thì không hủy xác nhận được.
+ * `sauNgay`: ngày cuối kỳ của báo cáo định hủy; null là số liệu nền, tức xét mọi báo cáo quý.
+ */
+export async function doiHoiQuySauChuaGui(tx: Tx, donViId: number, sauNgay: Ngay | null): Promise<void> {
+  const sau = await tx.baoCaoKy.findFirst({
+    where: {
+      donViId,
+      trangThai: { in: ['DA_GUI', 'DA_XAC_NHAN'] },
+      ky: { loai: 'QUY', ...(sauNgay === null ? {} : { denNgay: { gt: sauNgay } }) },
+    },
+    select: { trangThai: true, ky: true },
+    orderBy: { ky: { denNgay: 'asc' } },
+  });
+  if (!sau) return;
+  const ten = tenKyTrongCau(sau.ky);
+  throw invalidState(
+    sau.trangThai === 'DA_GUI'
+      ? `Không hủy xác nhận được vì đơn vị đã gửi báo cáo ${ten} dựa trên số này. Trả lại báo cáo đó trước.`
+      : `Không hủy xác nhận được vì báo cáo ${ten} của đơn vị đã được xác nhận dựa trên số này. Hủy xác nhận rồi trả lại báo cáo đó trước.`,
+  );
+}
+
 const donViDuocSua = (t: TrangThaiBaoCao | null): boolean => t === null || t === 'NHAP' || t === 'TRA_LAI';
 
 export function taoSoLieuNenService(db: Db) {
   /** Toàn bộ trang số liệu nền của một đơn vị, kể cả khi chưa lưu lần nào. */
-  async function doc(kho: Tx, donViId: number): Promise<SoLieuNen> {
+  async function doc(kho: Tx, donViId: number, choBan: boolean): Promise<SoLieuNen> {
     const phamVi = await docPhamViDonVi(kho, donViId);
     const s = await kho.soLieuNen.findUnique({ where: { donViId }, include: { ky: true } });
     const ky = s?.ky ?? (await kho.kyBaoCao.findFirst({ where: { loai: 'SO_LIEU_NEN' }, orderBy: { nam: 'desc' } }));
@@ -48,7 +74,7 @@ export function taoSoLieuNenService(db: Db) {
     return {
       id: s?.id ?? null,
       donVi: phamVi.donVi,
-      ky: sangKy(ky),
+      ky: sangKy(ky, choBan),
       trangThai,
       daKhoa: ky.trangThai === 'DA_KHOA',
       nhapSo: phamVi.nhapSo,
@@ -72,23 +98,21 @@ export function taoSoLieuNenService(db: Db) {
       traLaiLuc: isoHoacNull(s?.traLaiLuc ?? null),
       guiLuc: isoHoacNull(s?.guiLuc ?? null),
       xacNhanLuc: isoHoacNull(s?.xacNhanLuc ?? null),
+      huyXacNhan: sangHuyXacNhan(s),
       phienBan: s?.phienBan ?? 0,
     };
   }
 
-  const cuaToi = async (nguoi: NguoiThucHien): Promise<SoLieuNen> => doc(db, doiHoiDonVi(nguoi).donViId);
+  const cuaToi = async (nguoi: NguoiThucHien): Promise<SoLieuNen> => doc(db, doiHoiDonVi(nguoi).donViId, false);
 
   async function cuaDonVi(donViId: number, nguoi: NguoiThucHien): Promise<SoLieuNen> {
     doiHoiQuyen(nguoi, 'du_lieu.xem_tat_ca');
-    return doc(db, donViId);
+    return doc(db, donViId, true);
   }
 
   // ---------- Ghi ----------
 
-  const giaoDichNen = <T>(viec: (tx: Tx) => Promise<T>): Promise<T> =>
-    giaoDich(db, viec).catch((e: unknown) => {
-      throw laLoiTrungKhoa(e) ? conflict(DA_DOI_NOI_KHAC) : e;
-    });
+  const giaoDichNen = <T>(viec: (tx: Tx) => Promise<T>): Promise<T> => giaoDichPhienBan(db, viec);
 
   function doiHoiPhienBan(s: SoLieuNen, phienBan: number): void {
     if (s.phienBan !== phienBan) throw conflict(DA_DOI_NOI_KHAC);
@@ -133,7 +157,7 @@ export function taoSoLieuNenService(db: Db) {
   async function luu(vao: VaoLuuSoLieuNen, nguoi: NguoiThucHien): Promise<SoLieuNen> {
     const { donViId } = doiHoiDonVi(nguoi);
     return giaoDichNen(async (tx) => {
-      const s = await doc(tx, donViId);
+      const s = await doc(tx, donViId, false);
       doiHoiPhienBan(s, vao.phienBan);
       doiHoiDonViSuaDuoc(s);
       const { conPhaiThuHoiNghin: tien, donTon } = vao;
@@ -147,7 +171,7 @@ export function taoSoLieuNenService(db: Db) {
         throw fieldError('donTon', `Số đơn còn tồn phải là số nguyên từ 0 đến ${hienSo(DON_TON_TOI_DA)}.`);
       }
       await ghi(tx, s, { trangThai: s.trangThai ?? 'NHAP', conPhaiThuHoi: tien === null ? null : BigInt(tien), donTon });
-      return doc(tx, donViId);
+      return doc(tx, donViId, false);
     });
   }
 
@@ -155,7 +179,7 @@ export function taoSoLieuNenService(db: Db) {
   async function gui(vao: { phienBan: number }, nguoi: NguoiThucHien): Promise<SoLieuNen> {
     const { donViId } = doiHoiDonVi(nguoi);
     return giaoDichNen(async (tx) => {
-      const s = await doc(tx, donViId);
+      const s = await doc(tx, donViId, false);
       doiHoiPhienBan(s, vao.phienBan);
       doiHoiDonViSuaDuoc(s);
       if (s.thieu.length > 0) {
@@ -171,7 +195,7 @@ export function taoSoLieuNenService(db: Db) {
         traLaiBoiId: null,
       });
       await ghiNhatKyNen(tx, 'so_lieu_nen.gui', nguoi, id, s, { nopSauHan: laNopSauHan(luc, s.ky.hanNop) });
-      return doc(tx, donViId);
+      return doc(tx, donViId, false);
     });
   }
 
@@ -184,17 +208,17 @@ export function taoSoLieuNenService(db: Db) {
     hanhDong: HanhDong,
     /** Trạng thái phải có, và câu báo khi không đúng. */
     tu: { trangThai: TrangThaiBaoCao; cau: string },
-    xuLy: (s: SoLieuNen) => { trangThai: TrangThaiBaoCao } & Prisma.SoLieuNenUncheckedUpdateManyInput,
+    xuLy: (s: SoLieuNen, tx: Tx) => DuLieuGhi | Promise<DuLieuGhi>,
   ): Promise<SoLieuNen> {
     doiHoiQuyen(nguoi, 'tham_dinh.thuc_hien');
     return giaoDichNen(async (tx) => {
       const dong = await tx.soLieuNen.findUnique({ where: { id }, select: { donViId: true } });
       if (!dong) throw notFound(KHONG_CO);
-      const s = await doc(tx, dong.donViId);
+      const s = await doc(tx, dong.donViId, true);
       doiHoiPhienBan(s, phienBan);
       if (s.daKhoa) throw invalidState('Kỳ số liệu nền đã khóa nên không đổi được.');
       if (s.trangThai !== tu.trangThai) throw invalidState(tu.cau);
-      const data = xuLy(s);
+      const data = await xuLy(s, tx);
       const { count } = await tx.soLieuNen.updateMany({
         where: { id, phienBan },
         data: { ...data, phienBan: { increment: 1 }, capNhatLuc: bayGio() },
@@ -202,7 +226,7 @@ export function taoSoLieuNenService(db: Db) {
       if (count !== 1) throw conflict(DA_DOI_NOI_KHAC);
       const camKet = hanhDong === 'so_lieu_nen.xac_nhan' && s.laDonViCuaBan;
       await ghiNhatKyNen(tx, hanhDong, nguoi, id, s, camKet ? { camKetKhacNguoiNhap: true } : {});
-      return doc(tx, dong.donViId);
+      return doc(tx, dong.donViId, true);
     });
   }
 
@@ -234,9 +258,9 @@ export function taoSoLieuNenService(db: Db) {
       nguoi,
       'so_lieu_nen.huy_xac_nhan',
       { trangThai: 'DA_XAC_NHAN', cau: 'Số liệu nền này chưa được xác nhận nên không có gì để hủy.' },
-      () => {
-        giaTriDat(kiemDoanVan('lyDo', vao.lyDo, 'Ghi lý do hủy xác nhận.'));
-        return { trangThai: 'DA_GUI', xacNhanLuc: null, xacNhanBoiId: null };
+      async (s, tx) => {
+        await doiHoiQuySauChuaGui(tx, s.donVi.id, null);
+        return { trangThai: 'DA_GUI', ...dataHuyXacNhan(vao.lyDo, nguoi) };
       },
     );
 

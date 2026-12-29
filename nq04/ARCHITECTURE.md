@@ -1010,7 +1010,7 @@ model BanNhap {                       // nội dung đang nhập dở, tự lưu
 **17.3.11. Số và ngày do người dùng gõ** (`src/core/so.ts`, `src/core/ngay.ts`, dùng chung máy chủ và trình duyệt):
 
 - Ngày: người dùng gõ `dd/mm/yyyy` (nhận cả `d/m/yyyy`); API nhận và trả `yyyy-mm-dd`; phải là ngày có thật, năm từ 2000 đến 2100.
-- Số: dấu chấm chỉ là dấu ngăn nghìn và phải đúng nhóm ba chữ số; dấu phẩy là dấu thập phân. "1.234,5" và "1234,5" hợp lệ; "1,234.5", "1234.5", "12a" bị từ chối với câu "Số chưa đúng dạng. Ví dụ đúng: 1.234,5". Không đoán. Ô đếm không nhận phần thập phân. Không nhận số âm.
+- Số: dấu chấm chỉ là dấu ngăn nghìn và phải đúng nhóm ba chữ số; dấu phẩy là dấu thập phân. "1.234,5" và "1234,5" hợp lệ; "1,234.5", "1234.5", "12a" bị từ chối với câu "Số chưa đúng dạng. Ví dụ đúng: 1.234,5" ở ô tiền và "Số chưa đúng dạng. Ví dụ đúng: 1.234" ở ô đếm (sửa ở đợt 3, xem 18.15 điểm 13). Không đoán. Ô đếm không nhận phần thập phân. Không nhận số âm.
 - API nhận và trả tiền bằng **số nguyên nghìn đồng** (khóa có đuôi `Nghin`); trình duyệt đổi sang triệu đồng khi hiện và khi gửi.
 
 **17.3.12. Nhật ký thêm** (đặc tả mục 12: gửi, xác nhận, trả lại). `chiTiet` chỉ gồm mã việc, mã và tên đơn vị, mã định danh, kích thước và mã băm tệp, các cờ; **không chép nội dung người dùng viết** (lý do, ý kiến, trích yếu), vì người xem nhật ký là quản trị, không có quyền xem số liệu đơn vị.
@@ -1275,3 +1275,407 @@ Quy tắc thêm cho mã trình duyệt: tải tệp về bằng `fetch` → `blo
     - **D4-05** (`ops-docs`): hướng dẫn cập nhật nói đúng sự thật: bản đợt 1 **không báo gì** khi chạy trên dữ liệu của bản đợt 2 và có ghi thêm vào dữ liệu đó; bước chép lại `du-lieu` từ bản sao lưu khi quay về bản cũ là **bắt buộc**; dấu hiệu tự nhận ra là giao diện không còn các mục của đợt 2. Câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này" chỉ có từ bản đợt 2 trở đi.
     - **INFO-36** (`backend`, **để đợt 3**): lệnh `dat-lai-quan-tri` và `du-lieu-mau` gặp tệp cơ sở dữ liệu chưa có thì dừng mà **không để lại tệp rỗng**, cùng cách với máy chủ (điểm 20, INFO-32). Không mất dữ liệu ở bản đợt 2 nên không sửa mã sau khi đã kiểm toán.
     - **INFO-37** (`backend`, **để đợt 3**): cấu hình `.env` sai thì in đúng các dòng báo bằng tiếng Việt rồi dừng, không kèm vết lỗi của Node. Có từ đợt 1; dòng cần đọc hiện vẫn nguyên văn và khớp tài liệu.
+
+## 18. ĐỢT 3: báo cáo quý, kiểm tra số liệu, gửi, xác nhận, trả lại, khóa kỳ
+
+Mọi quy định ở mục 2, 3, 5.3, 5.4, 6.1, 6.9, 6.10, 7.1, 8.2, 9 và mục 17 vẫn có hiệu lực.
+
+### 18.1. Phạm vi
+
+1. **Biểu số liệu** trong CSDL: 12 số chung (đặc tả 5.1) và 8 số riêng (5.2).
+2. **Kỳ báo cáo**: quản trị tạo kỳ quý, mở, đặt hạn, khóa, mở lại có lý do (đặc tả mục 4).
+3. **Trang "Báo cáo quý"** của đơn vị: nhập số; 6 số tự tính; kết quả từng việc thường xuyên; khó khăn, đề xuất; số báo cáo, ngày ký; người lập; tệp báo cáo đã ký số; khung kiểm tra trước khi gửi; lưu nháp; gửi.
+4. **Kiểm tra tự động** theo mục 9 đặc tả: 8 điều chặn gửi, 4 cảnh báo; ngưỡng nằm trong CSDL.
+5. **Thẩm định**: thẻ "Báo cáo quý" ở trang "Chờ xác nhận" kèm dấu hiệu; xác nhận, trả lại, hủy xác nhận.
+6. **Hồ sơ đơn vị**: thêm các báo cáo quý.
+7. **Ngày giả lập** cho bản thử (để thử được báo cáo quý trước khi quý I/2027 kết thúc).
+
+**Đạt khi (đặc tả mục 15):** công thức mục 5.3 đúng; số tồn tự chuyển sang quý sau; các trường hợp ở mục 9 bị chặn hoặc cảnh báo đúng, trong đó có báo cáo dùng lại số của kỳ trước và báo cáo ký trước ngày đầu kỳ.
+
+### 18.2. Mô hình dữ liệu thêm (migration `dot_3`)
+
+```prisma
+enum KieuChiTieu { DEM  TIEN }
+
+model ChiTieu {                        // bảng chi_tieu
+  id          Int       @id @default(autoincrement())
+  ma          String    @unique        // S01..S12, CA1, CA2, KS1..KS3, TA1..TA3
+  ten         String                   // cột "Số liệu", nguyên văn
+  donViTinh   String                   // "Cuộc", "Vụ việc", "Người", "Lượt", "Triệu đồng", "Đơn", "Buổi", "Vụ án", "Thông tin"
+  kieu        KieuChiTieu              // TIEN: S07, S08, KS2, TA2; còn lại DEM
+  bieuSoRieng BieuSoRieng?             // null = số chung
+  canCu       String
+  aiBao       String?                  // cột "Ai báo"; số riêng không có
+  tuKyId      Int?                     // đợt 6: ô mới chỉ tính từ kỳ được thêm; null = từ đầu
+  anTuLuc     DateTime?
+  thuTu       Int
+  @@map("chi_tieu")
+}
+
+model BaoCaoKy {                       // bảng bao_cao_ky
+  id            Int      @id @default(autoincrement())
+  donViId       Int
+  kyId          Int
+  trangThai     TrangThaiBaoCao
+  soBaoCao      String?                // ≤ 50
+  ngayKy        String?
+  khoaSoBaoCao  String?                // "<phần số>/<năm ký>"; đặt khi gửi, dùng dò trùng
+  khoKhan       String?                // ≤ 1.000
+  deXuat        String?                // ≤ 1.000
+  nguoiLapHoTen String?                // ≤ 100
+  nguoiLapSdt   String?                // ≤ 20
+  tepId         Int?     @unique       // tệp báo cáo đã ký số; mã băm nằm ở Tep.bam
+  guiLuc DateTime?  guiBoiId Int?  xacNhanLuc DateTime?  xacNhanBoiId Int?
+  yKienTraLai String?  traLaiLuc DateTime?  traLaiBoiId Int?
+  phienBan      Int      @default(0)
+  taoLuc, capNhatLuc
+  soLieu        SoLieu[]
+  ketQuaViec    KetQuaViec[]
+  @@unique([donViId, kyId])
+  @@index([kyId, trangThai])
+  @@map("bao_cao_ky")
+}
+
+model SoLieu {                         // bảng so_lieu
+  id         Int     @id @default(autoincrement())
+  baoCaoKyId Int
+  chiTieuId  Int
+  giaTri     BigInt?                   // DEM: số đếm; TIEN: nghìn đồng. null = chưa có số liệu
+  lyDoTrong  String?                   // ≤ 500; lý do "chưa có số liệu"
+  @@unique([baoCaoKyId, chiTieuId])
+  @@map("so_lieu")
+}
+
+model KetQuaViec {                     // bảng ket_qua_viec: kết quả trong quý của việc thường xuyên
+  id         Int    @id @default(autoincrement())
+  baoCaoKyId Int
+  nhiemVuId  Int
+  noiDung    String                    // 1 đến 1.000
+  @@unique([baoCaoKyId, nhiemVuId])
+  @@map("ket_qua_viec")
+}
+
+model CauHinh {                        // ngưỡng cảnh báo và cấu hình sửa được từ giao diện (đợt 6 có trang sửa)
+  khoa         String   @id
+  giaTri       Json
+  capNhatLuc   DateTime @updatedAt
+  capNhatBoiId Int?
+  @@map("cau_hinh")
+}
+```
+
+`KyBaoCao` thêm `lyDoMoLai String?` (lý do lần mở lại gần nhất). `Tep` thêm quan hệ ngược tới `BaoCaoKy`.
+
+**Dữ liệu gốc:** `prisma/du-lieu-goc/chi-tieu.json` (`backend` chép máy móc từ bảng 5.1 và 5.2 của đặc tả). Đơn vị tính của số riêng đặc tả không ghi: Leader đặt "Vụ án" cho CA1, KS1, TA1; "Thông tin" cho CA2, KS3, TA3; "Triệu đồng" cho KS2, TA2. Khởi tạo (chỉ khi bảng trống): 20 chỉ tiêu; bốn kỳ quý năm 2027 ở `CHUA_MO` (quý n: từ ngày đầu quý đến ngày cuối quý; `hanNop` = ngày 10 tháng sau quý); `CauHinh` ngưỡng mặc định:
+
+| `khoa` | Mặc định | Nghĩa (đặc tả mục 9) |
+|---|---|---|
+| `nguong.cao.boi_so` | 10 | gấp từ N lần mức giữa của đơn vị cùng loại |
+| `nguong.cao.ty_trong` | 0,5 | hoặc chiếm từ tỷ lệ này trong tổng của loại đơn vị |
+| `nguong.cao.so_don_vi_toi_thieu` | 5 | chỉ xét khi có ít nhất N đơn vị có số liệu |
+| `nguong.cao.gia_tri_toi_thieu` | 10 | và số đó từ N trở lên (tiền: N triệu đồng) |
+| `nguong.tang_giam.boi_so` | 5 | tăng hoặc giảm từ N lần so với quý trước |
+| `nguong.tang_giam.gia_tri_toi_thieu` | 10 | chỉ xét khi số lớn hơn trong hai quý từ N trở lên |
+
+### 18.3. Quy tắc nghiệp vụ
+
+**18.3.1. Kỳ.** Quyền `ky.quan_ly` (chỉ `QUAN_TRI`). Tạo kỳ quý: `nam` 2027 đến 2100, `quy` 1 đến 4, chưa có; ngày đầu, cuối quý tự tính; `hanNop` mặc định ngày 10 tháng sau quý, sửa được nhưng **phải sau `denNgay`** (đặc tả mục 4). Mở: `CHUA_MO → DANG_MO`. Khóa: `DANG_MO → DA_KHOA`. Mở lại: `DA_KHOA → DANG_MO`, **bắt buộc lý do** (1 đến 500), lưu `lyDoMoLai`, ghi nhật ký. Kỳ số liệu nền cũng sửa hạn, khóa, mở lại được; không tạo thêm, không xóa. Không xóa kỳ nào. Kỳ `DA_KHOA`: không ai sửa, gửi, xác nhận, trả lại, hủy xác nhận được gì thuộc kỳ đó. Nhật ký: `ky.tao`, `ky.mo`, `ky.khoa`, `ky.mo_lai`, `ky.sua_han`.
+
+**18.3.2. Báo cáo quý của một đơn vị.** Mỗi đơn vị, mỗi kỳ quý một bản ghi, tạo khi đơn vị lưu lần đầu ở kỳ `DANG_MO`. Sửa được khi `NHAP` hoặc `TRA_LAI` và kỳ `DANG_MO`.
+
+- Ô số của đơn vị: 12 số chung nếu `nhapSo` (17.3.1) + số riêng theo `bieuSoRieng`, bỏ ô đã ẩn và ô có `tuKyId` sau kỳ này. Đơn vị không `nhapSo` (nhóm UBND) không có ô số nào nhưng vẫn có báo cáo (kết quả việc, tệp, số báo cáo...).
+- Mỗi ô: hoặc có `giaTri`, hoặc đánh dấu "Chưa có số liệu" kèm `lyDoTrong`. Ô `DEM`: số nguyên 0 đến 9.999.999. Ô `TIEN`: triệu đồng, tối đa 3 chữ số thập phân, 0 đến 999.999.999.
+- Kết quả việc thường xuyên: mỗi việc `MOI_QUY` của đơn vị một ô viết (tối đa 1.000 ký tự); ở **quý IV** thêm các việc `MOI_NAM` (đặc tả mục 8: nhắc ở quý IV). Không bắt buộc. Việc có ô kết quả khác rỗng là "Đã báo cáo", còn lại "Chưa báo cáo" (không có "Hoàn thành").
+- **Lưu nháp** nhận dữ liệu chưa đủ, chưa đúng quy tắc mục 9 (chỉ kiểm kiểu và độ dài).
+
+**18.3.3. Sáu số tự tính** (`src/core/bao-cao.ts`, hàm thuần `tinhSoTuTinh`; đặc tả 5.3):
+
+| Số | Cách tính |
+|---|---|
+| Còn phải thu hồi đầu quý | số cuối quý của báo cáo quý liền trước; quý đầu tiên lấy `SoLieuNen.conPhaiThuHoi` |
+| Còn phải thu hồi cuối quý | đầu quý + S07 − S08 |
+| Tỷ lệ thu hồi | S08 / (đầu quý + S07); mẫu số 0 → "Không phát sinh" |
+| Đơn tồn đầu quý | số cuối quý của báo cáo quý liền trước; quý đầu tiên lấy `SoLieuNen.donTon` |
+| Đơn tồn cuối quý | đầu quý + S09 − S11 |
+| Tỷ lệ giải quyết đơn | S11 / (đầu quý + S09); mẫu số 0 → "Không phát sinh" |
+
+- "Quý liền trước" = kỳ quý gần nhất đứng trước mà trạng thái khác `CHUA_MO`. Không có thì dùng số liệu nền.
+- Số tự tính **không lưu**, tính lại mỗi lần đọc (để sửa quý trước thì quý sau tự theo).
+- Ô đầu vào đang "chưa có số liệu": coi là 0 trong phép tính và kết quả mang dấu `tamTinh` kèm chữ "tạm tính, vì S07 chưa có số liệu". Không có số đầu quý (quý trước chưa có báo cáo, số liệu nền chưa có số): số tự tính là `null`, hiện "Chưa tính được" kèm lý do.
+- Tỷ lệ trả về dạng phân số `{ tu, mau }` (số nguyên) để mọi nơi làm tròn như nhau; hiển thị một chữ số thập phân.
+
+**18.3.4. Điều kiện gửi và 8 điều chặn** (`kiemTraBaoCao()` thuần + phần cần CSDL ở service). Trước hết: kỳ `DANG_MO`; trạng thái `NHAP` hoặc `TRA_LAI`; **số liệu nền của đơn vị đã `DA_XAC_NHAN`** (đặc tả mục 4); **báo cáo quý liền trước của đơn vị đã `DA_XAC_NHAN`** (để số tồn chuyển sang là số đã chốt). Thiếu → chưa gửi được, nói rõ thiếu gì. Trường hợp kỳ trước đã khóa mà đơn vị chưa có báo cáo được xác nhận ở kỳ đó: câu báo là "Chưa gửi được vì báo cáo quý … của đơn vị chưa được xác nhận. Kỳ đó đã khóa: liên hệ Phòng 2 để được mở lại kỳ." (quản trị mở lại kỳ có lý do, đơn vị nộp bù, Phòng 2 xác nhận, rồi mới gửi được quý sau; nhờ vậy số tồn luôn nối liền).
+
+| Mã | Chặn gửi khi (đặc tả mục 9) | Câu báo mẫu |
+|---|---|---|
+| `C1` | ô số âm, không phải số, số lẻ ở ô đếm | "S03: ô đếm chỉ nhận số nguyên không âm." |
+| `C2` | S04 > S03; S05 > S03; S10 > S09 (chỉ so khi cả hai ô có số) | "S05 (3 người) lớn hơn S03 (2 người)." |
+| `C3` | còn phải thu hồi cuối quý < 0; đơn tồn cuối quý < 0 | "Đơn tồn cuối quý nhỏ hơn 0: đầu quý 4 + S09 2 − S11 9 = −3." |
+| `C4` | ô trống mà không ghi lý do "chưa có số liệu" | "S06 đang để trống. Nhập số (kể cả 0) hoặc chọn 'Chưa có số liệu' và ghi lý do." |
+| `C5` | thiếu tệp báo cáo đã ký số; thiếu họ tên hoặc số điện thoại người lập | |
+| `C6` | thiếu số báo cáo hoặc ngày ký; số báo cáo không có ký hiệu | 'Số báo cáo phải ghi đủ ký hiệu, ví dụ "31-BC/ĐU".' |
+| `C7` | số báo cáo đã dùng cho kỳ khác của chính đơn vị; tệp PDF giống hệt tệp đã gửi ở kỳ khác của chính đơn vị | "Số 31 đã dùng cho báo cáo quý I/2027, ký ngày 08/04/2027." |
+| `C8` | ngày ký trước ngày đầu kỳ hoặc sau ngày gửi (`homNay`) | "Ngày ký 28/03/2027 trước ngày đầu kỳ 01/04/2027." |
+
+- Số báo cáo hợp lệ: bắt đầu bằng 1 đến 6 chữ số, tiếp theo là `-` hoặc `/`, rồi phần ký hiệu có ít nhất một chữ cái (cho phép khoảng trắng quanh dấu). `khoaSoBaoCao` = phần số đầu (bỏ số 0 đứng trước) + "/" + năm của `ngayKy`. So với mọi báo cáo **kỳ khác** của đơn vị đã từng gửi (`khoaSoBaoCao` khác null). "31" và "31-BC/ĐU" ký cùng năm là trùng. Sửa rồi gửi lại trong cùng một kỳ không tính là trùng.
+- Tệp trùng: `Tep.bam` bằng mã băm tệp của một báo cáo kỳ khác của chính đơn vị đã từng gửi. Không so với đơn vị khác.
+- Số điện thoại: sau khi bỏ khoảng trắng, dấu chấm, gạch: 9 đến 11 chữ số, cho phép `+84` ở đầu.
+- Gửi xong: `DA_GUI`, đặt `khoaSoBaoCao`, xóa `yKienTraLai`; gửi sau `hanNop` đánh dấu `nopSauHan`.
+
+**18.3.5. Bốn cảnh báo** (vẫn gửi được; Phòng 2 thấy dấu hiệu). Tính **mỗi lần đọc**, không lưu, vì cảnh báo 1 phụ thuộc số của các đơn vị khác.
+
+| Mã | Khi | Ghi chú |
+|---|---|---|
+| `W1` | Số cao bất thường: giá trị ≥ `boi_so` × mức giữa (trung vị) của các đơn vị **cùng loại** ở cùng ô, cùng kỳ; hoặc giá trị ≥ `ty_trong` × tổng của loại đó | Chỉ xét khi có ít nhất `so_don_vi_toi_thieu` đơn vị cùng loại có số ở ô đó và giá trị ≥ `gia_tri_toi_thieu`. Tập so: báo cáo cùng kỳ đang `DA_GUI` hoặc `DA_XAC_NHAN`, cộng báo cáo đang xét. **Chỉ Ban thấy** (Phòng 2, Lãnh đạo); không tính, không trả cho đơn vị (18.15 điểm 14) |
+| `W2` | Tăng hoặc giảm từ `boi_so` lần so với quý liền trước | Quý trước bằng 0 hoặc chưa có: không xét. Chỉ xét khi số lớn hơn trong hai quý ≥ `gia_tri_toi_thieu` |
+| `W3` | Khai nhiệm vụ hoàn thành nhưng thiếu minh chứng | Đã làm ở đợt 2 (`thieuMinhChung`); trang báo cáo quý chỉ nhắc lại nếu đơn vị đang có việc như vậy |
+| `W4` | Ngày ký trước ngày cuối quý | "Báo cáo ký trước ngày cuối quý: số liệu có thể chưa đủ cả quý." |
+
+**18.3.6. Phòng 2 với báo cáo `DA_GUI`:** Xác nhận → `DA_XAC_NHAN`; Trả lại (ý kiến bắt buộc) → `TRA_LAI`; Hủy xác nhận (lý do bắt buộc) → `DA_GUI`. **Chuỗi số tồn:** không hủy xác nhận được báo cáo quý n khi báo cáo quý sau của đơn vị đó đang `DA_GUI` hoặc `DA_XAC_NHAN`; cũng vậy với số liệu nền khi báo cáo quý đầu tiên đang `DA_GUI` hoặc `DA_XAC_NHAN` (sửa 17.3.6). Đơn vị `laDonViCuaBan`: ngoài lời cam kết (17.3.9), từ chối khi họ tên người lập (sau `boDau`, gộp khoảng trắng) trùng họ tên của người xác nhận.
+
+**18.3.7. Ngày giả lập cho bản thử.** Biến `NGAY_GIA_LAP=yyyy-mm-dd`. Chỉ có hiệu lực khi hệ thống **đang có dữ liệu mẫu**; khi đó `bayGio()` lệch đi một khoảng cố định sao cho hôm nay là ngày đó (đồng hồ vẫn chạy). Không có dữ liệu mẫu thì bỏ qua và ghi một dòng cảnh báo vào log; xóa dữ liệu mẫu thì hết hiệu lực ngay. Dải "Số liệu minh họa" ghi thêm "Ngày giả lập: dd/mm/yyyy". Cookie phiên không được đặt hạn tuyệt đối theo đồng hồ giả lập. `nap-du-lieu-mau.bat` ghi thêm dòng `NGAY_GIA_LAP=2027-07-15` vào `.env` bản thử khi tự tạo tệp này. Lệnh nạp dữ liệu mẫu dựng dữ liệu theo trình tự thời gian giả lập (số liệu nền gửi tháng 3/2027, báo cáo quý I gửi tháng 4/2027, quý II đang mở).
+
+**18.3.8. Nhật ký thêm:** `bao_cao.gui`, `bao_cao.xac_nhan`, `bao_cao.tra_lai`, `bao_cao.huy_xac_nhan`, và nhóm `ky.*` ở 18.3.1. `chiTiet` không chứa nội dung người dùng viết, không chứa giá trị số liệu.
+
+### 18.4. Quyền hạn thêm
+
+| Quyền hạn | DON_VI | THAM_DINH | LANH_DAO | QUAN_TRI |
+|---|---|---|---|---|
+| `ky.quan_ly` | không | không | không | có |
+| `ky.xem` (danh sách kỳ khác `CHUA_MO`) | có | có | có | có (thấy cả `CHUA_MO`) |
+
+Báo cáo quý dùng lại `viec.cua_minh`, `du_lieu.xem_tat_ca`, `tham_dinh.thuc_hien`.
+
+### 18.5. API thêm
+
+Kiểu dữ liệu (thêm vào `src/core/kieu.ts`):
+
+```ts
+type KieuChiTieu = 'DEM' | 'TIEN';
+interface ChiTieu { id: number; ma: string; ten: string; donViTinh: string; kieu: KieuChiTieu;
+                    bieuSoRieng: 'CONG_AN' | 'VIEN_KIEM_SAT' | 'TOA_AN' | null; canCu: string; aiBao: string | null }
+// KyBaoCao (17.5) thêm: lyDoMoLai: string | null   (đơn vị luôn nhận null; người của Ban và Quản trị thấy)
+interface OSoLieu { chiTieu: ChiTieu;
+                    giaTri: number | null;            // DEM: số đếm; TIEN: nghìn đồng (số nguyên)
+                    chuaCoSoLieu: boolean; lyDoTrong: string | null;
+                    quyTruoc: number | null }         // cùng ô ở báo cáo quý liền trước của đơn vị; null: không có số
+type MaSoTuTinh = 'THU_HOI_DAU' | 'THU_HOI_CUOI' | 'TY_LE_THU_HOI' | 'DON_DAU' | 'DON_CUOI' | 'TY_LE_DON';
+interface SoTuTinh { ma: MaSoTuTinh; kieu: 'TIEN' | 'DEM' | 'TY_LE';
+                     giaTri: number | null;           // TIEN: nghìn đồng; DEM: số; với TY_LE luôn null
+                     tyLe: { tu: number; mau: number } | null;   // chỉ với TY_LE; mau = 0 thì hiện "Không phát sinh"
+                     tamTinhVi: string[];             // mã ô đang "chưa có số liệu" bị coi là 0; rỗng = không tạm tính
+                     chuaTinhDuocVi: string | null }  // câu lý do khi chưa tính được (giaTri và tyLe đều null)
+interface KetQuaViec { nhiemVu: NhiemVu; noiDung: string | null }   // null hoặc rỗng = "Chưa báo cáo"
+type MaKiemTra = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'W1' | 'W2' | 'W3' | 'W4';
+interface MucKiemTra { ma: MaKiemTra; o: string | null; thongBao: string }   // o: mã ô ("S05") hoặc tên trường ("soBaoCao")
+interface KetQuaKiemTra { loi: MucKiemTra[]; canhBao: MucKiemTra[] }
+interface BaoCaoQuy {
+  id: number | null; donVi: DonViTomTat; ky: KyBaoCao; homNay: Ngay;
+  trangThai: TrangThaiBaoCao | null;                  // null: chưa lưu lần nào
+  nhapSo: boolean; laDonViCuaBan: boolean; duocSua: boolean;
+  soLieu: OSoLieu[]; soTuTinh: SoTuTinh[];            // cả hai rỗng khi đơn vị không nhapSo
+  ketQuaViec: KetQuaViec[];
+  soBaoCao: string | null; ngayKy: Ngay | null; khoKhan: string | null; deXuat: string | null;
+  nguoiLapHoTen: string | null; nguoiLapSdt: string | null; tep: TepTomTat | null;
+  kiemTra: KetQuaKiemTra;                             // tính trên dữ liệu đã lưu
+  chuaGuiDuocVi: { ma: 'KY' | 'SO_LIEU_NEN' | 'QUY_TRUOC'; thongBao: string }[];   // điều kiện ngoài 8 điều chặn
+  nopSauHan: boolean; yKienTraLai: string | null; traLaiLuc: string | null;
+  huyXacNhan: { lyDo: string; luc: string } | null;
+  guiLuc: string | null; xacNhanLuc: string | null; xacNhanBoiTen: string | null /* chỉ Ban thấy */;
+  phienBan: number;
+}
+interface BaoCaoQuyTomTat { ky: KyBaoCao; id: number | null; trangThai: TrangThaiBaoCao | null;
+                            guiLuc: string | null; nopSauHan: boolean; duocSua: boolean }
+type DauHieuBaoCao = 'W1' | 'W2' | 'W4' | 'NOP_SAU_HAN';
+interface BaoCaoChoXacNhan { id: number; donVi: DonViTomTat & { laDonViCuaBan: boolean }; ky: KyBaoCao;
+                             trangThai: TrangThaiBaoCao; soBaoCao: string | null; ngayKy: Ngay | null;
+                             guiLuc: string | null; dauHieu: DauHieuBaoCao[]; coKhoKhan: boolean; coDeXuat: boolean }
+```
+
+`ViecChiTiet` và `SoLieuNen` (17.5) thêm `huyXacNhan: { lyDo: string; luc: string } | null` (18.13). `GET /api/tham-dinh/dem` trả thêm `baoCaoQuy: number`.
+
+| Phương thức và đường dẫn | Quyền | Vào | Ra |
+|---|---|---|---|
+| `GET /api/ky` | `ky.xem` | – | `KyBaoCao[]`, cũ trước mới sau; chỉ Quản trị thấy kỳ `CHUA_MO` |
+| `POST /api/quan-tri/ky` | `ky.quan_ly` | `{ nam, quy, hanNop?: Ngay }` | `201 KyBaoCao` (ở `CHUA_MO`); đã có → `409` |
+| `PUT /api/quan-tri/ky/:id` | `ky.quan_ly` | `{ hanNop: Ngay }` | `KyBaoCao`; hạn không sau `denNgay` → `400`; kỳ `DA_KHOA` → `409` |
+| `POST /api/quan-tri/ky/:id/mo` | `ky.quan_ly` | – | `KyBaoCao` |
+| `POST /api/quan-tri/ky/:id/khoa` | `ky.quan_ly` | – | `KyBaoCao` |
+| `POST /api/quan-tri/ky/:id/mo-lai` | `ky.quan_ly` | `{ lyDo }` | `KyBaoCao` |
+| `GET /api/chi-tieu` | `danh_muc.xem` | – | `ChiTieu[]` (bỏ ô đã ẩn) |
+| `GET /api/bao-cao-quy/cua-toi` | `viec.cua_minh` | – | `BaoCaoQuyTomTat[]`: mọi kỳ quý khác `CHUA_MO`, mới trước |
+| `GET /api/bao-cao-quy/cua-toi/:kyId` | `viec.cua_minh` | – | `BaoCaoQuy`; kỳ `CHUA_MO`, kỳ không phải quý → `404` |
+| `PUT /api/bao-cao-quy/cua-toi/:kyId` | `viec.cua_minh` | `{ phienBan, soLieu: { ma, giaTri: number \| null, chuaCoSoLieu: boolean, lyDoTrong: string \| null }[], ketQuaViec: { nhiemVuId, noiDung: string \| null }[], soBaoCao, ngayKy, khoKhan, deXuat, nguoiLapHoTen, nguoiLapSdt }` (mọi trường chữ nhận `null`) | `BaoCaoQuy` (lưu nháp; không đổi trạng thái) |
+| `PUT /api/bao-cao-quy/cua-toi/:kyId/tep` | `viec.cua_minh` | thân thô PDF, header `X-Ten-Tep`, header `X-Phien-Ban` | `BaoCaoQuy`; tệp cũ bị xóa khỏi kho |
+| `DELETE /api/bao-cao-quy/cua-toi/:kyId/tep` | `viec.cua_minh` | `{ phienBan }` | `BaoCaoQuy` |
+| `POST /api/bao-cao-quy/cua-toi/:kyId/gui` | `viec.cua_minh` | `{ phienBan }` | `BaoCaoQuy`; còn lỗi chặn → `422` mã `KIEM_TRA_KHONG_DAT`, `details` là `KetQuaKiemTra` và `chuaGuiDuocVi` |
+| `GET /api/don-vi/:id/bao-cao-quy` | `du_lieu.xem_tat_ca` | – | `BaoCaoQuyTomTat[]` |
+| `GET /api/don-vi/:id/bao-cao-quy/:kyId` | `du_lieu.xem_tat_ca` | – | `BaoCaoQuy` như đơn vị đã lưu, kèm trạng thái (như số liệu nền ở đợt 2: người của Ban thấy cả báo cáo đang nháp, nhãn "Nháp" hiện rõ; chỉ báo cáo đã xác nhận mới được cộng vào tổng hợp) |
+| `GET /api/tham-dinh/bao-cao-quy` | `du_lieu.xem_tat_ca` | `page, pageSize, kyId, loai?, tuKhoa?, trangThai?` (mặc định `DA_GUI`), `coDauHieu?: boolean` | `BaoCaoChoXacNhan[]` phân trang; gửi trước đứng trước |
+| `POST /api/tham-dinh/bao-cao-quy/:id/xac-nhan` | `tham_dinh.thuc_hien` | `{ phienBan, camKetKhacNguoiNhap?: boolean }` | `BaoCaoQuy` |
+| `POST /api/tham-dinh/bao-cao-quy/:id/tra-lai` | `tham_dinh.thuc_hien` | `{ phienBan, yKien }` | `BaoCaoQuy` |
+| `POST /api/tham-dinh/bao-cao-quy/:id/huy-xac-nhan` | `tham_dinh.thuc_hien` | `{ phienBan, lyDo }` | `BaoCaoQuy` |
+
+- Tiền đi qua API luôn là **nghìn đồng, số nguyên** (như 17.2); người dùng gõ triệu đồng, tối đa 3 chữ số thập phân.
+- Trình duyệt chạy lại phần kiểm tra thuần (`C1` đến `C6`, `C8`, `W2`, `W4`) ngay khi gõ, bằng chính hàm trong `src/core`; `C7`, `W3` và `chuaGuiDuocVi` lấy từ máy chủ sau mỗi lần lưu nháp (`W1` chỉ trả cho Ban, xem 18.15 điểm 14). Kết quả do trình duyệt tính chỉ để hiển thị; lúc gửi máy chủ tự kiểm lại.
+- Hai tuyến nhận, xóa tệp báo cáo theo đúng quy tắc 17.3.7 và ghi chú cuối 17.5 (đăng ký trước bộ đọc JSON, kiểm phiên, CSRF, quyền, trạng thái trước khi đọc thân). Tải tệp báo cáo về dùng `GET /api/tep/:id` sẵn có; quy tắc xem tệp ở 17.3.7 áp nguyên cho tệp gắn với báo cáo quý (đơn vị chủ và người có `du_lieu.xem_tat_ca`; Quản trị không xem được).
+- `:id` ở nhóm `/api/tham-dinh/bao-cao-quy/` là `BaoCaoKy.id`.
+- Mã lỗi thêm: `KIEM_TRA_KHONG_DAT` (422), `KY_KHONG_MO` (409).
+
+### 18.6. Trang
+
+| Đường dẫn | Trang | Ai |
+|---|---|---|
+| `/bao-cao-quy` | Chọn kỳ; trạng thái báo cáo từng kỳ của đơn vị | `DON_VI` |
+| `/bao-cao-quy/:kyId` | Biểu nhập theo phương án "Trống đồng" đã chọn ở đợt 0 (`GIAO-DIEN.md` mục 8, 9.5): ô số có mã, tên, đơn vị tính, căn cứ, ai báo; hộp "Chưa có số liệu" và ô lý do; khối số tự tính; kết quả việc; khó khăn, đề xuất kèm câu cảnh báo mục 12; số báo cáo, ngày ký, người lập; tệp PDF; khung kiểm tra; dải gửi dính đáy; bản nháp tự lưu (`bao-cao:<kyId>`) | `DON_VI` |
+| `/cho-xac-nhan` | Thêm thẻ "Báo cáo quý": chọn kỳ; mỗi dòng có đơn vị, số và ngày ký báo cáo, dấu hiệu (`W1`, `W2`, `W4`, nộp sau hạn), khó khăn và đề xuất; mở chi tiết để xác nhận hoặc trả lại | `THAM_DINH` |
+| `/quan-tri/ky-bao-cao` | Danh sách kỳ; tạo kỳ quý; sửa hạn; mở; khóa; mở lại (ô lý do) | `QUAN_TRI` |
+| `/don-vi/:id` | Thêm phần báo cáo quý từng kỳ (chỉ xem; Thẩm định có nút) | `du_lieu.xem_tat_ca` |
+
+Mục chính `DON_VI` thêm "Báo cáo quý". Thanh mục con Quản trị thêm "Kỳ báo cáo".
+
+**18.6.1. Chữ trên giao diện (Leader chốt; `ui-layout` ghi vào `GIAO-DIEN.md`, các agent khác dùng đúng từng chữ).** Nhãn trạng thái báo cáo theo `GIAO-DIEN.md` 11.1; nhãn việc mỗi quý theo 11.3; ba mức lỗi, cảnh báo, đạt theo 8.7. Chỗ nào `GIAO-DIEN.md` chưa có thì `ui-layout` thêm ở giai đoạn A (mục 20.14 trở đi) và phần thêm đó là quy ước bắt buộc.
+
+| Chỗ | Chữ |
+|---|---|
+| Mục chính, tiêu đề trang chọn kỳ | "Báo cáo quý" |
+| Tên kỳ | "Quý I/2027" (số La Mã); số liệu nền vẫn là "Số liệu nền đến 31/12/2026" |
+| Tiêu đề trang nhập | "Báo cáo quý I/2027" |
+| Dòng hạn | "Hạn nộp 10/04/2027, còn N ngày" hoặc "Hạn nộp 10/04/2027, đã quá N ngày" |
+| Các phần của trang nhập, theo thứ tự | "Số liệu trong quý"; "Số hệ thống tự tính"; "Kết quả việc thường xuyên"; "Khó khăn, vướng mắc"; "Đề xuất, kiến nghị"; "Số báo cáo và ngày ký"; "Người lập"; "Tệp báo cáo đã ký số"; "Kiểm tra trước khi gửi" |
+| Ô số | mã, tên, đơn vị tính, "Căn cứ: …", "Ai báo: …"; hộp chọn "Chưa có số liệu"; ô "Lý do chưa có số liệu" |
+| Sáu số tự tính | "Còn phải thu hồi đầu quý"; "Còn phải thu hồi cuối quý"; "Tỷ lệ thu hồi"; "Đơn tồn đầu quý"; "Đơn tồn cuối quý"; "Tỷ lệ giải quyết đơn" |
+| Trạng thái của số tự tính | "Không phát sinh" (mẫu số 0); "Chưa tính được" kèm lý do; "tạm tính, vì S07 chưa có số liệu" |
+| Việc thường xuyên | "Đã báo cáo"; "Chưa báo cáo" |
+| Người lập | "Họ tên người lập"; "Số điện thoại" |
+| Nút | "Lưu nháp"; "Gửi Phòng 2 xác nhận"; "Chọn tệp PDF"; "Thay tệp"; "Xóa tệp"; "Tải tệp về" |
+| Sau khi gửi | "Đã gửi Phòng 2. Chờ xác nhận." |
+| Chưa gửi được (ngoài 8 điều chặn) | "Chưa gửi được vì số liệu nền của đơn vị chưa được xác nhận."; "Chưa gửi được vì báo cáo quý I/2027 của đơn vị chưa được xác nhận."; "Kỳ này đã khóa." |
+| Thẩm định | thẻ "Báo cáo quý" ở trang "Chờ xác nhận"; nút "Xác nhận", "Trả lại", "Hủy xác nhận"; ô "Ý kiến trả lại (bắt buộc khi trả lại)", "Lý do hủy xác nhận (bắt buộc)" như đợt 2 |
+| Dấu hiệu ở hàng chờ | "Số cao bất thường"; "Tăng, giảm mạnh so với quý trước"; "Ký trước ngày cuối quý"; "Nộp sau hạn" |
+| Quản trị | mục con "Kỳ báo cáo"; nút "Tạo kỳ quý", "Sửa hạn nộp", "Mở kỳ", "Khóa kỳ", "Mở lại kỳ"; ô "Lý do mở lại (bắt buộc)" |
+| Trạng thái kỳ | "Chưa mở"; "Đang mở"; "Đã khóa" |
+| Dải dữ liệu mẫu | "Số liệu minh họa. Ngày giả lập: 15/07/2027." |
+
+Không dùng chữ "đợt N" trên giao diện. Ngày luôn đủ hai chữ số. Thay cho câu "Phần này chưa có trong bản dùng thử này." ở danh sách việc mỗi quý, mỗi năm của trang "Việc của đơn vị": liên kết "Ghi kết quả trong Báo cáo quý" dẫn tới kỳ đang mở (không có kỳ đang mở thì ghi "Chưa có kỳ báo cáo quý nào đang mở.").
+
+### 18.7. Giả định của đợt 3 (báo người dùng)
+
+1. Muốn gửi báo cáo quý thì báo cáo quý liền trước phải đã được xác nhận (ngoài điều kiện số liệu nền đã xác nhận của đặc tả).
+2. Ô đang "chưa có số liệu" được coi là 0 khi tính số tồn, kết quả ghi "tạm tính".
+3. Đơn vị tính của 8 số riêng do Leader đặt (vụ án; thông tin; triệu đồng).
+4. Cảnh báo tăng giảm 5 lần chỉ xét khi số lớn hơn trong hai quý từ 10 trở lên; quý trước bằng 0 thì không xét.
+5. Tệp PDF trùng chỉ dò trong phạm vi một đơn vị.
+6. Kết quả việc thường xuyên không bắt buộc; việc không ghi kết quả là "Chưa báo cáo".
+7. Hệ thống không kiểm chữ ký số trong tệp PDF.
+8. Bản thử dùng ngày giả lập 15/07/2027 để thử được báo cáo quý.
+9. Việc "mỗi năm" xuất hiện trong báo cáo quý IV.
+10. Bốn kỳ quý năm 2027 được tạo sẵn ở trạng thái chưa mở; quản trị mở từng kỳ.
+11. Cảnh báo "Số cao bất thường" (`W1`) chỉ Phòng 2 và Lãnh đạo thấy; đơn vị không thấy (18.15 điểm 14). Lý do: cảnh báo này tính từ số của các đơn vị khác, hiện cho đơn vị thì đơn vị dò được tổng của các đơn vị cùng loại.
+12. Mở kỳ không theo thứ tự chỉ được nhắc, không bị chặn; mở một quý cũ sau khi quý sau đã xác nhận thì số đầu quý của quý sau đổi theo.
+13. Đơn vị lỡ một quý đã khóa thì không gửi được quý sau cho tới khi Quản trị mở lại kỳ đó để nộp bù.
+14. Lý do mở lại kỳ và lý do hủy xác nhận chỉ giữ lần gần nhất.
+
+### 18.8. Bảo mật thêm (`security-qa` kiểm thêm, ngoài mục 9 và 17.7)
+
+1. **Phạm vi đơn vị:** đơn vị A không đọc, sửa, gửi được báo cáo quý, ô số, kết quả việc, tệp báo cáo, bản nháp `bao-cao:<kyId>` của đơn vị B; phản hồi `404`.
+2. **Máy chủ tự kiểm khi gửi:** 8 điều chặn chạy lại ở máy chủ lúc gửi; kết quả kiểm do trình duyệt tính không được tin. Lưu nháp không bao giờ đổi trạng thái.
+3. **Không lộ số của đơn vị khác:** `W1` không được tính và không được trả cho đơn vị ở bất kỳ phản hồi nào (18.15 điểm 14); với Ban, câu `W1` không chứa tên hay số của đơn vị khác; kiểm trùng số báo cáo và trùng tệp chỉ trong phạm vi một đơn vị, câu báo không nhắc đơn vị khác.
+4. **Chuyển trạng thái:** chỉ các bước ở 18.3.1, 18.3.2, 18.3.4, 18.3.6; kỳ `CHUA_MO`, `DA_KHOA` không nhận lệnh ghi của đơn vị; khóa lạc quan `phienBan`; hai lệnh cùng lúc không tạo trạng thái lạ; không hủy xác nhận được khi quý sau đã gửi (chuỗi số tồn).
+5. **Quyền:** ma trận 18.4 trên mọi endpoint 18.5 cho bốn quyền và người chưa đăng nhập. Quản trị quản lý kỳ nhưng **không đọc được** số liệu, báo cáo, tệp của đơn vị. Lãnh đạo chỉ xem. Thẩm định không sửa được số đơn vị khai.
+6. **Ngày giả lập:** không đặt được qua API hay giao diện; không có dữ liệu mẫu thì không có hiệu lực; không làm phiên đăng nhập sống lâu hơn hay khóa đăng nhập ngắn hơn quy định.
+7. **Công thức:** test cho sáu số tự tính (đủ trường hợp mẫu số 0, ô trống, quý đầu lấy số liệu nền, số tồn chuyển quý), 8 điều chặn (có "dùng lại số báo cáo của kỳ trước" và "ký trước ngày đầu kỳ"), 4 cảnh báo ở đúng ngưỡng và sát ngưỡng.
+8. **Nhật ký:** đủ hành động ở 18.3.8; không chứa nội dung người dùng viết, không chứa giá trị số liệu.
+9. **Tệp báo cáo:** mọi quy tắc 17.3.7; thay tệp thì tệp cũ bị xóa khỏi kho; tệp của báo cáo đã gửi không xóa được.
+
+### 18.9. Biến môi trường thêm
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `NGAY_GIA_LAP` | (trống) | `yyyy-mm-dd`. Chỉ có hiệu lực khi hệ thống đang có dữ liệu mẫu (18.3.7). Bản chính không đặt. |
+
+### 18.10. Dữ liệu mẫu thêm (`ops-docs`, tệp `mocks/bao-cao-mau.json`)
+
+Dựng theo đồng hồ giả lập 15/07/2027, chỉ cho đơn vị mẫu:
+- Số liệu nền của thêm vài đơn vị mẫu được xác nhận (để gửi được báo cáo quý).
+- Quý I/2027 (kỳ đã khóa): một số đơn vị đã xác nhận, có số 0 thật và ô "chưa có số liệu" có lý do.
+- Quý II/2027 (kỳ đang mở, đã qua hạn 10/07/2027): đủ các trạng thái Nháp, Đã gửi, Trả lại, Đã xác nhận; một báo cáo có số cao bất thường (`W1`), một báo cáo tăng 5 lần (`W2`), một báo cáo ký trước ngày cuối quý (`W4`), một báo cáo nộp sau hạn; một đơn vị chưa có gì.
+- Cơ quan Mẫu B (đã có biểu số riêng Công an từ đợt 1) có báo cáo quý II để thử ô CA1, CA2; không thêm đơn vị mẫu mới. Ô KS, TA do kiểm thử tự động bảo đảm.
+- Không có tên người thật; "người lập" là "Người lập (mẫu)"; số điện thoại dạng giả rõ ràng: mười chữ số bắt đầu bằng `000` (không đầu số nào của thuê bao thật), ví dụ `0001234501`.
+- Nạp được ở mọi ngày thật từ 29/12/2026 nhờ ngày giả lập; nạp lại không nhân đôi.
+
+### 18.11. Phân công
+
+| Giai đoạn | Sub-agent | Gói việc |
+|---|---|---|
+| A | `backend` | `prisma/schema.prisma` + migration `dot_3` (18.2); `prisma/du-lieu-goc/chi-tieu.json` (chép máy móc bảng 5.1, 5.2 của đặc tả); `NGAY_GIA_LAP` trong `src/models/env.ts` |
+| A | `ui-layout` | Thành phần cho trang Báo cáo quý theo phương án đã chọn ở đợt 0 (`GIAO-DIEN.md` mục 8, 9.5): ô số có hộp "Chưa có số liệu" và ô lý do, khối sáu số tự tính (có trạng thái "tạm tính", "Không phát sinh", "Chưa tính được"), khối kết quả việc, khối khó khăn và đề xuất kèm câu mục 12, khối số báo cáo, ngày ký, người lập, khối tệp báo cáo, bảng kỳ, trang quản lý kỳ, dòng báo cáo ở hàng chờ kèm dấu hiệu; bổ sung `GIAO-DIEN.md` |
+| A | `ops-docs` | `mocks/` theo 18.10 |
+| B | `core-lead` | `src/core/bao-cao.ts` (số tự tính, 8 điều chặn, `W2`, `W4`), `canh-bao.ts` (`W1`: trung vị, tỷ trọng), `ky.ts`, khóa bản nháp `bao-cao:<số>`; `src/services/`: `ky-service.ts`, `chi-tieu-service.ts`, `bao-cao-service.ts`, `cau-hinh-service.ts`; đồng hồ giả lập; quyền, nhật ký, nhãn; nạp dữ liệu mẫu mới; sửa 17.3.6 theo chuỗi số tồn |
+| C | `backend` | schemas, repositories, controllers, routes theo 18.5; `scripts/` |
+| C | `frontend` | Các trang 18.6; kiểm tra ngay khi gõ bằng hàm của `src/core`; bản nháp; tải tệp báo cáo bằng `taiTepLen` |
+| D | Leader + `ops-docs` | Dựng, chạy thử; `docs/HUONG-DAN-DUNG-THU-DOT-3.md`; bổ sung hướng dẫn cập nhật; `ops-docs` tự đi từng bước hướng dẫn trên máy chủ thử. **Ngày thử:** từ đợt 3 mọi hướng dẫn tự thử đo ở ngày giả lập 15/07/2027 (18.3.7) để kết quả không đổi theo ngày người dùng mở máy; `ops-docs` đi lại hướng dẫn tự thử đợt 2 ở ngày này và sửa các kết quả mong đợi phụ thuộc ngày (bản đợt 2 đo ngày 29/12/2026, từ 01/01/2027 việc hạn 31/12/2026 sẽ hiện đã qua hạn) |
+| E | `security-qa` | Kiểm toán theo 18.8, 17.7, mục 9; test tự động; rà `GIAO-DIEN.md` mục 19; `AUDIT.md` |
+
+### 18.12. Bài học từ đợt 2, áp dụng từ đợt 3
+
+1. Chữ trên giao diện do Leader chốt trước ở mục "Trang" (tên nút, tiêu đề, câu báo chính); không dùng chữ "đợt N"; ngày đủ hai chữ số.
+2. Mọi agent khi tự chạy thử phải đặt cả `DATABASE_URL` và `THU_MUC_TEP` vào thư mục tạm; mỗi agent một cổng riêng.
+3. `frontend` thử bằng trình duyệt đủ các luồng trước khi báo xong; `ops-docs` viết hướng dẫn sau khi giao diện đã chốt và tự đi từng bước.
+4. Test hỏng vì hợp đồng đổi: agent nêu tên test, không sửa `/tests`; `security-qa` cập nhật.
+
+### 18.13. Việc chuyển từ kiểm toán đợt 2 sang (AUDIT.md Đ2.3)
+
+- **Lưu lý do hủy xác nhận (INFO-29).** Migration đợt 3 thêm cho `ViecDonVi` và `SoLieuNen` ba cột `lyDoHuyXacNhan String?` (≤ 1.000), `huyXacNhanLuc DateTime?`, `huyXacNhanBoiId Int?`; bảng báo cáo quý có sẵn ba cột này từ đầu. Hủy xác nhận thì ghi cả ba; xác nhận lại thì giữ nguyên (là lần hủy gần nhất) cho tới lần hủy sau. DTO chi tiết trả `huyXacNhan: { lyDo, luc } | null` cho đơn vị chủ và người của Ban (không trả tên người hủy cho đơn vị). Màn hình: một dòng "Phòng 2 đã hủy xác nhận ngày dd/mm/yyyy. Lý do: …" trong khung chi tiết. Nhật ký vẫn chỉ ghi là có hủy, không ghi nội dung lý do.
+- **Nhãn "Chưa có số liệu, đã qua thời hạn" (INFO-27)** dùng lại cho việc trong báo cáo quý. Tổng hợp đợt 5 ghi: "Chưa có số liệu: N (trong đó M việc đã qua thời hạn)". Chờ người dùng xác nhận cách đếm.
+- **Câu cảnh báo mục 12** đặt cạnh MỌI ô viết tự do của đợt 3 (kết quả từng nhiệm vụ, khó khăn, đề xuất, ý kiến trả lại, lý do hủy, lý do mở lại kỳ, lý do "chưa có số liệu" của từng ô).
+- **Bài học thêm:** (1) nút "Tải lại dữ liệu" sau 409 phải bỏ nội dung đang sửa; (2) mọi lượt tải tệp về đi qua `api-client` (`fetch` → `blob`); (3) hướng dẫn tự thử phải được chính `ops-docs` đi lại SAU khi mã đóng băng, và `security-qa` đi lại lần nữa; (4) khung kiểm tra trước khi gửi nói rõ khi còn nội dung chưa lưu.
+
+### 18.14. Việc tồn từ lượt kiểm toán bổ sung của đợt 2 (`backend` làm trong đợt 3)
+
+- **INFO-36:** `dat-lai-quan-tri` và `du-lieu-mau` gặp `DATABASE_URL` trỏ tới tệp chưa có thì dừng với câu "Chưa có cơ sở dữ liệu. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại." (đổi phần "khởi động lại" cho hợp với lệnh), mã thoát 1, **không tạo tệp, không tạo thư mục**. Dùng chung một hàm kiểm với máy chủ.
+- **INFO-37:** cấu hình `.env` sai (`src/models/env.ts`) thì in các dòng báo tiếng Việt ra `stderr` rồi `process.exit(1)`, không ném lỗi để Node in vết lỗi. Áp cho máy chủ và mọi lệnh trong `scripts/`. Câu chữ từng dòng giữ nguyên (tài liệu đang dẫn nguyên văn).
+- `security-qa` thêm test cho hai điểm này trong lượt kiểm toán đợt 3.
+
+### 18.15. Bổ sung của Leader trong lúc thực thi
+
+1. **Dữ liệu mẫu báo cáo quý** (`mocks/bao-cao-mau.json`, `ops-docs` đã viết; quy ước chi tiết ở `mocks/README.md`): tiền trong tệp này là **nghìn đồng, số nguyên**; `mocks/so-lieu-nen-mau.json` vẫn ghi triệu đồng như đợt 2 (phần nạp nhân 1.000). Ô "chưa có số liệu": giá trị `null` kèm `lyDoTrong`; ô không có khóa là ô chưa nhập. Ngày `yyyy-mm-dd`; giờ gửi dạng ISO có `+07:00`.
+2. **Kỳ trong dữ liệu mẫu:** tệp mẫu khai bốn kỳ năm 2027 kèm trạng thái. Phần nạp dữ liệu mẫu (và chỉ phần này) đặt quý I/2027 thành `DA_KHOA`, quý II/2027 thành `DANG_MO`; quý III, IV giữ `CHUA_MO`. Cài đặt thường vẫn tạo cả bốn kỳ ở `CHUA_MO` (18.2).
+3. **Hai tệp PDF minh họa** (`mocks/tep-minh-hoa.pdf` cho quý I, `mocks/tep-minh-hoa-2.pdf` cho quý II) để dữ liệu mẫu không tự vi phạm điều chặn 7. Các đơn vị mẫu khác nhau dùng chung tệp là hợp lệ (chỉ dò trùng trong một đơn vị).
+4. **Báo cáo đang `TRA_LAI`** là báo cáo "đã từng gửi": vẫn giữ `khoaSoBaoCao` và vẫn được đem ra dò trùng số, trùng tệp với kỳ khác của đơn vị (18.3.4).
+5. **Đơn vị không nhập số** (Cơ quan Mẫu D): không thêm báo cáo quý mẫu. Test tự động bảo đảm trường hợp này; hướng dẫn tự thử có một bài đi từ số liệu nền tới báo cáo quý của đơn vị này.
+6. **Nhãn thêm ngoài bảng 18.6.1** (`ui-layout` đề xuất, Leader chốt): kỳ chưa lập báo cáo ghi "Chưa có báo cáo"; nút "Mở báo cáo"; ở hàng chờ: "Có khó khăn, vướng mắc", "Có đề xuất, kiến nghị". Khối số tự tính: tiêu đề "Số hệ thống tự tính", dòng nhỏ "Tự tính, không sửa".
+7. **Nhãn "Đã khóa" của kỳ** dùng kiểu trung tính như nhãn "Khóa" của báo cáo (`GIAO-DIEN.md` 11.1), không dùng màu xanh "đạt" (`ui-layout` sửa ở lượt rà cuối đợt).
+8. **"Ngày giả lập: dd/mm/yyyy"** hiện ngay trong dải "Số liệu minh họa" sẵn có của khung trang (đúng chỗ dải đang nằm); không thêm dải thứ hai.
+9. **Nạp dữ liệu gốc đợt 3** (20 chỉ tiêu, bốn kỳ quý 2027, sáu ngưỡng): hàm `napDuLieuGocDot3(db)` ở `src/models/du-lieu-goc.ts` (`backend`), chỉ nạp phần còn trống. `scripts/cai-dat.ts` gọi trực tiếp; `core-lead` nối thêm ở khởi động dịch vụ và ở dịch vụ dữ liệu mẫu. `nap-du-lieu-mau.bat` ghi dòng `NGAY_GIA_LAP=2027-07-15` vào `.env` bản thử (18.3.7) là việc của `backend` ở giai đoạn C.
+10. **Dữ liệu mẫu phải tự đúng quy tắc:** đơn vị mẫu có số liệu nền đã xác nhận thì mọi việc có hạn năm 2026 của đơn vị đó phải được khai đủ trong `mocks/viec-mau.json` (17.3.6). Không nới quy tắc nghiệp vụ để dữ liệu mẫu lọt.
+11. **Sau giai đoạn B** (`core-lead` báo; Leader chốt):
+    - **Chia việc kiểm tra giữa trình duyệt và máy chủ (sửa ghi chú cuối 18.5):** trình duyệt tự kiểm ngay khi gõ `C1` đến `C6`, `C8`, `W4` bằng hàm thuần của `src/core/bao-cao.ts`. `C7`, `W2`, `W3` và `chuaGuiDuocVi` lấy từ máy chủ sau mỗi lần lưu nháp (`W2` cần ngưỡng trong CSDL nên không tính ở trình duyệt). `W1` chỉ trả cho Ban (điểm 14).
+    - **Số âm, số lẻ ở ô đếm, giá trị không phải số:** máy chủ từ chối ngay khi lưu nháp (`400`), không lưu. Trang báo lỗi ngay tại ô khi gõ và không gửi lệnh lưu khi còn ô sai dạng; nội dung đang gõ vẫn nằm trong bản nháp tự lưu.
+    - **Lưu nháp là thay toàn bộ:** ô không gửi lên thành ô trống. Trang luôn gửi đủ mọi ô, mọi việc.
+    - **Mở kỳ không theo thứ tự:** không chặn (đặc tả không cấm). Hộp hỏi khi bấm "Mở kỳ" có thêm dòng cảnh báo khi còn kỳ quý đứng trước chưa mở: "Quý II/2027 chưa mở. Mở quý III/2027 trước thì số tồn đầu quý III lấy từ quý gần nhất đã mở." Báo người dùng trong danh sách giả định.
+    - **Đồng hồ giả lập:** phiên đăng nhập, tạm khóa, hạn mật khẩu tạm, phiếu giao, lô nhập theo giờ thật; nghiệp vụ, nhật ký, "đăng nhập cuối" theo giờ giả lập. Trạng thái dữ liệu mẫu trả `{ coDuLieuMau, ngayGiaLap: Ngay | null }`; giao diện đọc `ngayGiaLap`.
+    - **Kỳ do phần nạp mẫu mở** được ghi ở `CauHinh` khóa `du_lieu_mau.ky_da_mo`; xóa dữ liệu mẫu chỉ trả các kỳ này về `CHUA_MO`. Trang cấu hình ngưỡng (đợt 6) chỉ liệt kê khóa `nguong.*`.
+    - **Bản thử đã có dữ liệu mẫu của đợt 2:** phải "Xóa dữ liệu mẫu" rồi nạp lại để có báo cáo quý mẫu (`ops-docs` ghi vào hướng dẫn cập nhật).
+    - **Thay tệp khi kho gần đầy:** tệp mới được tính dung lượng trước khi xóa tệp cũ; chấp nhận, câu báo `STORAGE_FULL` nói rõ "xóa tệp cũ trước rồi tải tệp mới".
+12. **Sau giai đoạn C** (Leader chốt):
+    - **Nút "Gửi Phòng 2 xác nhận"** theo đúng `GIAO-DIEN.md` 20.14 và cách của trang Số liệu nền: bị khóa kèm lý do trong nút khi còn lỗi chặn hoặc còn điều kiện chưa đạt; các liên kết "Đi tới …" trong khung kiểm tra đưa tới chỗ sai (`frontend` sửa; lời giao việc trước đó của Leader viết lệch, lấy theo `GIAO-DIEN.md`).
+    - **Nhãn ô ý kiến trả lại** thống nhất một chữ cho việc, số liệu nền và báo cáo quý: "Ý kiến trả lại (bắt buộc khi trả lại)" (sửa dòng tương ứng ở bảng 18.6.1).
+    - **Kỳ bị khóa giữa lúc đang nhập:** trang lưu ngay nội dung đang gõ vào bản nháp tự lưu rồi mới chuyển sang chỉ xem, và ghi: "Kỳ này đã khóa. Nội dung đang nhập dở được giữ lại; khi kỳ mở lại, mở báo cáo sẽ thấy lời mời khôi phục." (chỉ hiện câu thứ hai khi lưu nháp thành công).
+    - **Ô "Lý do chưa có số liệu":** tối đa 500 ký tự ở cả thành phần hiển thị và máy chủ.
+    - **`KhoiBaoCaoChiXem`:** `yKienTraLai` hiện thành khối "Ý kiến đã trả lại" (không dùng câu của hủy xác nhận); nút "Tải tệp về" cách dung lượng tệp theo thang khoảng cách (`ui-layout` sửa).
+13. **Sau lượt chạy thử của Leader** (ngày giả lập 15/07/2027, ba bài thử trên trình duyệt, không còn điểm hỏng do hệ thống):
+    - **`nap-du-lieu-mau.bat` khi đã có `.env`:** nếu tệp chưa có dòng bắt đầu bằng `NGAY_GIA_LAP=` thì tệp lệnh **tự thêm** dòng `NGAY_GIA_LAP=2027-07-15` vào cuối `.env` (xuống dòng trước khi thêm) và báo rõ đã thêm; không sửa dòng nào khác. Người dùng không phải tự mở `.env`. Lý do: bản thử đã dùng từ đợt 2 luôn có sẵn `.env`, thiếu ngày giả lập thì không thử được báo cáo quý. Ngày giả lập chỉ có hiệu lực khi còn dữ liệu mẫu (18.3), nên dòng này vô hại sau khi xóa dữ liệu mẫu (`backend` sửa; chưa thử được trên Windows thật).
+    - **`W2` khi số quý này bằng 0:** quý trước từ 10 trở lên mà quý này bằng 0 vẫn là "giảm mạnh" (đúng 18.3.5: số lớn hơn từ ngưỡng tối thiểu, số quý trước khác 0). Ghi vào hướng dẫn dùng thử để người thử không ngạc nhiên.
+    - **Câu báo sai dạng ở ô đếm:** ô đếm (ô kiểu `DEM` của báo cáo quý, ô "Số đơn còn tồn" của số liệu nền) báo "Số chưa đúng dạng. Ví dụ đúng: 1.234" (`CAU_SO_DEM_SAI`); ô tiền giữ "Ví dụ đúng: 1.234,5". Lý do: ô đếm không nhận số lẻ, ví dụ cũ làm người dùng gõ sai tiếp (`core-lead` đã sửa; `security-qa` sửa test ghim câu cũ).
+    - **Danh sách chờ của Phòng 2 không trả `phienBan`:** lệnh xác nhận, trả lại, hủy xác nhận lấy `phienBan` từ màn chi tiết (`GET /api/don-vi/:id/bao-cao-quy/:kyId`). Giữ nguyên.
+14. **Sau lượt kiểm toán thứ nhất của đợt 3** (`AUDIT.md` mục Đ3.2 đến Đ3.4; Leader chốt):
+    - **D5-03, `W1` chỉ Ban thấy.** `W1` không được tính và không được trả cho tài khoản đơn vị ở bất kỳ phản hồi nào: `GET|PUT /api/bao-cao-quy/cua-toi/:kyId`, gắn và xóa tệp, `gui` (kể cả `details.canhBao` của 422), danh sách kỳ của đơn vị. Số cảnh báo trong hộp "Gửi Phòng 2 xác nhận?" vì thế không đếm `W1`. Phòng 2 và Lãnh đạo vẫn thấy `W1` ở danh sách chờ (`dauHieu`), ở màn chi tiết và ở Hồ sơ đơn vị. Đặc tả mục 9 chỉ yêu cầu "Phòng 2 thấy dấu hiệu"; hiện cho đơn vị thì đơn vị đổi số trong bản nháp và dò ra đúng tổng của các đơn vị cùng loại (kiểm toán đã đo). `W2`, `W3`, `W4` chỉ dựa trên dữ liệu của chính đơn vị nên vẫn hiện cho đơn vị. Sửa các dòng nói `W1` "lấy từ máy chủ sau mỗi lần lưu nháp" ở 18.5 và điểm 11: với đơn vị, máy chủ chỉ trả `C7`, `W2`, `W3`, `chuaGuiDuocVi`.
+    - **D5-02:** khi thay tệp báo cáo mà kho của đơn vị không đủ chỗ, câu báo `STORAGE_FULL` là: "Dung lượng tệp của đơn vị không đủ để thay tệp. Bấm Xóa tệp để xóa tệp cũ trước rồi tải tệp mới lên." (`core-lead`; cách tính dung lượng giữ nguyên).
+    - **D5-01:** số điện thoại mẫu theo 18.10 (mười chữ số bắt đầu bằng `000`).
+    - **INFO-39:** hộp "Gửi số liệu nền?" của đơn vị không nhập số không nói tới "hai số" (`frontend`).
+    - **INFO-40:** nạp dữ liệu mẫu khi còn dữ liệu mẫu cũ mà hỏng thì câu báo thêm: "Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa dữ liệu mẫu rồi nạp lại." (`core-lead`).
+    - **INFO-41:** cảnh báo ngày giả lập lúc khởi động được in thêm một dòng chữ thường, không chỉ dòng JSON của log (`backend`).
+    - **INFO-47:** lý do "chưa có số liệu" chỉ gồm khoảng trắng bị coi là chưa ghi lý do ngay ở phép kiểm thuần (`core-lead`).
+    - **INFO-44, INFO-53, INFO-42, INFO-52, INFO-43:** ghi vào tài liệu và 18.7 (`ops-docs`, Leader). Các INFO còn lại: chấp nhận như kiểm toán đề nghị.
+    - **D5-04, D5-05, D5-06:** `ops-docs` sửa theo bảng của kiểm toán; mỗi bản hướng dẫn thử mở đầu bằng lời dặn xóa và nạp lại dữ liệu mẫu nếu vừa làm bản kia.

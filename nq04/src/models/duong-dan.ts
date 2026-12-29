@@ -72,6 +72,12 @@ export function quyDoiUrlCsdl(url: string): string {
   return `file:${tuyetDoi}`;
 }
 
+/** URL đã quy đổi trỏ tới tệp chưa có: mở nó sẽ tạo ra một CSDL rỗng. Chỉ đọc, không tạo gì. */
+export function thieuTepCsdl(url: string): boolean {
+  const duongDan = url.slice('file:'.length);
+  return duongDan !== ':memory:' && !existsSync(duongDan);
+}
+
 // Quy đổi đường dẫn và tạo thư mục chứa tệp CSDL nếu chưa có.
 export function chuanBiCsdl(url: string): string {
   const ketQua = quyDoiUrlCsdl(url);

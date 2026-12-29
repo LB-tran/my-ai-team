@@ -1,4 +1,4 @@
-// Ma trận quyền hạn (ARCHITECTURE.md mục 4, 17.4). Thuần, trình duyệt dùng được.
+// Ma trận quyền hạn (ARCHITECTURE.md mục 4, 17.4, 18.4). Thuần, trình duyệt dùng được.
 import type { Quyen } from './kieu';
 
 export const CAC_QUYEN_HAN = [
@@ -12,13 +12,15 @@ export const CAC_QUYEN_HAN = [
   'du_lieu.xem_tat_ca',
   'tham_dinh.thuc_hien',
   'danh_muc.xem',
+  'ky.xem',
+  'ky.quan_ly',
 ] as const;
 export type QuyenHan = (typeof CAC_QUYEN_HAN)[number];
 
 const MA_TRAN: Readonly<Record<Quyen, ReadonlySet<QuyenHan>>> = {
-  DON_VI: new Set<QuyenHan>(['don_vi.xem_cua_minh', 'viec.cua_minh']),
-  THAM_DINH: new Set<QuyenHan>(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'tham_dinh.thuc_hien', 'danh_muc.xem']),
-  LANH_DAO: new Set<QuyenHan>(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'danh_muc.xem']),
+  DON_VI: new Set<QuyenHan>(['don_vi.xem_cua_minh', 'viec.cua_minh', 'ky.xem']),
+  THAM_DINH: new Set<QuyenHan>(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'tham_dinh.thuc_hien', 'danh_muc.xem', 'ky.xem']),
+  LANH_DAO: new Set<QuyenHan>(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'danh_muc.xem', 'ky.xem']),
   // Cố ý không có du_lieu.xem_tat_ca: quản trị không xem số liệu, minh chứng, tệp của đơn vị.
   QUAN_TRI: new Set<QuyenHan>([
     'don_vi.xem_tat_ca',
@@ -27,6 +29,8 @@ const MA_TRAN: Readonly<Record<Quyen, ReadonlySet<QuyenHan>>> = {
     'nhat_ky.xem',
     'du_lieu_mau.xoa',
     'danh_muc.xem',
+    'ky.xem',
+    'ky.quan_ly',
   ]),
 };
 

@@ -20,6 +20,9 @@ for (const ten of [
   'LOGIN_RATE_LIMIT',
   'TEP_MOI_DON_VI_MB',
   'TEP_TONG_GB',
+  // Đợt 3 (ARCHITECTURE.md 18.3.7): máy dùng thử có dòng NGAY_GIA_LAP trong .env; test phải chạy theo giờ thật,
+  // test nào thử ngày giả lập thì tự đặt biến này cho tiến trình con của nó.
+  'NGAY_GIA_LAP',
 ]) {
   process.env[ten] = '';
 }

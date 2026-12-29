@@ -219,7 +219,7 @@ Làm đúng thứ tự:
 
 1. **Chép thư mục.** Chép thư mục `C:\nq04` sang `C:\nq04-thu`. Khi chép, **không chép** thư mục `du-lieu` và **không chép** tệp `.env` nếu bản chính có tệp này. Bản thử phải có dữ liệu riêng và không nhận cổng của bản chính. Nếu lỡ chép rồi, xóa thư mục `du-lieu` và tệp `.env` trong `C:\nq04-thu` trước khi làm tiếp.
 2. **Cài đặt bản thử.** Trong `C:\nq04-thu`, bấm đúp **cai-dat.bat** và làm như Bước 3 và Bước 4. Mật khẩu đặt ở đây là mật khẩu của `quantri` **của bản thử**.
-3. **Nạp dữ liệu mẫu.** Trong `C:\nq04-thu`, bấm đúp **nap-du-lieu-mau.bat**. Máy hiện:
+3. **Nạp dữ liệu mẫu.** Trong `C:\nq04-thu`, bấm đúp **nap-du-lieu-mau.bat**. Tệp này cũng tự thêm dòng `NGAY_GIA_LAP=2027-07-15` vào `.env` nếu chưa có, để bản thử giả như đang ở tháng 7/2027 (dùng cho báo cáo quý, xem [Hướng dẫn tự thử đợt 3](HUONG-DAN-DUNG-THU-DOT-3.md)). Máy hiện:
 
 ```
 NAP DU LIEU MAU
@@ -240,11 +240,18 @@ Thu muc nay la BAN THU, tu nay chay o cong 3005, dia chi http://localhost:3005
 Neu cua so chay.bat cua thu muc nay dang mo, hay dong lai roi mo lai de nhan cong moi.
 ```
 
-   - Nếu thư mục **đã có** tệp `.env`, máy hiện `Da co tep .env: giu nguyen cau hinh dang co, khong sua.` và không sửa tệp đó.
+   - Nếu thư mục **đã có** tệp `.env`, máy hiện `Da co tep .env: giu nguyen cau hinh dang co.` và không sửa dòng nào đang có. Nếu trong `.env` chưa có dòng `NGAY_GIA_LAP=`, máy tự thêm dòng `NGAY_GIA_LAP=2027-07-15` và hiện:
+
+```
+Da them dong NGAY_GIA_LAP=2027-07-15 vao tep .env de thu bao cao quy.
+Neu cua so chay.bat cua thu muc nay dang mo, hay dong lai roi mo lai.
+```
+
+   Nếu máy không thêm được dòng đó, hiện `LOI: Khong them duoc dong NGAY_GIA_LAP vao tep .env. Kiem tra tep .env co bi khoa hoac chi doc khong. Chua nap du lieu.` và chưa nạp dữ liệu mẫu.
    - Nếu nạp dữ liệu mẫu bị lỗi, máy hiện `LOI o buoc nap du lieu mau (npm run du-lieu-mau). Doc thong bao phia tren.` và tự bỏ tệp `.env` vừa tạo, rồi báo `Da bo tep .env vua tao, cau hinh cong tro lai nhu cu.`. Nếu không bỏ được, máy báo `Khong xoa duoc tep .env vua tao. Hay xoa tay tep nay.`
    - Nếu không tạo được tệp `.env`, máy báo `LOI o buoc tao tep .env. Kiem tra quyen ghi vao thu muc nay. Chua nap du lieu.`
 
-4. **Ghi lại mật khẩu ngay.** Khi nạp xong, máy hiện bảng **6 tài khoản thử** kèm **mật khẩu tạm** (các cột Tên đăng nhập, Mật khẩu tạm, Đơn vị hoặc họ tên), rồi dòng:
+4. **Ghi lại mật khẩu ngay.** Khi nạp xong, máy hiện bảng **8 tài khoản thử** (sáu đơn vị và hai tài khoản của Ban) kèm **mật khẩu tạm** (các cột Tên đăng nhập, Mật khẩu tạm, Đơn vị hoặc họ tên), rồi dòng:
 
 ```
 Hay ghi lai mat khau o tren NGAY truoc khi dong cua so.
@@ -253,6 +260,7 @@ Hay ghi lai mat khau o tren NGAY truoc khi dong cua so.
    **Ghi lại mật khẩu ngay.** Mật khẩu chỉ hiện một lần. Lần đăng nhập đầu của mỗi tài khoản thử phải đổi mật khẩu. Sau đó bấm phím bất kỳ để đóng cửa sổ.
 
 5. **Mở bản thử.** Bấm đúp **chay.bat** trong `C:\nq04-thu`. Mở trình duyệt, vào `http://localhost:3005`.
+6. **Kiểm tra dải ngày giả lập.** Đăng nhập và xem đầu trang. Phải có dòng **"Số liệu minh họa. Ngày giả lập: 15/07/2027."**. Nếu không có, đóng cửa sổ **chay.bat** rồi mở lại, rồi kiểm tra lại.
 
 Nếu đã nạp rồi, chạy lại lệnh sẽ không tạo thêm. Màn hình ghi `Đã tạo 0 đơn vị mẫu, 0 tài khoản mẫu. Đã có sẵn: ...` và `Không tạo tài khoản thử mới.` Nếu cần mật khẩu của tài khoản thử, quản trị dùng chức năng đặt lại mật khẩu.
 
@@ -265,16 +273,16 @@ Hệ thống chỉ từ chối nạp dữ liệu mẫu khi đã có đơn vị t
 **Cách nhận biết:** cửa sổ hỏi "Go C roi nhan Enter...". Gõ **C** rồi bấm Enter. Ngay sau đó cửa sổ hiện một trong hai dòng sau (hai dòng này chỉ hiện sau khi đã gõ C, không hiện trước câu hỏi):
 
 - Nếu hiện **"Thu muc nay la BAN THU, tu nay chay o cong 3005..."** thì trước đó chưa có tệp `.env`, và tệp này vừa được tạo: đây là **trường hợp A**.
-- Nếu hiện **"Da co tep .env: giu nguyen cau hinh dang co, khong sua."** thì tệp `.env` đã có từ trước (ví dụ đã đặt `ALLOWED_HOSTS` theo hướng dẫn ở cuối tài liệu): đây là **trường hợp B**.
+- Nếu hiện **"Da co tep .env: giu nguyen cau hinh dang co."** thì tệp `.env` đã có từ trước (ví dụ đã đặt `ALLOWED_HOSTS` theo hướng dẫn ở cuối tài liệu): đây là **trường hợp B**.
 
-**Trường hợp A** (tệp `.env` vừa được tạo, chỉ có dòng PORT=3005):
+**Trường hợp A** (tệp `.env` vừa được tạo, có hai dòng `PORT=3005` và `NGAY_GIA_LAP=2027-07-15`):
 
 1. Bấm đúp **chay.bat** trong `C:\nq04`. Lúc này bản chính chạy ở cổng 3005. Mở địa chỉ in trên cửa sổ, `http://localhost:3005`.
 2. Mọi trang sẽ có dòng **"Số liệu minh họa."**. Đăng nhập `quantri`, vào **Quản trị** → **Dữ liệu mẫu**, xóa theo phần "Xóa dữ liệu mẫu" bên dưới.
 3. Đóng cửa sổ `chay.bat` của `C:\nq04`. Xóa tệp `.env` trong `C:\nq04` để bản chính trở về cổng 3004.
 4. Bấm đúp **chay.bat** lần nữa. Mở `http://localhost:3004`.
 
-**Trường hợp B** (tệp `.env` đã có từ trước): **không xóa tệp `.env`**. Tệp này giữ nguyên cấu hình, kể cả `ALLOWED_HOSTS`.
+**Trường hợp B** (tệp `.env` đã có từ trước): **không xóa tệp `.env`**. Tệp này giữ nguyên cấu hình, kể cả `ALLOWED_HOSTS`. Nếu `.env` chưa có dòng `NGAY_GIA_LAP=`, lệnh tự thêm dòng `NGAY_GIA_LAP=2027-07-15` vào cuối tệp. Dòng đó vô hại, chỉ có tác dụng khi còn dữ liệu mẫu; nếu bản chính không cần, có thể xóa dòng đó khỏi `.env`.
 
 1. Bấm đúp **chay.bat** trong `C:\nq04`. Mở đúng địa chỉ "Trên máy này" in trên cửa sổ, thường là `http://localhost:3004`. Bản chính vẫn chạy ở cổng 3004 miễn là trong `.env` không có dòng PORT=3005.
 2. Mọi trang sẽ có dòng **"Số liệu minh họa."**. Đăng nhập `quantri`, vào **Quản trị** → **Dữ liệu mẫu**, xóa theo phần "Xóa dữ liệu mẫu" bên dưới.
@@ -318,7 +326,7 @@ Hiện chưa có lệnh sao lưu tự động. Phải tự sao lưu bằng cách
 
 ## Phần 8. Cập nhật phiên bản mới
 
-Khi có bản mới, làm theo [Hướng dẫn cập nhật từ bản đợt 1 lên bản đợt 2](HUONG-DAN-CAP-NHAT.md). Tóm tắt:
+Khi có bản mới, làm theo [Hướng dẫn cập nhật phần mềm](HUONG-DAN-CAP-NHAT.md) (từ bản đợt 2 lên đợt 3, và từ bản đợt 1 lên đợt 2). Tóm tắt:
 
 1. **Sao lưu** cả thư mục `du-lieu` (Phần 7).
 2. **Tắt hệ thống:** đóng cửa sổ `chay.bat` (Bước 9).
@@ -406,5 +414,5 @@ Nếu không còn ai đăng nhập được quản trị:
 - **Chưa có sao lưu tự động.** Phải sao lưu thủ công theo Phần 7.
 - **Tệp PDF minh chứng** nằm trong thư mục `du-lieu\tep`, cùng với cơ sở dữ liệu. Vì vậy sao lưu và phục hồi phải làm với cả thư mục `du-lieu`.
 - **Danh mục 79 nhiệm vụ** được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.
-- **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md) và [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md).
+- **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md), [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md) và [Hướng dẫn tự thử đợt 3: báo cáo quý](HUONG-DAN-DUNG-THU-DOT-3.md).
 - **Các phần việc còn lại** (kết quả từng quý, báo cáo quý, dự án và nhà đất, tổng hợp, biểu đồ, xuất Word và Excel, quản trị danh mục) sẽ có ở các đợt sau.

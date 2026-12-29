@@ -2,11 +2,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
-import express from 'express';
+import express, { Router } from 'express';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
 import type { CauHinhXacThuc } from '@/auth/context';
-import { csrfProtection, enforcePasswordChange, taoMiddlewareXacThuc, verifyLoginRequest } from '@/auth/middleware';
+import { csrfProtection, enforcePasswordChange, requireAuth, requirePermission, taoMiddlewareXacThuc, verifyLoginRequest } from '@/auth/middleware';
 import { taoAuthController } from '@/controllers/auth-controller';
 import { taoQuanTriController } from '@/controllers/quan-tri-controller';
 import type { PrismaClient } from '@/models/db';
@@ -71,8 +71,27 @@ export function createApp(deps: AppDeps): Express {
   );
   app.get('/api/he-thong/trang-thai', validate(), taoQuanTriController(nc).trangThai);
 
+  // Lưu nháp báo cáo quý có nhiều ô chữ tiếng Việt, có thể quá 100 KB. Chỉ tuyến này được thân lớn hơn, sau khi đã
+  // kiểm quyền.
+  const docBaoCao = Router();
+  docBaoCao.put(
+    '/bao-cao-quy/cua-toi/:kyId',
+    requireAuth,
+    requirePermission('viec.cua_minh'),
+    express.json({ limit: '500kb' }),
+  );
+
   // Kiểm phiên và CSRF trước khi đọc thân. Tuyến nhận PDF đứng trước bộ đọc JSON.
-  app.use('/api', mw.authenticate, csrfProtection, enforcePasswordChange, createTepRouter(nc), docJson, createApiRouter(nc));
+  app.use(
+    '/api',
+    mw.authenticate,
+    csrfProtection,
+    enforcePasswordChange,
+    createTepRouter(nc),
+    docBaoCao,
+    docJson,
+    createApiRouter(nc),
+  );
   app.use('/api', apiNotFound);
 
   app.use((_req, res) => {

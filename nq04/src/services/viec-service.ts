@@ -27,13 +27,12 @@ import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from './audit-service';
 import { docPhamViDonVi } from './danh-muc-service';
 import type { PhamViDonVi } from './danh-muc-service';
-import { giaoDich, laLoiTrungKhoa } from './giao-dich';
+import { DA_DOI_NOI_KHAC, giaoDichPhienBan, trungKhoaThanhConflict } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
-import { kemMinhChung, sangMinhChung, sangViecHienThi, viecXet } from './mappers';
+import { kemMinhChung, sangHuyXacNhan, sangMinhChung, sangViecHienThi, viecXet } from './mappers';
 import type { DongViec } from './mappers';
 import type { TepGuiLen, TepService } from './tep-service';
 
-export const DA_DOI_NOI_KHAC = 'Dữ liệu đã thay đổi ở nơi khác. Tải lại trang rồi làm lại.';
 const KHONG_CO_VIEC = 'Không tìm thấy việc này.';
 const KHONG_CO_MINH_CHUNG = 'Không tìm thấy minh chứng này.';
 const KHONG_SUA_DUOC = 'Việc đang chờ xác nhận hoặc đã được xác nhận nên không sửa được.';
@@ -50,6 +49,15 @@ export function doiHoiDonVi(nguoi: NguoiThucHien): NguoiThucHien & { donViId: nu
   if (nguoi.donViId === null) throw notFound('Không tìm thấy đơn vị.');
   return { ...nguoi, donViId: nguoi.donViId };
 }
+
+/** Phần ghi chung khi hủy xác nhận việc, số liệu nền, báo cáo quý. Xác nhận lại thì ba cột lý do giữ nguyên. */
+export const dataHuyXacNhan = (lyDo: string, nguoi: NguoiThucHien) => ({
+  xacNhanLuc: null,
+  xacNhanBoiId: null,
+  lyDoHuyXacNhan: giaTriDat(kiemDoanVan('lyDo', lyDo, 'Ghi lý do hủy xác nhận.')),
+  huyXacNhanLuc: bayGio(),
+  huyXacNhanBoiId: nguoi.taiKhoanId,
+});
 
 export type VaoLuuViec = { phienBan: number; trangThai: 'CHUA_LAM' | 'DANG_LAM'; lyDoCham: string | null; ngayDuKien: Ngay | null };
 export type VaoGuiViec =
@@ -102,6 +110,7 @@ export function taoViecService(db: Db, tep: TepService) {
       duocSua: duocSuaViec(viec?.trangThai ?? null),
       laDonViCuaBan: phamVi.laDonViCuaBan,
       xacNhanBoiTen: nguoiXacNhan && (nguoiXacNhan.hoTen ?? nguoiXacNhan.tenDangNhap),
+      huyXacNhan: sangHuyXacNhan(viec),
     };
   }
 
@@ -166,11 +175,7 @@ export function taoViecService(db: Db, tep: TepService) {
     return (await tx.viecDonVi.create({ data: { ...data, ...khoa, phienBan: 1, taoLuc: luc, capNhatLuc: luc } })).id;
   }
 
-  const giaoDichViec = <T>(viec: (tx: Tx) => Promise<T>): Promise<T> =>
-    giaoDich(db, viec).catch((e: unknown) => {
-      // Hai yêu cầu cùng tạo bản ghi đầu tiên.
-      throw laLoiTrungKhoa(e) ? conflict(DA_DOI_NOI_KHAC) : e;
-    });
+  const giaoDichViec = <T>(viec: (tx: Tx) => Promise<T>): Promise<T> => giaoDichPhienBan(db, viec);
 
   function doiHoiPhienBan(viec: DongViec | null, phienBan: number): void {
     if ((viec?.phienBan ?? 0) !== phienBan) throw conflict(DA_DOI_NOI_KHAC);
@@ -277,9 +282,7 @@ export function taoViecService(db: Db, tep: TepService) {
         await tx.minhChung.create({ data: { loai: 'TEP', tepId, viecDonViId, taoBoiId: nguoi.taiKhoanId, taoLuc: bayGio() } });
         return chiTiet(tx, donViId, nhiemVuId, false);
       })
-      .catch((e: unknown) => {
-        throw laLoiTrungKhoa(e) ? conflict(DA_DOI_NOI_KHAC) : e;
-      });
+      .catch(trungKhoaThanhConflict);
   }
 
   /** Minh chứng của chính đơn vị; của đơn vị khác thì coi như không có. */
@@ -391,14 +394,14 @@ export function taoViecService(db: Db, tep: TepService) {
       };
     });
 
-  /** Lý do bắt buộc nhưng không lưu: nhật ký chỉ ghi là có hủy (mục 17.5). */
+  /** Lý do lưu ở bản ghi việc (mục 18.13); nhật ký chỉ ghi là có hủy. */
   const huyXacNhan = (id: number, vao: { phienBan: number; lyDo: string }, nguoi: NguoiThucHien): Promise<ViecChiTiet> =>
     thamDinh(id, vao.phienBan, nguoi, 'viec.huy_xac_nhan', ({ viec }) => {
       if (viec.trangThai !== 'HOAN_THANH' && viec.trangThai !== 'KHONG_PHAT_SINH') {
         throw invalidState('Việc này chưa được xác nhận nên không có gì để hủy.');
       }
-      giaTriDat(kiemDoanVan('lyDo', vao.lyDo, 'Ghi lý do hủy xác nhận.'));
-      return { data: { trangThai: 'CHO_XAC_NHAN', xacNhanLuc: null, xacNhanBoiId: null, daNhanBanMat: false } };
+      const huy = dataHuyXacNhan(vao.lyDo, nguoi);
+      return { data: { ...huy, trangThai: 'CHO_XAC_NHAN', daNhanBanMat: false } };
     });
 
   return {

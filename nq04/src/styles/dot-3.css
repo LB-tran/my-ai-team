@@ -1,0 +1,80 @@
+/* Báo cáo quý (đợt 3; ARCHITECTURE.md mục 18; GIAO-DIEN.md mục 20.14 đến 20.16). Chỉ biến màu, phông, khoảng cách đã có.
+   Chữ không dưới 16px; ô và nút từ 44px; không tràn ngang ở 320px. */
+
+/* Ô số của biểu. */
+.o-so-bc { display: grid; gap: 8px; padding: 16px; background: var(--nhom); border: 1px solid var(--duong); border-radius: 6px; min-width: 0; }
+.o-so-bc__tieu { font: 700 20px/1.3 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.o-so-bc__ma { display: inline-block; padding: 0 8px; background: var(--nhan); color: var(--nen); border-radius: 3px; font: 700 16px/1.4 var(--sans); white-space: nowrap; }
+.o-so-bc__thong-tin, .o-so-bc__quy-truoc { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu-phu); overflow-wrap: anywhere; }
+.o-so-bc__nhap { width: 100%; min-height: 44px; padding: 8px 12px; border: 2px solid var(--o-vien); border-radius: 4px; background: var(--o-nen); color: var(--o-chu); font: 600 20px/1.3 var(--sans); }
+.o-so-bc__nhap:disabled { background: var(--chim); color: var(--chu-phu); border-color: var(--duong); }
+.o-so-bc__nhap::placeholder { color: var(--o-goi); }
+.o-so-bc__nhap[aria-invalid="true"] { border: 3px solid var(--loi); }
+
+/* Khối số tự tính: nền nét đứt, nhãn "Tự tính, không sửa". */
+.khoi-tu-tinh { border-style: dashed; border-color: var(--chu-phu); }
+.khoi-tu-tinh__nhan { margin: 0; font: 600 16px/1.4 var(--sans); color: var(--chu-phu); }
+.khoi-tu-tinh__ds { display: grid; gap: 8px; margin: 0; }
+.khoi-tu-tinh__dong { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--duong); }
+.khoi-tu-tinh__dong dt { font: 600 16px/1.35 var(--sans); color: var(--chu); }
+.khoi-tu-tinh__dong dd { margin: 0; display: grid; gap: 2px; font: 400 16px/1.5 var(--sans); color: var(--chu); }
+.khoi-tu-tinh__gia-tri { font: 700 26px/1.2 var(--serif); color: var(--chu); }
+.khoi-tu-tinh__ly-do { color: var(--chu-phu); overflow-wrap: anywhere; }
+
+/* Kết quả việc thường xuyên. */
+.khoi-viec-bc { display: grid; gap: 16px; }
+.viec-bc { display: grid; gap: 8px; min-width: 0; }
+.viec-bc__tieu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 700 18px/1.3 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.viec-bc__ma { white-space: nowrap; }
+
+/* Tệp báo cáo đã ký số. */
+.khoi-tep-bc { display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--chu-phu); border-radius: 6px; min-width: 0; }
+.khoi-tep-bc__ten { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.khoi-tep-bc__nut { display: flex; flex-wrap: wrap; gap: 8px; }
+.khoi-tep-bc__nut .nut { min-width: 0; }
+
+/* Khối báo cáo và kết quả chỉ xem. */
+.khoi-bao-cao { display: grid; gap: 16px; }
+.dong-huy-xac-nhan { margin: 0; padding: 10px 12px; border-left: 4px solid var(--canh); font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bao-cao-chi-xem { display: grid; gap: 12px; }
+.bao-cao-chi-xem__nhan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bao-cao-chi-xem__ds { display: grid; gap: 8px; margin: 0; }
+.bao-cao-chi-xem__ds > div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--duong); }
+.bao-cao-chi-xem__ds dt { font: 600 16px/1.35 var(--sans); color: var(--chu-phu); }
+.bao-cao-chi-xem__ds dd { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bao-cao-chi-xem__chu { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Kiểm tra trước khi gửi: dòng nội dung chưa lưu. */
+.kiem-tra-gui__chua-luu { margin: 0; font: 600 16px/1.5 var(--sans); color: var(--canh); }
+
+/* Dấu hiệu báo cáo. */
+.dau-hieu-bc { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Kỳ báo cáo của đơn vị. */
+.ky-bc { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ky-bc__dong { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); min-width: 0; }
+.ky-bc__noi-dung { display: grid; gap: 6px; min-width: 0; flex: 1 1 240px; }
+.ky-bc__ten { margin: 0; font: 700 20px/1.3 var(--sans); color: var(--chu); }
+.ky-bc__han { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu-phu); }
+.ky-bc__nhan { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Kỳ báo cáo của Quản trị. */
+.ky-qt { display: grid; gap: 12px; min-width: 0; }
+.ky-qt__thanh { display: flex; flex-wrap: wrap; gap: 8px; }
+.ky-qt__ds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ky-qt__dong { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--duong); border-radius: 6px; min-width: 0; }
+.ky-qt__noi-dung { display: grid; gap: 6px; min-width: 0; flex: 1 1 220px; }
+.ky-qt__ten { margin: 0; font: 600 18px/1.3 var(--sans); color: var(--chu); }
+.ky-qt__han { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu-phu); }
+.ky-qt__nut { display: flex; flex-wrap: wrap; gap: 8px; }
+.ky-qt__nut .nut { min-width: 0; }
+
+/* Hàng chờ báo cáo quý của Thẩm định. */
+.dong-bc-cho { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); list-style: none; min-width: 0; }
+.dong-bc-cho__thong-tin { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.dong-bc-cho__thong-tin p { margin: 0; }
+.dong-bc-cho__loai { color: var(--chu-phu); }
+.dong-bc-cho__dau-hieu { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Nút tải tệp về cách dung lượng tệp (thang 5.1: 12px). */
+.bao-cao-chi-xem__tai { margin-top: 12px; }

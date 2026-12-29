@@ -11,7 +11,7 @@ import { ManHinhCho } from '@/components/khung/cong-vao';
 import { KhungDangNhap, Nut, OChu, OMatKhau, ThongBao } from '@/components/ui';
 import { useGui } from '@/hooks/use-gui';
 import { useTrang } from '@/hooks/use-trang';
-import { useCoDuLieuMau } from '@/hooks/use-trang-thai-he-thong';
+import { useCoDuLieuMau, useNgayGiaLap } from '@/hooks/use-trang-thai-he-thong';
 
 const LUOC_DO = z.object({
   tenDangNhap: z.string().trim().min(1, 'Nhập tên đăng nhập.').max(50, 'Tên đăng nhập dài tối đa 50 ký tự.'),
@@ -83,8 +83,9 @@ export function DangNhapPage() {
 /* Tách riêng để useTrang chỉ chạy khi biểu mẫu đã hiện. */
 function BieuMauDangNhap({ coDuLieuMau, children }: { coDuLieuMau: boolean; children: ReactNode }) {
   useTrang('Đăng nhập');
+  const ngayGiaLap = useNgayGiaLap();
   return (
-    <KhungDangNhap coDuLieuMau={coDuLieuMau}>
+    <KhungDangNhap coDuLieuMau={coDuLieuMau} ngayGiaLap={ngayGiaLap}>
       <h1>Đăng nhập</h1>
       {children}
     </KhungDangNhap>

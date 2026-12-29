@@ -1,4 +1,4 @@
-// Dữ liệu mẫu cho bản dùng thử (ARCHITECTURE.md mục 6.8, 11, 17.3.13).
+// Dữ liệu mẫu cho bản dùng thử (ARCHITECTURE.md mục 6.8, 11, 17.3.13, 18.3.7, 18.10, 18.15).
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import { sinhVaBam, taoDonViKemTaiKhoan } from '@/auth/account-service';
@@ -7,16 +7,22 @@ import { doiHoiQuyen } from '@/auth/context';
 import { thuHoiPhien } from '@/auth/session';
 import { MAU_TEN_DANG_NHAP, chuanHoaTen } from '@/core/chuan-hoa';
 import { AppError, conflict, fieldError, invalidState, isAppError, validationError } from '@/core/errors';
-import type { NhiemVu, TinhTrangDuLieuMau, ViecChiTiet } from '@/core/kieu';
-import { congNgay, homNay } from '@/core/ngay';
+import type { Ngay, NhiemVu, TinhTrangDuLieuMau, TrangThaiHeThong, ViecChiTiet } from '@/core/kieu';
+import { congNgay, homNay, laNgay } from '@/core/ngay';
+import { tenKy } from '@/core/nhan';
 import { kiemTraDanhSach } from '@/core/nhap-danh-sach';
 import { docTienTrieu } from '@/core/so';
-import { bayGio } from '@/core/thoi-gian';
+import { GIO, NGAY, dauNgayVN, gioThat } from '@/core/thoi-gian';
 import { daQuaHan } from '@/core/viec';
+import type { Prisma } from '@/models/db';
+import { napDuLieuGocDot3 } from '@/models/du-lieu-goc';
 import { ghiNhatKy } from './audit-service';
+import type { BaoCaoService } from './bao-cao-service';
 import type { DanhMucService } from './danh-muc-service';
+import type { DongHoService } from './dong-ho-service';
 import { giaoDich } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
+import { chuyenKy } from './ky-service';
 import { chupHeThong } from './nhap-danh-sach-service';
 import type { SoLieuNenService } from './so-lieu-nen-service';
 import type { TepService } from './tep-service';
@@ -81,6 +87,58 @@ const soLieuNenMau = z.array(
 );
 type SoLieuNenMau = z.infer<typeof soLieuNenMau>[number];
 
+const luc = z.iso.datetime({ offset: true }).transform((s) => new Date(s));
+const chuTuDo = z.string().nullable().default(null);
+const baoCaoMau = z.strictObject({
+  ghiChu: z.string().optional(),
+  ngayGiaLap: z.string().refine(laNgay),
+  ky: z.array(
+    z.strictObject({
+      nam: z.int(),
+      quy: z.int(),
+      trangThai: z.enum(['CHUA_MO', 'DANG_MO', 'DA_KHOA']),
+      hanNop: z.string().refine(laNgay),
+    }),
+  ),
+  baoCao: z.array(
+    z
+      .strictObject({
+        donVi: z.string(),
+        nam: z.int(),
+        quy: z.int(),
+        trangThai: z.enum(['NHAP', 'DA_GUI', 'TRA_LAI', 'DA_XAC_NHAN']),
+        soLieu: z.record(z.string(), z.number().nullable()),
+        lyDoTrong: z.record(z.string(), z.string()),
+        ketQuaViec: z.record(z.string(), z.string()),
+        soBaoCao: chuTuDo,
+        ngayKy: chuTuDo,
+        khoKhan: chuTuDo,
+        deXuat: chuTuDo,
+        nguoiLap: z.strictObject({ hoTen: z.string(), sdt: z.string() }).nullable().default(null),
+        tep: z.enum(['tep-minh-hoa.pdf', 'tep-minh-hoa-2.pdf']).nullable().default(null),
+        guiLuc: luc.optional(),
+        xacNhanLuc: luc.optional(),
+        xacNhanBoi: z.string().optional(),
+        traLaiLuc: luc.optional(),
+        traLaiBoi: z.string().optional(),
+        yKienTraLai: z.string().optional(),
+      })
+      // Thiếu giờ của một bước thì không biết đặt đồng hồ vào đâu.
+      .refine((b) => b.trangThai === 'NHAP' || b.guiLuc !== undefined)
+      .refine((b) => b.trangThai !== 'DA_XAC_NHAN' || b.xacNhanLuc !== undefined)
+      .refine((b) => b.trangThai !== 'TRA_LAI' || b.traLaiLuc !== undefined),
+  ),
+});
+type BaoCaoMau = z.infer<typeof baoCaoMau>['baoCao'][number];
+
+// Các mốc trước báo cáo quý I/2027 (mục 18.3.7). Chỉ dùng khi nạp kèm báo cáo quý; nếu không thì mọi bước là "hôm nay".
+const MOC_KHAI_VIEC = new Date('2027-03-02T09:00:00+07:00');
+const MOC_GUI_NEN = new Date('2027-03-05T09:00:00+07:00');
+const MOC_XAC_NHAN_NEN = new Date('2027-03-10T09:00:00+07:00');
+
+/** Dòng CauHinh ghi các kỳ do phần nạp mẫu mở, để khi xóa dữ liệu mẫu trả đúng các kỳ đó về "chưa mở". */
+const KHOA_KY_DA_MO = 'du_lieu_mau.ky_da_mo';
+
 export interface VaoNapMau {
   donVi: unknown;
   taiKhoanBan: unknown;
@@ -92,12 +150,22 @@ export interface VaoNapMau {
   tepMinhHoa?: Buffer;
 }
 
+export interface VaoBaoCaoMau {
+  /** Nội dung `bao-cao-mau.json`; không có thì không nạp báo cáo quý và mọi bước lấy giờ hiện tại. */
+  baoCao?: unknown;
+  /** Nội dung `tep-minh-hoa-2.pdf`: tệp báo cáo quý II. */
+  tepMinhHoa2?: Buffer;
+}
+
 export interface KetQuaNapMau {
   soDonViDaTao: number;
   soTaiKhoanDaTao: number;
   /** Số việc và số liệu nền nạp trong lần này. */
   soViecDaNap: number;
   soSoLieuNenDaNap: number;
+  soBaoCaoDaNap: number;
+  /** Ngày phải đặt ở NGAY_GIA_LAP để xem đúng dữ liệu vừa nạp; null khi đã đặt đúng hoặc không cần. */
+  canDatNgayGiaLap: Ngay | null;
   /** Đã có từ lần nạp trước, giữ nguyên (mật khẩu cũng giữ nguyên). */
   soDaCo: number;
   /** Để script in ra màn hình một lần. Không ghi vào tệp hay log. */
@@ -108,9 +176,13 @@ interface DichVuCan {
   danhMuc: DanhMucService;
   viec: ViecService;
   soLieuNen: SoLieuNenService;
+  baoCao: BaoCaoService;
   tep: TepService;
+  dongHo: DongHoService;
 }
 type NguoiDonVi = NguoiThucHien & { donViId: number };
+/** id các đơn vị đã có từng phần trước lần nạp này. */
+type DaCoTruoc = Record<'viec' | 'soLieuNen' | 'baoCao', Set<number>>;
 
 function docTep<T>(khuon: z.ZodType<T>, vao: unknown, truong: string, ten: string): T {
   const k = khuon.safeParse(vao);
@@ -119,6 +191,8 @@ function docTep<T>(khuon: z.ZodType<T>, vao: unknown, truong: string, ten: strin
   const cho = typeof o?.[0] === 'number' ? ` ở phần tử thứ ${o[0] + 1}${o.length > 1 ? `, trường ${o.slice(1).join('.')}` : ''}` : '';
   throw fieldError(truong, `Tệp ${ten} sai cấu trúc${cho}.`);
 }
+
+const CON_MAU_CU = 'Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa dữ liệu mẫu rồi nạp lại.';
 
 /** Lỗi nghiệp vụ khi nạp một phần tử: nói rõ phần tử nào trong tệp nào. */
 async function voiPhanTu<T>(tenTep: string, thuTu: number, moTa: string, viec: () => Promise<T>): Promise<T> {
@@ -130,7 +204,7 @@ async function voiPhanTu<T>(tenTep: string, thuTu: number, moTa: string, viec: (
   }
 }
 
-export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: DichVuCan) {
+export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, baoCao, tep, dongHo }: DichVuCan) {
   async function tinhTrang(): Promise<TinhTrangDuLieuMau> {
     const [soDonVi, soTaiKhoan] = await Promise.all([
       db.donVi.count({ where: { laMau: true } }),
@@ -139,15 +213,24 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
     return { coDuLieuMau: soDonVi + soTaiKhoan > 0, soDonVi, soTaiKhoan };
   }
 
-  /** Cho `GET /api/he-thong/trang-thai`. */
   const coDuLieuMau = async (): Promise<boolean> => (await tinhTrang()).coDuLieuMau;
+
+  /**
+   * Cho `GET /api/he-thong/trang-thai`. Đồng thời chỉnh ngày giả lập: lệnh nạp dữ liệu mẫu chạy ở tiến trình khác, máy
+   * chủ đang bật chỉ biết khi đọc CSDL.
+   */
+  async function trangThai(): Promise<TrangThaiHeThong> {
+    const co = await coDuLieuMau();
+    dongHo.dongBo(co);
+    return { coDuLieuMau: co, ngayGiaLap: dongHo.ngayGiaLap() };
+  }
 
   // ---------- Đơn vị và tài khoản ----------
 
   async function napTaiKhoan(
     vao: VaoNapMau,
     tuyChon: { vanNap?: boolean },
-  ): Promise<Omit<KetQuaNapMau, 'soViecDaNap' | 'soSoLieuNenDaNap'> & { tenDangNhapMoi: string[] }> {
+  ): Promise<Pick<KetQuaNapMau, 'soDonViDaTao' | 'soTaiKhoanDaTao' | 'soDaCo' | 'taiKhoanThu'> & { tenDangNhapMoi: string[] }> {
     const dv = donViMau.safeParse(vao.donVi);
     const tk = taiKhoanBanMau.safeParse(vao.taiKhoanBan);
     if (!dv.success) throw fieldError('donVi', 'Tệp đơn vị mẫu (don-vi-mau.json) sai cấu trúc.');
@@ -185,7 +268,7 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
         .map((t, i) => ({ ...t, ...mkBan[i]! }))
         .filter((t) => !daCo.some((c) => c.tenDangNhap === t.tenDangNhap));
 
-      const luc = bayGio();
+      const luc = gioThat();
       await taoDonViKemTaiKhoan(tx, seTao, mkDonVi, { taoBoiId: null, laMau: true });
       await tx.taiKhoan.createMany({
         data: banMoi.map((t) => ({
@@ -228,8 +311,12 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
 
   // ---------- Việc và số liệu nền ----------
 
-  /** Tài khoản mẫu dưới dạng người thao tác: đơn vị theo tên, và một cán bộ Thẩm định. */
-  async function docNguoiMau(): Promise<{ theoDonVi: Map<string, NguoiDonVi>; thamDinh: NguoiThucHien | null }> {
+  /** Tài khoản mẫu dưới dạng người thao tác: đơn vị theo tên, và các cán bộ Thẩm định. */
+  async function docNguoiMau(): Promise<{
+    theoDonVi: Map<string, NguoiDonVi>;
+    thamDinh: NguoiThucHien | null;
+    theoTen: Map<string, NguoiThucHien>;
+  }> {
     const ds = await db.taiKhoan.findMany({
       where: { laMau: true },
       select: { id: true, tenDangNhap: true, quyen: true, donViId: true, donVi: { select: { ten: true } } },
@@ -246,6 +333,7 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
     return {
       theoDonVi: new Map(ds.flatMap((t) => (t.donVi && t.donViId ? [[t.donVi.ten, { ...nguoi(t), donViId: t.donViId }]] : []))),
       thamDinh: thamDinh ? nguoi(thamDinh) : null,
+      theoTen: new Map(ds.filter((t) => t.quyen === 'THAM_DINH').map((t) => [t.tenDangNhap, nguoi(t)])),
     };
   }
 
@@ -261,6 +349,8 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
     donVi: NguoiDonVi | undefined,
     thamDinh: NguoiThucHien | null,
     tepMinhHoa: Buffer | undefined,
+    /** Ngày xem dữ liệu: ngày dự kiến hoàn thành tính từ đây. */
+    ngayXem: Ngay,
   ): Promise<void> {
     if (!donVi) throw invalidState('Không có đơn vị mẫu này.');
     if (!nhiemVu) throw invalidState('Đơn vị này không có việc có thời hạn mang mã này.');
@@ -289,7 +379,7 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
           phienBan: ht.phienBan,
           trangThai,
           lyDoCham: ht.daQuaHan ? v.lyDoCham : null,
-          ngayDuKien: ht.daQuaHan && v.ngayDuKienSauNgay !== null ? congNgay(homNay(), v.ngayDuKienSauNgay) : null,
+          ngayDuKien: ht.daQuaHan && v.ngayDuKienSauNgay !== null ? congNgay(ngayXem, v.ngayDuKienSauNgay) : null,
         },
         donVi,
       );
@@ -318,14 +408,17 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
     s: SoLieuNenMau,
     donVi: NguoiDonVi | undefined,
     thamDinh: NguoiThucHien | null,
+    toiMoc: (luc: Date) => void,
   ): Promise<void> {
     if (!donVi) throw invalidState('Không có đơn vị mẫu này.');
+    toiMoc(MOC_GUI_NEN);
     // Đi qua đúng bộ đọc số của người dùng, khỏi nhân số thập phân.
     const tien = docTienTrieu(s.conPhaiThuHoiTrieu === null ? '' : String(s.conPhaiThuHoiTrieu).replace('.', ','));
     if (!tien.ok) throw invalidState(tien.thongBao);
     let ht = await soLieuNen.luu({ phienBan: 0, conPhaiThuHoiNghin: tien.giaTri, donTon: s.donTon }, donVi);
     if (s.buoc === 'NHAP') return;
     ht = await soLieuNen.gui({ phienBan: ht.phienBan }, donVi);
+    toiMoc(MOC_XAC_NHAN_NEN);
     if (s.buoc === 'XAC_NHAN') {
       await soLieuNen.xacNhan(ht.id!, { phienBan: ht.phienBan, camKetKhacNguoiNhap: true }, doiHoiThamDinh(thamDinh));
     } else if (s.buoc === 'TRA_LAI') {
@@ -333,15 +426,143 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
     }
   }
 
-  /** Xóa việc, minh chứng, dòng `Tep`, số liệu nền của các đơn vị. Trả mã lưu các tệp phải xóa trên đĩa sau giao dịch. */
-  async function xoaPhanKhai(tx: Tx, donViIds: number[], phan: { viec: boolean; soLieuNen: boolean }): Promise<string[]> {
+  /** Một phần tử của bao-cao-mau.json, mỗi bước ở đúng giờ ghi trong tệp. */
+  async function napMotBaoCao(
+    b: BaoCaoMau,
+    kyId: number,
+    donVi: NguoiDonVi | undefined,
+    thamDinh: ReadonlyMap<string, NguoiThucHien>,
+    tepBaoCao: Readonly<Record<string, Buffer | undefined>>,
+    ngayGiaLap: Ngay,
+  ): Promise<void> {
+    if (!donVi) throw invalidState('Không có đơn vị mẫu này.');
+    const nguoiCuaBan = (ten: string | undefined): NguoiThucHien => {
+      const t = ten === undefined ? undefined : thamDinh.get(ten);
+      if (!t) throw invalidState(`Không có tài khoản mẫu quyền Thẩm định ${ten ?? ''}.`);
+      return t;
+    };
+    // Nhập trước khi gửi một giờ; bản nháp thì nhập vào sáng ngày giả lập.
+    dongHo.toiMoc(b.guiLuc ? new Date(b.guiLuc.getTime() - GIO) : new Date(dauNgayVN(ngayGiaLap)!.getTime() + 8 * GIO));
+    let ht = await baoCao.cuaToi(kyId, donVi);
+    const viecTheoMa = new Map(ht.ketQuaViec.map((k) => [k.nhiemVu.ma, k.nhiemVu.id]));
+    ht = await baoCao.luu(
+      kyId,
+      {
+        phienBan: ht.phienBan,
+        soLieu: Object.entries(b.soLieu).map(([ma, giaTri]) => ({
+          ma,
+          giaTri,
+          chuaCoSoLieu: giaTri === null,
+          lyDoTrong: b.lyDoTrong[ma] ?? null,
+        })),
+        ketQuaViec: Object.entries(b.ketQuaViec).map(([ma, noiDung]) => {
+          const nhiemVuId = viecTheoMa.get(ma);
+          if (nhiemVuId === undefined) throw invalidState(`Đơn vị này không có việc thường xuyên mang mã ${ma}.`);
+          return { nhiemVuId, noiDung };
+        }),
+        soBaoCao: b.soBaoCao,
+        ngayKy: b.ngayKy,
+        khoKhan: b.khoKhan,
+        deXuat: b.deXuat,
+        nguoiLapHoTen: b.nguoiLap?.hoTen ?? null,
+        nguoiLapSdt: b.nguoiLap?.sdt ?? null,
+      },
+      donVi,
+    );
+    if (b.tep !== null) {
+      const noiDung = tepBaoCao[b.tep];
+      if (!noiDung) throw invalidState(`Thiếu tệp minh họa ${b.tep}.`);
+      ht = await baoCao.ganTep(kyId, { luong: Readable.from([noiDung]), tenTep: b.tep, phienBan: ht.phienBan }, donVi);
+    }
+    if (b.trangThai === 'NHAP') return;
+    dongHo.toiMoc(b.guiLuc!);
+    ht = await baoCao.gui(kyId, { phienBan: ht.phienBan }, donVi).catch((e: unknown) => {
+      // Nói rõ còn vướng gì, không chỉ "chưa đủ điều kiện gửi".
+      const loi = isAppError(e) && e.code === 'KIEM_TRA_KHONG_DAT' ? (e.details as { loi: { thongBao: string }[] }).loi : [];
+      throw loi.length > 0 ? invalidState(`${(e as Error).message} ${loi.map((l) => l.thongBao).join(' ')}`) : e;
+    });
+    if (b.trangThai === 'DA_XAC_NHAN') {
+      dongHo.toiMoc(b.xacNhanLuc!);
+      await baoCao.xacNhan(ht.id!, { phienBan: ht.phienBan, camKetKhacNguoiNhap: true }, nguoiCuaBan(b.xacNhanBoi));
+    } else if (b.trangThai === 'TRA_LAI') {
+      dongHo.toiMoc(b.traLaiLuc!);
+      await baoCao.traLai(ht.id!, { phienBan: ht.phienBan, yKien: b.yKienTraLai ?? '' }, nguoiCuaBan(b.traLaiBoi));
+    }
+  }
+
+  // ---------- Kỳ do phần nạp mẫu mở ----------
+
+  async function docKyDaMo(tx: Tx): Promise<number[]> {
+    const d = await tx.cauHinh.findUnique({ where: { khoa: KHOA_KY_DA_MO } });
+    return Array.isArray(d?.giaTri) ? d.giaTri.filter((x): x is number => typeof x === 'number') : [];
+  }
+
+  /** Mở kỳ và ghi dấu trong cùng một giao dịch. Kỳ đã mở hoặc đã khóa từ trước thì để nguyên, trả false. */
+  async function moKyMau(kyId: number): Promise<boolean> {
+    return giaoDich(db, async (tx) => {
+      const k = await tx.kyBaoCao.findUniqueOrThrow({ where: { id: kyId } });
+      if (k.trangThai !== 'CHUA_MO') return false;
+      await chuyenKy(tx, kyId, 'mo', null);
+      const giaTri = [...new Set([...(await docKyDaMo(tx)), kyId])];
+      await tx.cauHinh.upsert({ where: { khoa: KHOA_KY_DA_MO }, create: { khoa: KHOA_KY_DA_MO, giaTri }, update: { giaTri } });
+      return true;
+    });
+  }
+
+  /**
+   * Trả các kỳ do phần nạp mẫu mở về "chưa mở", chạy sau khi đã xóa báo cáo mẫu. Kỳ còn báo cáo của đơn vị thật thì
+   * giữ nguyên trạng thái. Kỳ do quản trị tự mở không có trong dấu nên không bị đụng tới.
+   */
+  async function traKyVe(tx: Tx, chi?: readonly number[]): Promise<number> {
+    const daMo = await docKyDaMo(tx);
+    const tra = chi ? daMo.filter((id) => chi.includes(id)) : daMo;
+    if (tra.length === 0) return 0;
+    const { count } = await tx.kyBaoCao.updateMany({
+      where: { id: { in: tra }, baoCaoKy: { none: {} } },
+      data: { trangThai: 'CHUA_MO', lyDoMoLai: null },
+    });
+    const con = daMo.filter((id) => !tra.includes(id));
+    if (con.length > 0) await tx.cauHinh.update({ where: { khoa: KHOA_KY_DA_MO }, data: { giaTri: con } });
+    else await tx.cauHinh.deleteMany({ where: { khoa: KHOA_KY_DA_MO } });
+    return count;
+  }
+
+  // ---------- Xóa ----------
+
+  /**
+   * Xóa phần các đơn vị đã khai: việc kèm minh chứng, số liệu nền, báo cáo quý, và dòng `Tep` của phần đó.
+   * Trả mã lưu các tệp phải xóa trên đĩa sau giao dịch.
+   */
+  async function xoaPhanKhai(
+    tx: Tx,
+    donViIds: number[],
+    phan: { viec?: boolean; soLieuNen?: boolean; baoCao?: boolean },
+  ): Promise<string[]> {
     const donViId = { in: donViIds };
+    const xoaTep = async (where: Prisma.TepWhereInput, goBo: () => Promise<unknown>): Promise<string[]> => {
+      const tep = await tx.tep.findMany({ where: { donViId, ...where }, select: { id: true, maLuu: true } });
+      await goBo();
+      await tx.tep.deleteMany({ where: { id: { in: tep.map((t) => t.id) } } });
+      return tep.map((t) => t.maLuu);
+    };
+    const maLuu: string[] = [];
+    if (phan.baoCao) {
+      maLuu.push(
+        ...(await xoaTep({ baoCaoKy: { isNot: null } }, async () => {
+          await tx.soLieu.deleteMany({ where: { baoCaoKy: { donViId } } });
+          await tx.ketQuaViec.deleteMany({ where: { baoCaoKy: { donViId } } });
+          await tx.baoCaoKy.deleteMany({ where: { donViId } });
+        })),
+      );
+    }
     if (phan.soLieuNen) await tx.soLieuNen.deleteMany({ where: { donViId } });
-    if (!phan.viec) return [];
-    const maLuu = (await tx.tep.findMany({ where: { donViId }, select: { maLuu: true } })).map((t) => t.maLuu);
-    await tx.minhChung.deleteMany({ where: { viecDonVi: { donViId } } });
-    await tx.tep.deleteMany({ where: { donViId } });
-    await tx.viecDonVi.deleteMany({ where: { donViId } });
+    if (phan.viec) {
+      // Mọi tệp còn lại không thuộc báo cáo quý, kể cả dòng không gắn vào đâu.
+      maLuu.push(
+        ...(await xoaTep({ baoCaoKy: { is: null } }, () => tx.minhChung.deleteMany({ where: { viecDonVi: { donViId } } }))),
+      );
+      await tx.viecDonVi.deleteMany({ where: { donViId } });
+    }
     return maLuu;
   }
 
@@ -355,26 +576,39 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
   }
 
   /**
-   * Nạp từ các tệp đã đọc trong `mocks/`. Chạy lại không tạo trùng: đơn vị đã có việc (hoặc số liệu nền) thì bỏ qua
-   * phần đó của đơn vị. Đã có đơn vị thật mà không có `vanNap` → INVALID_STATE.
+   * Nạp từ các tệp đã đọc trong `mocks/`. Chạy lại không tạo trùng: đơn vị đã có việc (hoặc số liệu nền, báo cáo quý) thì
+   * bỏ qua phần đó của đơn vị. Đã có đơn vị thật mà không có `vanNap` → INVALID_STATE.
    * Một phần tử sai thì hủy MỌI thứ lần này đã tạo, kể cả tài khoản: mật khẩu tạm chỉ in khi nạp xong.
+   * Có báo cáo quý thì đồng hồ nghiệp vụ của CẢ tiến trình đi theo giờ trong tệp mẫu suốt lúc nạp: chỉ gọi từ lệnh trên
+   * máy chủ, không gọi trong máy chủ đang phục vụ người dùng.
    */
-  async function nap(vao: VaoNapMau, tuyChon: { vanNap?: boolean } = {}): Promise<KetQuaNapMau> {
+  async function nap(vao: VaoNapMau & VaoBaoCaoMau, tuyChon: { vanNap?: boolean } = {}): Promise<KetQuaNapMau> {
     const dsViec = docTep(viecMau, vao.viec ?? [], 'viec', 'viec-mau.json');
     const dsNen = docTep(soLieuNenMau, vao.soLieuNen ?? [], 'soLieuNen', 'so-lieu-nen-mau.json');
+    const quy = vao.baoCao === undefined ? null : docTep(baoCaoMau, vao.baoCao, 'baoCao', 'bao-cao-mau.json');
+    const conMauCu = await coDuLieuMau();
     const { tenDangNhapMoi, ...ketTaiKhoan } = await napTaiKhoan(vao, tuyChon);
-    if (dsViec.length + dsNen.length === 0) return { ...ketTaiKhoan, soViecDaNap: 0, soSoLieuNenDaNap: 0 };
+    const ket: KetQuaNapMau = { ...ketTaiKhoan, soViecDaNap: 0, soSoLieuNenDaNap: 0, soBaoCaoDaNap: 0, canDatNgayGiaLap: null };
+    if (dsViec.length + dsNen.length + (quy?.baoCao.length ?? 0) === 0) return ket;
 
-    const daCo = {
-      viec: new Set((await db.viecDonVi.findMany({ select: { donViId: true }, distinct: ['donViId'] })).map((v) => v.donViId)),
-      nen: new Set((await db.soLieuNen.findMany({ select: { donViId: true } })).map((v) => v.donViId)),
+    const idDonVi = (ds: { donViId: number }[]): Set<number> => new Set(ds.map((v) => v.donViId));
+    const daCo: DaCoTruoc = {
+      viec: idDonVi(await db.viecDonVi.findMany({ select: { donViId: true }, distinct: ['donViId'] })),
+      soLieuNen: idDonVi(await db.soLieuNen.findMany({ select: { donViId: true } })),
+      baoCao: idDonVi(await db.baoCaoKy.findMany({ select: { donViId: true }, distinct: ['donViId'] })),
     };
-    const { theoDonVi, thamDinh } = await docNguoiMau();
+    const { theoDonVi, thamDinh, theoTen } = await docNguoiMau();
     const can = <T extends { donVi: string }>(ds: T[], boQua: Set<number>): { x: T; i: number }[] =>
       ds.map((x, i) => ({ x, i })).filter(({ x }) => !boQua.has(theoDonVi.get(x.donVi)?.donViId ?? -1));
-    const [viecNap, nenNap] = [can(dsViec, daCo.viec), can(dsNen, daCo.nen)];
+    const [viecNap, nenNap, quyNap] = [can(dsViec, daCo.viec), can(dsNen, daCo.soLieuNen), can(quy?.baoCao ?? [], daCo.baoCao)];
+    const toiMoc = (moc: Date): void => {
+      if (quy) dongHo.toiMoc(moc);
+    };
+    const kyVuaMo: number[] = [];
     try {
       await danhMuc.khoiTao();
+      await napDuLieuGocDot3(db);
+      const ngayXem = quy?.ngayGiaLap ?? homNay();
       const viecTheoDonVi = new Map<number, Map<string, NhiemVu>>();
       const timNhiemVu = async (donVi: NguoiDonVi | undefined, ma: string): Promise<NhiemVu | undefined> => {
         if (!donVi) return undefined;
@@ -385,36 +619,72 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
         }
         return co.get(ma);
       };
+      toiMoc(MOC_KHAI_VIEC);
       for (const { x, i } of viecNap) {
         await voiPhanTu('viec-mau.json', i, `${x.donVi}, ${x.maViec}`, async () => {
           const donVi = theoDonVi.get(x.donVi);
-          await napMotViec(x, await timNhiemVu(donVi, x.maViec), donVi, thamDinh, vao.tepMinhHoa);
+          await napMotViec(x, await timNhiemVu(donVi, x.maViec), donVi, thamDinh, vao.tepMinhHoa, ngayXem);
         });
       }
       for (const { x, i } of nenNap) {
-        await voiPhanTu('so-lieu-nen-mau.json', i, x.donVi, () => napMotSoLieuNen(x, theoDonVi.get(x.donVi), thamDinh));
+        await voiPhanTu('so-lieu-nen-mau.json', i, x.donVi, () => napMotSoLieuNen(x, theoDonVi.get(x.donVi), thamDinh, toiMoc));
+      }
+
+      const tepBaoCao = { 'tep-minh-hoa.pdf': vao.tepMinhHoa, 'tep-minh-hoa-2.pdf': vao.tepMinhHoa2 };
+      const cacKy = [...(quy?.ky ?? [])].sort((a, b) => a.nam - b.nam || a.quy - b.quy);
+      for (const { x, i } of quyNap) {
+        if (cacKy.some((k) => k.nam === x.nam && k.quy === x.quy && k.trangThai !== 'CHUA_MO')) continue;
+        throw invalidState(`Phần tử thứ ${i + 1} của bao-cao-mau.json (${x.donVi}): kỳ của báo cáo không có trong danh sách kỳ đã mở của tệp.`);
+      }
+      // Hết quý trước mới sang quý sau: quý sau chỉ gửi được khi quý trước đã xác nhận.
+      for (const k of cacKy) {
+        const cua = quyNap.filter(({ x }) => x.nam === k.nam && x.quy === k.quy);
+        if (cua.length === 0) continue;
+        const ky = await db.kyBaoCao.findUnique({ where: { loai_nam_quy: { loai: 'QUY', nam: k.nam, quy: k.quy } } });
+        if (!ky) throw invalidState(`Chưa có kỳ ${tenKy({ ...k, loai: 'QUY', denNgay: '' })} để nạp báo cáo mẫu.`);
+        // Đơn vị bắt đầu báo cáo từ hôm sau ngày cuối quý.
+        dongHo.toiMoc(new Date(dauNgayVN(ky.denNgay)!.getTime() + NGAY));
+        const vuaMo = await moKyMau(ky.id);
+        if (vuaMo) kyVuaMo.push(ky.id);
+        for (const { x, i } of cua) {
+          await voiPhanTu('bao-cao-mau.json', i, `${x.donVi}, ${tenKy(ky)}`, () =>
+            napMotBaoCao(x, ky.id, theoDonVi.get(x.donVi), theoTen, tepBaoCao, quy!.ngayGiaLap),
+          );
+        }
+        // Kỳ quản trị đã mở từ trước thì không tự khóa.
+        if (vuaMo && k.trangThai === 'DA_KHOA') await giaoDich(db, (tx) => chuyenKy(tx, ky.id, 'khoa', null));
       }
     } catch (e) {
-      await huyLanNap(
-        [...theoDonVi.values()].map((t) => t.donViId),
-        daCo,
-        tenDangNhapMoi,
-      );
-      throw e;
+      await huyLanNap([...theoDonVi.values()].map((t) => t.donViId), daCo, tenDangNhapMoi, kyVuaMo);
+      // Phần mẫu cũ được giữ nguyên nên có thể không khớp phần mới; câu của quy tắc nghiệp vụ không nói ra cách gỡ.
+      throw conMauCu && isAppError(e) ? new AppError(e.code, `${CON_MAU_CU} ${e.message}`, e.details) : e;
+    } finally {
+      dongHo.tat();
+      dongHo.dongBo(await coDuLieuMau());
     }
-    return { ...ketTaiKhoan, soViecDaNap: viecNap.length, soSoLieuNenDaNap: nenNap.length };
+    return {
+      ...ket,
+      soViecDaNap: viecNap.length,
+      soSoLieuNenDaNap: nenNap.length,
+      soBaoCaoDaNap: quyNap.length,
+      canDatNgayGiaLap: quy && dongHo.ngayGiaLap() !== quy.ngayGiaLap ? quy.ngayGiaLap : null,
+    };
   }
 
   /** Đưa hệ thống về như trước lần nạp bị lỗi: chỉ xóa phần đơn vị mẫu chưa có trước đó. */
   async function huyLanNap(
     donViMauIds: number[],
-    daCo: { viec: Set<number>; nen: Set<number> },
+    daCo: DaCoTruoc,
     tenDangNhapMoi: string[],
+    kyVuaMo: number[],
   ): Promise<void> {
+    dongHo.tat();
     const maLuu = await giaoDich(db, async (tx) => {
       const chuaCo = (co: Set<number>): number[] => donViMauIds.filter((id) => !co.has(id));
-      const ma = await xoaPhanKhai(tx, chuaCo(daCo.viec), { viec: true, soLieuNen: false });
-      await xoaPhanKhai(tx, chuaCo(daCo.nen), { viec: false, soLieuNen: true });
+      const ma = await xoaPhanKhai(tx, chuaCo(daCo.baoCao), { baoCao: true });
+      ma.push(...(await xoaPhanKhai(tx, chuaCo(daCo.soLieuNen), { soLieuNen: true })));
+      ma.push(...(await xoaPhanKhai(tx, chuaCo(daCo.viec), { viec: true })));
+      await traKyVe(tx, kyVuaMo);
       const moi = await tx.taiKhoan.findMany({
         where: { laMau: true, tenDangNhap: { in: tenDangNhapMoi } },
         select: { id: true, donViId: true },
@@ -430,7 +700,7 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
     await tep.xoaTrenDia(maLuu);
   }
 
-  /** Xóa đơn vị, tài khoản mẫu và mọi thứ của chúng, kể cả tệp trên đĩa. Không đụng dữ liệu thật, danh mục, kỳ, nhật ký. */
+  /** Xóa đơn vị, tài khoản mẫu và mọi thứ của chúng, kể cả tệp trên đĩa. Không đụng dữ liệu thật, danh mục, nhật ký. Kỳ do phần nạp mẫu mở thì về "chưa mở". */
   async function xoa(
     vao: { xacNhan: string },
     nguoi: NguoiThucHien,
@@ -443,15 +713,18 @@ export function taoDuLieuMauService(db: Db, { danhMuc, viec, soLieuNen, tep }: D
       const chon = { where: { laMau: true }, select: { id: true } } as const;
       const taiKhoanIds = (await tx.taiKhoan.findMany(chon)).map((t) => t.id);
       const donViIds = (await tx.donVi.findMany(chon)).map((d) => d.id);
-      const maLuu = await xoaPhanKhai(tx, donViIds, { viec: true, soLieuNen: true });
+      const maLuu = await xoaPhanKhai(tx, donViIds, { viec: true, soLieuNen: true, baoCao: true });
+      const soKyTraVe = await traKyVe(tx);
       const ket = await xoaTaiKhoanVaDonVi(tx, taiKhoanIds, donViIds);
-      await ghiNhatKy(tx, { hanhDong: 'du_lieu_mau.xoa', nguoi, chiTiet: ket });
+      await ghiNhatKy(tx, { hanhDong: 'du_lieu_mau.xoa', nguoi, chiTiet: { ...ket, ...(soKyTraVe > 0 ? { soKyTraVe } : {}) } });
       return { ket, maLuu };
     });
+    // Không còn dữ liệu mẫu: ngày giả lập hết hiệu lực ngay.
+    dongHo.dongBo(false);
     await tep.xoaTrenDia(maLuu);
     return ket;
   }
 
-  return { tinhTrang, coDuLieuMau, nap, xoa };
+  return { tinhTrang, coDuLieuMau, trangThai, nap, xoa };
 }
 export type DuLieuMauService = ReturnType<typeof taoDuLieuMauService>;

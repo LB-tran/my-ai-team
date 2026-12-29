@@ -1,7 +1,7 @@
 // Nội dung đang nhập dở, tự lưu (ARCHITECTURE.md mục 17.3.10, 17.11.7). Máy chủ không hiểu nội dung, chỉ cất và trả lại
 // cho đúng tài khoản đã gửi.
 import type { NguoiThucHien } from '@/auth/context';
-import { laKhoaBanNhap, nhiemVuCuaKhoa } from '@/core/ban-nhap';
+import { kyCuaKhoa, laKhoaBanNhap, nhiemVuCuaKhoa } from '@/core/ban-nhap';
 import { fieldError, notFound, payloadTooLarge } from '@/core/errors';
 import type { BanNhap } from '@/core/kieu';
 import { coQuyen } from '@/core/permissions';
@@ -31,13 +31,19 @@ function kiemCay(v: unknown, tang: number): void {
 }
 
 export function taoBanNhapService(db: Db) {
-  /** Khóa đúng dạng, và nếu là khóa của một việc thì việc đó phải thuộc đơn vị mình; ngoài phạm vi coi như không có. */
+  /** Khóa đúng dạng, và việc (hoặc kỳ báo cáo quý) trong khóa phải là của đơn vị mình; ngoài phạm vi coi như không có. */
   async function doiHoiKhoa(khoa: string, nguoi: NguoiThucHien): Promise<void> {
     if (!laKhoaBanNhap(khoa)) throw fieldError('khoa', 'Mã bản nháp không hợp lệ.');
+    const laDonVi = nguoi.donViId !== null && coQuyen(nguoi.quyen, 'viec.cua_minh');
+    const kyId = kyCuaKhoa(khoa);
+    if (kyId !== null) {
+      const co = laDonVi && (await db.kyBaoCao.count({ where: { id: kyId, loai: 'QUY', trangThai: { not: 'CHUA_MO' } } })) > 0;
+      if (!co) throw notFound('Không tìm thấy kỳ báo cáo này.');
+      return;
+    }
     const nhiemVuId = nhiemVuCuaKhoa(khoa);
     if (nhiemVuId === null) return;
-    const viec =
-      nguoi.donViId !== null && coQuyen(nguoi.quyen, 'viec.cua_minh') ? (await docPhamViDonVi(db, nguoi.donViId)).viec : [];
+    const viec = laDonVi ? (await docPhamViDonVi(db, nguoi.donViId!)).viec : [];
     if (!viec.some((v) => v.id === nhiemVuId && v.hanNgay !== null)) throw notFound('Không tìm thấy việc này.');
   }
 

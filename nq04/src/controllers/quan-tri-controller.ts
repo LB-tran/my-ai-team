@@ -9,7 +9,7 @@ import type { NguCanhUngDung } from './ngu-canh';
 export function taoQuanTriController({ db, dv }: NguCanhUngDung) {
   return {
     async trangThai(_req: Request, res: Response) {
-      res.json({ data: { coDuLieuMau: await dv.duLieuMau.coDuLieuMau() } });
+      res.json({ data: await dv.duLieuMau.trangThai() });
     },
     async taiPhieu(req: Request, res: Response) {
       const tep = await dv.phieuGiao.tai(layThamSo(res, tokenParams).token, layAuth(req).nguoi);

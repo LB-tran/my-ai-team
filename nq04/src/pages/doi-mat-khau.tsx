@@ -12,7 +12,7 @@ import type { PhienThongTin } from '@/core/kieu';
 import { kiemTraMatKhauMoi, MAT_KHAU_TOI_THIEU } from '@/core/mat-khau';
 import { useGui } from '@/hooks/use-gui';
 import { useTrang } from '@/hooks/use-trang';
-import { useCoDuLieuMau } from '@/hooks/use-trang-thai-he-thong';
+import { useCoDuLieuMau, useNgayGiaLap } from '@/hooks/use-trang-thai-he-thong';
 
 function luocDo(tenDangNhap: string) {
   return z
@@ -36,12 +36,13 @@ const RONG: DuLieu = { matKhauHienTai: '', matKhauMoi: '', nhapLai: '' };
 export function DoiMatKhauPage() {
   const toi = useToi();
   const coDuLieuMau = useCoDuLieuMau();
+  const ngayGiaLap = useNgayGiaLap();
   useTrang('Đổi mật khẩu');
   const batBuoc = toi.phaiDoiMatKhau;
 
   if (batBuoc) {
     return (
-      <KhungDangNhap coDuLieuMau={coDuLieuMau}>
+      <KhungDangNhap coDuLieuMau={coDuLieuMau} ngayGiaLap={ngayGiaLap}>
         <h1>Đổi mật khẩu</h1>
         <ThongBao loai="luu-y">
           Đây là lần đăng nhập đầu hoặc mật khẩu vừa được cấp lại. Anh/chị đặt mật khẩu mới để tiếp tục.

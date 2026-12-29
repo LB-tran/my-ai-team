@@ -32,6 +32,7 @@ const MIGRATION = readdirSync(path.join(GOC, 'prisma', 'migrations'), { withFile
   .map((t) => t.name)
   .sort();
 const BANG_DOT_2 = ['ban_nhap', 'ky_bao_cao', 'minh_chung', 'nhiem_vu', 'nhiem_vu_don_vi', 'nhom_nhiem_vu', 'so_lieu_nen', 'tep'];
+const BANG_DOT_3 = ['bao_cao_ky', 'cau_hinh', 'chi_tieu', 'ket_qua_viec', 'so_lieu'];
 
 const ngu = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 let thuMuc: string;
@@ -202,16 +203,17 @@ function anhDot1(tep: string): string {
 }
 
 describe('CSDL dựng cho test đúng là CSDL của đợt 1', () => {
-  it('có hai migration trong kho; CSDL đợt 1 chỉ có migration đầu và không có bảng nào của đợt 2', async () => {
-    expect(MIGRATION).toHaveLength(2);
+  it('có ba migration trong kho (đợt 1, đợt 2, đợt 3); CSDL đợt 1 chỉ có migration đầu và không có bảng nào của đợt 2, đợt 3', async () => {
+    expect(MIGRATION).toHaveLength(3);
+    expect(MIGRATION.map((m) => m.replace(/^\d+_/, ''))).toEqual(['khoi_tao', 'dot_2', 'dot_3']);
     const tep = dungCsdlDot1();
     expect(migrationDaChay(tep)).toEqual([MIGRATION[0]]);
     const bang = cacBang(tep);
-    for (const b of BANG_DOT_2) expect(bang, b).not.toContain(b);
+    for (const b of [...BANG_DOT_2, ...BANG_DOT_3]) expect(bang, b).not.toContain(b);
     expect(bang).toEqual(expect.arrayContaining(['don_vi', 'tai_khoan', 'phien_dang_nhap', 'nhat_ky', 'lo_nhap']));
     const db = await taoDb(`file:${tep}`);
     try {
-      expect(await migrationConThieu(db)).toEqual([MIGRATION[1]]);
+      expect(await migrationConThieu(db)).toEqual([MIGRATION[1], MIGRATION[2]]);
     } finally {
       await db.$disconnect();
     }
@@ -421,7 +423,7 @@ describe('Lệnh cài đặt cập nhật CSDL đợt 1 lên đợt 2; chạy l�
     expect(r1.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
     expect(r1.ra).not.toContain(matKhauQuanTri);
     expect(migrationDaChay(tep)).toEqual(MIGRATION);
-    expect(cacBang(tep)).toEqual(expect.arrayContaining(BANG_DOT_2));
+    expect(cacBang(tep)).toEqual(expect.arrayContaining([...BANG_DOT_2, ...BANG_DOT_3]));
 
     const sau1 = JSON.parse(anhDot1(tep)) as Record<string, { id: number; hanhDong?: string }[]>;
     // Đơn vị, tài khoản (kể cả mật khẩu băm), lô nhập: nguyên từng dòng.
@@ -432,7 +434,16 @@ describe('Lệnh cài đặt cập nhật CSDL đợt 1 lên đợt 2; chạy l�
 
     let db = await taoDb(`file:${tep}`);
     try {
-      expect([await db.nhomNhiemVu.count(), await db.nhiemVu.count(), await db.kyBaoCao.count()]).toEqual([14, 79, 1]);
+      // Đợt 3 (mục 18.15 điểm 9): thêm bốn kỳ quý năm 2027 (chưa mở) bên cạnh kỳ số liệu nền, 20 chỉ tiêu, sáu ngưỡng.
+      expect([await db.nhomNhiemVu.count(), await db.nhiemVu.count(), await db.kyBaoCao.count()]).toEqual([14, 79, 5]);
+      expect((await db.kyBaoCao.findMany({ orderBy: { id: 'asc' } })).map((k) => `${k.loai}:${k.nam}:${k.quy}:${k.trangThai}`)).toEqual([
+        'SO_LIEU_NEN:2026:0:DANG_MO',
+        'QUY:2027:1:CHUA_MO',
+        'QUY:2027:2:CHUA_MO',
+        'QUY:2027:3:CHUA_MO',
+        'QUY:2027:4:CHUA_MO',
+      ]);
+      expect([await db.chiTieu.count(), await db.cauHinh.count(), await db.baoCaoKy.count(), await db.soLieu.count()]).toEqual([20, 6, 0, 0]);
       expect([await db.viecDonVi.count(), await db.soLieuNen.count(), await db.tep.count(), await db.banNhap.count()]).toEqual([0, 0, 0, 0]);
       expect(await migrationConThieu(db)).toEqual([]);
     } finally {
@@ -516,7 +527,9 @@ describe('Máy chủ khởi động trên CSDL đã cập nhật nhưng danh m�
     }
     const db = await taoDb(`file:${tep}`);
     try {
-      expect([await db.nhomNhiemVu.count(), await db.nhiemVu.count(), await db.kyBaoCao.count()]).toEqual([14, 79, 1]);
+      // Máy chủ tự nạp cả phần gốc của đợt 3: bốn kỳ quý 2027, 20 chỉ tiêu, sáu ngưỡng.
+      expect([await db.nhomNhiemVu.count(), await db.nhiemVu.count(), await db.kyBaoCao.count()]).toEqual([14, 79, 5]);
+      expect([await db.chiTieu.count(), await db.cauHinh.count()]).toEqual([20, 6]);
       expect(await db.nhatKy.count({ where: { hanhDong: 'danh_muc.khoi_tao' } })).toBe(1);
     } finally {
       await db.$disconnect();

@@ -3,10 +3,16 @@
 
    Ví dụ: <DaiMinhHoa /> */
 
-export function DaiMinhHoa() {
+export interface DaiMinhHoaProps {
+  /* Ngày giả lập đã định dạng dd/mm/yyyy (ARCHITECTURE.md 18.3.7; 18.15 điểm 8). */
+  ngayGiaLap?: string;
+}
+
+export function DaiMinhHoa({ ngayGiaLap }: DaiMinhHoaProps) {
   return (
     <p className="dai-minh-hoa" role="note">
-      <strong>Số liệu minh họa.</strong> Đây là dữ liệu mẫu của bản dùng thử, không phải số liệu thật.
+      <strong>Số liệu minh họa.</strong>
+      {ngayGiaLap ? ` Ngày giả lập: ${ngayGiaLap}.` : ""} Đây là dữ liệu mẫu của bản dùng thử, không phải số liệu thật.
     </p>
   );
 }

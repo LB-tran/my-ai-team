@@ -1,10 +1,12 @@
-// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng) và mục 17.5 (đợt 2, 28 dòng)
+// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng), mục 17.5 (đợt 2, 28 dòng) và mục 18.5 (đợt 3, 19 dòng)
 // kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
 import type { Express } from 'express';
 import type { Response } from 'supertest';
 import type { NguoiThucHien } from '@/auth/context';
-import type { Quyen, SoLieuNen, ViecChiTiet } from '@/core/kieu';
+import type { BaoCaoQuy, Quyen, SoLieuNen, ViecChiTiet } from '@/core/kieu';
 import { doi, idNhiemVu, khoiTaoDanhMuc, pdfMau, taiTep, themVanBan, tuyChonPdf } from './dot-2';
+import { datBaoCaoKhac, datNenDaXacNhan, dienDu, ganTepBaoCao, guiBaoCao, khoiTaoDot3, nguoiCua, voiNgayNghiepVu } from './dot-3';
+import type { KyDot3 } from './dot-3';
 import { matKhauMoi, taoDonViCoTaiKhoan, taoTaiKhoan } from './du-lieu';
 import type { DanCu, TaiKhoanThu } from './du-lieu';
 import { taoTepDanhSach } from './excel';
@@ -165,6 +167,74 @@ export async function soLieuNenDaXacNhanMoi(nc: NguCanhBang): Promise<{ id: numb
 
 const laDonVi = (v: VaiTro | undefined): boolean => v === 'DON_VI';
 const KHOA_NHAP = 'so-lieu-nen';
+
+// ---------- Đồ dựng sẵn của đợt 3 ----------
+
+interface DoDot3 {
+  /** Kỳ quý I/2027 đang mở; quý II, III, IV/2027 chưa mở. */
+  ky: KyDot3;
+  /** Một kỳ quý đã khóa (để người không có quyền thử "mở lại" vào một kỳ có thật, đúng trạng thái). */
+  kyDaKhoa: number;
+  quanTri: NguoiThucHien;
+}
+
+const doDot3 = new WeakMap<BoThu, Promise<DoDot3>>();
+let soKy = 0;
+/** Năm, quý chưa có trong danh sách kỳ (từ 2028 trở đi). */
+const namQuyMoi = (): { nam: number; quy: number } => {
+  const n = soKy++;
+  return { nam: 2028 + Math.floor(n / 4), quy: (n % 4) + 1 };
+};
+
+/** Dựng một lần cho mỗi ứng dụng thử: 20 chỉ tiêu, bốn kỳ quý 2027, mở quý I/2027, một kỳ đã khóa. Đều qua service thật. */
+export function chuanBiDot3(nc: NguCanhBang): Promise<DoDot3> {
+  let d = doDot3.get(nc.bo);
+  if (!d) {
+    d = (async () => {
+      await chuanBiDot2(nc);
+      const { bo, danCu } = nc;
+      const quanTri = nguoiCua(danCu.quanTri);
+      const ky = await khoiTaoDot3(bo);
+      await bo.dv.ky.mo(ky.quy[1], quanTri);
+      const kyDaKhoa = (await bo.dv.ky.tao({ nam: 2100, quy: 4 }, quanTri)).id;
+      await bo.dv.ky.mo(kyDaKhoa, quanTri);
+      await bo.dv.ky.khoa(kyDaKhoa, quanTri);
+      return { ky, kyDaKhoa, quanTri };
+    })();
+    doDot3.set(nc.bo, d);
+  }
+  return d;
+}
+
+/** Một kỳ quý mới tinh ở trạng thái cần có, tạo qua service thật: mỗi lần quản trị chuyển trạng thái dùng một kỳ riêng. */
+async function kyMoi(nc: NguCanhBang, trangThai: 'CHUA_MO' | 'DANG_MO' | 'DA_KHOA'): Promise<number> {
+  const { quanTri } = await chuanBiDot3(nc);
+  const { ky } = nc.bo.dv;
+  const { id } = await ky.tao(namQuyMoi(), quanTri);
+  if (trangThai !== 'CHUA_MO') await ky.mo(id, quanTri);
+  if (trangThai === 'DA_KHOA') await ky.khoa(id, quanTri);
+  return id;
+}
+
+/** Báo cáo quý I/2027 của một đơn vị mới, đặt thẳng ở trạng thái cần có (đường đi thật có test riêng ở các tệp dot3-*). */
+async function baoCaoQuyMoi(nc: NguCanhBang, trangThai: 'DA_GUI' | 'DA_XAC_NHAN'): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot3(nc);
+  const dv = await donViMoi(nc);
+  return { id: await datBaoCaoKhac(nc.bo, d.ky.quy[1], dv.donViId, { S01: 1 }, trangThai), phienBan: 1 };
+}
+
+const THAN_BAO_CAO_RONG = {
+  phienBan: 0,
+  soLieu: [],
+  ketQuaViec: [],
+  soBaoCao: null,
+  ngayKy: null,
+  khoKhan: null,
+  deXuat: null,
+  nguoiLapHoTen: null,
+  nguoiLapSdt: null,
+};
+const duongBaoCao = async (nc: NguCanhBang, duoi = ''): Promise<string> => `/api/bao-cao-quy/cua-toi/${(await chuanBiDot3(nc)).ky.quy[1]}${duoi}`;
 
 const XOA = 'XOA DU LIEU MAU';
 
@@ -452,11 +522,126 @@ export const BANG: DongBang[] = [
     goi: (k) => k.goi('PUT', `/api/ban-nhap/${KHOA_NHAP}`, { body: { duLieu: { o: 'đang nhập dở' } } }),
   },
   { ten: 'DELETE /api/ban-nhap/:khoa', kyVong: [401, 204, 204, 204, 204], goi: (k) => k.goi('DELETE', `/api/ban-nhap/${KHOA_NHAP}`) },
+
+  // ---------- Đợt 3 (mục 18.5): 19 dòng ----------
+  // ky.xem: cả bốn quyền. ky.quan_ly: chỉ Quản trị. Báo cáo quý dùng lại viec.cua_minh, du_lieu.xem_tat_ca,
+  // tham_dinh.thuc_hien: Quản trị KHÔNG xem, KHÔNG thẩm định báo cáo của đơn vị.
+  { ten: 'GET /api/ky', kyVong: [401, 200, 200, 200, 200], goi: async (k, nc) => (await chuanBiDot3(nc), k.get('/api/ky')) },
+  {
+    ten: 'POST /api/quan-tri/ky',
+    kyVong: [401, 403, 403, 403, 201],
+    goi: async (k, nc) => (await chuanBiDot3(nc), k.post('/api/quan-tri/ky', namQuyMoi())),
+  },
+  {
+    ten: 'PUT /api/quan-tri/ky/:id',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => k.goi('PUT', `/api/quan-tri/ky/${(await chuanBiDot3(nc)).ky.quy[4]}`, { body: { hanNop: '2028-01-20' } }),
+  },
+  {
+    // Quản trị: mỗi lần một kỳ mới chưa mở. Quyền khác: kỳ quý III/2027 có thật, đang chưa mở.
+    ten: 'POST /api/quan-tri/ky/:id/mo',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) =>
+      k.post(`/api/quan-tri/ky/${vaiTro === 'QUAN_TRI' ? await kyMoi(nc, 'CHUA_MO') : (await chuanBiDot3(nc)).ky.quy[3]}/mo`),
+  },
+  {
+    ten: 'POST /api/quan-tri/ky/:id/khoa',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) =>
+      k.post(`/api/quan-tri/ky/${vaiTro === 'QUAN_TRI' ? await kyMoi(nc, 'DANG_MO') : (await chuanBiDot3(nc)).ky.quy[1]}/khoa`),
+  },
+  {
+    ten: 'POST /api/quan-tri/ky/:id/mo-lai',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) =>
+      k.post(`/api/quan-tri/ky/${vaiTro === 'QUAN_TRI' ? await kyMoi(nc, 'DA_KHOA') : (await chuanBiDot3(nc)).kyDaKhoa}/mo-lai`, { lyDo: LY_DO_MAU }),
+  },
+  { ten: 'GET /api/chi-tieu', kyVong: [401, 403, 200, 200, 200], goi: async (k, nc) => (await chuanBiDot3(nc), k.get('/api/chi-tieu')) },
+  {
+    ten: 'GET /api/bao-cao-quy/cua-toi',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => (await chuanBiDot3(nc), k.get('/api/bao-cao-quy/cua-toi')),
+  },
+  { ten: 'GET /api/bao-cao-quy/cua-toi/:kyId', kyVong: [401, 200, 403, 403, 403], goi: async (k, nc) => k.get(await duongBaoCao(nc)) },
+  {
+    ten: 'PUT /api/bao-cao-quy/cua-toi/:kyId',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => k.goi('PUT', await duongBaoCao(nc), { body: THAN_BAO_CAO_RONG }),
+  },
+  {
+    ten: 'PUT /api/bao-cao-quy/cua-toi/:kyId/tep',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => k.goi('PUT', await duongBaoCao(nc, '/tep'), tuyChonPdf(pdfMau(), 'bao-cao-quy-mau.pdf', { headers: { 'X-Phien-Ban': '0' } })),
+  },
+  {
+    ten: 'DELETE /api/bao-cao-quy/cua-toi/:kyId/tep',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const d = await chuanBiDot3(nc);
+      // Đơn vị: gắn tệp của chính mình trước rồi mới xóa.
+      const phienBan = laDonVi(vaiTro) ? doi<BaoCaoQuy>(await ganTepBaoCao(k, d.ky.quy[1], pdfMau(), { phienBan: 0 })).phienBan : 0;
+      return k.goi('DELETE', await duongBaoCao(nc, '/tep'), { body: { phienBan } });
+    },
+  },
+  {
+    ten: 'POST /api/bao-cao-quy/cua-toi/:kyId/gui',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const d = await chuanBiDot3(nc);
+      if (!laDonVi(vaiTro)) return k.post(await duongBaoCao(nc, '/gui'), { phienBan: 0 });
+      // Đơn vị: số liệu nền đã xác nhận, điền đủ báo cáo quý I/2027 rồi gửi vào ngày 05/4/2027 của nghiệp vụ
+      // (ngày ký phải nằm trong kỳ và không sau ngày gửi).
+      const toi = doi<{ id: number }>(await k.get('/api/don-vi/cua-toi'));
+      await datNenDaXacNhan(nc.bo, d.ky, toi.id);
+      return voiNgayNghiepVu('2027-04-05', async () => guiBaoCao(k, d.ky.quy[1], (await dienDu(k, d.ky.quy[1])).phienBan));
+    },
+  },
+  {
+    ten: 'GET /api/don-vi/:id/bao-cao-quy',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot3(nc), k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/bao-cao-quy`)),
+  },
+  {
+    ten: 'GET /api/don-vi/:id/bao-cao-quy/:kyId',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/bao-cao-quy/${(await chuanBiDot3(nc)).ky.quy[1]}`),
+  },
+  {
+    ten: 'GET /api/tham-dinh/bao-cao-quy',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/tham-dinh/bao-cao-quy?kyId=${(await chuanBiDot3(nc)).ky.quy[1]}`),
+  },
+  // Ba lệnh của Thẩm định với báo cáo quý: mỗi lần gọi một báo cáo mới đang ở đúng trạng thái.
+  {
+    ten: 'POST /api/tham-dinh/bao-cao-quy/:id/xac-nhan',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const b = await baoCaoQuyMoi(nc, 'DA_GUI');
+      return k.post(`/api/tham-dinh/bao-cao-quy/${b.id}/xac-nhan`, { phienBan: b.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/bao-cao-quy/:id/tra-lai',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const b = await baoCaoQuyMoi(nc, 'DA_GUI');
+      return k.post(`/api/tham-dinh/bao-cao-quy/${b.id}/tra-lai`, { phienBan: b.phienBan, yKien: LY_DO_MAU });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/bao-cao-quy/:id/huy-xac-nhan',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const b = await baoCaoQuyMoi(nc, 'DA_XAC_NHAN');
+      return k.post(`/api/tham-dinh/bao-cao-quy/${b.id}/huy-xac-nhan`, { phienBan: b.phienBan, lyDo: LY_DO_MAU });
+    },
+  },
 ];
 
 /** Số dòng của bảng theo từng mục kiến trúc. */
 export const SO_ENDPOINT_DOT_1 = 23;
 export const SO_ENDPOINT_DOT_2 = 28;
+export const SO_ENDPOINT_DOT_3 = 19;
 
 /** Mật khẩu hiện tại của từng khách do khachMoiCoMatKhau tạo. */
 const matKhauCua = new WeakMap<Khach, string>();

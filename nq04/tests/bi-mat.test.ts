@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cheDuongDan, createLogger } from '@/api/middleware/logger';
+import { ganTepBaoCao, khoiTaoDot3, luuBaoCao } from './helpers/dot-3';
 import { dungDanCu, matKhauMoi, taoDonViCoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
 import { taoTepDanhSach } from './helpers/excel';
@@ -153,6 +154,16 @@ beforeAll(async () => {
   await moi.doiMatKhau(phieu2[0]!.matKhauTam, mkMoi);
   nhoPhien('đơn vị mới sau đổi', moi);
 
+  // Đợt 3: mở một kỳ quý, đơn vị A lưu nháp báo cáo có ô số, kết quả việc, khó khăn và gắn tệp; Phòng 2 mở xem.
+  // Nhờ vậy năm bảng mới của đợt 3 đều có dòng khi quét từng bảng ở dưới.
+  const kyDot3 = await khoiTaoDot3(bo);
+  await qt.post(`/api/quan-tri/ky/${kyDot3.quy[1]}/mo`);
+  await qt.get('/api/ky');
+  await luuBaoCao(a, kyDot3.quy[1], { so: { S01: 1, S07: 1_500 }, viec: { 'CHUNG-03': 'Kết quả mẫu của bộ test.' }, khoKhan: 'Khó khăn mẫu của bộ test.' });
+  await ganTepBaoCao(a, kyDot3.quy[1]);
+  await td.get(`/api/don-vi/${danCu.donViA.donViId}/bao-cao-quy/${kyDot3.quy[1]}`);
+  await td.get(`/api/tham-dinh/bao-cao-quy?kyId=${kyDot3.quy[1]}&trangThai=NHAP`);
+
   await qt.get('/api/quan-tri/tai-khoan?pageSize=100');
   await qt.get('/api/quan-tri/nhat-ky?pageSize=100');
   await qt.get('/api/quan-tri/nhat-ky?pageSize=100&page=2');
@@ -271,9 +282,15 @@ describe('Quét bí mật', () => {
     // Danh sách bảng ghi cứng CÓ CHỦ Ý: thêm một bảng thì test này hỏng, buộc người thêm tự hỏi "bảng mới có cất bí mật không"
     // rồi mới sửa danh sách. Đợt 1: 5 bảng. Đợt 2 (ARCHITECTURE.md mục 17.2, migration dot_2): thêm 8 bảng về nhiệm vụ,
     // minh chứng, tệp, kỳ, số liệu nền, bản nháp; không bảng nào dùng để cất mật khẩu, token hay phiếu giao (hai test dưới kiểm điều đó).
+    // Đợt 3 (ARCHITECTURE.md mục 18.2, migration dot_3): thêm 5 bảng: chỉ tiêu, báo cáo quý, số liệu từng ô, kết quả việc,
+    // cấu hình (ngưỡng cảnh báo). Đã rà: không bảng nào có cột cất mật khẩu, token; nội dung người dùng viết chỉ là chữ của báo cáo.
     expect(await tenBang()).toEqual([
       'ban_nhap',
+      'bao_cao_ky',
+      'cau_hinh',
+      'chi_tieu',
       'don_vi',
+      'ket_qua_viec',
       'ky_bao_cao',
       'lo_nhap',
       'minh_chung',
@@ -282,10 +299,16 @@ describe('Quét bí mật', () => {
       'nhiem_vu_don_vi',
       'nhom_nhiem_vu',
       'phien_dang_nhap',
+      'so_lieu',
       'so_lieu_nen',
       'tai_khoan',
       'tep',
     ]);
+    // Kịch bản đã để lại dòng ở cả năm bảng mới, nên phép quét từng bảng ở dưới không quét bảng rỗng.
+    for (const bang of ['bao_cao_ky', 'cau_hinh', 'chi_tieu', 'ket_qua_viec', 'so_lieu']) {
+      const [{ n }] = await bo.db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT count(*) AS n FROM "${bang}"`);
+      expect(Number(n), bang).toBeGreaterThan(0);
+    }
   });
 
   it('không bảng nào có cột để cất mật khẩu dạng rõ, token hay phiếu giao: cột có tên kiểu bí mật hoặc mã băm là đúng danh sách đã rà', async () => {
@@ -302,21 +325,36 @@ describe('Quét bí mật', () => {
     ]);
   });
 
-  it('cột chứa nội dung tự do dạng JSON hoặc khối byte (nơi một bí mật có thể lọt vào mà lược đồ không chặn) là đúng ba cột đã rà', async () => {
+  it('cột chứa nội dung tự do dạng JSON hoặc khối byte (nơi một bí mật có thể lọt vào mà lược đồ không chặn) là đúng bốn cột đã rà', async () => {
     const cot = await cotCuaMoiBang();
     // lo_nhap.duLieu: các dòng của tệp Excel chờ nhập. nhat_ky.chiTiet: đã có bộ lọc khóa nhạy cảm (tests/nhat-ky.test.ts).
     // ban_nhap.duLieu (đợt 2): bản nháp do trình duyệt gửi, máy chủ không hiểu nội dung (mục 17.3.10); phải kiểm ở lượt kiểm toán đợt 2
     // rằng biểu có ô mật khẩu không bao giờ được lưu nháp.
-    expect(cot.filter((c) => /JSON|BLOB/.test(c.kieu)).map((c) => c.ten).sort()).toEqual(['ban_nhap.duLieu', 'lo_nhap.duLieu', 'nhat_ky.chiTiet']);
+    // cau_hinh.giaTri (đợt 3): chỉ máy chủ ghi (dữ liệu gốc và phần nạp dữ liệu mẫu); không tuyến API nào ghi vào bảng này.
+    expect(cot.filter((c) => /JSON|BLOB/.test(c.kieu)).map((c) => c.ten).sort()).toEqual(['ban_nhap.duLieu', 'cau_hinh.giaTri', 'lo_nhap.duLieu', 'nhat_ky.chiTiet']);
+    // Sau cả kịch bản, bảng cấu hình chỉ có sáu ngưỡng cảnh báo, giá trị đều là số.
+    const cauHinh = await bo.db.cauHinh.findMany({ orderBy: { khoa: 'asc' } });
+    expect(cauHinh.map((c) => [c.khoa, typeof c.giaTri, c.capNhatBoiId])).toEqual([
+      ['nguong.cao.boi_so', 'number', null],
+      ['nguong.cao.gia_tri_toi_thieu', 'number', null],
+      ['nguong.cao.so_don_vi_toi_thieu', 'number', null],
+      ['nguong.cao.ty_trong', 'number', null],
+      ['nguong.tang_giam.boi_so', 'number', null],
+      ['nguong.tang_giam.gia_tri_toi_thieu', 'number', null],
+    ]);
     const kieu = [...new Set(cot.map((c) => c.kieu))].sort();
     expect(kieu, 'kiểu cột lạ: phải rà xem có cất được nội dung tự do không').toEqual(['BIGINT', 'BOOLEAN', 'DATETIME', 'INTEGER', 'JSONB', 'TEXT']);
   });
 
-  it('đọc thô từng bảng (kể cả 8 bảng của đợt 2): không bảng nào chứa mật khẩu dạng rõ, token phiên hay token phiếu giao; token CSRF chỉ ở bảng phiên', async () => {
+  it('đọc thô từng bảng (kể cả 8 bảng của đợt 2 và 5 bảng của đợt 3): không bảng nào chứa mật khẩu dạng rõ, token phiên hay token phiếu giao; token CSRF chỉ ở bảng phiên', async () => {
     let soDong = 0;
     for (const bang of await tenBang()) {
       expect(bang).toMatch(/^[a-z_]+$/);
-      const dong = await bo.db.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${bang}"`);
+      // Cột JSON đọc qua json() thành chuỗi: bộ đọc thô của Prisma không trả được giá trị JSON là một số trần
+      // (bảng cau_hinh của đợt 3), còn moiChuoi thì tự phân tích chuỗi JSON nên không mất gì.
+      const cot = await bo.db.$queryRaw<{ name: string; type: string }[]>`SELECT name, type FROM pragma_table_info(${bang}) ORDER BY cid`;
+      const chon = cot.map((c) => (/JSON/i.test(c.type) ? `json("${c.name}") AS "${c.name}"` : `"${c.name}"`)).join(', ');
+      const dong = await bo.db.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT ${chon} FROM "${bang}"`);
       soDong += dong.length;
       const chu = moiChuoi(dong);
       for (const bm of biMat) {

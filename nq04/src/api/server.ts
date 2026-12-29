@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { dongDb, layDb } from '@/models/db';
-import { THU_MUC_GOC } from '@/models/duong-dan';
+import { THU_MUC_GOC, thieuTepCsdl } from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
 import { taoDichVu } from '@/services/tao-dich-vu';
@@ -24,8 +24,7 @@ async function dungLai(cau: string): Promise<never> {
 
 const logger = createLogger(env.LOG_LEVEL);
 // Kiểm trước khi mở: mở tệp chưa có sẽ tạo ra một CSDL rỗng (mục 17.11.20). DATABASE_URL ở đây luôn tuyệt đối.
-const tepCsdl = env.DATABASE_URL.slice('file:'.length);
-if (tepCsdl !== ':memory:' && !existsSync(tepCsdl)) await dungLai(CAU_CHUA_CO_CSDL);
+if (thieuTepCsdl(env.DATABASE_URL)) await dungLai(CAU_CHUA_CO_CSDL);
 const db = await layDb();
 const dv = taoDichVu(db, env);
 
@@ -60,6 +59,7 @@ if (kd.tep.soTepTamDaXoa > 0) logger.info({ soTep: kd.tep.soTepTamDaXoa }, 'Đã
 if (kd.tep.tepMoCoi.length > 0) {
   logger.warn({ soTep: kd.tep.tepMoCoi.length, tep: kd.tep.tepMoCoi.slice(0, 20) }, 'Có tệp trong kho không còn dữ liệu đi kèm');
 }
+if (kd.canhBaoNgayGiaLap !== null) logger.warn(kd.canhBaoNgayGiaLap);
 moCua();
 inDiaChi();
 
@@ -78,6 +78,8 @@ function inDiaChi(): void {
   if (!existsSync(path.join(THU_MUC_GOC, 'dist', 'client', 'index.html'))) {
     console.log('Chưa dựng giao diện, chỉ có API. Chạy: npm run build');
   }
+  // Dòng log ở trên là JSON; người quản trị cần đọc được cảnh báo ngay trên màn hình.
+  if (kd.canhBaoNgayGiaLap !== null) console.log(kd.canhBaoNgayGiaLap);
   console.log('Đóng cửa sổ này hoặc bấm Ctrl+C để tắt hệ thống.');
   console.log('');
 }

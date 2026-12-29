@@ -6,6 +6,8 @@ export const TIEN_NGHIN_TOI_DA = 999_999_999_999;
 export const DON_TON_TOI_DA = 9_999_999;
 
 export const CAU_SO_SAI = 'Số chưa đúng dạng. Ví dụ đúng: 1.234,5';
+/** Ô đếm không nhận phần lẻ nên ví dụ cũng không có phần lẻ. */
+export const CAU_SO_DEM_SAI = 'Số chưa đúng dạng. Ví dụ đúng: 1.234';
 export const CAU_SO_AM = 'Không nhận số âm.';
 export const CAU_KHONG_THAP_PHAN = 'Ô này chỉ nhận số nguyên, không có phần thập phân.';
 export const CAU_THAP_PHAN_DAI = 'Chỉ ghi tối đa 3 chữ số sau dấu phẩy.';
@@ -16,17 +18,17 @@ export type KetQuaDocSo = { ok: true; giaTri: number | null } | { ok: false; tho
 const loi = (thongBao: string): KetQuaDocSo => ({ ok: false, thongBao });
 const MAU_SO = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$/;
 
-function tachSo(s: string): { nguyen: string; le: string } | string {
+function tachSo(s: string, cauSai: string): { nguyen: string; le: string } | string {
   if (/^[-\u2212]\s*\d/.test(s)) return CAU_SO_AM;
   const m = MAU_SO.exec(s);
-  return m ? { nguyen: m[1]!.replaceAll('.', ''), le: m[2] ?? '' } : CAU_SO_SAI;
+  return m ? { nguyen: m[1]!.replaceAll('.', ''), le: m[2] ?? '' } : cauSai;
 }
 
 /** Ô tiền gõ theo triệu đồng → nghìn đồng. "1.234,5" → 1234500. */
 export function docTienTrieu(chu: string): KetQuaDocSo {
   const s = chu.trim();
   if (s === '') return { ok: true, giaTri: null };
-  const t = tachSo(s);
+  const t = tachSo(s, CAU_SO_SAI);
   if (typeof t === 'string') return loi(t);
   if (t.le.length > 3) return loi(CAU_THAP_PHAN_DAI);
   // Chuỗi quá dài thì Number() mất chính xác nhưng vẫn lớn hơn trần, nên vẫn bị chặn đúng.
@@ -39,7 +41,7 @@ export function docTienTrieu(chu: string): KetQuaDocSo {
 export function docSoDem(chu: string, toiDa = DON_TON_TOI_DA): KetQuaDocSo {
   const s = chu.trim();
   if (s === '') return { ok: true, giaTri: null };
-  const t = tachSo(s);
+  const t = tachSo(s, CAU_SO_DEM_SAI);
   if (typeof t === 'string') return loi(t);
   if (t.le !== '') return loi(CAU_KHONG_THAP_PHAN);
   const n = Number(t.nguyen);

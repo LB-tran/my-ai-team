@@ -3,12 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
-import { DanhSachViec, DauHieuViec, KhoiThongTin, NhanTrangBaoCao, NhanTrangThai, ThongBao } from '@/components/ui';
+import { DanhSachViec, DauHieuViec, DongHuyXacNhan, KhoiThongTin, NhanTrangBaoCao, NhanTrangThai, ThongBao } from '@/components/ui';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import type { SoLieuNen } from '@/core/kieu';
 import { tenKy } from '@/core/nhan';
 import { hienSo, hienTienTrieu } from '@/core/so';
-import { dongViec, gioNgay } from './hien-viec';
+import { dongViec, gioNgay, ngayVN } from './hien-viec';
 import { ThaoTacThamDinh } from './thao-tac-tham-dinh';
 
 export function SoLieuCuaBan({
@@ -48,6 +48,7 @@ export function SoLieuCuaBan({
               )}
               <DauHieuViec nopSauHan={d.nopSauHan} />
             </p>
+            {d.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(d.huyXacNhan.luc)} lyDo={d.huyXacNhan.lyDo} />}
             <KhoiThongTin
               dong={[
                 ...(d.nhapSo

@@ -1,10 +1,27 @@
 // Nguồn giờ duy nhất của máy chủ (ARCHITECTURE.md mục 6.10) và cách hiển thị theo giờ Việt Nam.
 
 let dongHo: (() => Date) | null = null;
+let lechMs = 0;
 
-export function bayGio(): Date {
+/**
+ * Giờ thật, không chịu ngày giả lập. Dùng cho mọi thời hạn bảo mật (phiên, tạm khóa, phiếu giao, lô nhập): bật tắt
+ * ngày giả lập làm giờ nghiệp vụ nhảy vài tháng, các thời hạn này không được dài ra hay ngắn đi theo.
+ */
+export function gioThat(): Date {
   return dongHo ? dongHo() : new Date();
 }
+
+/** Giờ nghiệp vụ: giờ thật cộng độ lệch của ngày giả lập (mục 18.3.7). */
+export function bayGio(): Date {
+  const luc = gioThat();
+  return lechMs === 0 ? luc : new Date(luc.getTime() + lechMs);
+}
+
+/** Độ lệch cố định của bayGio() so với giờ thật; 0 là chạy theo ngày thật. Chỉ dong-ho-service.ts gọi. */
+export function datLechDongHo(ms: number): void {
+  lechMs = ms;
+}
+export const lechDongHo = (): number => lechMs;
 
 /** Test thay đồng hồ; truyền null để trở lại đồng hồ thật. */
 export function datDongHo(fn: (() => Date) | null): void {

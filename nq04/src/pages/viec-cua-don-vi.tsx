@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { BangDuLieu, BoCucHaiCot, DanhSachViec, ThanhThe, TieuDeTrang } from '@/components/ui';
 import { CapNhatViec } from '@/components/viec/cap-nhat-viec';
 import { theoNhom } from '@/components/viec/hien-viec';
 import type { NhiemVu, Ngay, ViecChiTiet, ViecCuaDonVi } from '@/core/kieu';
+import { useDsBaoCao } from '@/hooks/use-bao-cao';
 import { useTrang } from '@/hooks/use-trang';
 
 export function ViecCuaDonViPage() {
@@ -68,10 +70,18 @@ export function ViecCuaDonViPage() {
                     />
                     <BangLapLai
                       tieu="Việc mỗi quý"
-                      cau="Kết quả từng quý ghi trong Báo cáo quý. Phần này chưa có trong bản dùng thử này."
+                      cau={<LienKetBaoCao />}
                       viec={d.moiQuy.filter(hop)}
                     />
-                    <BangLapLai tieu="Việc mỗi năm" cau="Việc mỗi năm nhắc ở quý IV." viec={d.moiNam.filter(hop)} />
+                    <BangLapLai
+                      tieu="Việc mỗi năm"
+                      cau={
+                        <>
+                          Việc mỗi năm nhắc ở quý IV. <LienKetBaoCao />
+                        </>
+                      }
+                      viec={d.moiNam.filter(hop)}
+                    />
                   </div>
                 </>
               }
@@ -94,7 +104,22 @@ export function ViecCuaDonViPage() {
   );
 }
 
-function BangLapLai({ tieu, cau, viec }: { tieu: string; cau: string; viec: NhiemVu[] }) {
+/** Liên kết tới kỳ quý đang mở (cuối mục 18.6.1). */
+function LienKetBaoCao() {
+  const q = useDsBaoCao();
+  if (q.isError) return <Link to="/bao-cao-quy">Ghi kết quả trong Báo cáo quý</Link>;
+  if (!q.data) return <span>Đang tải…</span>;
+  const mo = q.data.find((k) => k.ky.trangThai === 'DANG_MO');
+  return mo ? (
+    <Link className="lien-ket-dong" to={`/bao-cao-quy/${mo.ky.id}`}>
+      Ghi kết quả trong Báo cáo quý
+    </Link>
+  ) : (
+    <span>Chưa có kỳ báo cáo quý nào đang mở.</span>
+  );
+}
+
+function BangLapLai({ tieu, cau, viec }: { tieu: string; cau: ReactNode; viec: NhiemVu[] }) {
   if (viec.length === 0) return null;
   return (
     <section>

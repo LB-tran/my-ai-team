@@ -1,7 +1,7 @@
 // Phiên đăng nhập (ARCHITECTURE.md mục 6.4). Token 32 byte chỉ nằm trong cookie; CSDL chỉ lưu SHA-256.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { CookieOptions, Request, Response } from 'express';
-import { GIO, PHUT, bayGio } from '@/core/thoi-gian';
+import { GIO, PHUT, gioThat } from '@/core/thoi-gian';
 import type { Prisma } from '@/models/db';
 import { giaoDich } from '@/services/giao-dich';
 import type { Db, Tx } from '@/services/giao-dich';
@@ -27,7 +27,7 @@ const daHetHan = (luc: Date, cauHinh: CauHinhPhien): Prisma.PhienDangNhapWhereIn
 
 /** Xóa phiên đã hết hạn của mọi tài khoản, kể cả người không quay lại đăng nhập. */
 export async function donPhienHetHan(tx: Tx, cauHinh: CauHinhPhien): Promise<void> {
-  await tx.phienDangNhap.deleteMany({ where: daHetHan(bayGio(), cauHinh) });
+  await tx.phienDangNhap.deleteMany({ where: daHetHan(gioThat(), cauHinh) });
 }
 
 export interface PhienMoi {
@@ -39,7 +39,7 @@ export interface PhienMoi {
 
 /** Luôn tạo phiên mới, không dùng lại phiên cũ (chống cố định phiên). */
 export async function taoPhien(tx: Tx, taiKhoanId: number, cauHinh: CauHinhPhien): Promise<PhienMoi> {
-  const luc = bayGio();
+  const luc = gioThat();
   const token = randomBytes(32).toString('base64url');
   const csrfToken = sinhCsrfToken();
   const phienId = randomUUID();
@@ -97,7 +97,7 @@ export async function kiemTraPhien(
   });
   if (!phien) return null;
 
-  const luc = bayGio().getTime();
+  const luc = gioThat().getTime();
   const nhanRoi = luc - phien.hoatDongCuoiLuc.getTime();
   const hetHan = phien.hetHanLuc.getTime() <= luc || nhanRoi >= cauHinh.SESSION_IDLE_MINUTES * PHUT;
   if (hetHan || phien.taiKhoan.biKhoa) {

@@ -5,6 +5,7 @@ import { CAU_NGAY_SAI, congNgay, docNgay, hienNgay, homNay, laNgay, ngayCua, nga
 import {
   CAU_KHONG_THAP_PHAN,
   CAU_SO_AM,
+  CAU_SO_DEM_SAI,
   CAU_SO_SAI,
   CAU_THAP_PHAN_DAI,
   DON_TON_TOI_DA,
@@ -26,6 +27,8 @@ const sai = (thongBao: string) => ({ ok: false, thongBao });
 describe('Các câu báo (mục 17.3.11)', () => {
   it('đúng nguyên văn', () => {
     expect(CAU_SO_SAI).toBe('Số chưa đúng dạng. Ví dụ đúng: 1.234,5');
+    // Từ đợt 3 (mục 17.3.11, 18.15 điểm 13): ô đếm có câu riêng, ví dụ không có phần lẻ.
+    expect(CAU_SO_DEM_SAI).toBe('Số chưa đúng dạng. Ví dụ đúng: 1.234');
     expect(CAU_SO_AM).toBe('Không nhận số âm.');
     expect(CAU_KHONG_THAP_PHAN).toBe('Ô này chỉ nhận số nguyên, không có phần thập phân.');
     expect(CAU_THAP_PHAN_DAI).toBe('Chỉ ghi tối đa 3 chữ số sau dấu phẩy.');
@@ -158,10 +161,38 @@ describe('docSoDem(): ô đếm (số đơn còn tồn)', () => {
   it('không nhận phần thập phân (kể cả ",0"), không nhận số âm, không nhận dạng lạ, không vượt 9.999.999', () => {
     for (const chu of ['1,5', '1,0', '0,5', '1.234,5']) expect(docSoDem(chu), chu).toEqual(sai(CAU_KHONG_THAP_PHAN));
     for (const chu of ['-1', '\u22123']) expect(docSoDem(chu), chu).toEqual(sai(CAU_SO_AM));
-    for (const chu of ['1.5', '1,234.5', '12a', '1e3', '1 000', '1.23', '+1']) expect(docSoDem(chu), chu).toEqual(sai(CAU_SO_SAI));
+    for (const chu of ['1.5', '1,234.5', '12a', '1e3', '1 000', '1.23', '+1']) expect(docSoDem(chu), chu).toEqual(sai(CAU_SO_DEM_SAI));
     for (const chu of ['10.000.000', '10000000', '9'.repeat(40)]) expect(docSoDem(chu), chu.slice(0, 12)).toEqual(sai('Số tối đa là 9.999.999.'));
     expect(docSoDem('101', 100)).toEqual(sai('Số tối đa là 100.'));
     expect(docSoDem('100', 100)).toEqual(duoc(100));
+  });
+});
+
+describe('Ví dụ trong câu báo phải gõ lại được vào chính ô đó (mục 17.3.11, 18.15 điểm 13)', () => {
+  const viDu = (cau: string): string => /Ví dụ đúng: (\S+)$/.exec(cau)![1]!;
+
+  it('ô đếm: không câu báo nào của docSoDem đưa ra ví dụ có phần lẻ; ví dụ "1.234" gõ lại thì được nhận là 1234', () => {
+    expect(viDu(CAU_SO_DEM_SAI)).toBe('1.234');
+    expect(docSoDem(viDu(CAU_SO_DEM_SAI))).toEqual(duoc(1234));
+    // Ví dụ của ô tiền mà gõ vào ô đếm thì bị từ chối: đó là lý do ô đếm phải có câu riêng.
+    expect(docSoDem(viDu(CAU_SO_SAI))).toEqual(sai(CAU_KHONG_THAP_PHAN));
+    const DAU_VAO = ['1.5', '1,234.5', '12a', '1e3', '1 000', '1.23', '+1', 'abc', '1,,5', '.5', '1.', '1.2345', '١٢٣', '1_000', '0x10', '１２', '1,5', '1,0', '0,5', '-1', '10.000.000', ' x '];
+    for (const chu of DAU_VAO) {
+      const r = docSoDem(chu);
+      expect(r.ok, chu).toBe(false);
+      if (r.ok) continue;
+      // Không chữ số nào đi liền dấu phẩy rồi chữ số (dạng số có phần lẻ kiểu Việt Nam) trong câu báo của ô đếm.
+      expect(r.thongBao, chu).not.toMatch(/\d,\d/);
+      expect(r.thongBao, chu).not.toBe(CAU_SO_SAI);
+    }
+    // Sai dạng thì đúng câu của ô đếm, kể cả khi truyền mức tối đa riêng.
+    expect(docSoDem('12a', 100)).toEqual(sai(CAU_SO_DEM_SAI));
+  });
+
+  it('ô tiền: giữ câu cũ, ví dụ "1.234,5" gõ lại thì được nhận là 1.234.500 nghìn đồng; ô tiền không dùng câu của ô đếm', () => {
+    expect(viDu(CAU_SO_SAI)).toBe('1.234,5');
+    expect(docTienTrieu(viDu(CAU_SO_SAI))).toEqual(duoc(1_234_500));
+    for (const chu of ['1,234.5', '12a', '1e3', '1 000', '1.23', '+1']) expect(docTienTrieu(chu), chu).toEqual(sai(CAU_SO_SAI));
   });
 });
 

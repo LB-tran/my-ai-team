@@ -7,7 +7,7 @@ import type { MucChinh } from '@/components/ui';
 import type { Quyen } from '@/core/kieu';
 import { TEN_QUYEN } from '@/core/nhan';
 import { useDemCho } from '@/hooks/use-dem-cho';
-import { useCoDuLieuMau } from '@/hooks/use-trang-thai-he-thong';
+import { useCoDuLieuMau, useNgayGiaLap } from '@/hooks/use-trang-thai-he-thong';
 import { NutDangXuat } from './nut-dang-xuat';
 
 const HO_SO: MucChinh = { nhan: 'Hồ sơ đơn vị', href: '/don-vi' };
@@ -19,6 +19,7 @@ const MUC_THEO_QUYEN: Record<Quyen, MucChinh[]> = {
   DON_VI: [
     { nhan: 'Việc của đơn vị', href: '/viec-cua-don-vi' },
     { nhan: 'Số liệu nền', href: '/so-lieu-nen' },
+    { nhan: 'Báo cáo quý', href: '/bao-cao-quy' },
   ],
   THAM_DINH: [TONG_QUAN, CHO_XAC_NHAN, HO_SO, DANH_MUC],
   LANH_DAO: [TONG_QUAN, HO_SO, DANH_MUC],
@@ -29,9 +30,10 @@ export function KhungUngDung({ children }: { children: ReactNode }) {
   const toi = useToi();
   const { pathname } = useLocation();
   const coDuLieuMau = useCoDuLieuMau();
+  const ngayGiaLap = useNgayGiaLap();
 
   const dem = useDemCho(toi.quyen === 'THAM_DINH');
-  const soCho = dem.data ? dem.data.viec + dem.data.soLieuNen : undefined;
+  const soCho = dem.data ? dem.data.viec + dem.data.soLieuNen + dem.data.baoCaoQuy : undefined;
 
   const muc = MUC_THEO_QUYEN[toi.quyen].map((m) => ({
     ...m,
@@ -45,6 +47,7 @@ export function KhungUngDung({ children }: { children: ReactNode }) {
       hoTen={toi.tenHienThi}
       tenQuyen={TEN_QUYEN[toi.quyen]}
       coDuLieuMau={coDuLieuMau}
+      ngayGiaLap={ngayGiaLap}
       renderTenHeThong={({ className, children: ten }) => (
         <Link
           className={className}

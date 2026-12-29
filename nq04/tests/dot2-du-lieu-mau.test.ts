@@ -17,7 +17,16 @@ import type { BoThu } from './helpers/ung-dung';
 const GOC = path.resolve(import.meta.dirname, '..');
 const docTho = (ten: string): Buffer => readFileSync(path.join(GOC, 'mocks', ten));
 const docJson = (ten: string): unknown => JSON.parse(docTho(ten).toString('utf8'));
-/** Đúng năm tệp mà scripts/du-lieu-mau.ts đọc. */
+/**
+ * Năm tệp của đợt 2 trong bảy tệp mà scripts/du-lieu-mau.ts đọc. Hai tệp của đợt 3 (bao-cao-mau.json, tep-minh-hoa-2.pdf)
+ * được nạp và thử ở tests/dot3-du-lieu-mau.test.ts; ở đây không đưa vào, nên kết quả luôn có 0 báo cáo quý và đồng hồ
+ * nghiệp vụ không bị phần nạp dời đi.
+ *
+ * Số đếm dưới đây đếm tay từ mocks/ (lượt kiểm toán đợt 3): 56 việc đã khai (22 hoàn thành, 3 không phát sinh, 7 chờ xác
+ * nhận hoàn thành, 2 chờ xác nhận không phát sinh, 2 trả lại, 10 đang làm, 10 chưa làm); 30 minh chứng, trong đó 12 có tệp
+ * (10 văn bản kèm tệp, 2 chỉ có tệp); 11 số liệu nền (8 đã xác nhận, 1 nháp, 1 đã gửi, 1 trả lại). Đợt 3 thêm việc và số
+ * liệu nền đã xác nhận cho vài đơn vị mẫu để các đơn vị đó gửi được báo cáo quý (kiến trúc mục 18.10).
+ */
 const docMocks = (): Required<VaoNapMau> => ({
   donVi: docJson('don-vi-mau.json'),
   taiKhoanBan: docJson('tai-khoan-ban-mau.json'),
@@ -70,15 +79,17 @@ async function vaoTaiKhoanThu(bo: BoThu, ket: KetQuaNapMau, tenDangNhap: string)
 }
 
 describe('Nạp đủ dữ liệu mẫu đợt 2 (mục 17.3.13)', () => {
-  it('hôm nay 29/12/2026: 23 đơn vị, 25 tài khoản, 35 việc, 4 số liệu nền; in mật khẩu đúng 8 tài khoản; tệp minh họa được chép riêng cho từng minh chứng', async () => {
+  it('hôm nay 29/12/2026: 23 đơn vị, 25 tài khoản, 56 việc, 11 số liệu nền; in mật khẩu đúng 8 tài khoản; tệp minh họa được chép riêng cho từng minh chứng', async () => {
     datNgay('2026-12-29');
     const bo = await boMoi();
     const ket = await bo.dv.duLieuMau.nap(docMocks());
     expect({ ...ket, taiKhoanThu: ket.taiKhoanThu.map((t) => t.tenDangNhap).sort() }).toEqual({
       soDonViDaTao: 23,
       soTaiKhoanDaTao: 25,
-      soViecDaNap: 35,
-      soSoLieuNenDaNap: 4,
+      soViecDaNap: 56,
+      soSoLieuNenDaNap: 11,
+      soBaoCaoDaNap: 0,
+      canDatNgayGiaLap: null,
       soDaCo: 0,
       taiKhoanThu: ['canbo_mau1', 'coquan_maua', 'coquan_maud', 'coquan_maue', 'lanhdao_mau1', 'phuong_mau01', 'so_maua', 'xa_mau01'],
     });
@@ -86,17 +97,19 @@ describe('Nạp đủ dữ liệu mẫu đợt 2 (mục 17.3.13)', () => {
     expect(new Set(ket.taiKhoanThu.map((t) => t.matKhauTam)).size).toBe(8);
     for (const t of ket.taiKhoanThu) expect(t.matKhauTam.length).toBeGreaterThanOrEqual(10);
     expect(await bo.db.taiKhoan.count({ where: { laMau: true, phaiDoiMatKhau: false } })).toBe(0);
-    // 7 minh chứng có tệp (5 văn bản kèm tệp, 2 chỉ có tệp) → 7 tệp riêng trên đĩa, cùng nội dung với tệp minh họa.
-    expect(await dem(bo)).toEqual({ donViMau: 23, taiKhoanMau: 25, viec: 35, minhChung: 19, tep: 7, soLieuNen: 4, tepTrenDia: 7 });
+    // 12 minh chứng có tệp (10 văn bản kèm tệp, 2 chỉ có tệp) → 12 tệp riêng trên đĩa, cùng nội dung với tệp minh họa.
+    expect(await dem(bo)).toEqual({ donViMau: 23, taiKhoanMau: 25, viec: 56, minhChung: 30, tep: 12, soLieuNen: 11, tepTrenDia: 12 });
     const bamMau = sha256(docTho('tep-minh-hoa.pdf'));
     for (const t of tepTrongKho(bo)) expect(sha256(readFileSync(t))).toBe(bamMau);
     const dongTep = await bo.db.tep.findMany();
-    expect(new Set(dongTep.map((t) => t.maLuu)).size).toBe(7);
+    expect(new Set(dongTep.map((t) => t.maLuu)).size).toBe(12);
     expect(dongTep.every((t) => t.bam === bamMau && t.tenGoc === 'tep-minh-hoa.pdf')).toBe(true);
     // Không tệp nào rơi vào kho mã.
     expect(bo.env.THU_MUC_TEP.startsWith(GOC + path.sep)).toBe(false);
-    // Danh mục đã được nạp kèm.
-    expect([await bo.db.nhiemVu.count(), await bo.db.kyBaoCao.count()]).toEqual([79, 1]);
+    // Danh mục đã được nạp kèm; từ đợt 3 có thêm bốn kỳ quý năm 2027 (đều chưa mở vì không nạp báo cáo quý) và 20 chỉ tiêu.
+    expect([await bo.db.nhiemVu.count(), await bo.db.kyBaoCao.count(), await bo.db.chiTieu.count()]).toEqual([79, 5, 20]);
+    expect(await bo.db.kyBaoCao.count({ where: { loai: 'QUY', trangThai: 'CHUA_MO' } })).toBe(4);
+    expect(await bo.db.baoCaoKy.count()).toBe(0);
     // Mật khẩu tạm không nằm trong CSDL hay nhật ký.
     const tho = bo.csdl.docTho().toString('latin1');
     for (const t of ket.taiKhoanThu) expect(tho.includes(t.matKhauTam), t.tenDangNhap).toBe(false);
@@ -123,13 +136,13 @@ describe('Nạp đủ dữ liệu mẫu đợt 2 (mục 17.3.13)', () => {
     }
     expect([...tinhTrang.keys()].sort()).toEqual([...CAC_TINH_TRANG_VIEC].sort());
     expect([...tinhTrang.values()].reduce((a, b) => a + b, 0)).toBe(soViecCoHan);
-    // 35 việc đã khai; phần còn lại là "Chưa có số liệu".
-    expect(soViecCoHan - tinhTrang.get('CHUA_CO_SO_LIEU')!).toBe(35);
+    // 56 việc đã khai; phần còn lại là "Chưa có số liệu".
+    expect(soViecCoHan - tinhTrang.get('CHUA_CO_SO_LIEU')!).toBe(56);
     expect([...nen.keys()].sort()).toEqual([...CAC_TRANG_THAI_BAO_CAO, 'null'].sort());
-    expect([nen.get('NHAP'), nen.get('DA_GUI'), nen.get('DA_XAC_NHAN'), nen.get('TRA_LAI'), nen.get('null')]).toEqual([1, 1, 1, 1, 19]);
+    expect([nen.get('NHAP'), nen.get('DA_GUI'), nen.get('DA_XAC_NHAN'), nen.get('TRA_LAI'), nen.get('null')]).toEqual([1, 1, 8, 1, 12]);
     // Hàng chờ của Phòng 2 có việc và có số liệu nền để thử ngay.
-    const demCho = doi<{ viec: number; soLieuNen: number }>(await p2.get('/api/tham-dinh/dem'));
-    expect(demCho).toEqual({ viec: 7, soLieuNen: 1 });
+    const demCho = doi<{ viec: number; soLieuNen: number; baoCaoQuy: number }>(await p2.get('/api/tham-dinh/dem'));
+    expect(demCho).toEqual({ viec: 9, soLieuNen: 1, baoCaoQuy: 0 });
     // Số 0 và "chưa có số liệu" đều có trong dữ liệu mẫu và không lẫn nhau.
     const theoTen = async (ten: string): Promise<SoLieuNen> => doi<SoLieuNen>(await p2.get(`/api/don-vi/${donVi.find((d) => d.ten === ten)!.id}/so-lieu-nen`));
     expect([(await theoTen('Xã Mẫu 05')).conPhaiThuHoiNghin, (await theoTen('Xã Mẫu 05')).donTon]).toEqual([0, 0]);
@@ -143,7 +156,8 @@ describe('Nạp đủ dữ liệu mẫu đợt 2 (mục 17.3.13)', () => {
     const bo = await boMoi();
     await bo.dv.duLieuMau.nap(docMocks());
     const xn = await bo.db.nhatKy.findMany({ where: { hanhDong: 'viec.xac_nhan' } });
-    expect(xn).toHaveLength(14);
+    // 22 việc hoàn thành và 3 việc không phát sinh đã được xác nhận.
+    expect(xn).toHaveLength(25);
     const chiTiet = xn.map((n) => n.chiTiet as { maViec: string; tenDonVi: string; daNhanBanMat?: boolean; camKetKhacNguoiNhap?: boolean });
     expect(chiTiet.filter((c) => c.camKetKhacNguoiNhap).map((c) => `${c.tenDonVi}|${c.maViec}`).sort()).toEqual(['Cơ quan Mẫu E|BCD-04', 'Cơ quan Mẫu E|BNC-01']);
     expect(chiTiet.filter((c) => c.daNhanBanMat).map((c) => `${c.tenDonVi}|${c.maViec}`)).toEqual(['Xã Mẫu 05|CHUNG-01']);
@@ -170,18 +184,20 @@ describe('Nạp đủ dữ liệu mẫu đợt 2 (mục 17.3.13)', () => {
     const nkTruoc = await bo.db.nhatKy.count();
     datNgay('2027-01-20');
     const lan2 = await bo.dv.duLieuMau.nap(docMocks());
-    expect(lan2).toEqual({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soViecDaNap: 0, soSoLieuNenDaNap: 0, soDaCo: 25, taiKhoanThu: [] });
+    expect(lan2).toEqual({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soViecDaNap: 0, soSoLieuNenDaNap: 0, soBaoCaoDaNap: 0, canDatNgayGiaLap: null, soDaCo: 25, taiKhoanThu: [] });
     expect(await dem(bo)).toEqual(truoc);
     expect((await bo.db.taiKhoan.findMany({ where: { laMau: true }, orderBy: { id: 'asc' }, select: { matKhauBam: true } })).map((t) => t.matKhauBam)).toEqual(bamTruoc);
     expect(await bo.db.nhatKy.count()).toBe(nkTruoc);
   });
 
-  it.each(['2027-01-02', '2027-03-20', '2027-12-31'])('nạp được vào ngày %s (mọi việc hạn 2026 đã quá hạn): vẫn đủ 35 việc, 4 số liệu nền', async (ngay) => {
+  it.each(['2027-01-02', '2027-03-20', '2027-12-31'])('nạp được vào ngày %s (mọi việc hạn 2026 đã quá hạn): vẫn đủ 56 việc, 11 số liệu nền', async (ngay) => {
     datNgay(ngay);
     const bo = await boMoi();
     const ket = await bo.dv.duLieuMau.nap(docMocks());
-    expect([ket.soDonViDaTao, ket.soViecDaNap, ket.soSoLieuNenDaNap]).toEqual([23, 35, 4]);
-    expect(await dem(bo)).toMatchObject({ viec: 35, tep: 7, soLieuNen: 4, tepTrenDia: 7 });
+    expect([ket.soDonViDaTao, ket.soViecDaNap, ket.soSoLieuNenDaNap]).toEqual([23, 56, 11]);
+    expect(await dem(bo)).toMatchObject({ viec: 56, tep: 12, soLieuNen: 11, tepTrenDia: 12 });
+    // Tám số liệu nền đã xác nhận đều xác nhận được dù mọi việc năm 2026 đã quá hạn.
+    expect(await bo.db.soLieuNen.count({ where: { trangThai: 'DA_XAC_NHAN' } })).toBe(8);
     // Việc đang làm đã quá hạn đều có lý do chậm và ngày dự kiến từ hôm nay trở đi.
     const dangLam = await bo.db.viecDonVi.findMany({ where: { trangThai: { in: ['CHUA_LAM', 'DANG_LAM'] } }, include: { nhiemVu: true } });
     for (const v of dangLam.filter((x) => x.nhiemVu.hanNgay! < ngay)) {
@@ -201,13 +217,13 @@ describe('Nạp lỗi giữa chừng thì hủy toàn bộ lượt nạp (mục 
     viec.push({ ...viec[0]!, donVi: 'Xã Mẫu 09', maViec: 'BTC-01' });
     await expect(bo.dv.duLieuMau.nap({ ...m, viec })).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
-      message: 'Phần tử thứ 36 của viec-mau.json (Xã Mẫu 09, BTC-01): Đơn vị này không có việc có thời hạn mang mã này.',
+      message: 'Phần tử thứ 57 của viec-mau.json (Xã Mẫu 09, BTC-01): Đơn vị này không có việc có thời hạn mang mã này.',
     });
     expect(await dem(bo)).toEqual({ donViMau: 0, taiKhoanMau: 0, viec: 0, minhChung: 0, tep: 0, soLieuNen: 0, tepTrenDia: 0 });
     expect(await bo.dv.duLieuMau.coDuLieuMau()).toBe(false);
     // Nạp lại bằng tệp đúng thì chạy bình thường.
     const ket = await bo.dv.duLieuMau.nap(m);
-    expect([ket.soDonViDaTao, ket.soViecDaNap, ket.taiKhoanThu.length]).toEqual([23, 35, 8]);
+    expect([ket.soDonViDaTao, ket.soViecDaNap, ket.taiKhoanThu.length]).toEqual([23, 56, 8]);
   });
 
   it('tệp mẫu sai cấu trúc (thừa khóa, sai kiểu) → từ chối trước khi tạo bất cứ thứ gì', async () => {
@@ -244,12 +260,12 @@ describe('Xóa dữ liệu mẫu xóa hết phần của đợt 2 (mục 17.11 �
     doi(await xa.goi('PUT', `/api/ban-nhap/viec:${chung05.id}`, { body: { duLieu: { lyDoCham: 'nháp mẫu' } } }));
     doi(await xa.goi('PUT', '/api/ban-nhap/so-lieu-nen', { body: { duLieu: { x: 1 } } }));
     expect(await bo.db.banNhap.count()).toBe(2);
-    expect(tepTrongKho(bo)).toHaveLength(7);
+    expect(tepTrongKho(bo)).toHaveLength(12);
     const nkTruoc = await bo.db.nhatKy.count();
 
     // Sai cụm từ: không xóa gì.
     expect((await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA' })).status).toBe(400);
-    expect(await dem(bo)).toMatchObject({ donViMau: 23, viec: 35, tepTrenDia: 7 });
+    expect(await dem(bo)).toMatchObject({ donViMau: 23, viec: 56, tepTrenDia: 12 });
 
     const res = await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA DU LIEU MAU' });
     expect(res.status).toBe(200);
@@ -260,15 +276,16 @@ describe('Xóa dữ liệu mẫu xóa hết phần của đợt 2 (mục 17.11 �
     // Phiên của tài khoản mẫu chết ngay.
     expect((await xa.get('/api/viec-cua-toi')).status).toBe(401);
     // Thứ không phải dữ liệu mẫu còn nguyên.
-    expect([await bo.db.nhomNhiemVu.count(), await bo.db.nhiemVu.count(), await bo.db.kyBaoCao.count()]).toEqual([14, 79, 1]);
+    expect([await bo.db.nhomNhiemVu.count(), await bo.db.nhiemVu.count(), await bo.db.kyBaoCao.count()]).toEqual([14, 79, 5]);
+    expect([await bo.db.chiTieu.count(), await bo.db.cauHinh.count()]).toEqual([20, 6]);
     expect(await bo.db.taiKhoan.count()).toBe(1);
     expect(await bo.db.nhatKy.count()).toBe(nkTruoc + 1);
     const cuoi = await bo.db.nhatKy.findFirstOrThrow({ orderBy: { id: 'desc' } });
     expect([cuoi.hanhDong, cuoi.tenDangNhap, cuoi.chiTiet]).toEqual(['du_lieu_mau.xoa', 'quantri', { soDonViDaXoa: 23, soTaiKhoanDaXoa: 25 }]);
     // Xóa xong nạp lại được, ra đúng số cũ.
     const lai = await bo.dv.duLieuMau.nap(docMocks());
-    expect([lai.soDonViDaTao, lai.soViecDaNap, lai.soSoLieuNenDaNap, lai.taiKhoanThu.length]).toEqual([23, 35, 4, 8]);
-    expect(await dem(bo)).toMatchObject({ viec: 35, tep: 7, tepTrenDia: 7 });
+    expect([lai.soDonViDaTao, lai.soViecDaNap, lai.soSoLieuNenDaNap, lai.taiKhoanThu.length]).toEqual([23, 56, 11, 8]);
+    expect(await dem(bo)).toMatchObject({ viec: 56, tep: 12, tepTrenDia: 12 });
   });
 
   it('có đơn vị thật: lệnh nạp từ chối (không nạp vào bản chính); xóa dữ liệu mẫu không đụng việc, tệp, số liệu nền của đơn vị thật', async () => {

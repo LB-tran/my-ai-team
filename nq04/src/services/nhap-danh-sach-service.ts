@@ -7,7 +7,7 @@ import { conflict, fileInvalid, invalidState, notFound } from '@/core/errors';
 import type { DongXemTruoc, KetQuaNhap, XemTruoc } from '@/core/kieu';
 import { kiemTraDanhSach } from '@/core/nhap-danh-sach';
 import type { AnhChupHeThong, DongTho } from '@/core/nhap-danh-sach';
-import { PHUT, bayGio } from '@/core/thoi-gian';
+import { PHUT, gioThat } from '@/core/thoi-gian';
 import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from './audit-service';
 import { docDanhSachDonVi } from './doc-tep-xlsx';
@@ -73,7 +73,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
       tenTep: lo.tenTep,
       taoLuc: lo.taoLuc.toISOString(),
       hetHanLuc: lo.hetHanLuc.toISOString(),
-      trangThai: trangThai === 'CHO_XAC_NHAN' && lo.hetHanLuc <= bayGio() ? 'HET_HAN' : trangThai,
+      trangThai: trangThai === 'CHO_XAC_NHAN' && lo.hetHanLuc <= gioThat() ? 'HET_HAN' : trangThai,
       dem,
       dong,
     };
@@ -90,7 +90,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
   function doiHoiConCho(lo: LoNhap): void {
     if (lo.trangThai === 'DA_THUC_HIEN') throw invalidState('Danh sách này đã được tạo tài khoản rồi.');
     if (lo.trangThai !== 'CHO_XAC_NHAN') throw invalidState('Lần nhập danh sách này đã bị hủy. Tải tệp lên lại.');
-    if (lo.hetHanLuc <= bayGio()) throw invalidState('Bản xem trước đã quá 30 phút. Tải tệp lên lại.');
+    if (lo.hetHanLuc <= gioThat()) throw invalidState('Bản xem trước đã quá 30 phút. Tải tệp lên lại.');
   }
 
   /** `tenTep`: tên gốc, controller đã giải mã URL từ header X-Ten-Tep. */
@@ -100,7 +100,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
     const tho = await docDanhSachDonVi(vao.tep);
     const { dong, dem } = kiemTraDanhSach(tho, await chupHeThong(db));
     const duLieu: DuLieuLo = { tho, dong, dem, dauVet: dauVetCua(dong) };
-    const luc = bayGio();
+    const luc = gioThat();
     const lo = await giaoDich(db, async (tx) => {
       // Mỗi quản trị chỉ giữ một lô chờ: tải tệp mới là bỏ bản xem trước cũ.
       await tx.loNhap.updateMany({

@@ -11,6 +11,7 @@ import {
   ONgay,
   OVietTiep,
   ThongBao,
+  DongHuyXacNhan,
 } from '@/components/ui';
 import type { TinhTrangChonViec } from '@/components/ui';
 import type { Ngay, ViecChiTiet } from '@/core/kieu';
@@ -20,7 +21,7 @@ import { CAU_THIEU_BAN_KE_HOACH, duBanKeHoach, kiemDoanVan, kiemGuiHoanThanh, ki
 import { useBanNhap } from '@/hooks/use-ban-nhap';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
-import { gioNgay } from './hien-viec';
+import { gioNgay, ngayVN } from './hien-viec';
 import { LoiGhi, loiTheoO } from './loi-ghi';
 import { MinhChungViec, VAN_BAN_TRONG } from './minh-chung-viec';
 import type { VanBanDangGo } from './minh-chung-viec';
@@ -218,6 +219,7 @@ export function CapNhatViec({ viec, homNay, onCapNhat, onTaiLai }: Props) {
   return (
     <>
       {nhap.gioKhoiPhuc && <DongKhoiPhucNhap gioLuu={nhap.gioKhoiPhuc} onBo={boNhap} />}
+      {viec.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(viec.huyXacNhan.luc)} lyDo={viec.huyXacNhan.lyDo} />}
       <KhoiCapNhatViec
         ma={nv.ma}
         noiDung={nv.noiDung}

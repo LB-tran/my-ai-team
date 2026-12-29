@@ -3,7 +3,7 @@ import { dinhDangNgayGio } from '@app/lib/dinh-dang';
 import { DauHieuViec, NhanTinhTrangViec } from '@/components/ui';
 import type { DongViec, NhomViec } from '@/components/ui';
 import type { NhomHienThi, ViecHienThi } from '@/core/kieu';
-import { ngayHaiChuSoTrongChu } from '@/core/ngay';
+import { hienNgay, ngayCua, ngayHaiChuSoTrongChu } from '@/core/ngay';
 import { TEN_TRANG_THAI_VIEC } from '@/core/nhan';
 
 const TEN_NHOM: Record<NhomHienThi, string> = {
@@ -53,3 +53,6 @@ export function theoNhom(ds: ViecHienThi[]): NhomViec[] {
 }
 
 export const gioNgay = (iso: string): string => dinhDangNgayGio(iso).split(' ').reverse().join(' ');
+
+/** Ngày (giờ Việt Nam) của một thời điểm, "dd/mm/yyyy". */
+export const ngayVN = (iso: string): string => hienNgay(ngayCua(new Date(iso)));

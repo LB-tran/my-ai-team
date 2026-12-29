@@ -11,7 +11,7 @@ import { conflict, fieldError, invalidState, notFound, validationError } from '@
 import type { PhieuGiao, Quyen, TaiKhoan } from '@/core/kieu';
 import { kiemTraMatKhauMoi } from '@/core/mat-khau';
 import type { DonViSeTao } from '@/core/nhap-danh-sach';
-import { bayGio } from '@/core/thoi-gian';
+import { gioThat } from '@/core/thoi-gian';
 import { ghiNhatKy } from '@/services/audit-service';
 import { chaySongSong, giaoDich, laLoiTrungKhoa } from '@/services/giao-dich';
 import type { Db, Tx } from '@/services/giao-dich';
@@ -64,7 +64,7 @@ export async function taoDonViKemTaiKhoan(
   matKhau: readonly MatKhauDaBam[],
   tuyChon: { taoBoiId: number | null; laMau: boolean },
 ): Promise<void> {
-  const luc = bayGio();
+  const luc = gioThat();
   const chung = { laMau: tuyChon.laMau, taoLuc: luc, capNhatLuc: luc };
   const daTao = await tx.donVi.createManyAndReturn({
     data: donVi.map((d) => ({
@@ -111,7 +111,7 @@ export function taoAccountService(db: Db, phieuGiao: PhieuGiaoService) {
     const matKhauBam = await bamMatKhau(matKhau);
     try {
       return await giaoDich(db, async (tx) => {
-        const luc = bayGio();
+        const luc = gioThat();
         const t = await tx.taiKhoan.create({
           data: {
             tenDangNhap: TEN_QUAN_TRI,
@@ -144,7 +144,7 @@ export function taoAccountService(db: Db, phieuGiao: PhieuGiaoService) {
     doiHoiMatKhauDat(matKhau);
     const matKhauBam = await bamMatKhau(matKhau);
     return giaoDich(db, async (tx) => {
-      const luc = bayGio();
+      const luc = gioThat();
       const t = await tx.taiKhoan.update({
         where: { tenDangNhap: TEN_QUAN_TRI },
         data: {
@@ -190,7 +190,7 @@ export function taoAccountService(db: Db, phieuGiao: PhieuGiaoService) {
     const matKhauBam = await bamMatKhau(matKhauTam);
     try {
       const taiKhoan = await giaoDich(db, async (tx) => {
-        const luc = bayGio();
+        const luc = gioThat();
         const t = await tx.taiKhoan.create({
           data: {
             tenDangNhap,
@@ -231,7 +231,7 @@ export function taoAccountService(db: Db, phieuGiao: PhieuGiaoService) {
         const con = await tx.taiKhoan.count({ where: { quyen: 'QUAN_TRI', biKhoa: false, id: { not: id } } });
         if (con === 0) throw invalidState('Không thể khóa tài khoản quản trị đang hoạt động cuối cùng.');
       }
-      const t = await tx.taiKhoan.update({ where: { id }, data: { biKhoa: true, capNhatLuc: bayGio() }, select: cotTaiKhoan });
+      const t = await tx.taiKhoan.update({ where: { id }, data: { biKhoa: true, capNhatLuc: gioThat() }, select: cotTaiKhoan });
       const soPhienThuHoi = await thuHoiPhien(tx, id);
       await ghiNhatKy(tx, {
         hanhDong: 'tai_khoan.khoa',
@@ -251,7 +251,7 @@ export function taoAccountService(db: Db, phieuGiao: PhieuGiaoService) {
       if (!truoc) throw notFound(KHONG_TIM_THAY);
       const t = await tx.taiKhoan.update({
         where: { id },
-        data: { biKhoa: false, khoaDen: null, soLanSai: 0, capNhatLuc: bayGio() },
+        data: { biKhoa: false, khoaDen: null, soLanSai: 0, capNhatLuc: gioThat() },
         select: cotTaiKhoan,
       });
       await ghiNhatKy(tx, {
@@ -266,7 +266,7 @@ export function taoAccountService(db: Db, phieuGiao: PhieuGiaoService) {
 
   /** Không mở `biKhoa`: đặt lại mật khẩu và mở khóa là hai quyết định khác nhau. */
   const duLieuDatLai = (matKhauBam: string) => {
-    const luc = bayGio();
+    const luc = gioThat();
     return { matKhauBam, phaiDoiMatKhau: true, soLanSai: 0, khoaDen: null, doiMatKhauLuc: luc, capNhatLuc: luc };
   };
 

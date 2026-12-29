@@ -97,11 +97,20 @@ describe('Nội dung thư mục mocks/ (mục 11, 17.3.13)', () => {
     ]);
   });
 
-  it('mocks/ chỉ gồm sáu tệp đã biết; không có mật khẩu hay khóa bí mật nào trong mọi tệp văn bản của mocks/', async () => {
+  it('mocks/ chỉ gồm tám tệp đã biết; không có mật khẩu hay khóa bí mật nào trong mọi tệp văn bản của mocks/', async () => {
     // Danh sách ghi cứng có chủ ý: thêm tệp mới vào mocks/ thì phải rà nội dung rồi mới thêm tên vào đây.
-    // tep-minh-hoa.pdf là tệp nhị phân duy nhất, được kiểm chặt ở tests/quet-tinh.test.ts.
+    // Đợt 3 (mục 18.10) thêm bao-cao-mau.json và tep-minh-hoa-2.pdf (đã rà; hai tệp PDF được kiểm chặt ở tests/quet-tinh.test.ts).
     const tep = readdirSync(path.join(GOC, 'mocks')).sort();
-    expect(tep).toEqual(['README.md', 'don-vi-mau.json', 'so-lieu-nen-mau.json', 'tai-khoan-ban-mau.json', 'tep-minh-hoa.pdf', 'viec-mau.json']);
+    expect(tep).toEqual([
+      'README.md',
+      'bao-cao-mau.json',
+      'don-vi-mau.json',
+      'so-lieu-nen-mau.json',
+      'tai-khoan-ban-mau.json',
+      'tep-minh-hoa-2.pdf',
+      'tep-minh-hoa.pdf',
+      'viec-mau.json',
+    ]);
     for (const ten of tep.filter((t) => !t.endsWith('.pdf'))) {
       const s = await readFile(path.join(GOC, 'mocks', ten), 'utf8');
       expect(s, ten).not.toMatch(/"(matKhau\w*|password|pass|secret|token)"\s*:/i);
@@ -118,6 +127,49 @@ describe('Nội dung thư mục mocks/ (mục 11, 17.3.13)', () => {
       for (const [i, x] of ds.entries()) expect(tenMau.has(x.donVi as string), `${ten}, phần tử ${i}: ${String(x.donVi)}`).toBe(true);
     }
   });
+
+  it('tệp báo cáo quý mẫu (đợt 3, mục 18.10): chỉ nhắc đơn vị mẫu và tài khoản mẫu của Ban; người lập luôn là tên mẫu; ngày giả lập và bốn kỳ đúng kiến trúc', async () => {
+    interface BaoCaoMau {
+      donVi: string;
+      nam: number;
+      quy: number;
+      trangThai: string;
+      nguoiLap?: { hoTen: string; sdt: string } | null;
+      xacNhanBoi?: string;
+      traLaiBoi?: string;
+      tep?: string | null;
+    }
+    const d = JSON.parse(await readFile(path.join(GOC, 'mocks', 'bao-cao-mau.json'), 'utf8')) as {
+      ngayGiaLap: string;
+      ky: { nam: number; quy: number; trangThai: string; hanNop: string }[];
+      baoCao: BaoCaoMau[];
+    };
+    expect(Object.keys(d).sort()).toEqual(['baoCao', 'ghiChu', 'ky', 'ngayGiaLap']);
+    // Ngày giả lập của bản thử: giữa tháng 7 năm 2027, quý I đã khóa, quý II đang mở, quý III và IV chưa mở.
+    expect(d.ngayGiaLap).toBe('2027-07-15');
+    expect(d.ky).toEqual([
+      { nam: 2027, quy: 1, trangThai: 'DA_KHOA', hanNop: '2027-04-10' },
+      { nam: 2027, quy: 2, trangThai: 'DANG_MO', hanNop: '2027-07-10' },
+      { nam: 2027, quy: 3, trangThai: 'CHUA_MO', hanNop: '2027-10-10' },
+      { nam: 2027, quy: 4, trangThai: 'CHUA_MO', hanNop: '2028-01-10' },
+    ]);
+    const tenMau = new Set(donViMau.map((x) => x.ten));
+    const thamDinhMau = new Set(banMau.filter((b) => b.quyen === 'THAM_DINH').map((b) => b.tenDangNhap));
+    expect(d.baoCao.length).toBeGreaterThan(0);
+    for (const [i, b] of d.baoCao.entries()) {
+      const o = `bao-cao-mau.json, phần tử ${i}`;
+      expect(tenMau.has(b.donVi), `${o}: ${b.donVi}`).toBe(true);
+      expect([2027, [1, 2].includes(b.quy)], o).toEqual([b.nam, true]);
+      for (const ten of [b.xacNhanBoi, b.traLaiBoi]) if (ten !== undefined) expect(thamDinhMau.has(ten), `${o}: ${ten}`).toBe(true);
+      if (b.nguoiLap) expect(b.nguoiLap.hoTen, o).toBe('Người lập (mẫu)');
+      if (b.tep != null) expect(['tep-minh-hoa.pdf', 'tep-minh-hoa-2.pdf'], o).toContain(b.tep);
+    }
+    // Mỗi đơn vị mỗi kỳ nhiều nhất một báo cáo; quý I (đã khóa) chỉ có báo cáo đã xác nhận.
+    expect(new Set(d.baoCao.map((b) => `${b.donVi}|${b.quy}`)).size).toBe(d.baoCao.length);
+    expect([...new Set(d.baoCao.filter((b) => b.quy === 1).map((b) => b.trangThai))]).toEqual(['DA_XAC_NHAN']);
+    // Quý II có đủ bốn trạng thái để thử các màn của Phòng 2.
+    expect([...new Set(d.baoCao.filter((b) => b.quy === 2).map((b) => b.trangThai))].sort()).toEqual(['DA_GUI', 'DA_XAC_NHAN', 'NHAP', 'TRA_LAI']);
+  });
 });
 
 describe('Nạp dữ liệu mẫu', () => {
@@ -131,10 +183,10 @@ describe('Nạp dữ liệu mẫu', () => {
   });
   afterAll(() => bo.dong());
 
-  it('CSDL trống: coDuLieuMau = false; người chưa đăng nhập chỉ biết đúng một cờ đúng/sai', async () => {
+  it('CSDL trống: coDuLieuMau = false; người chưa đăng nhập chỉ biết đúng cờ đúng/sai đó và ngày giả lập (đợt 3: null khi chạy theo ngày thật)', async () => {
     const res = await request(bo.app).get('/api/he-thong/trang-thai');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ data: { coDuLieuMau: false } });
+    expect(res.body).toEqual({ data: { coDuLieuMau: false, ngayGiaLap: null } });
   });
 
   it('nạp: tạo đủ đơn vị mẫu và tài khoản mẫu theo mocks/, tất cả mang cờ laMau; in ra đúng 8 tài khoản thử (6 của đơn vị, 2 của Ban)', async () => {
@@ -158,7 +210,8 @@ describe('Nạp dữ liệu mẫu', () => {
 
   it('có dữ liệu mẫu: coDuLieuMau = true (kể cả với người chưa đăng nhập, để trang Đăng nhập hiện dải "Số liệu minh họa")', async () => {
     const res = await request(bo.app).get('/api/he-thong/trang-thai');
-    expect(res.body).toEqual({ data: { coDuLieuMau: true } });
+    // Test này không đặt NGAY_GIA_LAP nên dù có dữ liệu mẫu, ngày giả lập vẫn là null (thử đủ ở tests/dot3-dong-ho.test.ts).
+    expect(res.body).toEqual({ data: { coDuLieuMau: true, ngayGiaLap: null } });
   });
 
   it('tám tài khoản thử đăng nhập được bằng mật khẩu in ra, đúng quyền, và bị buộc đổi mật khẩu', async () => {
@@ -189,7 +242,17 @@ describe('Nạp dữ liệu mẫu', () => {
     const lai = await bo.dv.duLieuMau.nap(await docMocks());
     // Từ đợt 2 kết quả có thêm số việc và số liệu nền đã nạp (mục 17.3.13). Ở đây chỉ nạp đơn vị và tài khoản nên cả hai là 0;
     // nạp đủ việc, minh chứng, tệp, số liệu nền mẫu được thử ở tests/dot2-du-lieu-mau.test.ts.
-    expect(lai).toEqual({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soViecDaNap: 0, soSoLieuNenDaNap: 0, soDaCo: SO_TAI_KHOAN, taiKhoanThu: [] });
+    // Từ đợt 3 thêm số báo cáo quý đã nạp và ngày giả lập cần đặt (mục 18.10, 18.15 điểm 13); không nạp báo cáo thì 0 và null.
+    expect(lai).toEqual({
+      soDonViDaTao: 0,
+      soTaiKhoanDaTao: 0,
+      soViecDaNap: 0,
+      soSoLieuNenDaNap: 0,
+      soBaoCaoDaNap: 0,
+      canDatNgayGiaLap: null,
+      soDaCo: SO_TAI_KHOAN,
+      taiKhoanThu: [],
+    });
     expect(await bo.db.donVi.count()).toBe(SO_DON_VI);
     expect(await bo.db.taiKhoan.findMany({ where: { laMau: true }, select: { id: true, matKhauBam: true }, orderBy: { id: 'asc' } })).toEqual(bamTruoc);
     expect(await bo.db.nhatKy.count({ where: { hanhDong: 'du_lieu_mau.nap' } })).toBe(nkTruoc);
@@ -327,7 +390,7 @@ describe('Xóa dữ liệu mẫu', () => {
     expect((await phienThat.get('/api/auth/me')).status).toBe(200);
     expect((await qt.get('/api/auth/me')).status).toBe(200);
     expect((await new Khach(bo.app).dangNhap(t.tenDangNhap, t.matKhauTam)).status).toBe(401);
-    expect((await request(bo.app).get('/api/he-thong/trang-thai')).body).toEqual({ data: { coDuLieuMau: false } });
+    expect((await request(bo.app).get('/api/he-thong/trang-thai')).body).toEqual({ data: { coDuLieuMau: false, ngayGiaLap: null } });
     expect((await qt.get('/api/quan-tri/du-lieu-mau')).body).toEqual({ data: { coDuLieuMau: false, soDonVi: 0, soTaiKhoan: 0 } });
   });
 

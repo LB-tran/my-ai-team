@@ -2,9 +2,13 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 2**.
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 3** (báo cáo quý).
 
-## Đợt 2 có gì
+## Đợt 3 có gì
+
+- Báo cáo quý: đơn vị nhập 12 số và các ô riêng, hệ thống tự tính sáu số, kết quả việc thường xuyên, khó khăn, đề xuất, số báo cáo, ngày ký, người lập, tệp PDF đã ký số.
+- Kiểm tra trước khi gửi: tám điều chặn và các cảnh báo; cảnh báo tăng giảm, ký trước ngày cuối quý và nộp sau hạn hiện cho đơn vị và Phòng 2, cảnh báo số cao bất thường chỉ Phòng 2 và Lãnh đạo thấy.
+- Quản trị mở, khóa, mở lại kỳ báo cáo quý và sửa hạn nộp; Phòng 2 xác nhận, trả lại, hủy xác nhận báo cáo quý.
 
 - Danh mục 79 nhiệm vụ, chia theo 14 nhóm, xem được ở mục **Danh mục nhiệm vụ**.
 - Trang **Việc của đơn vị**: mỗi đơn vị thấy đúng việc của mình, khai tình trạng từng việc có thời hạn, gắn minh chứng (văn bản, tệp PDF hoặc dấu "Gửi theo đường văn bản mật"), và gửi Phòng 2 xác nhận. Việc quá hạn tự hiện.
@@ -16,11 +20,10 @@ Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 2**.
 
 Nhật ký các thao tác quan trọng. Phần mềm không có chức năng xóa hay sửa nhật ký. Người có quyền ghi tệp cơ sở dữ liệu trên máy chủ vẫn có thể can thiệp, nên máy chủ cần được đặt ở nơi chỉ người có trách nhiệm mới tiếp cận được.
 
-## Đợt 2 chưa có gì
+## Đợt 3 chưa có gì
 
 Các phần này sẽ làm ở các đợt sau:
 
-- Kết quả từng quý của việc thường xuyên, báo cáo quý, quản lý kỳ báo cáo (đợt 3).
 - Danh mục dự án, nhà đất dôi dư (đợt 4).
 - Tổng hợp, biểu đồ, xuất Excel và Word (đợt 5).
 - Quản trị danh mục từ giao diện, sao lưu và phục hồi tự động (đợt 6).
@@ -36,9 +39,10 @@ Các phần này sẽ làm ở các đợt sau:
 Các tài liệu nằm trong thư mục `docs`:
 
 - [Hướng dẫn cài đặt và chạy hệ thống](docs/HUONG-DAN-CAI-DAT.md): dành cho người cài và người quản trị. Có cách sao lưu và cách dùng bản thử.
-- [Hướng dẫn cập nhật từ bản đợt 1 lên bản đợt 2](docs/HUONG-DAN-CAP-NHAT.md): cập nhật mà không mất dữ liệu, và cách quay về bản cũ.
+- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
 - [Hướng dẫn tự thử bản dùng thử, đợt 1](docs/HUONG-DAN-DUNG-THU-DOT-1.md): bảng kiểm các điều kiện nghiệm thu của đợt 1.
-- [Hướng dẫn tự thử bản dùng thử, đợt 2](docs/HUONG-DAN-DUNG-THU-DOT-2.md): mười ba bài thử với dữ liệu mẫu, có bảng ghi kết quả.
+- [Hướng dẫn tự thử bản dùng thử, đợt 2](docs/HUONG-DAN-DUNG-THU-DOT-2.md): mười ba bài thử với dữ liệu mẫu, có bảng ghi kết quả. Đã đổi sang ngày giả lập 15/07/2027.
+- [Hướng dẫn tự thử bản dùng thử, đợt 3: báo cáo quý](docs/HUONG-DAN-DUNG-THU-DOT-3.md): mười bốn bài thử về báo cáo quý, dùng ngày giả lập 15/07/2027.
 
 ## Các tệp chạy trên Windows
 
