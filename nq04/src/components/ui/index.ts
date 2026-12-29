@@ -77,3 +77,7 @@ export { NhanKy, BangKyDonVi, BangKyQuanTri, chuHanNop } from "./ky-bao-cao";
 export type { TrangKy, KyDonVi, KyQuanTri, BangKyDonViProps, BangKyQuanTriProps } from "./ky-bao-cao";
 export { DauHieuBaoCao, DongBaoCaoChoXacNhan, KhoiBaoCaoChiXem } from "./cho-bao-cao";
 export type { DauHieuBaoCaoMa, DongBaoCaoChoXacNhanProps, KhoiBaoCaoChiXemProps } from "./cho-bao-cao";
+
+/* Đợt 4: dự án, nhà đất (ARCHITECTURE.md mục 19). Trình bày thuần. */
+export { CAU_NHAC_MUC_12, NhanTinhTrangTaiSan, BonSoTaiSan, DongTaiSan, ChonDiaBan, boDau, KhoiDonViKhongCo, LichSuTaiSan, BangXemTruocTaiSan, ChuyenCheDoTaiSan, DongCoTheTrung, KhoiMucDaGop, DongDaGopVao, DongDemPhan2, SoSanhTaiSan, KhoiBieuTaiSan, ThongBaoTrungTaiSan, BieuMotMucTaiSan, PHUONG_AN_TAI_SAN } from "./tai-san";
+export type { TinhTrangTaiSan, DongTaiSanProps, ChonDiaBanProps, KhoiDonViKhongCoProps, LichSuTaiSanProps, BangXemTruocTaiSanProps, ChuyenCheDoTaiSanProps, SoSanhTaiSanProps, BieuMotMucTaiSanProps } from "./tai-san";

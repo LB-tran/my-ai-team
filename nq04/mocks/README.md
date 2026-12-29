@@ -16,6 +16,8 @@ Các tệp:
 - `tep-minh-hoa.pdf`: tệp PDF một trang, dùng làm minh chứng mẫu cho mọi minh chứng có tệp. Nội dung: "TEP MINH HOA - KHONG PHAI VAN BAN THAT".
 - `tep-minh-hoa-2.pdf` (đợt 3): tệp PDF một trang khác nội dung, dùng làm tệp báo cáo quý II. Nội dung: "TEP MINH HOA 2 - KHONG PHAI VAN BAN THAT".
 - `bao-cao-mau.json` (đợt 3): kỳ báo cáo quý và báo cáo quý của các đơn vị mẫu. Mô tả ở mục "Báo cáo quý" bên dưới.
+- `tai-san-mau.json` (đợt 4): mục nhà, đất dôi dư và dự án, công trình tồn đọng, và các dòng "Đơn vị không có". Mô tả ở mục "Dự án, nhà đất (đợt 4)" bên dưới.
+- Tệp Excel để thử nhập hàng loạt (đợt 4): chưa có trong thư mục này. Quy tắc kho chỉ cho phép tệp PDF nhị phân, nên hai tệp `.xlsx` mô tả ở cuối tệp này do `backend` sinh khi cần thử nhập.
 
 ## Báo cáo quý (đợt 3)
 
@@ -121,7 +123,7 @@ Ghi chú chung:
 
 **Kết quả lệnh nạp** (CSDL tạm, nạp với `NGAY_GIA_LAP=2027-07-15`, lượt kiểm toán đợt 3): "Đã nạp 56 việc mẫu, 11 số liệu nền mẫu." và "Đã nạp 17 báo cáo quý mẫu." Không có lỗi.
 
-**Đơn vị mẫu đổi so với bản đợt 2** (phải viết lại trong hướng dẫn tự thử đợt 2 ở giai đoạn D):
+**Đơn vị mẫu đổi so với bản đợt 2:**
 
 - Xã Mẫu 02: CHUNG-03 và CHUNG-05 được khai. CHUNG-05 trước đây là "Chưa có số liệu", nay là "Chưa làm, có lý do chậm". Bài 13 dùng việc này nên lời dẫn phải đổi. Phần A của hướng dẫn đợt 2 cũng phải đổi.
 - Xã Mẫu 03, Xã Mẫu 07: có thêm CHUNG-01, CHUNG-03, CHUNG-05. Phần A và Phần C ghi "Mọi việc" phải đổi.
@@ -147,3 +149,32 @@ npm run du-lieu-mau -- --van-nap
 ```
 
 Xóa dữ liệu mẫu: quản trị vào mục "Dữ liệu mẫu" trên giao diện và gõ lại đúng cụm từ xác nhận.
+
+## Dự án, nhà đất (đợt 4)
+
+**`tai-san-mau.json`**: 24 mục của các đơn vị mẫu (mục `muc`) và các dòng "Đơn vị không có" (mục `khongCo`). Dựng theo đồng hồ giả lập `ngayGiaLap` 15/07/2027. Tên mục đều là tên mẫu ("Trụ sở cũ Mẫu 02", "Dự án Mẫu 03"); hiện trạng là văn bản chung có chữ "(mẫu)". Không có tên công trình, địa danh hay người thật.
+
+| Nội dung | Số lượng hoặc tên mục |
+|---|---|
+| Tình trạng (mục chưa bỏ) | 9 chưa có phương án; 10 đã có phương án; 4 đã xử lý xong |
+| Quá hạn xử lý ở 15/07/2027 | 2: "Dự án Mẫu 06 (bãi tập kết tạm)", "Trụ sở cũ Mẫu 02" (Sở Mẫu A) |
+| Mục đã bỏ | 1: "Dự án Mẫu 11 (khai nhầm)" (Sở Mẫu A), lý do ghi sẵn |
+| Dự án trên hai xã mẫu (chỉ tính một lần) | "Dự án Mẫu 03" của Sở Mẫu A, nằm trên Xã Mẫu 01 và Xã Mẫu 02 |
+| Cặp có thể trùng, khác đơn vị | "Trụ sở cũ Mẫu 02" (Sở Mẫu A) và bản viết hoa, không dấu của cùng tên ở Xã Mẫu 01, cùng địa bàn Xã Mẫu 01, cùng nhà, đất |
+| Cặp có thể trùng, cùng đơn vị | hai mục "Dự án Mẫu 05 (chỉnh trang đường)" của Xã Mẫu 02 |
+| Đã xử lý xong, có minh chứng | "Dự án Mẫu 02 (sửa đường nội bộ)" (tệp PDF mẫu), "Đất hoang Mẫu 07" (văn bản), "Dự án Mẫu 19 (đường giao thông cũ)" (tệp PDF mẫu), "Dự án Mẫu 13 (cải tạo phòng làm việc)" của Cơ quan Mẫu B (văn bản) |
+| Phương án "Phương án khác" có ghi rõ | "Nhà văn hóa cũ Mẫu 03" (Xã Mẫu 03) |
+
+**Đơn vị không có** (`khongCo`): Xã Mẫu 02 và Xã Mẫu 06 (nhà, đất); Xã Mẫu 03 (dự án); Cơ quan Mẫu B, Sở Mẫu C, Sở Mẫu D (nhà, đất); Cơ quan Mẫu F (cả hai loại).
+
+**Chưa khai** (không có mục, không có dòng "không có"; hệ thống coi là chưa có số liệu, khác với 0):
+- Nhà, đất: Xã Mẫu 04, Xã Mẫu 09, Phường Mẫu 01, Sở Mẫu B, Sở Mẫu E, Cơ quan Mẫu A, Cơ quan Mẫu C, Cơ quan Mẫu D, Cơ quan Mẫu E.
+- Dự án: Xã Mẫu 04, Xã Mẫu 09, Phường Mẫu 01, Phường Mẫu 03, Sở Mẫu B, Sở Mẫu E, Cơ quan Mẫu C, Cơ quan Mẫu D, Cơ quan Mẫu E.
+
+Mọi đơn vị có số liệu nền đã gửi hoặc đã xác nhận trong `so-lieu-nen-mau.json` (Xã Mẫu 01, 02, 03, 05, 06, 07; Phường Mẫu 02; Sở Mẫu A, C; Cơ quan Mẫu B) đều đã khai đủ cả hai loại, bằng mục hoặc bằng dấu "không có". Riêng Xã Mẫu 04 đang nháp nên chưa khai.
+
+Ba đơn vị dùng cho bài "gửi số liệu nền" trong hướng dẫn (Phường Mẫu 01, Cơ quan Mẫu E, Cơ quan Mẫu D) được để **chưa khai**. Vì vậy các bước gửi số liệu nền của hai hướng dẫn cần thêm bước khai trước khi gửi.
+
+**Tệp Excel để thử nhập** (cột theo đặc tả 19.3.9, đúng thứ tự, đúng tên cột; thuộc Sở Mẫu B, chưa có mục nào). Chưa nằm trong kho; nội dung cần sinh là:
+- Bộ đúng: 8 dòng (Nhà, đất và Dự án, có địa bàn một xã hoặc nhiều xã ngăn bằng dấu chấm phẩy, có phương án và hạn).
+- Bộ lỗi: 7 dòng, trong đó có: hạn "31/02/2027" (sai ngày); phương án "Đem bán" (không có trong danh sách); địa bàn "Xã Mẫu 99" (không có); dòng thiếu tên; ô hiện trạng bắt đầu bằng `=` (chỉ là chữ, không tính công thức); hai dòng đúng để đối chiếu.

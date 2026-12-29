@@ -1679,3 +1679,313 @@ Dựng theo đồng hồ giả lập 15/07/2027, chỉ cho đơn vị mẫu:
     - **INFO-47:** lý do "chưa có số liệu" chỉ gồm khoảng trắng bị coi là chưa ghi lý do ngay ở phép kiểm thuần (`core-lead`).
     - **INFO-44, INFO-53, INFO-42, INFO-52, INFO-43:** ghi vào tài liệu và 18.7 (`ops-docs`, Leader). Các INFO còn lại: chấp nhận như kiểm toán đề nghị.
     - **D5-04, D5-05, D5-06:** `ops-docs` sửa theo bảng của kiểm toán; mỗi bản hướng dẫn thử mở đầu bằng lời dặn xóa và nạp lại dữ liệu mẫu nếu vừa làm bản kia.
+
+---
+
+## 19. ĐỢT 4: danh mục dự án tồn đọng và nhà, đất dôi dư; cảnh báo trùng; gộp
+
+Căn cứ: đặc tả mục 7, mục 4 (phần 2 của số liệu nền), mục 5.3 (8 số đếm của danh mục), mục 10.1 (màn hình 7, 8, 9, 12), mục 12, mục 15 (đợt 4). Mọi quy ước ở mục 2 đến 18 giữ nguyên, trừ chỗ mục này nói khác. Gọi chung dự án và cơ sở nhà, đất là **mục**; trong mã dùng tên `taiSan`.
+
+### 19.1. Phạm vi
+
+1. Đơn vị khai từng dự án, từng cơ sở nhà, đất: thêm, sửa, đổi tình trạng, kèm minh chứng khi xong, bỏ mục khai nhầm.
+2. Nhập hàng loạt từ Excel theo mẫu tải từ hệ thống, có bước xem trước.
+3. Số liệu nền phần 2: mỗi loại phải có ít nhất một mục **hoặc** đơn vị đánh dấu "Đơn vị không có".
+4. Ban xem toàn tỉnh theo xã, phường hoặc theo đơn vị phải xử lý; lọc tình trạng; xem lịch sử; xuất Excel.
+5. Cảnh báo có thể trùng; Phòng 2 xem hai mục cạnh nhau rồi **gộp** hoặc **giữ riêng**; hủy gộp được.
+6. Tám số đếm của đặc tả 5.3 (tổng số; chưa có phương án; đã có phương án; đã xử lý xong; riêng cho từng loại).
+
+**Chưa làm ở đợt 4:** thanh tiến độ và khối dự án, nhà đất trên trang Tổng quan (đợt 5); xuất Word (đợt 5); chia cụm địa bàn (đặc tả mục 16).
+
+**Đạt khi (đặc tả mục 15):** dự án nằm trên hai xã chỉ tính một lần trong tổng của tỉnh; gộp hai mục không mất lịch sử.
+
+### 19.2. Mô hình dữ liệu thêm (migration mới `dot_4`, không sửa migration cũ)
+
+```prisma
+enum LoaiTaiSan      { NHA_DAT  DU_AN }
+enum PhuongAnXuLy    { CHUA_CO  CHUYEN_CONG_NANG  DIEU_CHUYEN  DAU_GIA_THANH_LY  KHAC }
+enum TinhTrangTaiSan { CHUA_CO_PHUONG_AN  DA_CO_PHUONG_AN  DA_XU_LY_XONG }
+enum HanhDongTaiSan  { TAO  SUA  DOI_TINH_TRANG  BO  KHOI_PHUC  GOP  HUY_GOP  GIU_RIENG  BO_GIU_RIENG }
+
+model MucTaiSan {                      // bảng muc_tai_san
+  id            Int      @id @default(autoincrement())
+  ma            String   @unique       // "ND-0001", "DA-0001" (19.3.3)
+  loai          LoaiTaiSan             // không đổi được sau khi tạo
+  ten           String                 // 1 đến 300
+  tenSoSanh     String                 // tên đã chuẩn hóa để dò trùng (19.3.6)
+  donViId       Int                    // đơn vị phải xử lý = đơn vị khai; không đổi được
+  hienTrang     String                 // 1 đến 1.000
+  phuongAn      PhuongAnXuLy
+  phuongAnKhac  String?                // bắt buộc khi KHAC; ≤ 300
+  hanXuLy       String?                // yyyy-mm-dd
+  ngayXuLyXong  String?                // yyyy-mm-dd
+  tinhTrang     TinhTrangTaiSan        // lưu để lọc; luôn bằng kết quả hàm thuần tinhTrangTaiSan()
+  boLuc         DateTime?              // khác null = mục khai nhầm đã bỏ (ẩn, không xóa)
+  boBoiId       Int?
+  lyDoBo        String?                // ≤ 500
+  gopVaoId      Int?                   // khác null = đã gộp vào mục khác
+  gopLuc        DateTime?
+  gopBoiId      Int?
+  diaBanThemKhiGop Json?               // ở mục GIỮ LẠI: { "<id mục gộp vào>": [id địa bàn đã thêm] }, để hủy gộp trả lại đúng
+  laMau         Boolean  @default(false)
+  phienBan      Int      @default(0)
+  taoLuc        DateTime @default(now())
+  taoBoiId      Int
+  capNhatLuc    DateTime @updatedAt
+  @@index([donViId]) @@index([loai, tinhTrang]) @@index([gopVaoId])
+  @@map("muc_tai_san")
+}
+
+model MucTaiSanDiaBan {                // bảng muc_tai_san_dia_ban
+  mucTaiSanId Int
+  diaBanId    Int                      // DonVi loại XA_PHUONG
+  @@id([mucTaiSanId, diaBanId])
+  @@index([diaBanId])
+  @@map("muc_tai_san_dia_ban")
+}
+
+model LichSuTaiSan {                   // bảng lich_su_tai_san; chỉ thêm
+  id           Int      @id @default(autoincrement())
+  mucTaiSanId  Int
+  luc          DateTime
+  taiKhoanId   Int
+  tenNguoiLuc  String                  // tên hiển thị của tài khoản tại lúc đổi (tên đơn vị, hoặc tên cán bộ Phòng 2)
+  hanhDong     HanhDongTaiSan
+  tuTinhTrang  TinhTrangTaiSan?
+  denTinhTrang TinhTrangTaiSan?
+  lienQuanId   Int?                    // mục kia trong GOP, HUY_GOP, GIU_RIENG, BO_GIU_RIENG
+  ghiChu       String?                 // lý do bỏ, lý do hủy gộp, "Nhập từ Excel"; ≤ 500
+  @@index([mucTaiSanId, luc])
+  @@map("lich_su_tai_san")
+}
+
+model CapGiuRieng {                    // bảng cap_giu_rieng: cặp Phòng 2 đã xem và quyết định giữ riêng
+  mucNhoId Int                         // id nhỏ hơn
+  mucLonId Int
+  luc      DateTime
+  boiId    Int
+  @@id([mucNhoId, mucLonId])
+  @@map("cap_giu_rieng")
+}
+
+model KhaiKhongCo {                    // bảng khai_khong_co: có dòng = đơn vị đã đánh dấu "Đơn vị không có" cho loại đó
+  donViId Int
+  loai    LoaiTaiSan
+  luc     DateTime
+  boiId   Int
+  @@id([donViId, loai])
+  @@map("khai_khong_co")
+}
+```
+
+- Quan hệ (`@relation`) do `backend` khai đủ; mọi khóa ngoại `onDelete: Restrict`, trừ `MucTaiSanDiaBan` và `LichSuTaiSan` theo mục (`Cascade`, chỉ để lệnh xóa dữ liệu mẫu xóa gọn; không có đường API nào xóa một `MucTaiSan`).
+- `MinhChung` thêm `mucTaiSanId Int?` (quan hệ tới `MucTaiSan`, `Restrict`, có chỉ mục). Đúng một trong `viecDonViId`, `mucTaiSanId` khác null: kiểm ở service và bằng `CHECK` trong migration.
+- `LoNhap` thêm `loai String @default("DON_VI")` (`DON_VI` | `TAI_SAN`) và `donViId Int?` (lô nhập mục của đơn vị nào).
+- `Tep` không đổi: tệp minh chứng của mục dùng chung kho, chung hạn mức, chung kiểm phạm vi theo `donViId`.
+- Lịch sử chỉ thêm: không có hàm kho, hàm dịch vụ hay đường API nào sửa, xóa `LichSuTaiSan`. Riêng lệnh xóa dữ liệu mẫu xóa mục mẫu kèm lịch sử, địa bàn, minh chứng, tệp của chúng. Không đặt trigger SQL (khác `nhat_ky`), vì lịch sử có khóa ngoại tới mục.
+
+### 19.3. Quy tắc nghiệp vụ
+
+**19.3.1. Ai khai.** Quyền `tai_san.cua_minh` (chỉ `DON_VI`, mọi loại đơn vị, kể cả đơn vị không `nhapSo` và đơn vị của Ban). Đơn vị phải xử lý luôn là đơn vị của tài khoản; không có trường nào để chọn. Đơn vị không thấy mục của đơn vị khác, kể cả mục nằm trên địa bàn mình (`404`).
+
+**19.3.2. Địa bàn.**
+- Đơn vị loại `XA_PHUONG`: máy chủ tự điền chính đơn vị đó; thân yêu cầu có gửi `diaBanIds` khác thì `400`.
+- Đơn vị loại khác: chọn trong danh sách đơn vị loại `XA_PHUONG` (không gõ tay). Nhà, đất: đúng một. Dự án: từ 1 đến 30, không trùng.
+- Danh sách để chọn: `GET /api/dia-ban` trả `{ id, ten }` của mọi đơn vị `XA_PHUONG`, sắp theo tên; không trả gì khác.
+
+**19.3.3. Mã.** `ND-` (nhà, đất) hoặc `DA-` (dự án) + số thứ tự ít nhất 4 chữ số (`ND-0001`, `DA-10000`). Cấp trong giao dịch tạo, tăng dần theo từng loại trên toàn hệ thống, không dùng lại kể cả khi mục bị bỏ. Hai lệnh tạo cùng lúc không được trùng mã (ràng buộc `@unique` + thử lại trong giao dịch).
+
+**19.3.4. Tình trạng** (hàm thuần `tinhTrangTaiSan()` trong `src/core/tai-san.ts`, dùng chung cho máy chủ và trình duyệt):
+
+| Tình trạng | Nhãn | Điều kiện | Ràng buộc khi lưu |
+|---|---|---|---|
+| `CHUA_CO_PHUONG_AN` | Chưa có phương án | `phuongAn = CHUA_CO` | không có `hanXuLy`, không có `ngayXuLyXong`, không có `phuongAnKhac` |
+| `DA_CO_PHUONG_AN` | Đã có phương án | `phuongAn ≠ CHUA_CO`, chưa có `ngayXuLyXong` | bắt buộc `hanXuLy`; `phuongAnKhac` bắt buộc khi `KHAC` |
+| `DA_XU_LY_XONG` | Đã xử lý xong | có `ngayXuLyXong` | `phuongAn ≠ CHUA_CO`; có `hanXuLy`; `ngayXuLyXong ≤ homNay`; **ít nhất một minh chứng** |
+
+- Nhãn phương án: Chưa có phương án / Chuyển công năng / Điều chuyển / Đấu giá, thanh lý / Phương án khác.
+- Dấu hiệu tự tính, không chọn tay: **Quá hạn xử lý** = `DA_CO_PHUONG_AN` và `homNay > hanXuLy` (`homNay` lấy từ đồng hồ của hệ thống, 18.3.7). Không thêm dấu hiệu nào khác.
+- `hanXuLy`, `ngayXuLyXong`: ngày lịch hợp lệ từ 2000-01-01 đến 2100-12-31.
+- Minh chứng của mục: ba loại như 17.3.4 (văn bản; tệp PDF; "Gửi theo đường văn bản mật"), cùng kho tệp, cùng hạn mức, cùng câu cảnh báo mục 12; tối đa 10 minh chứng một mục. Thêm, xóa được khi mục chưa bỏ, chưa bị gộp. Không xóa được minh chứng cuối cùng của mục đang `DA_XU_LY_XONG` (`409`: "Mục đã xử lý xong phải còn ít nhất một minh chứng. Thêm minh chứng khác trước khi xóa, hoặc bỏ ngày xử lý xong.").
+- Trình tự đánh dấu xong: thêm minh chứng trước (mục đang `DA_CO_PHUONG_AN`), rồi lưu `ngayXuLyXong`. Lưu ngày xong khi chưa có minh chứng → `422`: "Mục đã xử lý xong phải có ít nhất một minh chứng."
+- Đơn vị sửa được mọi trường (trừ `loai`, mã, đơn vị) của mục mình bất cứ lúc nào, không phụ thuộc kỳ báo cáo, không qua bước Phòng 2 xác nhận (giả định 1 ở 19.7). **Mỗi lần tình trạng đổi** ghi một dòng `DOI_TINH_TRANG` (ngày, người, từ, đến); lần lưu không đổi tình trạng ghi `SUA`; lưu mà không đổi gì thì không ghi. Khóa lạc quan `phienBan` → `409 CONFLICT`.
+- **Bỏ mục khai nhầm:** lý do bắt buộc (1 đến 500); mục ẩn khỏi danh sách và mọi số đếm, không xóa; khôi phục được. Không bỏ được mục đang là nơi nhận gộp hoặc đã bị gộp (`409`). Ban xem được mục đã bỏ qua bộ lọc "Đã bỏ".
+- Mục đã bị gộp (`gopVaoId` khác null): đơn vị khai chỉ xem, không sửa, không bỏ (`409`).
+
+**19.3.5. "Đơn vị không có" và số liệu nền phần 2** (sửa 17.3.6).
+- Tình trạng khai của một đơn vị với mỗi loại: `CO_MUC` (có ít nhất một mục chưa bỏ, kể cả mục đã bị gộp vào mục của đơn vị khác); `KHONG_CO` (có dòng `KhaiKhongCo`); `CHUA_KHAI` (không có gì). `CHUA_KHAI` là **chưa có số liệu**, khác với 0.
+- Đánh dấu "Đơn vị không có": chỉ khi đơn vị không có mục chưa bỏ nào của loại đó (`409`: "Đơn vị đang có 2 mục loại này. Bỏ các mục khai nhầm trước khi đánh dấu không có."). Bỏ đánh dấu được bất cứ lúc nào. Thêm mục đầu tiên của một loại (kể cả qua Excel, kể cả khôi phục mục đã bỏ) thì dòng `KhaiKhongCo` của loại đó bị xóa trong cùng giao dịch.
+- **Gửi số liệu nền** thêm điều kiện (d): cả hai loại đều khác `CHUA_KHAI`. Thiếu → thêm vào `thieu`: "Chưa khai nhà, đất dôi dư: thêm mục hoặc đánh dấu Đơn vị không có." và câu tương tự cho "dự án, công trình tồn đọng". Áp dụng cho mọi đơn vị.
+- Số liệu nền đã `DA_GUI`, `DA_XAC_NHAN` từ trước khi có phần này: giữ nguyên trạng thái, không bắt gửi lại; trang hiện phần 2 theo tình trạng khai hiện tại.
+- Sau khi số liệu nền đã gửi hoặc đã xác nhận, đơn vị vẫn thêm, sửa mục và đổi dấu "không có" được (danh mục là sổ sống).
+
+**19.3.6. Đếm (8 số của đặc tả 5.3)** (hàm thuần `demTaiSan()`).
+- Cho từng loại: tổng số; chưa có phương án; đã có phương án; đã xử lý xong. Chỉ đếm mục **chưa bỏ và chưa bị gộp**. Kèm số mục quá hạn xử lý (nằm trong "đã có phương án").
+- **Một mục đếm đúng một lần trong tổng của tỉnh dù nằm trên bao nhiêu xã.** Tổng của tỉnh đếm trên tập mục, không bao giờ bằng cách cộng các xã.
+- Xem **theo xã, phường**: mục có mặt ở từng xã của nó, số của từng xã đếm mục có địa bàn đó. Trang ghi: "Dự án nằm trên nhiều xã hiện ở từng xã nhưng chỉ tính một lần trong tổng của tỉnh."
+- Xem **theo đơn vị phải xử lý**: mỗi mục ở đúng một đơn vị.
+- Kèm tình hình khai: số đơn vị `CO_MUC`, `KHONG_CO`, `CHUA_KHAI` của từng loại; trang ghi "Tính trên N đơn vị đã khai; M đơn vị chưa khai." Đơn vị chưa khai hiện "–", không hiện 0.
+- Không xếp hạng: mọi danh sách sắp theo loại đơn vị rồi tên (hoặc tên xã, phường), trong một nhóm thì theo mã. Không có nút sắp theo số lượng.
+
+**19.3.7. Cảnh báo có thể trùng** (hàm thuần `timCapCoTheTrung()` và `tenGanGiong()` trong `src/core/tai-san.ts`).
+- `tenSoSanh` = tên sau `boDau`, chữ thường, thay mọi ký tự không phải chữ, số bằng dấu cách, gộp dấu cách, cắt hai đầu.
+- Hai mục là **cặp có thể trùng** khi: cùng loại; cả hai chưa bỏ, chưa bị gộp; có ít nhất một địa bàn chung; tên gần giống; cặp không nằm trong `CapGiuRieng`.
+- "Tên gần giống" (một trong ba): `tenSoSanh` bằng nhau; một tên chứa trọn tên kia và tên ngắn hơn dài từ 8 ký tự; khoảng cách sửa (Levenshtein) không quá 20% độ dài tên dài hơn và tên ngắn hơn dài từ 8 ký tự.
+- Tính mỗi lần đọc, theo từng nhóm (loại, địa bàn), không lưu. Giới hạn an toàn: nhóm quá 500 mục thì chỉ so tên bằng nhau và chứa trọn.
+- **Ai thấy:** cặp giữa hai đơn vị khác nhau chỉ Ban thấy (`du_lieu.xem_tat_ca`). Đơn vị chỉ được nhắc về cặp **trong chính các mục của mình** (khi thêm, sửa, khi xem trước tệp Excel): "Tên này gần giống mục ND-0003 đơn vị đã khai. Kiểm tra để không khai hai lần." Phản hồi cho đơn vị không bao giờ phụ thuộc vào mục của đơn vị khác (bài học D5-03 của đợt 3).
+
+**19.3.8. Gộp, giữ riêng** (quyền `tham_dinh.thuc_hien`; Lãnh đạo, Quản trị không gộp).
+- **Gộp** `{ giuId, gopId }`: hai mục khác nhau, cùng loại, cả hai chưa bỏ, chưa bị gộp. Nhà, đất: hai mục phải cùng địa bàn. Kết quả trong một giao dịch: `gop.gopVaoId = giu.id`, `gopLuc`, `gopBoiId`; địa bàn của `giu` thành hợp của hai mục, các địa bàn mới thêm ghi vào `giu.diaBanThemKhiGop[gop.id]` (dự án sau gộp vượt 30 địa bàn thì `409`); mọi trường khác của `giu` và **mọi trường của `gop` giữ nguyên**; không dòng nào bị xóa. Ghi lịch sử `GOP` ở **cả hai** mục (có `lienQuanId`). Tăng `phienBan` cả hai.
+- Sau gộp: `gop` ra khỏi danh sách và số đếm. Trang chi tiết của `giu` có khối "Mục đã gộp vào đây" cho từng mục gộp: mã, tên, đơn vị khai, đủ nội dung, minh chứng và **toàn bộ lịch sử** của mục đó. Đơn vị đã khai `gop` vẫn thấy mục của mình, chỉ xem, có dòng "Phòng 2 đã gộp mục này vào DA-0002." (không nêu tên đơn vị kia nếu khác đơn vị; không cho mở mục kia nếu không phải của mình).
+- **Hủy gộp** `{ lyDo }` (bắt buộc, 1 đến 500): `gopVaoId` về null; địa bàn của `giu` bỏ đúng các địa bàn đã ghi ở `diaBanThemKhiGop[gop.id]` mà không mục nào khác còn cần (không thuộc địa bàn gốc và không do mục gộp khác thêm); ghi `HUY_GOP` ở cả hai.
+- **Giữ riêng** `{ aId, bId }`: ghi `CapGiuRieng` và lịch sử `GIU_RIENG` ở cả hai; cặp thôi bị cảnh báo. Bỏ quyết định này được (`BO_GIU_RIENG`), cặp lại bị cảnh báo nếu còn đủ điều kiện.
+- Không gộp dây chuyền: mục đã là nơi nhận gộp vẫn nhận thêm được; mục đã bị gộp thì không gộp tiếp và không nhận gộp (`409`).
+- Gộp được cả hai mục không nằm trong danh sách "có thể trùng" (Phòng 2 tự chọn từ màn so sánh), miễn đủ điều kiện ở trên.
+
+**19.3.9. Nhập hàng loạt từ Excel** (đơn vị; dùng lại cơ chế mục 6.5: luồng phụ đọc tệp, giới hạn kích thước, hai bước xem trước rồi thực hiện, lô hết hạn sau 30 phút, `LoNhap.loai = TAI_SAN`).
+- Tệp mẫu: `GET /api/tai-san-cua-toi/tep-mau` (`.xlsx`, sinh bằng `write-excel-file`; chuyển gói này sang `dependencies`). Trang "Danh mục": dòng tiêu đề và hai dòng ví dụ có chữ "(ví dụ, xóa dòng này)" ở cột Tên; trang "Hướng dẫn": cách ghi từng cột và các giá trị hợp lệ; với đơn vị không phải xã, phường thêm trang "Xã, phường" liệt kê tên để chép.
+- Cột: "Loại" (Nhà, đất dôi dư | Dự án, công trình tồn đọng); "Tên"; "Địa bàn (xã, phường)" (đơn vị xã, phường: để trống hoặc ghi đúng tên mình; đơn vị khác: tên xã, phường, nhiều tên ngăn bằng dấu chấm phẩy, khớp tên trong hệ thống sau chuẩn hóa như mục 6.1); "Hiện trạng, nguyên nhân"; "Phương án xử lý" (năm nhãn ở 19.3.4, so không phân biệt hoa thường, dấu cách thừa); "Phương án khác (ghi rõ)"; "Hạn xử lý xong" (`dd/mm/yyyy` hoặc ô ngày của Excel).
+- **Không nhập được mục đã xử lý xong qua Excel** (vì cần minh chứng): nhập ở tình trạng đã có phương án rồi cập nhật từng mục.
+- Tối đa 500 dòng một tệp. Dòng còn chữ "(ví dụ, xóa dòng này)" bị bỏ qua và báo số dòng đã bỏ qua. Trạng thái dòng: `SE_TAO`; `LOI` (nêu rõ cột nào sai gì, ví dụ: "Dòng 7, cột Hạn xử lý xong: ngày 31/02/2027 không có."); ghi chú "Có thể trùng" (trong tệp, hoặc với mục đã khai của chính đơn vị; không chặn). Còn dòng `LOI` thì không thực hiện được. Thực hiện trong một giao dịch; mỗi mục có dòng lịch sử `TAO` với ghi chú "Nhập từ Excel".
+- Ô bắt đầu bằng `=`, `+`, `-`, `@` vẫn chỉ là chữ, không tính công thức (như đợt 1).
+
+**19.3.10. Xuất Excel danh mục** (quyền `du_lieu.xem_tat_ca`; `GET /api/tai-san/xuat-excel`, theo bộ lọc đang chọn, tối đa 20.000 dòng).
+- Cột: Mã; Loại; Tên; Địa bàn (nhiều xã ngăn bằng dấu chấm phẩy); Đơn vị phải xử lý; Hiện trạng, nguyên nhân; Phương án xử lý; Hạn xử lý xong; Ngày xử lý xong; Tình trạng; Quá hạn xử lý (Có / để trống).
+- **Mỗi mục đúng một dòng** dù nằm trên nhiều xã (để tổng trong tệp bằng tổng trên trang). Sắp theo loại, loại đơn vị, tên đơn vị, mã. Mọi ô chữ ghi dạng chuỗi (không bao giờ là công thức). Dòng đầu ghi "Số liệu minh họa" khi còn dữ liệu mẫu. Tên tệp `danh-muc-du-an-nha-dat-yyyy-mm-dd.xlsx`. Ghi nhật ký `tai_san.xuat_excel`.
+
+**19.3.11. Nhật ký hệ thống thêm:** `tai_san.gop`, `tai_san.huy_gop`, `tai_san.giu_rieng`, `tai_san.bo_giu_rieng`, `tai_san.nhap_excel` (số mục), `tai_san.xuat_excel`. Chi tiết chỉ gồm mã mục, mã đơn vị, số lượng; **không chép tên mục, hiện trạng**. Thêm, sửa, bỏ từng mục đã có `LichSuTaiSan`, không ghi vào nhật ký hệ thống. Nhãn tiếng Việt cho các hành động này do `core-lead` thêm vào bảng nhãn.
+
+### 19.4. Quyền hạn thêm (bổ sung bảng mục 4)
+
+| Quyền hạn | DON_VI | THAM_DINH | LANH_DAO | QUAN_TRI |
+|---|---|---|---|---|
+| `tai_san.cua_minh` | có | không | không | không |
+
+Xem toàn tỉnh dùng `du_lieu.xem_tat_ca` (Thẩm định, Lãnh đạo; **Quản trị không xem được danh mục dự án, nhà đất**, như 17.4). Gộp, hủy gộp, giữ riêng dùng `tham_dinh.thuc_hien`. `GET /api/dia-ban` cho mọi tài khoản có `tai_san.cua_minh` hoặc `du_lieu.xem_tat_ca`.
+
+### 19.5. API thêm
+
+| Phương thức và đường dẫn | Quyền | Ghi chú |
+|---|---|---|
+| `GET /api/dia-ban` | đã đăng nhập, có `tai_san.cua_minh` hoặc `du_lieu.xem_tat_ca` | 19.3.2 |
+| `GET /api/tai-san-cua-toi` | `tai_san.cua_minh` | `{ nhaDat: { tinhTrangKhai, dem, muc[] }, duAn: {...}, homNay }`; `muc[]` gồm cả mục đã bị gộp (đánh dấu `daGop`); `?daBo=true` để xem mục đã bỏ |
+| `POST /api/tai-san-cua-toi` | như trên | tạo; trả mục và `coTheTrung[]` (chỉ trong mục của mình) |
+| `GET /api/tai-san-cua-toi/:id` | như trên | kèm địa bàn, minh chứng, lịch sử; mục của đơn vị khác → `404` |
+| `PUT /api/tai-san-cua-toi/:id` | như trên | `phienBan` bắt buộc |
+| `POST /api/tai-san-cua-toi/:id/bo` `{ phienBan, lyDo }`; `POST .../:id/khoi-phuc` `{ phienBan }` | như trên | |
+| `POST /api/tai-san-cua-toi/:id/minh-chung` (văn bản, văn bản mật); `PUT /api/tai-san-cua-toi/:id/minh-chung/tep` (PDF thô, tiêu đề như 17.5); `DELETE /api/tai-san-cua-toi/:id/minh-chung/:minhChungId` | như trên | tải tệp về vẫn qua `GET /api/tep/:id` |
+| `PUT /api/tai-san-cua-toi/khong-co` `{ loai, khongCo: boolean }` | như trên | 19.3.5 |
+| `GET /api/tai-san-cua-toi/tep-mau`; `POST /api/tai-san-cua-toi/nhap/xem-truoc` (tệp thô như mục 7 đợt 1); `POST /api/tai-san-cua-toi/nhap/:loId/thuc-hien`; `DELETE /api/tai-san-cua-toi/nhap/:loId` | như trên | 19.3.9; lô của tài khoản khác → `404` |
+| `GET /api/tai-san` | `du_lieu.xem_tat_ca` | lọc: `loai`, `tinhTrang`, `quaHan`, `diaBanId`, `donViId`, `loaiDonVi`, `tuKhoa` (có dấu, không dấu), `trangThaiMuc=dang-tinh|da-bo|da-gop` (mặc định `dang-tinh`); `xemTheo=dia-ban|don-vi`; phân trang |
+| `GET /api/tai-san/dem` | như trên | 8 số, số quá hạn, tình hình khai (19.3.6) |
+| `GET /api/tai-san/co-the-trung` | như trên | các cặp, mỗi cặp hai bản tóm tắt |
+| `GET /api/tai-san/:id` | như trên | chi tiết, minh chứng, lịch sử, các mục đã gộp vào (đủ nội dung và lịch sử), cặp có thể trùng của mục này |
+| `GET /api/tai-san/xuat-excel` | như trên | 19.3.10 |
+| `GET /api/don-vi/:id/tai-san` | như trên | cho Hồ sơ đơn vị: tình trạng khai hai loại, 8 số của đơn vị, danh sách mục |
+| `POST /api/tham-dinh/tai-san/gop` `{ giuId, gopId, phienBanGiu, phienBanGop }` | `tham_dinh.thuc_hien` | 19.3.8 |
+| `POST /api/tham-dinh/tai-san/:id/huy-gop` `{ phienBan, lyDo }` | như trên | `:id` là mục đã bị gộp |
+| `POST /api/tham-dinh/tai-san/giu-rieng` `{ aId, bId }`; `DELETE /api/tham-dinh/tai-san/giu-rieng` `{ aId, bId }` | như trên | |
+
+- `GET /api/so-lieu-nen/cua-toi` và các phản hồi số liệu nền cho Ban thêm `phan2: { nhaDat: { tinhTrangKhai, soMuc }, duAn: {...} }`.
+- Mã lỗi, khuôn `{data}` / `{error}`, zod strict, CSRF, giới hạn tần suất: như các đợt trước. Kiểu dữ liệu dùng chung do `backend` thêm vào tệp kiểu hiện có; tên trường tiếng Việt không dấu như ở mô hình.
+
+### 19.6. Trang (chữ do Leader chốt; `ui-layout` và `frontend` dùng đúng chữ này)
+
+| Đường dẫn | Trang | Ai |
+|---|---|---|
+| `/du-an-nha-dat-cua-don-vi` | **Dự án, nhà đất của đơn vị** | `DON_VI` |
+| `/du-an-nha-dat-cua-don-vi/them?loai=`, `/du-an-nha-dat-cua-don-vi/:id` | Biểu một mục | `DON_VI` |
+| `/du-an-nha-dat-cua-don-vi/nhap-excel` | **Nhập từ Excel** (tải mẫu, chọn tệp, xem trước, thực hiện) | `DON_VI` |
+| `/so-lieu-nen` | Phần 2 thay khối chữ tạm bằng tóm tắt danh mục | `DON_VI` |
+| `/du-an-nha-dat` | **Dự án, nhà đất toàn tỉnh** | `du_lieu.xem_tat_ca` |
+| `/du-an-nha-dat/:id` | Chi tiết một mục | `du_lieu.xem_tat_ca` |
+| `/du-an-nha-dat/so-sanh?a=&b=` | **So sánh hai mục** | `du_lieu.xem_tat_ca` xem; chỉ `THAM_DINH` có nút |
+| `/don-vi/:id` | Hồ sơ đơn vị thêm khối "Dự án, nhà đất" | `du_lieu.xem_tat_ca` |
+| `/cho-xac-nhan` (thẻ Số liệu nền) | chi tiết số liệu nền hiện phần 2 | `THAM_DINH` |
+
+Mục trên thanh: `DON_VI` thêm "Dự án, nhà đất" (sau "Số liệu nền"); `THAM_DINH`, `LANH_DAO` thêm "Dự án, nhà đất" (sau "Hồ sơ đơn vị").
+
+**19.6.1. Trang của đơn vị.**
+- Hai khối: "Nhà, đất dôi dư" và "Dự án, công trình tồn đọng". Mỗi khối: bốn số (Tổng số; Chưa có phương án; Đã có phương án; Đã xử lý xong), danh sách mục (mã, tên, địa bàn, nhãn tình trạng, nhãn "Quá hạn xử lý", hạn), nút **Thêm mục**.
+- Khối chưa có mục nào: câu "Chưa khai. Thêm mục, hoặc đánh dấu ô dưới đây nếu đơn vị không có." và ô chọn **Đơn vị không có nhà, đất dôi dư** / **Đơn vị không có dự án, công trình tồn đọng**. Đã đánh dấu thì hiện "Đơn vị đã khai: không có." kèm ô chọn để bỏ dấu.
+- Đầu trang: nút **Nhập từ Excel**; liên kết "Xem mục đã bỏ (n)" khi có.
+- Mục đã bị gộp: nằm cuối khối, nhãn "Đã gộp", dòng "Phòng 2 đã gộp mục này vào DA-0002."
+- **Biểu một mục:** các ô theo đúng tên trường của đặc tả mục 7: Loại (chỉ chọn khi thêm); Tên; Địa bàn (xã, phường); Đơn vị phải xử lý (chỉ đọc); Hiện trạng, nguyên nhân (đếm ký tự 0/1.000); Phương án xử lý; Phương án khác (ghi rõ); Hạn xử lý xong; Ngày xử lý xong; Minh chứng. Câu cảnh báo mục 12 nguyên văn cạnh ô Hiện trạng và cạnh nút tải tệp. Nút **Lưu**; **Bỏ mục này** (hộp "Bỏ mục này?", ô "Lý do bỏ (bắt buộc)", câu "Mục bị ẩn khỏi danh sách và không được tính. Khôi phục được."); **Khôi phục**. Khối **Lịch sử** (ngày giờ, người, việc đã làm, từ tình trạng nào sang tình trạng nào, ghi chú). Câu nhắc trùng của 19.3.7 hiện sau khi lưu, không chặn.
+- Kiểm tra ngay khi gõ bằng hàm của `src/core/tai-san.ts`; câu báo nói rõ sai ở đâu ("Đã có phương án thì phải ghi hạn xử lý xong.", "Chọn Phương án khác thì phải ghi rõ phương án.", "Ngày xử lý xong không được sau hôm nay (15/07/2027).").
+- **Nhập từ Excel:** bước 1 "Tải tệp mẫu"; bước 2 chọn tệp `.xlsx` (tối đa 5 MB); bước 3 bảng xem trước (dòng, loại, tên, địa bàn, phương án, hạn, kết quả: "Sẽ thêm" / "Lỗi: ..." / "Có thể trùng với ..."), tóm tắt "Sẽ thêm 12 mục. 2 dòng lỗi, phải sửa tệp rồi tải lại."; nút **Thêm 12 mục vào danh mục** (mờ, có lý do ngay trong nút khi còn lỗi, theo `GIAO-DIEN.md` 20.14); sau khi xong: "Đã thêm 12 mục."
+
+**19.6.2. Số liệu nền, phần 2** (đơn vị và Phòng 2): tiêu đề "Phần 2. Danh mục dự án tồn đọng và nhà, đất dôi dư"; mỗi loại một dòng: "Nhà, đất dôi dư: 3 mục" / "Đơn vị không có" / "Chưa khai"; với đơn vị có liên kết "Mở Dự án, nhà đất của đơn vị". Khối "Kiểm tra trước khi gửi" thêm hai mục theo 19.3.5.
+
+**19.6.3. Dự án, nhà đất toàn tỉnh.**
+- Hai nhóm bốn số (nhà, đất; dự án), mỗi số bấm được để lọc danh sách; dòng "Tính trên N đơn vị đã khai; M đơn vị chưa khai." (bấm M để xem danh sách đơn vị chưa khai).
+- Nút chuyển **Theo xã, phường** / **Theo đơn vị phải xử lý**; ở chế độ theo xã, phường có câu ghi chú của 19.3.6.
+- Bộ lọc: Loại; Tình trạng; Quá hạn xử lý; Xã, phường; Đơn vị phải xử lý; Loại đơn vị; ô tìm theo tên hoặc mã; "Mục đang tính / Đã bỏ / Đã gộp".
+- Thẻ **Có thể trùng (n)**: danh sách cặp, mỗi cặp nút **So sánh**.
+- Nút **Xuất Excel** (xuất theo bộ lọc đang chọn).
+- **Chi tiết một mục:** đủ trường, minh chứng (tải tệp qua kiểm quyền), Lịch sử, khối "Mục đã gộp vào đây", khối "Có thể trùng với" (nút So sánh). Mục đã bị gộp: dòng "Đã gộp vào DA-0002" (liên kết) và, với `THAM_DINH`, nút **Hủy gộp** (hộp "Hủy gộp?", ô "Lý do hủy gộp (bắt buộc)").
+- **So sánh hai mục:** hai cột cạnh nhau, từng trường một hàng, trường khác nhau được đánh dấu bằng chữ "Khác" (không chỉ bằng màu); minh chứng và lịch sử của từng mục. Với `THAM_DINH`: nhóm chọn "Giữ mục nào?" (hai lựa chọn ghi mã và tên), nút **Gộp hai mục** (hộp "Gộp hai mục?": "Mục DA-0007 sẽ gộp vào DA-0002. Không mục nào bị xóa; lịch sử của cả hai được giữ. Hủy gộp được."), nút **Giữ riêng** (hộp "Giữ riêng hai mục?": "Hai mục sẽ không còn bị cảnh báo có thể trùng."). Không đủ điều kiện gộp thì nút mờ, lý do ghi ngay trong nút.
+- Mọi trang của Ban có dải "Số liệu minh họa" khi còn dữ liệu mẫu; không cột thứ hạng, không sắp theo số lượng.
+
+**19.6.4. Hồ sơ đơn vị:** khối "Dự án, nhà đất": tình trạng khai hai loại, bốn số mỗi loại, danh sách mục (liên kết tới chi tiết).
+
+### 19.7. Giả định của đợt 4 (báo người dùng)
+
+1. Danh mục là sổ sống: đơn vị khai là được tính ngay, không qua bước Phòng 2 xác nhận từng mục; Phòng 2 chỉ gộp mục trùng. Đặc tả mục 7 không nêu bước xác nhận cho từng mục. Trang toàn tỉnh luôn ghi đang tính trên bao nhiêu đơn vị đã khai.
+2. Đơn vị không có dự án, nhà đất thì phải đánh dấu "Đơn vị không có" cho từng loại; không đánh dấu là chưa có số liệu. Thiếu thì chưa gửi được số liệu nền.
+3. Đơn vị không thấy mục của đơn vị khác, kể cả mục nằm trên địa bàn mình; cảnh báo trùng giữa hai đơn vị chỉ Ban thấy.
+4. Khi gộp: giữ nguyên mục được chọn, mục kia chuyển thành "đã gộp" (không xóa, không sửa); địa bàn lấy hợp của hai mục; hủy gộp được.
+5. Nhà, đất thuộc đúng một xã, phường; dự án từ 1 đến 30 xã, phường.
+6. Không nhập được mục "đã xử lý xong" qua Excel.
+7. Mục khai nhầm thì "bỏ" (ẩn, có lý do, khôi phục được), không xóa hẳn.
+8. Quy tắc "tên gần giống" do Leader đặt (19.3.7); chỉ là cảnh báo, người quyết định là Phòng 2.
+9. Mã mục đánh số chung toàn tỉnh theo từng loại (đặc tả cho ví dụ `ND-0001`), nên đơn vị nhìn mã có thể ước lượng tổng số mục đã khai trong tỉnh. Chấp nhận: chỉ là số đếm.
+10. Mọi đơn vị có tài khoản đều khai phần này, kể cả đơn vị không nhập 12 số chung.
+11. Số liệu nền đã gửi hoặc đã xác nhận trước khi có phần 2 thì không phải gửi lại.
+
+### 19.8. Bảo mật thêm (`security-qa` kiểm thêm, ngoài mục 9, 17.7, 18.8)
+
+1. **Phạm vi:** đơn vị A không đọc, sửa, bỏ, thêm minh chứng, tải tệp minh chứng của mục thuộc đơn vị B, kể cả khi mục nằm trên địa bàn của A, kể cả mục đã gộp vào mục của A (`404`). Lô nhập Excel của tài khoản khác: `404`.
+2. **Không lộ qua kênh phụ:** phản hồi cho đơn vị (danh sách, câu nhắc trùng, xem trước Excel, lỗi) không phụ thuộc vào mục của đơn vị khác. Kiểm bằng cách đổi dữ liệu của đơn vị khác rồi so phản hồi.
+3. **Quyền ở máy chủ:** gộp, hủy gộp, giữ riêng chỉ `THAM_DINH`; Lãnh đạo chỉ xem; Quản trị không sửa mục; đơn vị không tự đổi `donViId`, `loai`, `ma`, `tinhTrang`, `gopVaoId`, `laMau` qua thân yêu cầu (zod strict).
+4. **Toàn vẹn:** không mục nào bị xóa qua API; lịch sử chỉ thêm; gộp rồi hủy gộp trả lại đúng địa bàn và không mất dòng lịch sử nào; tổng của tỉnh không đổi khi một dự án có thêm địa bàn; hai lệnh gộp cùng lúc, hai lệnh tạo cùng lúc không tạo trạng thái lạ, không trùng mã.
+5. **Tệp và Excel:** tệp minh chứng theo 17.7; tệp `.xlsx` tải lên theo mục 9 (kích thước, zip bomb, công thức, ô chữ độc); tệp xuất không chứa công thức (ô bắt đầu bằng `=`, `+`, `-`, `@` được ghi dạng chuỗi và mở bằng Excel không chạy).
+6. **Không xếp hạng** ở mọi trang và tệp xuất của đợt này.
+7. **Nhật ký** không chứa tên mục, hiện trạng.
+8. Các trang mới đúng `GIAO-DIEN.md` (ô và nút từ 44px, chữ từ 16px, không `style` nội dòng, không gọi ra ngoài, dải "Số liệu minh họa").
+
+### 19.9. Dữ liệu mẫu thêm (`ops-docs`, tệp `mocks/tai-san-mau.json`; `core-lead` nạp)
+
+- Khoảng 24 mục thuộc các đơn vị mẫu, tên rõ là mẫu ("Trụ sở cũ Mẫu 01", "Dự án Mẫu 03"), không dùng tên công trình có thật. Đủ ba tình trạng; có mục quá hạn xử lý ở ngày giả lập 15/07/2027; có mục đã xử lý xong kèm minh chứng (văn bản; tệp dùng lại `tep-minh-hoa.pdf`); có mục đã bỏ.
+- Có đúng một dự án của một sở mẫu nằm trên **hai xã mẫu** (để thử "chỉ tính một lần").
+- Có hai cặp có thể trùng: một cặp giữa một sở mẫu và một xã mẫu trên cùng địa bàn (tên chỉ khác dấu, chữ hoa); một cặp trong cùng một đơn vị.
+- Vài đơn vị mẫu đánh dấu "Đơn vị không có" cho một hoặc cả hai loại; ít nhất hai đơn vị mẫu để `CHUA_KHAI` một loại (để thử chặn gửi số liệu nền và dấu "–").
+- Các đơn vị mẫu đang có số liệu nền đã gửi, đã xác nhận trong `mocks/so-lieu-nen-mau.json` phải có đủ khai phần 2 (mục hoặc dấu không có), để bộ mẫu không tự mâu thuẫn; riêng đơn vị mẫu dùng cho bài "gửi số liệu nền" trong hướng dẫn thì để chưa khai và hướng dẫn thêm bước khai.
+- `mocks/README.md` mô tả tệp mới. **Không đưa tệp `.xlsx` vào kho** (quy tắc quét tĩnh chỉ cho phép phông chữ và hai tệp PDF minh họa là tệp nhị phân). Người thử dùng chính tệp mẫu tải từ hệ thống (19.3.9): sửa hai dòng ví dụ thành dòng thật để thử nhập đúng, gõ sai một ngày để thử dòng lỗi. Test tự động tự sinh tệp `.xlsx` lúc chạy.
+
+### 19.10. Phân công
+
+| Giai đoạn | Sub-agent | Gói việc |
+|---|---|---|
+| A | `backend` | `prisma/schema.prisma` + migration `dot_4` (19.2), kể cả `CHECK` của `minh_chung`; chuyển `write-excel-file` sang `dependencies`; kiểm cập nhật được từ CSDL đợt 3 có dữ liệu |
+| A | `ui-layout` | Thành phần hiển thị cho 19.6 theo `GIAO-DIEN.md`: khối bốn số, thẻ mục, nhãn tình trạng và "Quá hạn xử lý", biểu một mục (khung), khối lịch sử, bảng xem trước Excel, màn so sánh hai cột có chữ "Khác", khối "Mục đã gộp vào đây"; bổ sung `GIAO-DIEN.md` (mục 21); sửa việc tồn 19.11 điểm 5 |
+| A | `ops-docs` | `mocks/` theo 19.9; việc tồn 19.11 điểm 2 đến 4 |
+| B | `core-lead` | `src/core/tai-san.ts` (tình trạng, kiểm tra biểu, đếm, tên so sánh, cặp có thể trùng, đọc dòng Excel); `src/services/tai-san-service.ts`, `nhap-tai-san-service.ts` (dùng lại luồng đọc xlsx), `xuat-tai-san-service.ts`; sửa `so-lieu-nen` theo 19.3.5; quyền, nhật ký, nhãn; nạp và xóa dữ liệu mẫu mới; việc tồn 19.11 điểm 1 |
+| C | `backend` | schemas, repositories, controllers, routes theo 19.5; tệp mẫu Excel; `scripts/` nếu cần |
+| C | `frontend` | Các trang 19.6; kiểm tra ngay khi gõ bằng hàm của `src/core`; thử bằng trình duyệt đủ luồng |
+| D | Leader + `ops-docs` | Dựng, chạy thử; `docs/HUONG-DAN-DUNG-THU-DOT-4.md`; sửa các bước gửi số liệu nền trong hướng dẫn đợt 2, đợt 3 theo 19.3.5; hướng dẫn cập nhật (đợt 3 lên đợt 4); `ops-docs` tự đi từng bước |
+| E | `security-qa` | Kiểm toán theo 19.8 và các mục cũ; test tự động (công thức đếm, dự án hai xã, gộp và hủy gộp, phạm vi, kênh phụ, Excel); rà `GIAO-DIEN.md`; `AUDIT.md` |
+
+Bài học 18.12 áp dụng nguyên. Thêm: phiếu "Kết quả thử" ở cuối hướng dẫn luôn để trống cho người thử; hướng dẫn không dùng mã bản ghi cứng (số thứ tự tệp, mã mục) ở bước nào mà kết quả phụ thuộc lần nạp dữ liệu mẫu, trừ khi đã đo ở cả hai trường hợp nạp lần đầu và nạp lại.
+
+### 19.11. Việc tồn từ kiểm toán đợt 3 (AUDIT.md Đ3.14, INFO-55 đến INFO-58) và từ lượt chạy thử của Leader
+
+1. INFO-55 (`core-lead`): câu "Đang có dữ liệu mẫu cũ..." ghi đúng tên nút: "Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa toàn bộ dữ liệu mẫu rồi nạp lại." (`ops-docs` sửa theo ở các tài liệu có trích câu này).
+2. INFO-56 (`ops-docs`): kỳ do Quản trị tự tạo không phải dữ liệu mẫu nên còn lại sau khi xóa và nạp lại dữ liệu mẫu. Giữ hành vi này; hướng dẫn đợt 3, Bài 11 bước tạo kỳ thêm câu: nếu đã tạo ở lần thử trước thì máy báo kỳ đã có, bỏ qua bước này.
+3. INFO-57 (`ops-docs`): bốn chỗ chữ chưa sát ở hướng dẫn đợt 3 (theo bảng của kiểm toán).
+4. INFO-58 (`ops-docs`): bỏ cụm ghi chú làm việc cũ ở `mocks/README.md`.
+5. (`ui-layout`) Trang Quản trị, Kỳ báo cáo: nhãn trạng thái của thẻ kỳ ("Đang mở", "Đã khóa", "Chưa mở") đang giãn hết bề ngang thẻ; đưa về nhãn gọn như nhãn ở các trang khác.
+
+### 19.12. Bổ sung của Leader trong lúc thực thi
+
+1. **Chữ sau giai đoạn A** (`ui-layout` đề xuất, Leader chốt): giữ "Chưa có phương án" cho cả lựa chọn phương án và tình trạng, đúng chữ của đặc tả mục 7. Chấp nhận các chữ: "Chọn xã, phường (n đã chọn)", "Ẩn danh sách", "Gỡ", "Mở mục", "Chưa có hạn xử lý", "Chưa có lịch sử", nhãn "Đã gộp", "Đã bỏ", "Quá hạn xử lý". Thành phần và quy tắc dùng: `GIAO-DIEN.md` mục 21.
+2. **Tệp Excel thử:** không đưa `.xlsx` vào kho (đã sửa 19.9). Dạng `mocks/tai-san-mau.json`: `{ ngayGiaLap, muc[], khongCo[] }`, mỗi mục `{ donVi, loai, ten, diaBan[], hienTrang, phuongAn, phuongAnKhac, hanXuLy, ngayXuLyXong, minhChung[], daBo }` (tên đơn vị, tên xã là tên mẫu; `core-lead` đọc đúng dạng này, sai dạng thì dừng và hoàn tác như các tệp mẫu khác).

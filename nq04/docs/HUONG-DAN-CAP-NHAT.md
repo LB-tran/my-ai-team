@@ -69,7 +69,7 @@ Nếu bản thử đang có dữ liệu mẫu của đợt 2 (các đơn vị "X
 
 ### Sự cố thường gặp
 
-- Khi nạp dữ liệu mẫu, nếu máy báo **"Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa dữ liệu mẫu rồi nạp lại."**: đăng nhập `quantri`, vào **Quản trị**, mục **Dữ liệu mẫu**, bấm **Xóa toàn bộ dữ liệu mẫu**, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp. Sau đó đóng **chay.bat**, chạy **nap-du-lieu-mau.bat** (gõ **C**), rồi mở lại **chay.bat**.
+- Khi nạp dữ liệu mẫu, nếu máy báo **"Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa toàn bộ dữ liệu mẫu rồi nạp lại."**: đăng nhập `quantri`, vào **Quản trị**, mục **Dữ liệu mẫu**, bấm **Xóa toàn bộ dữ liệu mẫu**, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp. Sau đó đóng **chay.bat**, chạy **nap-du-lieu-mau.bat** (gõ **C**), rồi mở lại **chay.bat**.
 
 ### Quay về bản đợt 2
 

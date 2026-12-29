@@ -1,0 +1,88 @@
+/* Dự án, nhà đất (đợt 4; ARCHITECTURE.md mục 19; GIAO-DIEN.md mục 21). Chỉ biến màu, phông, khoảng cách đã có.
+   Chữ không dưới 16px; ô và nút từ 44px; không tràn ngang ở 320px. */
+
+/* Bốn số của một loại: nút lọc; "–" là chưa khai. */
+.bon-so-ts { display: grid; gap: 8px; min-width: 0; }
+.bon-so-ts__tieu { font: 700 20px/1.3 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bon-so-ts__ds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bon-so-ts__nut { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: start; background: var(--khoi); color: var(--chu); border: 2px solid var(--duong); border-radius: 4px; cursor: pointer; font: 400 16px/1.35 var(--sans); }
+.bon-so-ts__nut:hover { border-color: var(--nhan); }
+.bon-so-ts__nut--chon { border-color: var(--nhan); background: #2E1F16; }
+.bon-so-ts__nut:focus-visible { outline: 3px solid var(--chu); outline-offset: 2px; }
+.bon-so-ts__so { font: 700 26px/1.2 var(--serif); color: var(--chu); }
+.bon-so-ts__nhan { color: var(--chu-phu); }
+@media (min-width: 720px) { .bon-so-ts__ds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Thẻ một mục. */
+.dong-ts { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); list-style: none; min-width: 0; }
+.dong-ts--mo { background: var(--nen); }
+.dong-ts__noi-dung { display: grid; gap: 4px; min-width: 0; flex: 1 1 240px; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.dong-ts__noi-dung p { margin: 0; }
+.dong-ts__tieu { font: 600 18px/1.35 var(--sans); }
+.dong-ts__ma { display: inline-block; padding: 0 6px; background: var(--nhan); color: var(--nen); border-radius: 3px; font: 700 16px/1.4 var(--sans); white-space: nowrap; }
+.dong-ts__dia-ban, .dong-ts__han { color: var(--chu-phu); }
+.dong-ts__nhan { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Địa bàn: ô chọn một và nhiều; các xã đã chọn là nhãn gỡ được. */
+.chon-dia-ban { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.chon-dia-ban legend { font: 600 16px/1.35 var(--sans); color: var(--chu); margin-bottom: 6px; }
+.chon-dia-ban__chip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chon-dia-ban__chip li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--nhan); border-radius: 999px; font: 400 16px/1.3 var(--sans); color: var(--chu); }
+.chon-dia-ban__chip .nut { min-height: 36px; min-width: 44px; }
+.chon-dia-ban__ds { display: grid; gap: 4px; max-height: 320px; overflow-y: auto; margin: 0; padding: 8px; list-style: none; border: 1px solid var(--duong); border-radius: 4px; }
+
+/* Đơn vị không có; bản lịch sử; xem trước Excel. */
+.don-vi-khong-co { display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--chu-phu); border-radius: 6px; font: 400 16px/1.5 var(--sans); color: var(--chu); }
+.don-vi-khong-co p { margin: 0; }
+.don-vi-khong-co__trang-thai { font-weight: 600; }
+.lich-su-ts { display: grid; gap: 10px; min-width: 0; }
+.lich-su-ts__ds { display: grid; gap: 10px; margin: 0; padding-left: 20px; font: 400 16px/1.5 var(--sans); color: var(--chu); }
+.lich-su-ts__ds p { margin: 0; overflow-wrap: anywhere; }
+.lich-su-ts__ghi-chu { color: var(--chu-phu); }
+.xem-truoc-ts { display: grid; gap: 12px; min-width: 0; }
+.xem-truoc-ts__tom-tat { margin: 0; font: 600 16px/1.5 var(--sans); color: var(--chu); }
+
+/* Chuyển cách xem; cặp có thể trùng; phần đã gộp. */
+.chuyen-che-ts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chuyen-che-ts .nut { min-width: 0; }
+.dong-co-the-trung { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--duong); border-radius: 6px; list-style: none; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.dong-co-the-trung p { margin: 0; }
+.da-gop-ts { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--duong); border-radius: 6px; background: var(--nen); min-width: 0; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.da-gop-ts h3 { font: 600 18px/1.35 var(--sans); color: var(--chu); }
+.dong-da-gop-vao { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font: 400 16px/1.5 var(--sans); color: var(--chu); }
+.dong-da-gop-vao p { margin: 0; }
+.phan-2-ts { display: grid; gap: 8px; min-width: 0; font: 400 16px/1.5 var(--sans); color: var(--chu); }
+.phan-2-ts h2 { font: 700 20px/1.3 var(--serif); color: var(--chu); }
+.phan-2-ts ul { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
+
+/* So sánh hai mục: xếp dọc trên điện thoại, ba cột từ 720px. */
+.so-sanh-ts { display: grid; gap: 14px; min-width: 0; }
+.so-sanh-ts__tieu-cot { display: none; }
+.so-sanh-ts__ds { display: grid; gap: 10px; margin: 0; }
+.so-sanh-ts__dong { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); }
+.so-sanh-ts__dong dt { font: 600 16px/1.35 var(--sans); color: var(--chu); }
+.so-sanh-ts__dong dd { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.so-sanh-ts__nhan-cot { color: var(--chu-phu); }
+.so-sanh-ts__khac { display: inline-block; margin-left: 6px; padding: 0 8px; background: var(--canh); color: var(--nen); border-radius: 3px; font: 700 16px/1.5 var(--sans); }
+.so-sanh-ts__giu { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.so-sanh-ts__giu legend { font: 600 16px/1.35 var(--sans); color: var(--chu); margin-bottom: 6px; }
+.so-sanh-ts__nut { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 720px) {
+  .so-sanh-ts__tieu-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font: 700 18px/1.3 var(--sans); color: var(--chu); padding-left: 0; }
+  .so-sanh-ts__dong { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); gap: 12px; align-items: start; }
+  .so-sanh-ts__dong dt { grid-column: 1; }
+  .so-sanh-ts__dong dd:nth-of-type(1) { grid-column: 2; }
+  .so-sanh-ts__dong dd:nth-of-type(2) { grid-column: 3; }
+  .so-sanh-ts__nhan-cot { display: none; }
+}
+
+/* Biểu một mục. */
+.bieu-ts { display: grid; gap: 16px; min-width: 0; }
+.bieu-ts__chi-doc { margin: 0; font: 600 16px/1.5 var(--sans); color: var(--chu-phu); overflow-wrap: anywhere; }
+.bieu-ts__minh-chung { display: grid; gap: 12px; margin: 0; padding: 12px; border: 1px solid var(--duong); border-radius: 6px; min-width: 0; }
+.bieu-ts__minh-chung legend { font: 600 16px/1.35 var(--sans); color: var(--chu); padding: 0 6px; }
+.bieu-ts__nut { display: flex; flex-wrap: wrap; gap: 8px; }
+.bieu-ts__nut .nut { min-width: 0; }
+
+/* Việc tồn: nhãn kiểu đa dạng ở thẻ không giãn ra. */
+.xem-truoc-ts .nhan-trang-thai { justify-self: start; }

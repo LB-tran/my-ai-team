@@ -1,0 +1,434 @@
+{
+  "ngayGiaLap": "2027-07-15",
+  "ghiChu": "Dữ liệu mẫu cho danh mục dự án, nhà đất (đợt 4). Tên mục đều là tên mẫu; hiện trạng là văn bản chung (mẫu). Không có tên công trình, địa danh hay người thật.",
+  "muc": [
+    {
+      "donVi": "Xã Mẫu 01",
+      "loai": "NHA_DAT",
+      "ten": "TRU SO CU MAU 02",
+      "diaBan": [
+        "Xã Mẫu 01"
+      ],
+      "hienTrang": "Trụ sở cũ, đã bỏ trống (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 01",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 01 (cải tạo chợ)",
+      "diaBan": [
+        "Xã Mẫu 01"
+      ],
+      "hienTrang": "Đang lập hồ sơ (mẫu).",
+      "phuongAn": "DIEU_CHUYEN",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-12-31",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 01",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 02 (sửa đường nội bộ)",
+      "diaBan": [
+        "Xã Mẫu 01"
+      ],
+      "hienTrang": "Đã nghiệm thu (mẫu).",
+      "phuongAn": "CHUYEN_CONG_NANG",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-03-31",
+      "ngayXuLyXong": "2027-03-20",
+      "minhChung": [
+        {
+          "loai": "TEP",
+          "tep": "tep-minh-hoa.pdf"
+        }
+      ],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 02",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 05 (chỉnh trang đường)",
+      "diaBan": [
+        "Xã Mẫu 02"
+      ],
+      "hienTrang": "Chưa xác định hướng xử lý (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 02",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 05 (chỉnh trang đường)",
+      "diaBan": [
+        "Xã Mẫu 02"
+      ],
+      "hienTrang": "Đã xin ý kiến cấp trên (mẫu).",
+      "phuongAn": "DAU_GIA_THANH_LY",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-10-31",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 03",
+      "loai": "NHA_DAT",
+      "ten": "Nhà văn hóa cũ Mẫu 03",
+      "diaBan": [
+        "Xã Mẫu 03"
+      ],
+      "hienTrang": "Đã giao cho thôn quản lý tạm (mẫu).",
+      "phuongAn": "KHAC",
+      "phuongAnKhac": "Giao cho thôn quản lý (mẫu)",
+      "hanXuLy": "2027-09-30",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 05",
+      "loai": "NHA_DAT",
+      "ten": "Điểm trường cũ Mẫu 05",
+      "diaBan": [
+        "Xã Mẫu 05"
+      ],
+      "hienTrang": "Chưa có ý kiến (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 05",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 06 (bãi tập kết tạm)",
+      "diaBan": [
+        "Xã Mẫu 05"
+      ],
+      "hienTrang": "Quá hạn, chưa xử lý xong (mẫu).",
+      "phuongAn": "CHUYEN_CONG_NANG",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-06-30",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 06",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 07",
+      "diaBan": [
+        "Xã Mẫu 06"
+      ],
+      "hienTrang": "Chưa có hướng xử lý (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 07",
+      "loai": "NHA_DAT",
+      "ten": "Đất hoang Mẫu 07",
+      "diaBan": [
+        "Xã Mẫu 07"
+      ],
+      "hienTrang": "Đã chuyển công năng (mẫu).",
+      "phuongAn": "CHUYEN_CONG_NANG",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-04-30",
+      "ngayXuLyXong": "2027-05-10",
+      "minhChung": [
+        {
+          "loai": "VAN_BAN",
+          "soVanBan": "12/QĐ-MAU",
+          "ngayVanBan": "2027-05-10",
+          "trichYeu": "Quyết định chuyển công năng (mẫu)"
+        }
+      ],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 07",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 08 (trạm y tế cũ)",
+      "diaBan": [
+        "Xã Mẫu 07"
+      ],
+      "hienTrang": "Đã có phương án đấu giá (mẫu).",
+      "phuongAn": "DAU_GIA_THANH_LY",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-11-30",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 07",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 19 (đường giao thông cũ)",
+      "diaBan": [
+        "Xã Mẫu 07"
+      ],
+      "hienTrang": "Đã xử lý xong (mẫu).",
+      "phuongAn": "DIEU_CHUYEN",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-05-31",
+      "ngayXuLyXong": "2027-06-01",
+      "minhChung": [
+        {
+          "loai": "TEP",
+          "tep": "tep-minh-hoa.pdf"
+        }
+      ],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 08",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 16",
+      "diaBan": [
+        "Xã Mẫu 08"
+      ],
+      "hienTrang": "Đã có phương án điều chuyển (mẫu).",
+      "phuongAn": "DIEU_CHUYEN",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-12-15",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Xã Mẫu 08",
+      "loai": "NHA_DAT",
+      "ten": "Nhà ở cũ Mẫu 16",
+      "diaBan": [
+        "Xã Mẫu 08"
+      ],
+      "hienTrang": "Chưa có phương án (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Phường Mẫu 02",
+      "loai": "NHA_DAT",
+      "ten": "Kho cũ Mẫu 09",
+      "diaBan": [
+        "Phường Mẫu 02"
+      ],
+      "hienTrang": "Đang chờ người mua (mẫu).",
+      "phuongAn": "DAU_GIA_THANH_LY",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-08-31",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Phường Mẫu 02",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 20 (cụm dịch vụ cũ)",
+      "diaBan": [
+        "Phường Mẫu 02"
+      ],
+      "hienTrang": "Chưa có hướng xử lý (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Phường Mẫu 03",
+      "loai": "NHA_DAT",
+      "ten": "Chợ cũ Mẫu 17",
+      "diaBan": [
+        "Phường Mẫu 03"
+      ],
+      "hienTrang": "Chưa có phương án (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Sở Mẫu A",
+      "loai": "NHA_DAT",
+      "ten": "Trụ sở cũ Mẫu 02",
+      "diaBan": [
+        "Xã Mẫu 01"
+      ],
+      "hienTrang": "Đã giao cho Xã Mẫu 01 quản lý (mẫu).",
+      "phuongAn": "DIEU_CHUYEN",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-06-30",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Sở Mẫu A",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 03",
+      "diaBan": [
+        "Xã Mẫu 01",
+        "Xã Mẫu 02"
+      ],
+      "hienTrang": "Đang triển khai thủ tục (mẫu).",
+      "phuongAn": "CHUYEN_CONG_NANG",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-12-31",
+      "ngayXuLyXong": null,
+      "minhChung": [
+        {
+          "loai": "VAN_BAN",
+          "soVanBan": "45/SO-MAU",
+          "ngayVanBan": "2027-02-15",
+          "trichYeu": "Văn bản chỉ đạo (mẫu)"
+        }
+      ],
+      "daBo": null
+    },
+    {
+      "donVi": "Sở Mẫu A",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 11 (khai nhầm)",
+      "diaBan": [
+        "Xã Mẫu 03"
+      ],
+      "hienTrang": "Mục khai nhầm (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": {
+        "lyDo": "Khai nhầm đơn vị (mẫu)"
+      }
+    },
+    {
+      "donVi": "Sở Mẫu C",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 12 (kho vật tư cũ)",
+      "diaBan": [
+        "Phường Mẫu 02"
+      ],
+      "hienTrang": "Đã có phương án (mẫu).",
+      "phuongAn": "CHUYEN_CONG_NANG",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-10-31",
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Sở Mẫu D",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 18 (nhà thi đấu cũ)",
+      "diaBan": [
+        "Xã Mẫu 09"
+      ],
+      "hienTrang": "Chưa có hướng xử lý (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Cơ quan Mẫu A",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 14",
+      "diaBan": [
+        "Xã Mẫu 07"
+      ],
+      "hienTrang": "Chưa có hướng xử lý (mẫu).",
+      "phuongAn": "CHUA_CO",
+      "phuongAnKhac": null,
+      "hanXuLy": null,
+      "ngayXuLyXong": null,
+      "minhChung": [],
+      "daBo": null
+    },
+    {
+      "donVi": "Cơ quan Mẫu B",
+      "loai": "DU_AN",
+      "ten": "Dự án Mẫu 13 (cải tạo phòng làm việc)",
+      "diaBan": [
+        "Xã Mẫu 03"
+      ],
+      "hienTrang": "Đã xử lý xong (mẫu).",
+      "phuongAn": "CHUYEN_CONG_NANG",
+      "phuongAnKhac": null,
+      "hanXuLy": "2027-02-28",
+      "ngayXuLyXong": "2027-02-28",
+      "minhChung": [
+        {
+          "loai": "VAN_BAN",
+          "soVanBan": "09/CV-MAU",
+          "ngayVanBan": "2027-02-25",
+          "trichYeu": "Văn bản xác nhận hoàn thành (mẫu)"
+        }
+      ],
+      "daBo": null
+    }
+  ],
+  "khongCo": [
+    {
+      "donVi": "Xã Mẫu 02",
+      "loai": "NHA_DAT"
+    },
+    {
+      "donVi": "Xã Mẫu 03",
+      "loai": "DU_AN"
+    },
+    {
+      "donVi": "Xã Mẫu 06",
+      "loai": "NHA_DAT"
+    },
+    {
+      "donVi": "Cơ quan Mẫu B",
+      "loai": "NHA_DAT"
+    },
+    {
+      "donVi": "Sở Mẫu C",
+      "loai": "NHA_DAT"
+    },
+    {
+      "donVi": "Sở Mẫu D",
+      "loai": "NHA_DAT"
+    },
+    {
+      "donVi": "Cơ quan Mẫu F",
+      "loai": "NHA_DAT"
+    },
+    {
+      "donVi": "Cơ quan Mẫu F",
+      "loai": "DU_AN"
+    }
+  ]
+}

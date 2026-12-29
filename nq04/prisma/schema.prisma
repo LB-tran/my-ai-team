@@ -41,6 +41,9 @@ model DonVi {
   viecDonVi    ViecDonVi[]
   soLieuNen    SoLieuNen?
   baoCaoKy     BaoCaoKy[]
+  mucTaiSan    MucTaiSan[] // mục đơn vị này phải xử lý
+  diaBanTaiSan MucTaiSanDiaBan[] // mục nằm trên địa bàn này (đơn vị xã, phường)
+  khaiKhongCo  KhaiKhongCo[]
 
   @@index([loai, tenKhongDau])
   @@map("don_vi")
@@ -112,6 +115,8 @@ model LoNhap {
   bamTep    String // SHA-256 của tệp
   duLieu    Json // các dòng đã đọc (mục 6.5); không có mật khẩu
   trangThai String // CHO_XAC_NHAN | DA_THUC_HIEN | DA_HUY
+  loai      String   @default("DON_VI") // DON_VI | TAI_SAN
+  donViId   Int? // lô nhập mục của đơn vị nào; không đặt khóa ngoại
 
   @@map("lo_nhap")
 }
@@ -236,10 +241,14 @@ model ViecDonVi {
   @@map("nhiem_vu_don_vi")
 }
 
+// Đúng MỘT trong viecDonViId, mucTaiSanId khác null: ràng buộc CHECK viết tay trong migration dot_4. Prisma không biết
+// CHECK này, nên migration sau nào dựng lại bảng minh_chung phải chép lại nó.
 model MinhChung {
   id          Int           @id @default(autoincrement())
-  viecDonViId Int? // đợt 4 thêm mucTaiSanId
+  viecDonViId Int?
   viecDonVi   ViecDonVi?    @relation(fields: [viecDonViId], references: [id], onDelete: Restrict)
+  mucTaiSanId Int?
+  mucTaiSan   MucTaiSan?    @relation(fields: [mucTaiSanId], references: [id], onDelete: Restrict)
   loai        LoaiMinhChung
   soVanBan    String? // ≤ 50
   ngayVanBan  String?
@@ -250,6 +259,7 @@ model MinhChung {
   taoLuc      DateTime      @default(now())
 
   @@index([viecDonViId])
+  @@index([mucTaiSanId])
   @@map("minh_chung")
 }
 
@@ -433,4 +443,132 @@ model CauHinh {
   capNhatBoiId Int?
 
   @@map("cau_hinh")
+}
+
+// Đợt 4 (ARCHITECTURE.md mục 19.2). "Mục" = một dự án, công trình tồn đọng hoặc một cơ sở nhà, đất dôi dư.
+enum LoaiTaiSan {
+  NHA_DAT
+  DU_AN
+}
+
+enum PhuongAnXuLy {
+  CHUA_CO
+  CHUYEN_CONG_NANG
+  DIEU_CHUYEN
+  DAU_GIA_THANH_LY
+  KHAC
+}
+
+enum TinhTrangTaiSan {
+  CHUA_CO_PHUONG_AN
+  DA_CO_PHUONG_AN
+  DA_XU_LY_XONG
+}
+
+enum HanhDongTaiSan {
+  TAO
+  SUA
+  DOI_TINH_TRANG
+  BO
+  KHOI_PHUC
+  GOP
+  HUY_GOP
+  GIU_RIENG
+  BO_GIU_RIENG
+}
+
+// Không đường API nào xóa mục; khai nhầm thì "bỏ" (boLuc).
+model MucTaiSan {
+  id            Int             @id @default(autoincrement())
+  ma            String          @unique // "ND-0001", "DA-0001"
+  loai          LoaiTaiSan
+  ten           String // 1 đến 300
+  tenSoSanh     String // tên đã chuẩn hóa để dò trùng
+  donViId       Int // đơn vị phải xử lý = đơn vị khai
+  donVi         DonVi           @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  hienTrang     String // 1 đến 1.000
+  phuongAn      PhuongAnXuLy
+  phuongAnKhac  String? // ≤ 300
+  hanXuLy       String? // yyyy-mm-dd
+  ngayXuLyXong  String? // yyyy-mm-dd
+  tinhTrang     TinhTrangTaiSan // lưu để lọc; luôn bằng tinhTrangTaiSan()
+  boLuc         DateTime?
+  boBoiId       Int?
+  lyDoBo        String? // ≤ 500
+  gopVaoId      Int? // khác null = đã gộp vào mục khác
+  gopVao        MucTaiSan?      @relation("Gop", fields: [gopVaoId], references: [id], onDelete: Restrict)
+  gopTu         MucTaiSan[]     @relation("Gop")
+  gopLuc        DateTime?
+  gopBoiId      Int?
+  diaBanThemKhiGop Json? // ở mục giữ lại: { "<id mục gộp vào>": [id địa bàn đã thêm] }
+  laMau         Boolean         @default(false)
+  phienBan      Int             @default(0)
+  taoLuc        DateTime        @default(now())
+  taoBoiId      Int
+  capNhatLuc    DateTime        @updatedAt
+  diaBan        MucTaiSanDiaBan[]
+  lichSu        LichSuTaiSan[]
+  minhChung     MinhChung[]
+  giuRiengNho   CapGiuRieng[]   @relation("GiuRiengNho")
+  giuRiengLon   CapGiuRieng[]   @relation("GiuRiengLon")
+
+  @@index([donViId])
+  @@index([loai, tinhTrang])
+  @@index([gopVaoId])
+  @@map("muc_tai_san")
+}
+
+model MucTaiSanDiaBan {
+  mucTaiSanId Int
+  mucTaiSan   MucTaiSan @relation(fields: [mucTaiSanId], references: [id], onDelete: Cascade)
+  diaBanId    Int // DonVi loại XA_PHUONG
+  diaBan      DonVi     @relation(fields: [diaBanId], references: [id], onDelete: Restrict)
+
+  @@id([mucTaiSanId, diaBanId])
+  @@index([diaBanId])
+  @@map("muc_tai_san_dia_ban")
+}
+
+// Chỉ thêm và đọc. Cascade chỉ để lệnh xóa dữ liệu mẫu xóa gọn.
+model LichSuTaiSan {
+  id           Int              @id @default(autoincrement())
+  mucTaiSanId  Int
+  mucTaiSan    MucTaiSan        @relation(fields: [mucTaiSanId], references: [id], onDelete: Cascade)
+  luc          DateTime
+  taiKhoanId   Int // không đặt khóa ngoại: lịch sử còn lại khi tài khoản đổi
+  tenNguoiLuc  String // tên hiển thị tại lúc đổi
+  hanhDong     HanhDongTaiSan
+  tuTinhTrang  TinhTrangTaiSan?
+  denTinhTrang TinhTrangTaiSan?
+  lienQuanId   Int? // mục kia khi gộp, giữ riêng; không đặt khóa ngoại
+  ghiChu       String? // ≤ 500
+
+  @@index([mucTaiSanId, luc])
+  @@map("lich_su_tai_san")
+}
+
+// Cặp Phòng 2 đã xem và quyết định giữ riêng; mucNhoId < mucLonId.
+model CapGiuRieng {
+  mucNhoId Int
+  mucNho   MucTaiSan @relation("GiuRiengNho", fields: [mucNhoId], references: [id], onDelete: Restrict)
+  mucLonId Int
+  mucLon   MucTaiSan @relation("GiuRiengLon", fields: [mucLonId], references: [id], onDelete: Restrict)
+  luc      DateTime
+  boiId    Int
+
+  @@id([mucNhoId, mucLonId])
+  @@index([mucLonId])
+  @@map("cap_giu_rieng")
+}
+
+// Có dòng = đơn vị đã đánh dấu "Đơn vị không có" cho loại đó.
+model KhaiKhongCo {
+  donViId Int
+  donVi   DonVi      @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  loai    LoaiTaiSan
+  luc     DateTime
+  boiId   Int
+
+  @@id([donViId, loai])
+  @@map("khai_khong_co")
 }

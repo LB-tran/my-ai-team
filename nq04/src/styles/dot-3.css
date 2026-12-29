@@ -78,3 +78,6 @@
 
 /* Nút tải tệp về cách dung lượng tệp (thang 5.1: 12px). */
 .bao-cao-chi-xem__tai { margin-top: 12px; }
+
+/* Việc tồn 19.11 điểm 5: nhãn kỳ trong thẻ không giãn hết bề ngang. */
+.ky-qt__noi-dung > .nhan-trang-thai { justify-self: start; }

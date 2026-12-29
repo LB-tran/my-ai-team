@@ -155,7 +155,7 @@ Trả lại các ô về giá trị của Bài 2e (kể cả gắn lại tệp `
 Điều cần biết:
 
 - Câu báo về ô số hiện **ngay dưới ô đó** và trong khung **Kiểm tra trước khi gửi**. Khi có ô sai dạng (bước 1 đến 3), dòng **Chưa lưu được: còn ô ghi chưa đúng. Sửa ô báo lỗi rồi lưu lại.** hiện ra. Nội dung đang gõ vẫn được giữ trong bản nháp.
-- Trường hợp số báo cáo đã dùng ở kỳ trước và tệp PDF giống hệt tệp đã gửi ở kỳ trước đã thử ở Bài 8, bước 5, và ở Bài 6c, bước 3.
+- Trường hợp số báo cáo đã dùng ở kỳ trước và tệp PDF giống hệt tệp đã gửi ở kỳ trước sẽ được thử ở Bài 6c, bước 3, và ở Bài 8, bước 5.
 
 ### Bài 4. Các cảnh báo vẫn cho gửi
 
@@ -247,7 +247,7 @@ Ghi chú: sửa rồi gửi lại trong cùng một kỳ không bị coi là tr�
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
 | 1 | Không điền lý do, bấm **Hủy xác nhận** | Ô **Lý do hủy xác nhận (bắt buộc)** đã hiện sẵn trên trang. Dòng **Ghi lý do hủy xác nhận.** hiện ra, báo cáo vẫn **Đã xác nhận** |
-| 2 | Gõ "Cần kiểm lại tổng số trước khi xác nhận (mẫu)", bấm **Hủy xác nhận**, rồi bấm **Hủy xác nhận** trong hộp **Hủy xác nhận?** | Hộp ghi "Nội dung trở về trạng thái chờ xác nhận." Sau đó: **Chờ xác nhận**, trạng thái **Đã gửi**, và dòng **Phòng 2 đã hủy xác nhận ngày 15/07/2027. Lý do: Cần kiểm lại tổng số trước khi xác nhận (mẫu).** |
+| 2 | Gõ "Cần kiểm lại tổng số trước khi xác nhận (mẫu)", bấm **Hủy xác nhận**, rồi bấm **Hủy xác nhận** trong hộp **Hủy xác nhận?** | Hộp ghi "Nội dung trở về trạng thái chờ xác nhận." Sau đó: **Chờ xác nhận**, trạng thái **Đã gửi**, và dòng **Phòng 2 đã hủy xác nhận ngày 15/07/2027. Lý do: Cần kiểm lại tổng số trước khi xác nhận (mẫu)** |
 
 Đơn vị cũng thấy dòng lý do đó khi mở lại báo cáo (đăng nhập `xa_mau02`).
 
@@ -319,7 +319,7 @@ Hai ô này có đơn vị tính riêng: **Vụ án** và **Thông tin**. Không
 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
-| 1 | Đọc các thẻ (quý I đang mở vì đã mở lại ở Bài 2d) | Quý I/2027: **Đang mở**, nút **Khóa kỳ**. Quý II/2027: **Đang mở**, nút **Sửa hạn nộp**, **Khóa kỳ**. Quý III và IV: **Chưa mở**, nút **Mở kỳ**. Thẻ **Số liệu nền đến 31/12/2026** nằm trên các thẻ quý |
+| 1 | Đọc các thẻ (quý I đang mở vì đã mở lại ở Bài 2d) | Quý I/2027: **Đang mở**, nút **Sửa hạn nộp**, **Khóa kỳ**. Quý II/2027: **Đang mở**, nút **Sửa hạn nộp**, **Khóa kỳ**. Quý III và IV: **Chưa mở**, nút **Mở kỳ**. Thẻ **Số liệu nền đến 31/12/2026** nằm trên các thẻ quý |
 | 2 | Ở thẻ **Quý II/2027**, bấm **Sửa hạn nộp**, gõ **30/06/2027**, bấm **Sửa hạn nộp** trong hộp | **Lỗi** và dòng **Hạn nộp phải sau ngày cuối kỳ 30/06/2027.** Hạn không đổi |
 | 3 | Ở thẻ **Quý III/2027**, bấm **Mở kỳ**, đọc hộp, bấm **Hủy** | Hộp ghi **Mở kỳ: Quý III/2027** và "Đơn vị bắt đầu nhập và gửi báo cáo của kỳ này." Không có cảnh báo |
 | 4 | Ở thẻ **Quý IV/2027**, bấm **Mở kỳ**, đọc hộp, bấm **Hủy** | Hộp có dòng **Cảnh báo**: "Quý III/2027 chưa mở. Mở quý IV/2027 trước thì số tồn đầu quý IV lấy từ quý gần nhất đã mở." Mở kỳ không bị chặn, chỉ có nhắc |
@@ -327,8 +327,8 @@ Hai ô này có đơn vị tính riêng: **Vụ án** và **Thông tin**. Không
 | 6 | Đăng nhập `xa_mau02`, mở **Quý I/2027**, rồi đăng nhập `canbo_mau1`, mở **Xã Mẫu 02** ở **Quý I/2027** | Đơn vị thấy **Kỳ này đã khóa.** Phòng 2 thấy chi tiết với nút **Tải tệp về** và không có nút **Hủy xác nhận** |
 | 7 | Ở thẻ **Quý I/2027**, bấm **Mở lại kỳ**, để trống **Lý do mở lại (bắt buộc)**, bấm **Mở lại kỳ** trong hộp | Hiện **Lỗi** và dòng **Ghi lý do mở lại.** Hộp vẫn mở, kỳ không mở lại |
 | 8 | Nhập lý do "Bổ sung báo cáo quý I (mẫu)", bấm **Mở lại kỳ** | Thẻ **Quý I/2027** về **Đang mở** |
-| 9 | Bấm **Tạo kỳ quý**. Năm **2028**, Quý **Quý I**, Hạn nộp **10/04/2028**, bấm **Tạo kỳ quý** | Dòng **Đã tạo quý I/2028. Kỳ đang ở trạng thái chưa mở.** Có thẻ **Quý I/2028** |
-| 10 | Vào **Nhật ký** | Các dòng: **Khóa kỳ báo cáo**, **Tạo kỳ báo cáo**, **Gửi báo cáo quý**, **Xác nhận báo cáo quý**, **Trả lại báo cáo quý**, **Hủy xác nhận báo cáo quý**, **Mở lại kỳ báo cáo**. Nhật ký không ghi nội dung số liệu |
+| 9 | Bấm **Tạo kỳ quý**. Năm **2028**, Quý **Quý I**, Hạn nộp **10/04/2028**, bấm **Tạo kỳ quý** | Dòng **Đã tạo quý I/2028. Kỳ đang ở trạng thái chưa mở.** Có thẻ **Quý I/2028**. Nếu kỳ này đã được tạo ở một lần thử trước, máy báo **Quý I/2028 đã có trong danh sách.** Kỳ tự tạo không bị xóa theo dữ liệu mẫu, nên có thể bỏ qua bước này |
+| 10 | Vào **Nhật ký** | Các dòng: **Khóa kỳ báo cáo**, **Tạo kỳ báo cáo**, **Gửi báo cáo quý**, **Xác nhận báo cáo quý**, **Trả lại báo cáo quý**, **Hủy xác nhận báo cáo quý**, **Mở lại kỳ báo cáo**. Trang đầu của nhật ký chỉ hiện 20 dòng: nếu chưa thấy đủ, lọc theo loại thao tác hoặc bấm **Sau** để sang trang. Nhật ký không ghi nội dung số liệu |
 
 Ghi chú: sau bước 5, quý I đóng lại. Muốn Phường Mẫu 01 nộp quý I, cần mở lại (bước 7 và 8), như Bài 2d.
 

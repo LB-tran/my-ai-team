@@ -716,6 +716,10 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 34. Câu cảnh báo mục 12 (đúng nguyên văn) hiện cạnh ô lý do chưa có số liệu, ô kết quả việc, khó khăn, đề xuất, ý kiến trả lại, lý do hủy xác nhận?
 35. Không có chữ "đợt N" trên giao diện báo cáo quý; ngày đủ hai chữ số (dd/mm/yyyy)?
 36. Khi có ngày giả lập, dải dữ liệu mẫu ghi "Ngày giả lập: dd/mm/yyyy"; không có dữ liệu mẫu thì không ghi?
+37. Bốn số (Tổng số; Chưa có phương án; Đã có phương án; Đã xử lý xong) hiện "–" khi đơn vị chưa khai, không hiện 0; số bấm được lọc, không có nút sắp theo số lượng?
+38. Ô địa bàn dự án chọn nhiều xã, phường bằng bàn phím, tìm được cả khi gõ không dấu; các xã đã chọn là nhãn gỡ được; tối đa 30?
+39. Trang so sánh: trường khác nhau có chữ "Khác" (không chỉ màu); ở 390px hai mục vẫn so được theo từng trường?
+40. Nút "Gộp hai mục" mờ khi không đủ điều kiện, lý do ghi ngay trong nút; không có nút gộp ở trang của đơn vị?
 
 ## 20. Mẫu cho các loại trang chưa có trong bản mẫu
 
@@ -873,6 +877,29 @@ Toàn bộ mục này là đề xuất đợt 3 (bản mẫu chưa có). Mẫu n
 - Khối "Ý kiến đã trả lại" (kiểu lỗi, nhãn "Ý kiến đã trả lại", có "Ngày dd/mm/yyyy." trước ý kiến) hiện khi báo cáo bị trả lại, trong khung chi tiết chỉ xem. Dòng "Phòng 2 đã hủy xác nhận ngày dd/mm/yyyy. Lý do: …" là dòng riêng, không lẫn với ý kiến trả lại (18.13).
 - Nhãn ô ý kiến trả lại ở mọi nơi (việc, số liệu nền, báo cáo quý) thống nhất: "Ý kiến trả lại (bắt buộc khi trả lại)".
 - Nút "Tải tệp về" cách dòng dung lượng tệp 12px (thang mục 5.1).
+
+
+## 21. Thành phần của dự án, nhà đất (đợt 4; ARCHITECTURE.md mục 19)
+
+Mẫu nằm ở `src/components/ui/_mau/Dot4Mau.tsx`. Mọi chữ có trong 19.6.1 dùng đúng từng chữ; chữ không có trong đó đánh dấu "(đề xuất)".
+
+- **BonSoTaiSan** (tieu, tong, chuaCoPhuongAn, daCoPhuongAn, xongXuLy, dangLoc, onLoc): bốn số của một loại, mỗi số là nút lọc. "–" khi đơn vị chưa khai (null), khác số 0. Lưới hai cột trên điện thoại, bốn cột từ 720px. Nút đang lọc có `aria-pressed`.
+- **DongTaiSan** (ma, ten, diaBan, donViPhaiXuLy?, tinhTrang, quaHan?, han?, daGop?, daBo?, gopVaoMa?, onMo?): một mục. Dòng "Địa bàn: …" (một hoặc nhiều xã, phường nối bằng "; "), "Đơn vị phải xử lý: …" chỉ ở trang của Ban, "Hạn xử lý xong: dd/mm/yyyy" hoặc "Chưa có hạn xử lý" (đề xuất). Nhãn tình trạng ba mức: "Chưa có phương án", "Đã có phương án", "Đã xử lý xong" (19.3.4); "Quá hạn xử lý" là dấu hiệu tự tính (đề xuất: kiểu qua); "Đã gộp" và "Đã bỏ" là biến thể (đề xuất: kiểu chua). Dòng "Đã gộp vào DA-0002." khi gộp.
+- **ChonDiaBan** (nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa=30): nhieu false là một ô chọn "Địa bàn (xã, phường)" (nhà, đất đúng một). nhieu true là ô chọn nhiều: các xã đã chọn là nhãn có nút "Gỡ"; ô "Tìm xã, phường" tìm không phân biệt dấu (hàm `boDau`); danh sách mở bằng nút "Chọn xã, phường (n đã chọn)" (đề xuất) và ẩn bằng "Ẩn danh sách" (đề xuất); không chọn quá toiDa. Ô hộp chọn từng xã dùng được bằng bàn phím.
+- **BieuMotMucTaiSan** (loaiMuc, choLoai?, ten, diaBan, donViPhaiXuLy, hienTrang, phuongAn, phuongAnKhac, hanXuLy, ngayXuLyXong, minhChung, loi, onLuu, onBoMuc?, onKhoiPhuc?, daBo?, daGop?, lichSu?): các ô theo tên trường của đặc tả mục 7: "Loại" (chỉ khi thêm), "Tên", "Địa bàn (xã, phường)", "Đơn vị phải xử lý: …" (chỉ đọc), "Hiện trạng, nguyên nhân" (đếm 0/1.000), câu cảnh báo mục 12 gọn ngay dưới ô này, "Phương án xử lý" (Chưa có phương án, Chuyển công năng, Điều chuyển, Đấu giá, thanh lý, Phương án khác), "Phương án khác (ghi rõ)" khi chọn khác, "Hạn xử lý xong", "Ngày xử lý xong" (định dạng dd/mm/yyyy), khối "Minh chứng" (dùng lại thành phần minh chứng của đợt 2; câu cảnh báo mục 12 nguyên văn cạnh nút tải tệp là `LoiNhacMat` ở khối đó). Nút "Lưu"; nút "Bỏ mục này" (nguy hiểm; hộp xác nhận do người gọi) hoặc "Khôi phục" khi đã bỏ, kèm dòng "Mục bị ẩn khỏi danh sách và không được tính. Khôi phục được.". Lịch sử ở cuối biểu.
+- **KhoiDonViKhongCo** (loai, trangThai, onDoi): khi chưa khai, "Chưa khai. Thêm mục, hoặc đánh dấu ô dưới đây nếu đơn vị không có."; ô chọn "Đơn vị không có nhà, đất dôi dư" hoặc "Đơn vị không có dự án, công trình tồn đọng"; khi đánh dấu, dòng "Đơn vị đã khai: không có." Khi có mục thì không hiện gì.
+- **LichSuTaiSan** (dong): ngày giờ, người, việc đã làm, và "Từ "…" sang "…"" khi tình trạng đổi, ghi chú. Chưa có lịch sử: "Chưa có lịch sử." (đề xuất).
+- **BangXemTruocTaiSan** (dong, tomTat, coLoi, onThem, nhanNut, lyDoKhoa?): bảng xem trước Excel theo `BangDuLieu` (cột Dòng, Loại, Tên, Địa bàn, Phương án, Hạn, Kết quả). Kết quả là nhãn: "Sẽ thêm" (ok), "Lỗi: …" (loi), "Có thể trùng với …" (canh). Nút "Thêm n mục vào danh mục" bị khóa khi còn lỗi, lý do ngay trong nút (20.14).
+- **ChuyenCheDoTaiSan** (che, onDoi): hai nút "Theo xã, phường" và "Theo đơn vị phải xử lý", nút đang chọn là nút chính.
+- **ThongBaoTrungTaiSan** (ten, maTrung): "Tên này gần giống mục ND-0003 đơn vị đã khai (tên mục). Kiểm tra để không khai hai lần." (19.3.7; chỉ nhắc trong các mục của chính đơn vị).
+- **DongCoTheTrung** (a, b, onSoSanh): một cặp có thể trùng, nút "So sánh". Thẻ "Có thể trùng (n)" là khối của trang, do người gọi đặt.
+- **DongDemPhan2** (loai, onMo?): Phần 2 của số liệu nền (19.6.2): tiêu đề "Phần 2. Danh mục dự án tồn đọng và nhà, đất dôi dư"; mỗi loại một dòng: "Nhà, đất dôi dư: 3 mục", "Đơn vị không có", "Chưa khai"; nút "Mở Dự án, nhà đất của đơn vị".
+- **SoSanhTaiSan** (tieuA, tieuB, truong, chonGiu?, coGop?, onGop?, onGiuRieng?, lyDoKhongGop?): hai cột cạnh nhau từ 720px (nhãn trường bên trái); dưới 720px mỗi trường thành một khối có nhãn cột ("DA-0002: …") để vẫn so được. Trường khác nhau có nhãn "Khác". Nhóm "Giữ mục nào?" (hai lựa chọn ghi mã và tên). Nút "Gộp hai mục" (chính; mờ kèm lý do ngay trong nút khi không đủ điều kiện) và "Giữ riêng".
+- **KhoiMucDaGop** (dong): khối "Mục đã gộp vào đây": mã, tên, đơn vị khai, nội dung, minh chứng, lịch sử của mục đã gộp.
+- **DongDaGopVao** (maGiu, onHuyGop?): "Đã gộp vào DA-0002." và nút nguy hiểm "Hủy gộp" (hộp "Hủy gộp?" do người gọi; ô "Lý do hủy gộp (bắt buộc)").
+- Việc tồn 19.11 điểm 5: nhãn trạng thái ở thẻ kỳ không còn giãn ngang (thêm quy tắc `justify-self: start` cho `.ky-qt__noi-dung > .nhan-trang-thai`).
+
+Chữ bất tiện (để báo người dùng, không đổi trong đợt này): "Đơn vị không có nhà, đất dôi dư" và "Đơn vị không có dự án, công trình tồn đọng" dài, xuống hai dòng trên điện thoại; "Chưa có phương án" dùng cho cả tình trạng mục và lựa chọn phương án (cùng một chữ, hai nghĩa).
 
 
 ## Kiểm tra của người viết (ghi lại khi viết file này)
