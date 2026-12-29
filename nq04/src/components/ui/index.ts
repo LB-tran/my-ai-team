@@ -45,3 +45,27 @@ export {
 } from "./trang-trang-thai";
 export { KhoiThongTin, BuocNhap, DongDem } from "./thong-tin";
 export type { KhoiThongTinProps, BuocNhapProps, DongDemProps } from "./thong-tin";
+
+/* Đợt 2 (ARCHITECTURE.md mục 17): trình bày thuần, không gọi API. */
+export { NhanTinhTrangViec, NhanTrangBaoCao, DauHieuViec } from "./nhan-viec";
+export type { NhanTinhTrangVieProps, NhanTrangBaoCaoProps, DauHieuVieProps } from "./nhan-viec";
+export { DanhSachViec } from "./viec-danh-sach";
+export type { DanhSachViecProps, DongViec, NhomViec } from "./viec-danh-sach";
+export { BoCucHaiCot } from "./bo-cuc-hai-cot";
+export type { BoCucHaiCotProps } from "./bo-cuc-hai-cot";
+export { KhoiCapNhatViec } from "./khoi-cap-nhat-viec";
+export type { KhoiCapNhatViecProps, TinhTrangChonViec } from "./khoi-cap-nhat-viec";
+export { DanhSachMinhChung, KhoiTepPdf, KhoiThemMinhChung } from "./minh-chung";
+export type { DanhSachMinhChungProps, KhoiTepPdfProps, KhoiThemMinhChungProps, MinhChungDong } from "./minh-chung";
+export { ONgay, OSoNen } from "./o-ngay-so";
+export type { OSoNenProps } from "./o-ngay-so";
+export { ThanhThe } from "./thanh-the";
+export type { ThanhTheProps, MucThe } from "./thanh-the";
+export { KiemTraGui, DaiGuiDinh } from "./kiem-tra-gui";
+export type { KiemTraGuiProps, DaiGuiDinhProps, MucKiemTra } from "./kiem-tra-gui";
+export { DongKhoiPhucNhap, DongLuuNhap } from "./ban-nhap";
+export type { DongKhoiPhucNhapProps, DongLuuNhapProps } from "./ban-nhap";
+export { BangNhiemVu } from "./bang-nhiem-vu";
+export type { BangNhiemVuProps, NhomNhiemVu, NhiemVuMuc } from "./bang-nhiem-vu";
+export { DongChoXacNhan } from "./dong-cho-xac-nhan";
+export type { DongChoXacNhanProps } from "./dong-cho-xac-nhan";

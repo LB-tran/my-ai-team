@@ -311,11 +311,18 @@ describe('Hết hạn tuyệt đối 12 giờ', () => {
 });
 
 describe('CSRF', () => {
-  const GHI = BANG.filter((d) => d.ten.startsWith('POST ') && d.ten !== 'POST /api/auth/login');
+  // Mọi endpoint ghi (POST, PUT, DELETE) của mục 7.3 và 17.5, kể cả hai tuyến nhận tệp PDF thân thô.
+  const GHI = BANG.filter((d) => !d.ten.startsWith('GET ') && d.ten !== 'POST /api/auth/login');
 
   it('có đủ các endpoint ghi để thử', () => {
-    // 14 endpoint POST của mục 7.3 trừ đăng nhập (đăng nhập chưa có phiên nên kiểm cùng nguồn thay cho token).
-    expect(GHI.length).toBe(13);
+    // Đợt 1: 14 endpoint POST của mục 7.3 trừ đăng nhập (đăng nhập chưa có phiên nên kiểm cùng nguồn thay cho token).
+    // Đợt 2: 10 POST, 4 PUT, 2 DELETE của mục 17.5.
+    const dem = (pt: string) => GHI.filter((d) => d.ten.startsWith(`${pt} `)).length;
+    expect([dem('POST'), dem('PUT'), dem('DELETE'), GHI.length]).toEqual([23, 4, 2, 29]);
+    expect(GHI.map((d) => d.ten)).toContain('POST /api/viec-cua-toi/:nhiemVuId/minh-chung/tep');
+    expect(GHI.map((d) => d.ten)).toContain('PUT /api/minh-chung/:id/tep');
+    // Không còn phương thức ghi nào khác trong bảng (bảng khớp với route thật: xem phan-quyen.test.ts).
+    expect(BANG.filter((d) => !/^(GET|POST|PUT|DELETE) /.test(d.ten))).toEqual([]);
   });
 
   for (const dong of GHI) {

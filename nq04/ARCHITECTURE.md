@@ -5,7 +5,9 @@
 **Nguồn nghiệp vụ:** file đặc tả của Ban (bản cập nhật lần 3, ngày 28/12/2026). File đặc tả không nằm trong kho mã; Leader đưa đường dẫn khi giao việc. Đặc tả và tài liệu này lệch nhau thì báo Leader.
 **Quy ước giao diện:** `nq04/GIAO-DIEN.md` (phương án "Trống đồng" người dùng đã chọn).
 
-Bản này mô tả **đợt 1** theo mục 15 của đặc tả: cài đặt, đăng nhập, bốn quyền, nhập đơn vị từ Excel, nhật ký. Các đợt sau bổ sung vào chính file này.
+Mục 1 đến 16 mô tả **đợt 1** theo mục 15 của đặc tả: cài đặt, đăng nhập, bốn quyền, nhập đơn vị từ Excel, nhật ký. **Đợt 2** (danh mục nhiệm vụ, số liệu nền, trang "Việc của đơn vị") nằm ở **mục 17**. Mỗi đợt sau thêm một mục mới ở cuối file. Mục của đợt sau được phép sửa quy định của đợt trước; khi đó nó ghi rõ sửa điểm nào.
+
+**Thay đổi về nơi chạy (người dùng quyết ngày 29/12/2026):** hệ thống sẽ được 192 đơn vị truy cập **qua Internet** (dự kiến địa chỉ dạng tên miền con, sau HTTPS), không chỉ trong mạng nội bộ. Mọi thiết kế từ đợt 2 phải coi mạng là không tin cậy. Việc gia cố riêng cho Internet (mục 16, điểm 18) làm ở một đợt riêng sau đợt 6.
 
 ---
 
@@ -525,7 +527,7 @@ Mọi trang theo `GIAO-DIEN.md` (mục 6: khung trang; mục 20: các loại tra
 | `/doi-mat-khau` | Đổi mật khẩu; bắt buộc khi `phaiDoiMatKhau` | đã đăng nhập |
 | `/` | Chuyển tới `toi.trangDau` | đã đăng nhập |
 | `/viec-cua-don-vi` | Trang chờ của đợt 2: hiện tên đơn vị, loại, mục việc riêng (từ `GET /api/don-vi/cua-toi`) và câu "Danh sách việc sẽ có ở đợt 2." | `DON_VI` |
-| `/tong-quan` | Trang chờ của đợt 5: câu "Trang Tổng quan sẽ có ở đợt 5." và liên kết sang "Hồ sơ đơn vị" | `THAM_DINH`, `LANH_DAO` |
+| `/tong-quan` | Trang chờ của đợt 5: câu "Trang Tổng quan chưa có trong bản dùng thử này." (chữ theo 17.11 điểm 11) và liên kết sang "Hồ sơ đơn vị" | `THAM_DINH`, `LANH_DAO` |
 | `/don-vi` | Hồ sơ đơn vị: danh sách, lọc theo loại, tìm theo tên có dấu hoặc không dấu | `don_vi.xem_tat_ca` |
 | `/don-vi/:id` | Hồ sơ một đơn vị (đợt 1: tên, loại, mục việc riêng, biểu số riêng) | `don_vi.xem_tat_ca`; `DON_VI` chỉ với đơn vị mình |
 | `/quan-tri` | Chuyển tới `/quan-tri/tai-khoan` | `QUAN_TRI` |
@@ -630,6 +632,7 @@ Các lệnh trong `scripts/` gọi hàm của `src/auth` và `src/services`, kh�
 - Hai tài khoản của Ban: `canbo_mau1` ("Cán bộ Phòng 2 (mẫu)", `THAM_DINH`), `lanhdao_mau1` ("Lãnh đạo Ban (mẫu)", `LANH_DAO`).
 - Như vậy có 6 tài khoản thử đúng mục 14 đặc tả (một xã, một phường, một sở, một cơ quan có việc riêng, một cán bộ Phòng 2, một lãnh đạo). 16 tài khoản đơn vị mẫu còn lại vẫn được tạo với mật khẩu tạm ngẫu nhiên không in ra; cần dùng thì quản trị đặt lại.
 - Không có mật khẩu trong `mocks/`.
+- **Từ đợt 2** có thêm ba đơn vị mẫu và hai tệp mẫu về việc, số liệu nền; số đơn vị là 23, số tài khoản đơn vị in mật khẩu là 6. Xem 17.3.13.
 
 ---
 
@@ -715,3 +718,560 @@ Không điểm nào chặn đợt 1. Leader báo người dùng khi tổng kết
 15. Tắt hệ thống khi đang có lượt nhập danh sách chạy dở (quá 3 giây) thì lượt đó không tạo tài khoản nào, quản trị làm lại sau khi mở lại (mục 12; ghi trong hướng dẫn).
 16. Việc còn lại sau kiểm toán đợt 1 (`AUDIT.md`, phần "LẦN KIỂM 3, BỔ SUNG"), chuyển sang đầu đợt 2, không chặn dùng thử: D3-02 (tên đơn vị rất dài không dấu cách bị cắt ở danh sách đơn vị trên điện thoại), D3-03 (khung cuộn ngang của bảng chưa có viền tiêu điểm 3px, nút cột cuối có thể khuất khi bảng có chuỗi rất dài), D3-04 (tiêu đề cột lặp từ 27 lần thì câu báo lỗi chưa đúng lời khuyên), INFO-22, INFO-23, INFO-25, INFO-26 (các giới hạn đã biết của lớp cô lập bộ đọc Excel; Node 23 không được hỗ trợ, dùng bản 22 LTS).
 17. Chưa thử tệp do chính Microsoft Excel lưu (máy thử không có Excel; đã thử tệp do LibreOffice, openpyxl, xlsxwriter, write-excel-file ghi). Cần thử trên bản thử trước khi dùng thật.
+18. **Việc để dành cho đợt "đưa lên Internet"** (sau đợt 6): xem lại đánh đổi ở mục 6.3 điểm 2 (thông báo tạm khóa cho biết tên đăng nhập có tồn tại; quy tắc "sai 5 lần khóa 15 phút" cho phép người ngoài cố tình làm khóa tạm tài khoản của một đơn vị); giới hạn tần suất chung cho mọi API; HSTS; chạy như dịch vụ tự khởi động; hướng dẫn đặt sau máy chủ HTTPS; quét mã độc cho tệp tải lên; hai bản hướng dẫn cho hai hướng đặt máy (máy chủ thuê, máy chủ Văn phòng Tỉnh ủy).
+
+---
+
+## 17. ĐỢT 2: danh mục nhiệm vụ, số liệu nền, trang "Việc của đơn vị"
+
+Mọi quy định ở mục 2, 3, 5.3, 5.4, 6.1, 6.9, 6.10, 7.1, 8.2, 9 vẫn có hiệu lực cho mã mới. Mục này chỉ ghi phần thêm và phần sửa.
+
+### 17.1. Phạm vi
+
+1. **Danh mục nhiệm vụ** trong cơ sở dữ liệu: 14 nhóm, 79 nhiệm vụ, chép đúng mục 6 của đặc tả. Trang xem danh mục cho Ban.
+2. **Trang "Việc của đơn vị"**: mỗi đơn vị thấy đúng việc của mình; khai tình trạng từng việc có thời hạn; minh chứng (văn bản, tệp PDF, hoặc dấu "Gửi theo đường văn bản mật"); gửi Phòng 2 xác nhận.
+3. **Số liệu nền** đến 31/12/2026: ba phần theo mục 4 của đặc tả (phần danh mục dự án, nhà đất chỉ có chỗ chờ, làm ở đợt 4); gửi, xác nhận, trả lại.
+4. **Trang "Chờ xác nhận"** của Thẩm định, phần việc có thời hạn và số liệu nền (phần báo cáo quý thêm ở đợt 3).
+5. **Hồ sơ đơn vị** (Ban xem): thêm tình trạng việc và số liệu nền của đơn vị.
+6. **Kho tệp PDF** (đặc tả mục 12) và **bản nháp tự lưu** (đặc tả 3.3.7).
+7. Sửa ba việc còn lại của đợt 1: D3-02, D3-03, D3-04 (`AUDIT.md`).
+
+**Đạt khi (đặc tả mục 15):** đủ 79 việc, đúng thời hạn; mỗi loại đơn vị chỉ thấy đúng việc của mình; việc quá hạn tự hiện; kế hoạch chỉ có số, ngày mà không có bản PDF thì không được tính hoàn thành.
+
+**Chưa làm ở đợt 2:** kết quả từng quý của việc thường xuyên, 12 số, báo cáo quý, quản lý kỳ (đợt 3); danh mục dự án, nhà đất (đợt 4); tổng hợp, biểu đồ, xuất tệp (đợt 5); sửa danh mục từ giao diện (đợt 6).
+
+### 17.2. Mô hình dữ liệu thêm (migration mới `dot_2`, không sửa migration cũ)
+
+**Ngày lịch** (thời hạn, ngày xong, ngày văn bản) lưu dạng chuỗi `yyyy-mm-dd`, không dùng `DateTime`, để không lệch múi giờ. **Tiền** lưu số nguyên **nghìn đồng** kiểu `BigInt` (người dùng nhập và xem theo **triệu đồng**, tối đa 3 chữ số thập phân). Lý do: cộng số nguyên thì tổng ở mọi nơi luôn bằng nhau (điều kiện nghiệm thu đợt 5).
+
+```prisma
+enum ChuKy            { KHONG  MOI_QUY  MOI_NAM }
+enum TrangThaiViec    { CHUA_LAM  DANG_LAM  CHO_XAC_NHAN  HOAN_THANH  KHONG_PHAT_SINH }   // đúng 5 trạng thái của đặc tả mục 8
+enum DeNghiViec       { HOAN_THANH  KHONG_PHAT_SINH }
+enum LoaiMinhChung    { VAN_BAN  TEP  VAN_BAN_MAT }
+enum LoaiKy           { SO_LIEU_NEN  QUY }
+enum TrangThaiKy      { CHUA_MO  DANG_MO  DA_KHOA }
+enum TrangThaiBaoCao  { NHAP  DA_GUI  TRA_LAI  DA_XAC_NHAN }   // "Khóa" = kỳ DA_KHOA, không lưu riêng
+
+model NhomNhiemVu {
+  id            Int      @id @default(autoincrement())
+  ma            String   @unique      // "CHUNG", "BCD", "HDND"...
+  muc           String   @unique      // "IV.14", "IV.1"... khớp DonVi.mucViecRieng
+  ten           String                // tiêu đề nhóm ở mục 6 đặc tả
+  ghiChu        String?               // "Ban Nội chính nhập thay"
+  laViecChung   Boolean  @default(false)   // nhóm CHUNG
+  mienViecChung Boolean  @default(false)   // đơn vị được giao nhóm này KHÔNG làm việc chung và KHÔNG nhập số (nhóm UBND)
+  laCuaBan      Boolean  @default(false)   // nhóm của chính Ban Nội chính (BNC): áp quy tắc hai người (17.3.9)
+  thuTu         Int
+  nhiemVu       NhiemVu[]
+  @@map("nhom_nhiem_vu")
+}
+
+model NhiemVu {
+  id            Int      @id @default(autoincrement())
+  ma            String   @unique      // "CHUNG-01"
+  nhomId        Int
+  nhom          NhomNhiemVu @relation(fields: [nhomId], references: [id], onDelete: Restrict)
+  noiDung       String                // cột "Nhiệm vụ", nguyên văn đặc tả
+  tenRutGon     String?               // GIAO-DIEN.md mục 16; chỉ 10 việc chung có
+  hanNgay       String?               // "2026-06-30"; null nếu không có thời hạn
+  chuKy         ChuKy                 // phần lặp lại
+  thoiHanGhi    String                // cột "Thời hạn", nguyên văn: "30/9/2026, sau đó mỗi quý"
+  canNop        String                // cột "Cần nộp", nguyên văn
+  batBuocBanPdf Boolean  @default(false)   // CHUNG-01: phải có bản PDF mới tính hoàn thành
+  chiDanhDauMat Boolean  @default(false)   // VPTU-01: "Chỉ báo tình trạng, không tải văn bản"
+  anTuLuc       DateTime?             // đợt 6: ẩn, không xóa
+  thuTu         Int
+  taoLuc        DateTime @default(now())
+  capNhatLuc    DateTime @updatedAt
+  viecDonVi     ViecDonVi[]
+  @@index([nhomId, thuTu])
+  @@map("nhiem_vu")
+}
+
+model ViecDonVi {                     // bảng nhiem_vu_don_vi: CHỈ cho việc có thời hạn (hanNgay khác null)
+  id                Int      @id @default(autoincrement())
+  nhiemVuId         Int
+  nhiemVu           NhiemVu  @relation(fields: [nhiemVuId], references: [id], onDelete: Restrict)
+  donViId           Int
+  donVi             DonVi    @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  trangThai         TrangThaiViec
+  deNghi            DeNghiViec?       // có khi CHO_XAC_NHAN; giữ lại sau khi xác nhận
+  ngayXongThucTe    String?
+  lyDoCham          String?           // ≤ 1.000
+  ngayDuKien        String?
+  lyDoKhongPhatSinh String?           // ≤ 1.000
+  guiLuc            DateTime?
+  guiBoiId          Int?
+  xacNhanLuc        DateTime?
+  xacNhanBoiId      Int?
+  daNhanBanMat      Boolean  @default(false)
+  yKienTraLai       String?           // ≤ 1.000; xóa khi đơn vị gửi lại
+  traLaiLuc         DateTime?
+  traLaiBoiId       Int?
+  phienBan          Int      @default(0)   // tăng 1 mỗi lần ghi (khóa lạc quan)
+  taoLuc            DateTime @default(now())
+  capNhatLuc        DateTime @updatedAt
+  minhChung         MinhChung[]
+  @@unique([nhiemVuId, donViId])
+  @@index([donViId])
+  @@index([trangThai])
+  @@map("nhiem_vu_don_vi")
+}
+
+model MinhChung {
+  id          Int       @id @default(autoincrement())
+  viecDonViId Int?                    // đợt 4 thêm mucTaiSanId
+  viecDonVi   ViecDonVi? @relation(fields: [viecDonViId], references: [id], onDelete: Restrict)
+  loai        LoaiMinhChung
+  soVanBan    String?                 // ≤ 50
+  ngayVanBan  String?
+  trichYeu    String?                 // ≤ 300
+  tepId       Int?      @unique
+  tep         Tep?      @relation(fields: [tepId], references: [id], onDelete: Restrict)
+  taoBoiId    Int
+  taoLuc      DateTime  @default(now())
+  @@index([viecDonViId])
+  @@map("minh_chung")
+}
+
+model Tep {                           // mọi tệp PDF đã nhận (minh chứng; đợt 3: báo cáo ký số)
+  id          Int      @id @default(autoincrement())
+  maLuu       String   @unique        // 32 ký tự hex ngẫu nhiên: tên tệp trên đĩa, KHÔNG lấy từ người dùng
+  tenGoc      String                  // tên người dùng đặt, đã làm sạch; chỉ để hiển thị
+  kichThuoc   Int
+  bam         String                  // SHA-256 (hex)
+  donViId     Int                     // đơn vị sở hữu, để kiểm phạm vi
+  taiLenBoiId Int
+  taoLuc      DateTime @default(now())
+  minhChung   MinhChung?
+  @@index([donViId])
+  @@index([bam])
+  @@map("tep")
+}
+
+model KyBaoCao {
+  id        Int         @id @default(autoincrement())
+  loai      LoaiKy
+  nam       Int                       // số liệu nền: 2026 (đến 31/12/2026)
+  quy       Int         @default(0)   // 1..4; 0 với số liệu nền
+  tuNgay    String?                   // null với số liệu nền
+  denNgay   String                    // "2026-12-31"
+  hanNop    String                    // "2027-03-15"
+  trangThai TrangThaiKy
+  taoLuc    DateTime    @default(now())
+  capNhatLuc DateTime   @updatedAt
+  soLieuNen SoLieuNen[]
+  @@unique([loai, nam, quy])
+  @@map("ky_bao_cao")
+}
+
+model SoLieuNen {
+  id            Int      @id @default(autoincrement())
+  donViId       Int      @unique
+  donVi         DonVi    @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  kyId          Int
+  ky            KyBaoCao @relation(fields: [kyId], references: [id], onDelete: Restrict)
+  trangThai     TrangThaiBaoCao
+  conPhaiThuHoi BigInt?               // nghìn đồng; null = chưa có số liệu (khác 0)
+  donTon        Int?                  // null = chưa có số liệu
+  guiLuc        DateTime?
+  guiBoiId      Int?
+  xacNhanLuc    DateTime?
+  xacNhanBoiId  Int?
+  yKienTraLai   String?
+  traLaiLuc     DateTime?
+  traLaiBoiId   Int?
+  phienBan      Int      @default(0)
+  taoLuc        DateTime @default(now())
+  capNhatLuc    DateTime @updatedAt
+  @@map("so_lieu_nen")
+}
+
+model BanNhap {                       // nội dung đang nhập dở, tự lưu (17.3.10)
+  id         Int      @id @default(autoincrement())
+  taiKhoanId Int
+  taiKhoan   TaiKhoan @relation(fields: [taiKhoanId], references: [id], onDelete: Cascade)
+  khoa       String                   // "viec:12", "so-lieu-nen"
+  duLieu     Json
+  capNhatLuc DateTime
+  @@unique([taiKhoanId, khoa])
+  @@map("ban_nhap")
+}
+```
+
+`BigInt` không đi qua JSON được: mapper đổi sang `number` (trần nhập 999.999.999.999 nghìn đồng, nhỏ hơn 2^53). Không endpoint nào được trả `bigint` thô.
+
+**Dữ liệu gốc của danh mục** nằm ở `prisma/du-lieu-goc/danh-muc-nhiem-vu.json` (`backend` tạo, chép **máy móc** từ các bảng mục 6 của đặc tả, không gõ lại bằng tay):
+
+```json
+{ "nhom": [ { "ma": "CHUNG", "muc": "IV.14", "ten": "Việc chung", "ghiChu": null,
+              "laViecChung": true, "mienViecChung": false, "laCuaBan": false,
+              "nhiemVu": [ { "ma": "CHUNG-01", "noiDung": "...", "tenRutGon": "...", "hanNgay": "2026-06-30",
+                             "chuKy": "KHONG", "thoiHanGhi": "30/6/2026", "canNop": "...",
+                             "batBuocBanPdf": true, "chiDanhDauMat": false } ] } ] }
+```
+
+- Thứ tự nhóm như mục 6 đặc tả: CHUNG (IV.14), BCD (IV.1, ghi chú "Ban Nội chính nhập thay"), HDND (IV.2), UBND (IV.3, `mienViecChung`), CA (IV.4), VKS (IV.5), TA (IV.6), BNC (IV.7, `laCuaBan`), BTC (IV.8), UBKT (IV.9), TGDV (IV.10), VPTU (IV.11), MTTQ (IV.12), TCT (IV.13). Tên nhóm là tiêu đề mục 6.x của đặc tả, bỏ phần trong ngoặc. Tên nhóm là dữ liệu danh mục, được phép có trong kho mã (không thuộc điều cấm ở quy tắc 5 mục 3; điều cấm đó nói về danh sách 192 đơn vị và tên đăng nhập).
+- Quy đổi cột "Thời hạn": chỉ có ngày → `hanNgay`, `KHONG`; "Mỗi quý" và "Không ghi hạn, theo dõi mỗi quý" → `MOI_QUY`; "Mỗi năm" → `MOI_NAM`; "ngày, sau đó mỗi quý" → `hanNgay` + `MOI_QUY`.
+- `batBuocBanPdf` chỉ CHUNG-01. `chiDanhDauMat` chỉ VPTU-01. `tenRutGon`: 10 việc chung, theo `GIAO-DIEN.md` mục 16.
+- **Số để tự kiểm:** 14 nhóm; 79 nhiệm vụ (10 việc chung, 69 việc riêng: 6, 3, 10, 5, 6, 6, 7, 6, 5, 6, 3, 3, 3 theo thứ tự nhóm trên); 27 việc có `hanNgay` (7 việc hạn 30/6/2026; 4 việc hạn 30/9/2026; 14 việc hạn 31/12/2026; 2 việc hạn 31/12/2027 là VKS-01 và MTTQ-02); `chuKy`: 22 `KHONG`, 54 `MOI_QUY` (trong đó 5 việc có cả `hanNgay`: CHUNG-03, UBND-03, UBND-04, UBND-08, TGDV-01), 3 `MOI_NAM` (UBND-10, VPTU-03, TCT-01).
+- **Khởi tạo:** `danhMuc.khoiTao()` đọc tệp này và chỉ nạp khi bảng `nhom_nhiem_vu` **đang trống** (sau này quản trị sửa trong CSDL, không bao giờ bị ghi đè). Cùng lúc tạo kỳ số liệu nền nếu chưa có: `SO_LIEU_NEN`, `nam` 2026, `quy` 0, `denNgay` 2026-12-31, `hanNop` 2027-03-15, `DANG_MO` (đợt 3 mới có trang quản lý kỳ). Gọi ở `npm run cai-dat` và mỗi lần máy chủ khởi động (để bản đã cài đợt 1 tự có danh mục sau khi cập nhật). Ghi nhật ký `danh_muc.khoi_tao`.
+
+### 17.3. Quy tắc nghiệp vụ
+
+**17.3.1. Việc của một đơn vị** (`src/core/viec.ts`, hàm thuần):
+
+- Nhóm riêng của đơn vị: các nhóm có `muc` nằm trong `DonVi.mucViecRieng`.
+- Đơn vị làm 10 việc chung và nhập số (`nhapSo = true`) **trừ khi** có một nhóm riêng mang `mienViecChung`.
+- Việc của đơn vị = việc chung (nếu `nhapSo`) + việc của các nhóm riêng, bỏ việc đã ẩn. Đơn vị không bao giờ nhận được việc ngoài tập này, kể cả khi gõ thẳng mã việc (`404`).
+- `laDonViCuaBan` = đơn vị có nhóm riêng mang `laCuaBan`.
+
+**17.3.2. Tình trạng hiển thị của một việc có thời hạn** (một hàm duy nhất `tinhTrangViec()`, dùng cho cả trang đơn vị lẫn trang của Ban). `homNay` là ngày theo giờ Việt Nam lấy từ `bayGio()`. `daQuaHan` = `homNay > hanNgay`.
+
+| `TinhTrangViec` | Điều kiện (xét từ trên xuống) | Chữ hiện (`GIAO-DIEN.md` 11.2) |
+|---|---|---|
+| `HOAN_THANH_DUNG_HAN` | `HOAN_THANH`, `ngayXongThucTe ≤ hanNgay` | Hoàn thành đúng hạn |
+| `HOAN_THANH_CHAM` | `HOAN_THANH`, `ngayXongThucTe > hanNgay` | Hoàn thành chậm |
+| `KHONG_PHAT_SINH` | `KHONG_PHAT_SINH` (Phòng 2 đã đồng ý) | Không phát sinh |
+| `CHO_XAC_NHAN` | `CHO_XAC_NHAN` | Chờ xác nhận (kèm "đề nghị: hoàn thành" hoặc "đề nghị: không phát sinh") |
+| `CHUA_CO_SO_LIEU` | chưa có bản ghi `ViecDonVi` | Chưa có số liệu |
+| `THIEU_BAN_KE_HOACH` | việc `batBuocBanPdf`; có minh chứng `VAN_BAN`; không có minh chứng nào kèm tệp; không có `VAN_BAN_MAT` | Thiếu bản kế hoạch |
+| `QUA_HAN` | `CHUA_LAM` hoặc `DANG_LAM`, `daQuaHan` | Quá hạn (kèm chữ trạng thái đã khai) |
+| `CON_HAN` | `CHUA_LAM` hoặc `DANG_LAM`, chưa qua hạn | Chưa làm / Đang làm |
+
+- "Quá hạn" không lưu, không chọn tay; tính lại mỗi lần đọc.
+- "Thiếu bản kế hoạch" đứng trước "Quá hạn" (đặc tả mục 8: đếm riêng, không gộp vào quá hạn).
+- **Quy đổi sang năm nhóm đếm của đặc tả 5.3** (`nhomDem()`; đây là mặc định của Leader cho câu hỏi số 6 ở `GIAO-DIEN.md` mục 17): Hoàn thành ← hai mức hoàn thành; Đang làm, còn hạn ← `CON_HAN`; Quá hạn ← `QUA_HAN`; Chưa có số liệu ← `CHUA_CO_SO_LIEU`; Thiếu bản kế hoạch ← `THIEU_BAN_KE_HOACH`. Hai tình trạng còn lại (`CHO_XAC_NHAN`, `KHONG_PHAT_SINH`) **đếm riêng, hiện riêng**, không nhét vào năm nhóm. Đơn vị chưa khai gì thì là "Chưa có số liệu" dù đã qua hạn (không coi là "Quá hạn" khi chưa biết gì).
+- Dấu hiệu kèm theo: `thieuMinhChung` (đang `CHO_XAC_NHAN` đề nghị hoàn thành mà không có minh chứng nào); `biTraLai` (`yKienTraLai` khác null).
+- **Nhóm trên trang đơn vị** (`nhomHienThi`): `CAN_XU_LY` "Cần xử lý trước" = `QUA_HAN`, `THIEU_BAN_KE_HOACH`, `CHUA_CO_SO_LIEU` mà `daQuaHan`, hoặc `biTraLai`; `DA_HOAN_THANH` "Đã hoàn thành" = hai mức hoàn thành và `KHONG_PHAT_SINH`; còn lại là `CO_THOI_HAN` "Việc có thời hạn". Việc `MOI_QUY` và `MOI_NAM` hiện ở hai danh sách riêng (một việc vừa có hạn vừa mỗi quý thì có mặt ở cả hai nơi).
+
+**17.3.3. Đơn vị khai một việc có thời hạn.** Đơn vị chỉ thao tác được khi chưa có bản ghi hoặc đang `CHUA_LAM`, `DANG_LAM` (`duocSua`).
+
+- **Lưu tình trạng** (`CHUA_LAM` hoặc `DANG_LAM`): nếu `daQuaHan` thì bắt buộc `lyDoCham` (1 đến 1.000 ký tự) và `ngayDuKien` (từ `homNay` trở đi). Điều kiện xét theo **ngày**, không theo nhãn: việc đang hiện "Thiếu bản kế hoạch" mà đã qua hạn cũng phải ghi. Thời hạn gốc không bao giờ đổi.
+- Bản ghi `DANG_LAM` đã qua hạn mà chưa có `lyDoCham`, `ngayDuKien` vẫn có thể tồn tại (vừa thêm minh chứng đầu tiên, hoặc vừa bị Phòng 2 trả lại). Hệ thống không tự chặn ở các bước đó; lần "Lưu tình trạng" kế tiếp mới đòi. **Trả lại** giữ nguyên `ngayXongThucTe`, `lyDoCham`, `ngayDuKien`, minh chứng mà đơn vị đã khai để đơn vị sửa rồi gửi lại, không phải gõ lại.
+- **Gửi Phòng 2 xác nhận hoàn thành**: bắt buộc `ngayXongThucTe` (ngày thật, không sau `homNay`); nếu `ngayXongThucTe > hanNgay` thì bắt buộc `lyDoCham`. Việc `batBuocBanPdf` phải có ít nhất một minh chứng kèm tệp PDF hoặc một `VAN_BAN_MAT`; thiếu thì **từ chối gửi** với câu "Chưa có bản PDF của kế hoạch nên chưa gửi xác nhận được. Tải bản PDF lên, hoặc đánh dấu 'Gửi theo đường văn bản mật' nếu kế hoạch là văn bản mật." (số, ngày đã nhập vẫn được giữ vì minh chứng lưu riêng; việc hiện "Thiếu bản kế hoạch"). Việc khác: không có minh chứng nào **vẫn gửi được**, kèm cảnh báo và dấu `thieuMinhChung` cho Phòng 2 (đặc tả mục 9, cảnh báo 3). Gửi xong: `CHO_XAC_NHAN`, `deNghi = HOAN_THANH`, xóa `yKienTraLai`.
+- **Gửi đề nghị "Không phát sinh"**: bắt buộc `lyDoKhongPhatSinh` (1 đến 1.000 ký tự). Gửi xong: `CHO_XAC_NHAN`, `deNghi = KHONG_PHAT_SINH`.
+- Khi `CHO_XAC_NHAN`, `HOAN_THANH`, `KHONG_PHAT_SINH`: đơn vị chỉ xem. Không có nút rút lại.
+- Mọi lệnh ghi kèm `phienBan` đã đọc (chưa có bản ghi thì gửi 0); lệch → `409 CONFLICT` "Dữ liệu đã thay đổi ở nơi khác. Tải lại trang rồi làm lại."
+
+**17.3.4. Minh chứng.** Tối đa 10 minh chứng cho một việc của một đơn vị. Chỉ thêm, xóa được khi `duocSua`. Thêm minh chứng đầu tiên khi chưa có bản ghi thì tạo bản ghi `DANG_LAM`. Mỗi lần thêm, xóa tăng `phienBan` của việc.
+
+| Loại | Trường | Ghi chú |
+|---|---|---|
+| `VAN_BAN` | `soVanBan` (1 đến 50), `ngayVanBan` (ngày thật, không sau `homNay`), `trichYeu` (0 đến 300); tệp PDF tùy chọn, gắn sau bằng lệnh riêng | "số, ngày, trích yếu văn bản" |
+| `TEP` | chỉ tệp PDF | tạo bằng chính lệnh tải tệp |
+| `VAN_BAN_MAT` | không có trường nào, không có tệp | đặc tả mục 12; mỗi việc tối đa một dấu này |
+
+- Việc `chiDanhDauMat` chỉ nhận loại `VAN_BAN_MAT`.
+- "Có minh chứng" = có ít nhất một dòng bất kỳ. Phòng 2 **không xác nhận hoàn thành được** khi việc không có minh chứng nào (đặc tả mục 8); phải trả lại.
+- Xóa minh chứng có tệp: xóa dòng trong giao dịch, xóa tệp trên đĩa sau khi giao dịch xong.
+
+**17.3.5. Phòng 2 (quyền `tham_dinh.thuc_hien`) với một việc `CHO_XAC_NHAN`:**
+
+- **Xác nhận**: `deNghi = HOAN_THANH` → `HOAN_THANH`; `deNghi = KHONG_PHAT_SINH` → `KHONG_PHAT_SINH`. Từ chối khi đề nghị hoàn thành mà không có minh chứng. Việc `batBuocBanPdf` chỉ có `VAN_BAN_MAT` (không có tệp): bắt buộc gửi `daNhanBanMat = true` ("Đã nhận bản theo đường văn bản mật"), lưu lại. **Bổ sung (17.11 điểm 16):** mọi việc mà minh chứng **chỉ gồm** dấu `VAN_BAN_MAT` (không có `VAN_BAN`, không có tệp), trong đó có VPTU-01, cũng bắt buộc `daNhanBanMat = true`. Đơn vị `laDonViCuaBan`: bắt buộc `camKetKhacNguoiNhap = true` (17.3.9).
+- **Trả lại**: bắt buộc `yKien` (1 đến 1.000 ký tự) → `DANG_LAM`, lưu ý kiến, thời điểm, người trả.
+- **Hủy xác nhận** (sửa khi xác nhận nhầm), từ `HOAN_THANH` hoặc `KHONG_PHAT_SINH`: bắt buộc `lyDo` → trở về `CHO_XAC_NHAN`, giữ `deNghi`, xóa `daNhanBanMat`.
+- Thẩm định không sửa nội dung đơn vị đã khai (đặc tả 3.1): không có endpoint nào cho việc đó.
+
+**17.3.6. Số liệu nền** (một bản ghi cho mỗi đơn vị, tạo khi đơn vị lưu lần đầu):
+
+- **Phần 1, việc có thời hạn trong năm 2026:** các việc của đơn vị có `hanNgay ≤ ky.denNgay`. Không lưu riêng: chính là các `ViecDonVi`. Trang số liệu nền liệt kê và dẫn tới chỗ cập nhật từng việc.
+- **Phần 2, danh mục dự án, nhà đất:** đợt 2 chỉ có khối chữ "Phần này chưa có trong bản dùng thử này." (chữ theo 17.11 điểm 11) Không chặn gửi.
+- **Phần 3, hai số** (chỉ khi `nhapSo`): số tiền còn phải thu hồi (triệu đồng, tối đa 3 chữ số thập phân, từ 0 đến 999.999.999) và số đơn còn tồn (số nguyên từ 0 đến 9.999.999). Ô trống là "chưa có số liệu", khác số 0.
+- **Lưu nháp** được khi `NHAP` hoặc `TRA_LAI` và kỳ `DANG_MO`; nhận ô trống.
+- **Gửi**: kỳ `DANG_MO`; trạng thái `NHAP` hoặc `TRA_LAI`; (a) mọi việc phần 1 đã khai (không còn `CHUA_CO_SO_LIEU`); (b) mọi việc phần 1 đang `CHUA_LAM` hoặc `DANG_LAM` mà `daQuaHan` (hiện "Quá hạn" hoặc "Thiếu bản kế hoạch") đã có `lyDoCham` và `ngayDuKien` (ngày dự kiến đã trôi qua vẫn tính là có); (c) nếu `nhapSo` thì hai số đã nhập. Thiếu → `409 INVALID_STATE` kèm danh sách `thieu` nói rõ thiếu gì ("Còn 2 việc năm 2026 chưa khai tình trạng: CHUNG-03, CHUNG-05."; "Chưa nhập số tiền còn phải thu hồi. Không còn khoản nào thì nhập 0."). Gửi sau `hanNop` vẫn nhận, đánh dấu `nopSauHan`.
+- Phòng 2: **Xác nhận** → `DA_XAC_NHAN`; **Trả lại** (ý kiến bắt buộc) → `TRA_LAI`; **Hủy xác nhận** (lý do bắt buộc) → `DA_GUI`. Kỳ `DA_KHOA` thì không ai đổi được gì, hiện "Khóa". Xác nhận số liệu nền **không** tự xác nhận các việc ở phần 1; mỗi việc xác nhận riêng.
+- Sau khi gửi, đơn vị vẫn cập nhật tiếp được từng việc (việc có vòng đời riêng); chỉ hai số là bị khóa.
+
+**17.3.7. Kho tệp PDF** (`src/services/tep-service.ts`; đặc tả mục 12):
+
+- Thư mục `THU_MUC_TEP` (mặc định `./du-lieu/tep`, tính từ `nq04/`), nằm ngoài mọi thư mục phục vụ tĩnh. Tệp lưu tại `<THU_MUC_TEP>/<2 ký tự đầu của maLuu>/<maLuu>.pdf`. Đường dẫn **chỉ** dựng từ `maLuu` sau khi kiểm `^[0-9a-f]{32}$`; tên người dùng đặt không bao giờ đi vào đường dẫn.
+- Nhận tệp dạng **thân thô** `Content-Type: application/pdf` (không dùng multipart), tên trong header `X-Ten-Tep` (mã hóa URL, tối đa 200 ký tự sau giải mã). Ghi **theo luồng** vào tệp tạm `<THU_MUC_TEP>/tam/<ngẫu nhiên>.tai`, vừa ghi vừa đếm byte và tính SHA-256. Quá **20 MB** → dừng đọc, xóa tệp tạm, `413 PAYLOAD_TOO_LARGE` "Tệp vượt quá 20 MB." Quá 5 phút chưa xong → hủy.
+- Kiểm nội dung trước khi nhận: 5 byte đầu là `%PDF-`; có `%%EOF` trong 1.024 byte cuối; kích thước từ 100 byte. Sai → `400 FILE_INVALID` "Tệp này không phải PDF hợp lệ. Mở tệp rồi lưu hoặc in lại thành PDF, sau đó tải lên lại." **Không phân tích sâu nội dung PDF** trên máy chủ (không thư viện đọc PDF).
+- Đạt thì đổi tên tệp tạm sang chỗ chính thức, rồi tạo `Tep` và minh chứng trong một giao dịch; giao dịch lỗi thì xóa tệp. Khi khởi động: xóa tệp tạm còn sót; tệp chính thức không có dòng `Tep` thì chỉ ghi log, không tự xóa.
+- `tenGoc`: lấy phần tên cuối (bỏ đường dẫn), bỏ ký tự điều khiển và `\ / : * ? " < > |`, chuẩn hóa NFC, cắt 150 ký tự, bảo đảm đuôi `.pdf`. Chỉ dùng để hiển thị như chữ thường.
+- Hạn mức: mỗi đơn vị tối đa `TEP_MOI_DON_VI_MB` (mặc định 300 MB) tổng dung lượng; cả hệ thống tối đa `TEP_TONG_GB` (mặc định 40 GB). Vượt → `507 STORAGE_FULL` (mã lỗi mới) "Dung lượng tệp của đơn vị đã đầy. Xóa bớt tệp không cần hoặc báo Ban Nội chính." / "Kho tệp của hệ thống đã đầy. Báo quản trị." Mỗi tài khoản một lượt tải lên tại một thời điểm; cả hệ thống tối đa 4 lượt; quá → `429 RATE_LIMITED`.
+- **Tải về** `GET /api/tep/:id`: đơn vị chỉ lấy được tệp của đơn vị mình; `du_lieu.xem_tat_ca` lấy được mọi tệp; còn lại `404`. Chưa đăng nhập → `401`. Header: `Content-Type: application/pdf`; `Content-Disposition: attachment; filename="tep-<id>.pdf"; filename*=UTF-8''<tenGoc mã hóa>`; `X-Content-Type-Options: nosniff`; `Content-Security-Policy: sandbox; default-src 'none'`; `Cache-Control: no-store`. Luôn là tải xuống, không mở trong trang.
+- Giới hạn đã biết, ghi trong hướng dẫn: hệ thống không quét mã độc; tệp do đơn vị tải lên, người của Ban mở bằng trình đọc PDF đã cập nhật.
+
+**17.3.8. Câu cảnh báo mục 12 đặc tả** hiện ngay cạnh nút chọn tệp PDF và trong khối nhập minh chứng, đúng nguyên văn: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo."
+
+**17.3.9. Quy tắc hai người cho báo cáo của chính Ban Nội chính** (đặc tả 3.1). Hệ thống không biết ai ngồi sau tài khoản đơn vị của Ban, nên ở đợt 2 dùng **lời cam kết của người xác nhận**: khi xác nhận việc hoặc số liệu nền của đơn vị `laDonViCuaBan`, Thẩm định phải đánh dấu "Tôi không phải là người đã nhập nội dung này"; thiếu → `400 VALIDATION_ERROR` "Báo cáo của chính Ban Nội chính: người nhập và người xác nhận phải là hai cán bộ khác nhau." Nhật ký ghi `camKetKhacNguoiNhap: true`. Đợt 3 thêm bước so họ tên người lập báo cáo quý với họ tên người xác nhận.
+
+**17.3.10. Bản nháp tự lưu** (đặc tả 3.3.7 "có lưu nháp"): kho chung, mỗi tài khoản tự giữ nội dung đang nhập dở của từng biểu.
+
+- `khoa` khớp `^[a-z0-9][a-z0-9:_-]{0,59}$`. Đợt 2 dùng: `viec:<nhiemVuId>`, `so-lieu-nen`.
+- `duLieu` là một đối tượng JSON, tối đa 64 KB, sâu tối đa 5 tầng, không có ký tự U+0000. Máy chủ **không hiểu nội dung**, chỉ cất và trả lại cho đúng tài khoản đó. Mỗi tài khoản tối đa 30 bản nháp; thêm bản thứ 31 thì xóa bản cũ nhất.
+- Trình duyệt: biểu đang có thay đổi chưa lưu mà **ngừng gõ 20 giây** thì gửi bản nháp một lần (không lặp theo chu kỳ; quy tắc mục 6.4 vẫn giữ). Mở lại biểu mà có bản nháp mới hơn dữ liệu đã lưu: điền bản nháp vào biểu và hiện dòng "Đã khôi phục nội dung nhập dở, tự lưu lúc HH:mm dd/mm/yyyy." kèm nút "Bỏ nội dung nhập dở". Lưu chính thức thành công thì xóa bản nháp. Tệp không nằm trong bản nháp.
+- Hết phiên do không thao tác: câu báo ở trang đăng nhập thành "Phiên làm việc đã hết vì không thao tác trong 30 phút. Nội dung đang nhập dở đã được lưu nháp." khi trong phiên đó có bản nháp đã lưu; không có thì giữ câu cũ.
+- Bản nháp không ghi vào `localStorage`, `sessionStorage`.
+
+**17.3.11. Số và ngày do người dùng gõ** (`src/core/so.ts`, `src/core/ngay.ts`, dùng chung máy chủ và trình duyệt):
+
+- Ngày: người dùng gõ `dd/mm/yyyy` (nhận cả `d/m/yyyy`); API nhận và trả `yyyy-mm-dd`; phải là ngày có thật, năm từ 2000 đến 2100.
+- Số: dấu chấm chỉ là dấu ngăn nghìn và phải đúng nhóm ba chữ số; dấu phẩy là dấu thập phân. "1.234,5" và "1234,5" hợp lệ; "1,234.5", "1234.5", "12a" bị từ chối với câu "Số chưa đúng dạng. Ví dụ đúng: 1.234,5". Không đoán. Ô đếm không nhận phần thập phân. Không nhận số âm.
+- API nhận và trả tiền bằng **số nguyên nghìn đồng** (khóa có đuôi `Nghin`); trình duyệt đổi sang triệu đồng khi hiện và khi gửi.
+
+**17.3.12. Nhật ký thêm** (đặc tả mục 12: gửi, xác nhận, trả lại). `chiTiet` chỉ gồm mã việc, mã và tên đơn vị, mã định danh, kích thước và mã băm tệp, các cờ; **không chép nội dung người dùng viết** (lý do, ý kiến, trích yếu), vì người xem nhật ký là quản trị, không có quyền xem số liệu đơn vị.
+
+| `hanhDong` | Tên hiển thị |
+|---|---|
+| `danh_muc.khoi_tao` | Khởi tạo danh mục nhiệm vụ |
+| `viec.gui` | Gửi việc chờ xác nhận |
+| `viec.xac_nhan`, `viec.tra_lai`, `viec.huy_xac_nhan` | Xác nhận, trả lại, hủy xác nhận việc |
+| `so_lieu_nen.gui` | Gửi số liệu nền |
+| `so_lieu_nen.xac_nhan`, `so_lieu_nen.tra_lai`, `so_lieu_nen.huy_xac_nhan` | Xác nhận, trả lại, hủy xác nhận số liệu nền |
+| `tep.tai_len`, `tep.xoa` | Tải tệp lên, xóa tệp |
+
+**17.3.13. Dữ liệu mẫu** (bổ sung mục 6.8 và 11): thêm các đơn vị mẫu "Cơ quan Mẫu D" (`coquan_maud`, mục việc riêng "IV.3", in mật khẩu), "Cơ quan Mẫu E" (`coquan_maue`, "IV.7 và IV.1", in mật khẩu) và "Cơ quan Mẫu F" (xem phần bổ sung cuối mục này), để bản thử có đủ kiểu đơn vị. `mocks/viec-mau.json` và `mocks/so-lieu-nen-mau.json` (`ops-docs`) mô tả tình trạng mẫu; lệnh nạp dựng bằng **chính các hàm nghiệp vụ** (khai, gửi, xác nhận bằng `canbo_mau1`), không ghi thẳng bảng, để dữ liệu mẫu không vi phạm quy tắc. Phải có ít nhất một ví dụ cho mỗi `TinhTrangViec` và mỗi `TrangThaiBaoCao`. Tệp minh họa: `mocks/tep-minh-hoa.pdf` (một trang, chữ "TEP MINH HOA - KHONG PHAI VAN BAN THAT"). Xóa dữ liệu mẫu phải xóa cả việc, minh chứng, tệp trên đĩa, số liệu nền, bản nháp của đơn vị và tài khoản mẫu; danh mục nhiệm vụ và kỳ không phải dữ liệu mẫu.
+
+Cấu trúc hai tệp mẫu (mỗi tệp là một mảng; lệnh nạp chạy lần lượt từng phần tử, gặp phần tử không hợp quy tắc thì dừng và báo rõ phần tử nào):
+
+```jsonc
+// mocks/viec-mau.json: mỗi phần tử là một việc có thời hạn của một đơn vị mẫu
+{ "donVi": "Xã Mẫu 01", "maViec": "CHUNG-01",
+  "buoc": "HOAN_THANH",            // CHUA_LAM | DANG_LAM | GUI_HOAN_THANH | GUI_KHONG_PHAT_SINH | HOAN_THANH | KHONG_PHAT_SINH | TRA_LAI
+  "ngayXongThucTe": "2026-06-25",  // cho GUI_HOAN_THANH, HOAN_THANH, TRA_LAI; còn lại null
+  "lyDoCham": null,                // bắt buộc khi quy tắc 17.3.3 đòi
+  "ngayDuKienSauNgay": null,       // số ngày tính từ hôm nạp (ví dụ 30); dùng khi việc quá hạn mà chưa xong
+  "lyDoKhongPhatSinh": null, "yKienTraLai": null,
+  "minhChung": [ { "loai": "VAN_BAN", "soVanBan": "15-KH/ĐU", "ngayVanBan": "2026-06-20",
+                   "trichYeu": "Kế hoạch thực hiện (mẫu)", "kemTepMinhHoa": true } ] }   // loai: VAN_BAN | TEP | VAN_BAN_MAT
+// mocks/so-lieu-nen-mau.json
+{ "donVi": "Xã Mẫu 01", "buoc": "XAC_NHAN",   // NHAP | GUI | XAC_NHAN | TRA_LAI
+  "conPhaiThuHoiTrieu": 125.5, "donTon": 3, "yKienTraLai": null }
+```
+
+`buoc` là bước cuối cùng lệnh nạp thực hiện: `HOAN_THANH` = khai, gửi rồi `canbo_mau1` xác nhận; `TRA_LAI` = gửi rồi bị trả lại. Đơn vị mẫu có số liệu nền ở bước `GUI`, `XAC_NHAN`, `TRA_LAI` thì mọi việc năm 2026 của nó phải có mặt trong `viec-mau.json`.
+
+**Bổ sung sau khi `ops-docs` làm xong lượt đầu (Leader quyết):**
+
+- Thêm đơn vị mẫu thứ ba **"Cơ quan Mẫu F"** (`coquan_mauf`, mục việc riêng "IV.12", không in mật khẩu), để bản thử có một việc **còn hạn dài** (MTTQ-02, hạn 31/12/2027). Tổng cộng 23 đơn vị mẫu; sáu tài khoản đơn vị in mật khẩu: `xa_mau01`, `phuong_mau01`, `so_maua`, `coquan_maua`, `coquan_maud`, `coquan_maue`.
+- Cột `mucViecRieng` trong `don-vi-mau.json` ghi như trong tệp Excel ("IV.7 và IV.1"); lệnh nạp đi qua cùng bộ kiểm với phần nhập Excel nên dạng "IV.7,IV.1" cũng được nhận.
+- **Dữ liệu mẫu phải nạp được vào bất kỳ ngày nào từ 29/12/2026 trở đi.** Vì vậy: mọi ngày cố định trong tệp mẫu không sau 29/12/2026; mọi phần tử `CHUA_LAM`, `DANG_LAM` của việc có hạn trong năm 2026 đều ghi sẵn `lyDoCham` và `ngayDuKienSauNgay`. Lệnh nạp chỉ dùng hai trường này khi việc **đã qua hạn vào hôm nạp**; chưa qua hạn thì bỏ qua. Đã qua hạn mà thiếu thì lệnh nạp dừng, báo rõ phần tử nào.
+- Bước `TRA_LAI`: gửi đề nghị hoàn thành (dùng `ngayXongThucTe`, `lyDoCham` nếu xong chậm) → `canbo_mau1` trả lại với `yKienTraLai` → nếu việc đã qua hạn vào hôm nạp và phần tử có `ngayDuKienSauNgay` thì đơn vị lưu lại tình trạng `DANG_LAM` kèm lý do chậm và ngày dự kiến.
+- Minh chứng có `kemTepMinhHoa: true` và mọi minh chứng loại `TEP` đều dùng chung `mocks/tep-minh-hoa.pdf` (mỗi minh chứng một bản chép riêng trong kho tệp).
+- Thứ tự nạp: đơn vị và tài khoản → việc (`viec-mau.json`, theo thứ tự trong tệp) → số liệu nền. Chạy lại không tạo trùng: đơn vị mẫu đã có bản ghi việc hoặc số liệu nền thì bỏ qua phần của đơn vị đó.
+
+### 17.4. Quyền hạn thêm (bổ sung bảng mục 4)
+
+| Quyền hạn | DON_VI | THAM_DINH | LANH_DAO | QUAN_TRI |
+|---|---|---|---|---|
+| `viec.cua_minh`: xem, khai việc, minh chứng, số liệu nền của đơn vị mình | có | – | – | – |
+| `du_lieu.xem_tat_ca`: xem việc, minh chứng, tệp, số liệu nền của mọi đơn vị | không | có | có | **không** |
+| `tham_dinh.thuc_hien`: xác nhận, trả lại, hủy xác nhận | không | có | không | không |
+| `danh_muc.xem`: xem danh mục 79 nhiệm vụ | không | có | có | có |
+
+- **Quản trị không xem được số liệu, minh chứng, tệp của đơn vị** (đặc tả 3.1 không giao; nguyên tắc quyền tối thiểu). Quản trị vẫn xem danh sách đơn vị như đợt 1.
+- Bản nháp: mọi tài khoản đã đăng nhập, chỉ của chính mình.
+- Mọi kiểm tra phạm vi đơn vị làm ở tầng service; ngoài phạm vi trả `404`.
+
+### 17.5. API thêm
+
+Kiểu dữ liệu (thêm vào `src/core/kieu.ts`):
+
+```ts
+type Ngay = string;                                   // 'yyyy-mm-dd'
+type ChuKy = 'KHONG' | 'MOI_QUY' | 'MOI_NAM';
+type TrangThaiViec = 'CHUA_LAM' | 'DANG_LAM' | 'CHO_XAC_NHAN' | 'HOAN_THANH' | 'KHONG_PHAT_SINH';
+type DeNghiViec = 'HOAN_THANH' | 'KHONG_PHAT_SINH';
+type TinhTrangViec = 'CHUA_CO_SO_LIEU' | 'CON_HAN' | 'QUA_HAN' | 'THIEU_BAN_KE_HOACH' | 'CHO_XAC_NHAN'
+                   | 'HOAN_THANH_DUNG_HAN' | 'HOAN_THANH_CHAM' | 'KHONG_PHAT_SINH';
+type NhomHienThi = 'CAN_XU_LY' | 'CO_THOI_HAN' | 'DA_HOAN_THANH';
+type TrangThaiBaoCao = 'NHAP' | 'DA_GUI' | 'TRA_LAI' | 'DA_XAC_NHAN';
+
+interface NhomNhiemVu { id: number; ma: string; muc: string; ten: string; ghiChu: string | null;
+                        laViecChung: boolean; mienViecChung: boolean; laCuaBan: boolean }
+interface NhiemVu { id: number; ma: string; nhomMa: string; nhomTen: string; laViecChung: boolean;
+                    noiDung: string; tenRutGon: string | null; hanNgay: Ngay | null; chuKy: ChuKy;
+                    thoiHanGhi: string; canNop: string; batBuocBanPdf: boolean; chiDanhDauMat: boolean }
+interface DanhMucNhiemVu { nhom: (NhomNhiemVu & { nhiemVu: NhiemVu[] })[];
+                           dem: { tong: number; viecChung: number; viecRieng: number; coThoiHan: number; moiQuy: number; moiNam: number } }
+
+interface TepTomTat { id: number; tenGoc: string; kichThuoc: number }
+interface MinhChung { id: number; loai: 'VAN_BAN' | 'TEP' | 'VAN_BAN_MAT'; soVanBan: string | null;
+                      ngayVanBan: Ngay | null; trichYeu: string | null; tep: TepTomTat | null; taoLuc: string }
+interface ViecHienThi {                               // một việc có thời hạn của một đơn vị
+  id: number | null;                                  // id ViecDonVi; null khi chưa khai
+  nhiemVu: NhiemVu; tinhTrang: TinhTrangViec; nhomHienThi: NhomHienThi;
+  trangThai: TrangThaiViec | null; deNghi: DeNghiViec | null;
+  daQuaHan: boolean; thieuMinhChung: boolean; biTraLai: boolean;
+  ngayXongThucTe: Ngay | null; lyDoCham: string | null; ngayDuKien: Ngay | null;
+  lyDoKhongPhatSinh: string | null; yKienTraLai: string | null; traLaiLuc: string | null;
+  guiLuc: string | null; xacNhanLuc: string | null; daNhanBanMat: boolean;
+  soMinhChung: number; phienBan: number;
+}
+interface ViecChiTiet extends ViecHienThi { donVi: DonViTomTat; minhChung: MinhChung[]; duocSua: boolean;
+                                            laDonViCuaBan: boolean; xacNhanBoiTen: string | null /* chỉ Ban thấy */ }
+interface ViecCuaDonVi { donVi: DonViTomTat; homNay: Ngay; nhapSo: boolean; laDonViCuaBan: boolean;
+                         coThoiHan: ViecHienThi[]; moiQuy: NhiemVu[]; moiNam: NhiemVu[] }
+interface KyBaoCao { id: number; loai: 'SO_LIEU_NEN' | 'QUY'; nam: number; quy: number; ten: string;
+                     tuNgay: Ngay | null; denNgay: Ngay; hanNop: Ngay; trangThai: 'CHUA_MO' | 'DANG_MO' | 'DA_KHOA' }
+interface SoLieuNen {
+  id: number | null; donVi: DonViTomTat; ky: KyBaoCao; trangThai: TrangThaiBaoCao | null;   // null: chưa lưu lần nào
+  daKhoa: boolean; nhapSo: boolean; laDonViCuaBan: boolean; duocSua: boolean;
+  conPhaiThuHoiNghin: number | null; donTon: number | null;
+  viecNam2026: ViecHienThi[]; thieu: { ma: string; thongBao: string }[];                    // điều kiện gửi chưa đạt
+  nopSauHan: boolean; yKienTraLai: string | null; traLaiLuc: string | null;
+  guiLuc: string | null; xacNhanLuc: string | null; phienBan: number;
+}
+interface ViecChoXacNhan { donVi: DonViTomTat & { laDonViCuaBan: boolean }; viec: ViecHienThi }
+interface SoLieuNenTomTat { id: number; donVi: DonViTomTat; trangThai: TrangThaiBaoCao; guiLuc: string | null; nopSauHan: boolean }
+interface BanNhap { khoa: string; duLieu: Record<string, unknown>; capNhatLuc: string }
+```
+
+`Toi` (mục 7.2) không đổi cấu trúc; `quyenHan` có thêm các mã ở 17.4. `DonVi` thêm `nhapSo: boolean`, `laDonViCuaBan: boolean`.
+
+| Phương thức và đường dẫn | Quyền | Vào | Ra |
+|---|---|---|---|
+| `GET /api/nhiem-vu` | `danh_muc.xem` | – | `DanhMucNhiemVu` (bỏ việc đã ẩn) |
+| `GET /api/viec-cua-toi` | `viec.cua_minh` | – | `ViecCuaDonVi` |
+| `GET /api/viec-cua-toi/:nhiemVuId` | `viec.cua_minh` | – | `ViecChiTiet`; việc không thuộc đơn vị, việc không có thời hạn → `404` |
+| `PUT /api/viec-cua-toi/:nhiemVuId` | `viec.cua_minh` | `{ phienBan, trangThai: 'CHUA_LAM' \| 'DANG_LAM', lyDoCham: string \| null, ngayDuKien: Ngay \| null }` | `ViecChiTiet` |
+| `POST /api/viec-cua-toi/:nhiemVuId/gui` | `viec.cua_minh` | `{ phienBan, deNghi: 'HOAN_THANH', ngayXongThucTe, lyDoCham: string \| null }` hoặc `{ phienBan, deNghi: 'KHONG_PHAT_SINH', lyDoKhongPhatSinh }` | `ViecChiTiet` |
+| `POST /api/viec-cua-toi/:nhiemVuId/minh-chung` | `viec.cua_minh` | `{ loai: 'VAN_BAN', soVanBan, ngayVanBan, trichYeu: string \| null }` hoặc `{ loai: 'VAN_BAN_MAT' }` | `201 ViecChiTiet` |
+| `POST /api/viec-cua-toi/:nhiemVuId/minh-chung/tep` | `viec.cua_minh` | thân thô PDF, header `X-Ten-Tep` | `201 ViecChiTiet` (minh chứng loại `TEP`) |
+| `PUT /api/minh-chung/:id/tep` | `viec.cua_minh`, minh chứng của đơn vị mình, loại `VAN_BAN`, chưa có tệp | thân thô PDF, header `X-Ten-Tep` | `ViecChiTiet` |
+| `DELETE /api/minh-chung/:id` | `viec.cua_minh`, của đơn vị mình | – | `ViecChiTiet` |
+| `GET /api/tep/:id` | 17.3.7 | – | tệp PDF |
+| `GET /api/so-lieu-nen/cua-toi` | `viec.cua_minh` | – | `SoLieuNen` |
+| `PUT /api/so-lieu-nen/cua-toi` | `viec.cua_minh` | `{ phienBan, conPhaiThuHoiNghin: number \| null, donTon: number \| null }` | `SoLieuNen` |
+| `POST /api/so-lieu-nen/cua-toi/gui` | `viec.cua_minh` | `{ phienBan }` | `SoLieuNen` |
+| `GET /api/don-vi/:id/viec` | `du_lieu.xem_tat_ca` | – | `ViecCuaDonVi` |
+| `GET /api/don-vi/:id/viec/:nhiemVuId` | `du_lieu.xem_tat_ca` | – | `ViecChiTiet` |
+| `GET /api/don-vi/:id/so-lieu-nen` | `du_lieu.xem_tat_ca` | – | `SoLieuNen` |
+| `GET /api/tham-dinh/dem` | `du_lieu.xem_tat_ca` | – | `{ viec: number, soLieuNen: number }` (số mục đang chờ) |
+| `GET /api/tham-dinh/viec` | `du_lieu.xem_tat_ca` | `page, pageSize, loai?, tuKhoa?` | `ViecChoXacNhan[]` phân trang; gửi trước đứng trước |
+| `GET /api/tham-dinh/so-lieu-nen` | `du_lieu.xem_tat_ca` | `page, pageSize, loai?, tuKhoa?, trangThai?` (mặc định `DA_GUI`) | `SoLieuNenTomTat[]` phân trang; gửi trước đứng trước |
+| `POST /api/tham-dinh/viec/:id/xac-nhan` | `tham_dinh.thuc_hien` | `{ phienBan, daNhanBanMat?: boolean, camKetKhacNguoiNhap?: boolean }` | `ViecChiTiet` |
+| `POST /api/tham-dinh/viec/:id/tra-lai` | `tham_dinh.thuc_hien` | `{ phienBan, yKien }` | `ViecChiTiet` |
+| `POST /api/tham-dinh/viec/:id/huy-xac-nhan` | `tham_dinh.thuc_hien` | `{ phienBan, lyDo }` | `ViecChiTiet` |
+| `POST /api/tham-dinh/so-lieu-nen/:id/xac-nhan` | `tham_dinh.thuc_hien` | `{ phienBan, camKetKhacNguoiNhap?: boolean }` | `SoLieuNen` |
+| `POST /api/tham-dinh/so-lieu-nen/:id/tra-lai` | `tham_dinh.thuc_hien` | `{ phienBan, yKien }` | `SoLieuNen` |
+| `POST /api/tham-dinh/so-lieu-nen/:id/huy-xac-nhan` | `tham_dinh.thuc_hien` | `{ phienBan, lyDo }` | `SoLieuNen` |
+| `GET /api/ban-nhap/:khoa` | đã đăng nhập | – | `BanNhap`; không có → `404` |
+| `PUT /api/ban-nhap/:khoa` | đã đăng nhập | `{ duLieu }` | `BanNhap` |
+| `DELETE /api/ban-nhap/:khoa` | đã đăng nhập | – | `204` |
+
+- `:id` ở nhóm `/api/tham-dinh/viec/` là `ViecDonVi.id`; ở `/so-lieu-nen/` là `SoLieuNen.id`.
+- Lý do hủy xác nhận không lưu vào bảng nghiệp vụ; nhật ký chỉ ghi là có hủy.
+- Sắp danh sách chờ theo thời điểm gửi là hàng chờ công việc, không phải xếp hạng đơn vị.
+- Hai tuyến nhận PDF phải đăng ký **trước** bộ đọc JSON, kiểm phiên, CSRF, quyền và trạng thái việc **trước khi đọc thân**.
+- Mã lỗi thêm: `STORAGE_FULL` (507).
+
+### 17.6. Trang (bổ sung mục 8.1)
+
+| Đường dẫn | Trang | Ai vào được |
+|---|---|---|
+| `/viec-cua-don-vi` | Danh sách việc theo ba nhóm ở 17.3.2 và hai danh sách "Việc mỗi quý", "Việc mỗi năm". Chọn một việc thì mở phần cập nhật **bên cạnh** trên màn hình rộng, thành trang riêng trên điện thoại. Việc mỗi quý, mỗi năm chỉ xem, kèm câu "Kết quả từng quý ghi trong Báo cáo quý. Phần này chưa có trong bản dùng thử này." (chữ theo 17.11 điểm 11) và "Việc mỗi năm nhắc ở quý IV." Đơn vị có việc riêng có bộ lọc "Tất cả / Việc chung / Việc riêng". | `DON_VI` |
+| `/viec-cua-don-vi/:nhiemVuId` | Cùng trang, mở sẵn việc đó | `DON_VI` |
+| `/so-lieu-nen` | Ba phần ở 17.3.6; khối "Kiểm tra trước khi gửi" theo `GIAO-DIEN.md` 8.7; hạn nộp; trạng thái; ý kiến trả lại | `DON_VI` |
+| `/cho-xac-nhan` | Hai thẻ: "Việc có thời hạn", "Số liệu nền". Mỗi dòng có tên đơn vị, nội dung, dấu hiệu (thiếu minh chứng, hoàn thành chậm, văn bản mật, nộp sau hạn), nút mở chi tiết; trong chi tiết có minh chứng, tải tệp, "Xác nhận", "Trả lại" (ô ý kiến bắt buộc) | `THAM_DINH` |
+| `/nhiem-vu` | Danh mục 79 nhiệm vụ theo nhóm: mã, nội dung, thời hạn (chữ nguyên văn), cần nộp. Các số đếm lấy từ API, không viết cứng. Có câu "Nội dung đã rút gọn; khi dùng chính thức, Ban đối chiếu lại với bản gốc." | `danh_muc.xem` |
+| `/don-vi/:id` | Thêm: việc của đơn vị kèm tình trạng, minh chứng; số liệu nền. `THAM_DINH` có nút xác nhận, trả lại, hủy xác nhận ngay tại đây. `QUAN_TRI` chỉ thấy phần thông tin của đợt 1 | `du_lieu.xem_tat_ca`; `QUAN_TRI` (phần đợt 1) |
+
+Mục chính: `DON_VI`: "Việc của đơn vị", "Số liệu nền". `THAM_DINH`: "Tổng quan", "Chờ xác nhận" (kèm số đang chờ), "Hồ sơ đơn vị", "Danh mục nhiệm vụ". `LANH_DAO`: "Tổng quan", "Hồ sơ đơn vị", "Danh mục nhiệm vụ". `QUAN_TRI`: "Quản trị", "Hồ sơ đơn vị", "Danh mục nhiệm vụ".
+
+Quy tắc thêm cho mã trình duyệt: tải tệp về bằng `fetch` → `blob` → liên kết tạm (như phiếu giao); tải tệp lên bằng `fetch` với thân là chính `File`, có trạng thái đang tải và nút hủy; kiểm đuôi và 20 MB ở trình duyệt trước khi gửi (máy chủ vẫn kiểm lại). Nội dung người dùng viết (lý do, trích yếu, ý kiến, tên tệp) luôn hiện như chữ thường.
+
+### 17.7. Bảo mật thêm (`security-qa` kiểm thêm, ngoài mục 9)
+
+1. **Phạm vi đơn vị:** đơn vị A không đọc, sửa, gửi được việc, minh chứng, tệp, số liệu nền, bản nháp của đơn vị B bằng bất kỳ mã định danh nào; phản hồi là `404`, không phân biệt "không có" với "của đơn vị khác".
+2. **Đúng việc của mình:** đơn vị không khai được việc ngoài tập ở 17.3.1 dù gõ thẳng mã.
+3. **Tệp:** 17.3.7 đủ từng điểm: không ghi ra ngoài `THU_MUC_TEP`; tên người dùng không vào đường dẫn; tệp không phải PDF, quá 20 MB, thân rỗng, sai `Content-Type` bị từ chối và không để lại rác; tải về khi chưa đăng nhập, sai đơn vị, bằng tài khoản quản trị đều không được; header tải về đúng; hạn mức; tệp tạm được dọn khi lỗi và khi khách ngắt kết nối giữa chừng.
+4. **Quyền:** ma trận 17.4 trên mọi endpoint ở 17.5, cho đủ bốn quyền và người chưa đăng nhập. Lãnh đạo, Quản trị không xác nhận được. Thẩm định không sửa được nội dung đơn vị khai.
+5. **Chuyển trạng thái:** chỉ các bước ở 17.3.3, 17.3.5, 17.3.6; hai yêu cầu cùng lúc không tạo trạng thái lạ (khóa lạc quan `phienBan`, lệnh ghi có điều kiện).
+6. **Bản nháp:** chỉ đúng tài khoản; giới hạn kích thước, số lượng; nội dung trả lại không được diễn giải như mã.
+7. **Nhật ký:** đủ các hành động ở 17.3.12; không chứa nội dung người dùng viết.
+8. **Dữ liệu thật:** như mục 9.14. Tên nhóm nhiệm vụ không tính.
+
+### 17.8. Biến môi trường thêm
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `THU_MUC_TEP` | `./du-lieu/tep` | Nơi lưu tệp PDF; tương đối thì tính từ `nq04/` |
+| `TEP_MOI_DON_VI_MB` | `300` | Tổng dung lượng tệp của một đơn vị |
+| `TEP_TONG_GB` | `40` | Tổng dung lượng kho tệp |
+
+### 17.9. Phân công
+
+| Giai đoạn | Sub-agent | Gói việc |
+|---|---|---|
+| A | `backend` | `prisma/schema.prisma` + migration `dot_2` (17.2); `prisma/du-lieu-goc/danh-muc-nhiem-vu.json`; biến môi trường 17.8 trong `src/models/env.ts`; `.gitignore` không đổi (`du-lieu/` đã có) |
+| A | `ui-layout` | Thành phần trình bày cho các trang 17.6 (danh sách việc, dòng việc, khối cập nhật bên cạnh, khối minh chứng, ô ngày, ô số, ô viết có bộ đếm, khối tệp PDF kèm câu 17.3.8, nhãn tình trạng theo `GIAO-DIEN.md` mục 11, thẻ, khối kiểm tra trước khi gửi, hộp nhập ý kiến); sửa D3-02, D3-03; bổ sung `GIAO-DIEN.md` mục 20 cho các loại trang mới |
+| A | `ops-docs` | `mocks/` theo 17.3.13 |
+| B | `core-lead` | `src/core/ngay.ts`, `so.ts`, `viec.ts`, bổ sung `kieu.ts`, `permissions.ts`, `nhan.ts`, `errors.ts`; `src/services/`: `danh-muc-service.ts`, `viec-service.ts`, `tep-service.ts`, `so-lieu-nen-service.ts`, `ban-nhap-service.ts`, bổ sung `du-lieu-mau-service.ts`, `audit-service.ts`, `mappers.ts`, `tao-dich-vu.ts`; gọi `danhMuc.khoiTao()` và dọn tệp tạm trong bước khởi động; sửa D3-04 |
+| C | `backend` | zod schemas, repositories (danh sách chờ có lọc, tìm, phân trang), controllers, routes theo 17.5; tuyến nhận PDF theo luồng; `scripts/` (cài đặt gọi khởi tạo danh mục; nạp dữ liệu mẫu mới) |
+| C | `frontend` | Các trang 17.6, `useBanNhap`, nối với hết phiên, mục chính mới |
+| D | Leader + `ops-docs` | Dựng, chạy thử từ đầu đến cuối; `docs/HUONG-DAN-DUNG-THU-DOT-2.md`, `docs/HUONG-DAN-CAP-NHAT.md` (cập nhật từ đợt trước: sao lưu `du-lieu/`, chép mã mới đè lên, giữ `du-lieu/` và `.env`, chạy `cai-dat.bat`), bổ sung hướng dẫn cài đặt (thư mục tệp, sao lưu cả `du-lieu/`) |
+| E | `security-qa` | Kiểm toán theo 17.7 và mục 9; test tự động cho: danh mục đúng các số tự kiểm ở 17.2, bảng tình trạng 17.3.2 (thay đồng hồ), quy tắc CHUNG-01, phân quyền 17.4, tệp, số liệu nền, bản nháp; rà giao diện theo `GIAO-DIEN.md` mục 19; cập nhật `AUDIT.md` |
+
+### 17.10. Giả định của đợt 2 (Leader báo người dùng khi tổng kết)
+
+1. Đơn vị chưa khai gì về một việc thì hiện "Chưa có số liệu", kể cả khi việc đã qua thời hạn; chỉ việc đã khai "Chưa làm" hoặc "Đang làm" mà qua hạn mới hiện "Quá hạn" (17.3.2).
+2. "Chờ xác nhận" và "Không phát sinh" được đếm riêng, không gộp vào năm nhóm của đặc tả 5.3 (17.3.2).
+3. Phòng 2 trả lại một việc thì việc về "Đang làm" kèm ý kiến; có thêm thao tác "Hủy xác nhận" để sửa khi xác nhận nhầm. Không thêm trạng thái mới (17.3.5).
+4. Việc thường không có minh chứng vẫn gửi được (có cảnh báo), nhưng Phòng 2 không xác nhận hoàn thành được cho tới khi có minh chứng (17.3.3, 17.3.4).
+5. VPTU-01 chỉ nhận dấu "Gửi theo đường văn bản mật" làm minh chứng (17.3.4).
+6. Tiền nhập theo triệu đồng, tối đa 3 chữ số thập phân (17.2).
+7. Số liệu nền: phải nhập đủ hai số (nhập 0 nếu không có) và khai đủ tình trạng các việc năm 2026 mới gửi được; phần dự án, nhà đất chờ đợt 4 (17.3.6).
+8. Quản trị không xem được số liệu, minh chứng, tệp của đơn vị (17.4).
+9. Quy tắc hai người cho báo cáo của chính Ban: đợt 2 dùng lời cam kết của người xác nhận, có ghi nhật ký (17.3.9).
+10. Tệp PDF luôn tải về máy rồi mới mở, không mở ngay trong trang; hệ thống không quét mã độc (17.3.7).
+11. Mỗi đơn vị được lưu tối đa 300 MB tệp; mỗi việc tối đa 10 minh chứng (17.3.4, 17.3.7).
+12. Bản nháp tự lưu sau 20 giây ngừng gõ, cất trên máy chủ, không cất trong trình duyệt (17.3.10).
+13. Bản thử có thêm ba đơn vị mẫu và hai tài khoản thử (17.3.13).
+14. Lãnh đạo không có mục "Chờ xác nhận" trên thanh mục; xem qua "Hồ sơ đơn vị" (17.6).
+15. Kỳ số liệu nền được mở sẵn với hạn 15/3/2027; trang quản lý kỳ có ở đợt 3 (17.2).
+16. Ô "Cần nộp" của CHUNG-02 trong đặc tả ghi "Danh mục từng mục (mục 7)"; "mục 7" là số mục của file đặc tả, người dùng không hiểu. Trên hệ thống ghi "Danh mục từng mục (dự án tồn đọng và nhà, đất dôi dư)" (17.11).
+17. Việc mà minh chứng chỉ là dấu "Gửi theo đường văn bản mật": Phòng 2 phải tích "Đã nhận bản theo đường văn bản mật" mới xác nhận được (17.11 điểm 16).
+18. Khi tải tệp lên, trang hiện phần trăm đã tải và có nút "Hủy" (17.11 điểm 10).
+19. Ngày trong dòng thời hạn hiện đủ hai chữ số ("30/06/2026") dù đặc tả viết "30/6/2026" (17.11 điểm 13).
+
+### 17.11. Bổ sung của Leader trong lúc thực thi
+
+1. **Chữ "Cần nộp" của CHUNG-02** (`backend`, tệp dữ liệu gốc): thay "(mục 7)" bằng "(dự án tồn đọng và nhà, đất dôi dư)", đúng tên mục 7 của đặc tả. Nội dung nhiệm vụ không đổi.
+2. **Máy chủ không chạy khi CSDL chưa cập nhật** (`backend`, giai đoạn C): lúc khởi động, so tên các thư mục trong `prisma/migrations/` với bảng `_prisma_migrations`; còn migration chưa áp dụng thì in "Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại." và thoát mã 1. Không tự chạy migration khi khởi động. `npm run cai-dat` chạy lại nhiều lần được: áp dụng migration còn thiếu, gọi `danhMuc.khoiTao()`, không tạo lại `quantri` đã có, không in lại mật khẩu.
+3. **Kho tệp không nằm trong thư mục phục vụ tĩnh** (`backend`, `src/models/env.ts`): lúc khởi động, từ chối `THU_MUC_TEP` nằm trong (hoặc trùng với) `dist/`, `public/`, `src/`, `app/`, `node_modules/`, `prisma/` của `nq04/`, kèm câu báo nói rõ.
+4. **Bảng mới không có khóa ngoại tới tài khoản** (`guiBoiId`, `xacNhanBoiId`, `Tep.donViId`...): lệnh xóa dữ liệu mẫu tự xóa các dòng liên quan theo `donViId` (`core-lead`).
+5. **Các điểm `core-lead` tự quyết khi viết, Leader chấp nhận:** gửi CHUNG-01 khi thiếu bản kế hoạch trả `409 INVALID_STATE` với đúng câu ở 17.3.3; tải tệp quá 5 phút thì hủy kết nối (mã `FILE_INVALID`); "Trả lại" xóa `deNghi`; số tiền tối đa 999.999.999,999 triệu đồng; `nopSauHan` tính theo lần gửi gần nhất; đơn vị không nhập số (nhóm UBND) gửi số liệu nền được mà không cần lưu nháp trước; nạp dữ liệu mẫu lỗi giữa chừng thì hủy toàn bộ lượt nạp.
+6. **Khởi động máy chủ** (`backend`): gọi `dv.khoiDong()` (nạp danh mục nếu trống, dọn tệp tạm) và ghi log số tệp tạm đã xóa, tệp mồ côi. Lệnh `cai-dat` chỉ gọi `dv.danhMuc.khoiTao()`, không gọi `dv.khoiDong()` (để không xóa nhầm tệp đang tải lên của máy chủ đang chạy).
+7. **Khóa bản nháp chỉ nhận dạng đã biết** (`core-lead`, sau góp ý của `security-qa`): ngoài mẫu chung ở 17.3.10, máy chủ chỉ nhận `viec:<số, 1 đến 9 chữ số>` và `so-lieu-nen`; khóa khác → `400 VALIDATION_ERROR`. Mỗi đợt sau thêm khóa mới vào danh sách này. Không biểu nào có ô mật khẩu được lưu nháp.
+8. **Mã nhóm nhiệm vụ** (CHUNG, BCD, HDND...) là phần đầu của mã việc ghi trong đặc tả mục 6, là dữ liệu danh mục, được phép có trong kho mã (cùng lý do với tên nhóm ở 17.2), kể cả khi một mã tình cờ trùng một chữ viết tắt được dùng làm tên đăng nhập.
+9. **`.gitattributes`** (Leader): tệp PDF, Excel, Word, phông chữ là nhị phân; `.bat` giữ nguyên từng byte.
+10. **Tiến độ tải tệp** (Leader, sau lượt chạy thử): tệp PDF tới 20 MB đi qua đường Internet ở xã có thể mất vài phút, nên giao diện phải hiện phần trăm đã tải. Riêng việc tải tệp lên được dùng `XMLHttpRequest`, **chỉ trong `app/lib/api-client.ts`** (một hàm `taiTepLen`), vẫn gắn `X-CSRF-Token`, vẫn cùng nguồn, có nút "Hủy". Mọi chỗ khác vẫn dùng `fetch` qua `api-client`. Kiểm thử quét tĩnh nới đúng một tệp này.
+11. **Chữ trên giao diện, chốt để hướng dẫn và mã khớp nhau** (Leader):
+    - Nút gửi ở trang Số liệu nền: "Gửi số liệu nền" (không dùng "Gửi báo cáo").
+    - Nút gắn tệp vào một dòng minh chứng đã có số, ngày: "Gắn tệp PDF". Bỏ ô chọn "Tệp PDF dùng cho".
+    - Dòng "Bắt buộc khi gửi." cạnh nút chọn tệp chỉ hiện ở việc `batBuocBanPdf` (CHUNG-01).
+    - Giao diện không nhắc "đợt 3", "đợt 4", "đợt 5" (từ của người làm phần mềm). Thay bằng: "Phần này chưa có trong bản dùng thử này."
+    - `id` hai ô số ở trang Số liệu nền: `nen-tien`, `nen-don` (không dùng `S01`, `S02` vì trùng mã ô số liệu của báo cáo quý).
+12. **Kết quả chạy thử của Leader** (29/12/2026, máy chủ thật, dữ liệu mẫu, trình duyệt): 60/61 mục đạt; mục còn lại là điểm 7 ở trên (khóa bản nháp), đã giao sửa. Chưa thử bằng tay: tự đăng xuất sau 30 phút có lưu nháp, việc chỉ đánh dấu mật (VPTU-01), bàn phím, in. Các mục này giao `frontend` thử và `security-qa` kiểm.
+13. **Ngày trong chữ thời hạn** (Leader, sau lượt rà của `ui-layout`): `thoiHanGhi` giữ nguyên văn đặc tả trong CSDL ("30/6/2026", "30/9/2026, sau đó mỗi quý"). Khi **hiển thị**, mọi ngày trong chuỗi này được viết lại đủ hai chữ số ("30/06/2026") để đúng quy định ngày `dd/mm/yyyy` của đặc tả. Một hàm thuần `ngayHaiChuSoTrongChu(chu: string): string` trong `src/core/ngay.ts` (`core-lead`); mọi nơi hiện `thoiHanGhi` gọi hàm này (`frontend`; đợt 5 dùng lại khi xuất Excel). Không sửa dữ liệu gốc.
+14. **Hai số của số liệu nền** không phải ô số của biểu 5.1 nên **không ghi "Căn cứ", "Ai báo"** (đặc tả không nêu). Chỉ ghi tên số và đơn vị tính.
+15. **Bản nháp cũ mang khóa lạ** (nếu có trong CSDL đã chạy thử trước điểm 7) không đọc, không xóa được qua API; chấp nhận, vì chỉ có ở bản thử và tự mất khi vượt giới hạn 30 bản hoặc khi xóa tài khoản.
+16. **Xác nhận việc chỉ có dấu "Gửi theo đường văn bản mật"** (Leader, sau lượt thử của `frontend`): việc nào mà toàn bộ minh chứng chỉ là dấu `VAN_BAN_MAT` thì khi xác nhận hoàn thành, Thẩm định phải tích "Đã nhận bản theo đường văn bản mật" (trước đây chỉ áp cho CHUNG-01). Lý do: dấu này không kèm số, ngày, tệp nào để đối chiếu; không tích thì hệ thống không có căn cứ nào cho việc xác nhận. Sửa một chỗ: hàm thuần `canNhanBanMat()` trong `src/core/viec.ts` (máy chủ và trang cùng dùng). Đặc tả không nêu điểm này: ghi vào danh sách Leader tự chọn để báo người dùng.
+17. **Dữ liệu mẫu không có đơn vị nhóm VPTU (IV.11)** nên người thử không thử được biểu chỉ-đánh-dấu-mật của VPTU-01 bằng dữ liệu mẫu; dấu "Gửi theo đường văn bản mật" vẫn thử được ở các việc khác (Xã Mẫu 05, CHUNG-01). Trường hợp VPTU-01 do kiểm thử tự động bảo đảm.
+18. **Thử cập nhật từ bản đợt 1** (Leader, 29/12/2026, CSDL dựng bằng mã đợt 1 ở commit `a95a81b`, 20 đơn vị mẫu): khởi động bản đợt 2 khi chưa cập nhật thì dừng với đúng câu ở điểm 2, mã thoát 1; `npm run cai-dat` thêm bảng, nạp 79 việc, giữ nguyên đơn vị, tài khoản, nhật ký; chạy lần hai không đổi gì; nạp dữ liệu mẫu đợt 2 lên dữ liệu mẫu đợt 1 ra 23 đơn vị. Chưa thử trên Windows thật.
+19. **Ngày nằm trong nội dung nhiệm vụ** (ví dụ ngày ban hành của một văn bản được dẫn trong câu nhiệm vụ) là chữ nguyên văn của đặc tả mục 6: **giữ nguyên, không viết lại**. Quy định ngày hai chữ số (`GIAO-DIEN.md` mục 4.3) áp cho ngày do hệ thống sinh ra và cho dòng thời hạn (điểm 13), không áp cho câu chữ dẫn nguyên văn.
+20. **Sau kiểm toán đợt 2** (`AUDIT.md` mục Đ2.3, trạng thái `PASSED`; Leader quyết từng điểm, 29/12/2026):
+    - **D4-01** (`frontend`): tải tệp về bằng `fetch` → `blob` qua `app/lib/api-client.ts` (thêm hàm tải bằng lệnh GET). Hết phiên thì về trang Đăng nhập như mọi lệnh khác; tệp mất thì hiện câu của máy chủ.
+    - **D4-02** (`frontend`): bấm "Tải lại dữ liệu" sau lỗi 409 thì bỏ nội dung đang sửa, xóa câu báo, rồi mới nạp lại (như trang Số liệu nền). Áp cho khối cập nhật việc, khối minh chứng và khối thẩm định.
+    - **D4-03** (`ops-docs`): sửa bảy chỗ của hướng dẫn tự thử, đi lại các bài đã sửa.
+    - **INFO-27** (giữ giả định 1 ở 17.10, làm rõ trên màn hình): việc chưa khai mà đã qua hạn vẫn thuộc nhóm đếm "Chưa có số liệu" (đặc tả mục 1: "đúng hạn, chậm, thiếu số liệu" là ba nhóm khác nhau; hệ thống chưa biết đơn vị đã làm hay chưa nên không gắn "Quá hạn"). Nhãn hiện thành **"Chưa có số liệu, đã qua thời hạn"** để việc qua hạn tự hiện. `NhanTinhTrangViec` nhận thêm `daQuaHan?: boolean` (`ui-layout`); `frontend` truyền `daQuaHan` của API. Leader hỏi lại người dùng khi tổng kết.
+    - **INFO-28**: câu cảnh báo của đặc tả mục 12 hiện thêm cạnh bốn ô viết: "Lý do chậm", "Lý do không phát sinh", "Ý kiến trả lại", "Lý do hủy xác nhận" (`frontend`, dùng thành phần cảnh báo sẵn có của `ui-layout`).
+    - **INFO-29**: lý do hủy xác nhận ở đợt 2 chưa được lưu. Đợt 3 thêm cột lưu lý do, người hủy, lúc hủy cho việc, số liệu nền và báo cáo quý, và hiện lại cho đơn vị và người của Ban (ghi vào mục 18). Báo người dùng là điểm chưa xong.
+    - **INFO-30**: (1) thẻ chưa chọn không mang `aria-controls` (`ui-layout`, `ThanhThe`); (2) mã việc không xuống dòng giữa mã (`ui-layout`); (3) trang Số liệu nền hiện "còn N ngày" hoặc "đã quá N ngày" cạnh hạn nộp, tính theo ngày của máy chủ (`frontend`); (4) việc chờ xác nhận mà ngày xong sau thời hạn: dấu hiệu **"Xong sau thời hạn"** kiểu cảnh báo, `DauHieuViec` nhận thêm `xongSauHan?: boolean` (`ui-layout`), bỏ nhãn "! Hoàn thành chậm" ở chỗ này (`frontend`); (5) khung "Kiểm tra trước khi gửi" khi còn nội dung chưa lưu thì có dòng "Có nội dung chưa lưu. Bấm 'Lưu nháp' để kiểm tra lại." (`frontend`).
+    - **INFO-31.1** (`backend`): `THU_MUC_TEP` nằm trong thư mục `nq04/` thì chỉ được nằm trong `nq04/du-lieu/`; phân giải liên kết tượng trưng trước khi xét. Sai thì dừng với câu tiếng Việt.
+    - **INFO-31.2, 31.3**: để đợt "đưa lên Internet" (giới hạn tải lên theo tài khoản, ngắt khi đứng im).
+    - **INFO-32** (`backend`): (1) `DATABASE_URL` trỏ tới tệp chưa có thì máy chủ dừng, **không tạo tệp rỗng**; (2) CSDL có migration mà mã không biết (dữ liệu của bản mới hơn) thì máy chủ dừng với câu: "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ."
+    - **INFO-33.1** (`frontend`): ngay trước khi tự đăng xuất, lưu nháp ngay nội dung đang gõ; câu báo hết phiên chỉ nói "đã lưu nháp" khi lượt lưu cuối thành công.
+    - **INFO-34** (`ops-docs`): hướng dẫn cập nhật ghi rõ máy cần mạng khi chạy `cai-dat.bat`.
+    - **INFO-35**: (1) để đợt 6 (đổi loại đơn vị khi đã có việc); (2) `frontend` bọc `new Response` trong `try`; (3) `core-lead` sửa `coQuyen()` trả `false` với tên lạ.
+    - **Địa chỉ việc không có** (`/viec-cua-don-vi/<số lạ>`): hiện một câu "Không tìm thấy việc này trong danh sách việc của đơn vị." ở khung chi tiết, không có nút "Thử lại", danh sách việc vẫn hiện (`frontend`).
+21. **Sau lượt kiểm toán bổ sung của đợt 2** (`AUDIT.md` mục BS.3, trạng thái `PASSED`; Leader quyết, 29/12/2026):
+    - **D4-04** (`ops-docs`): sửa hướng dẫn tự thử đợt 2 theo cột "Thực tế đo được" của `AUDIT.md` mục BS.3: bốn chỗ chính (Bài 8 bước 5 là "Hoàn thành chậm"; tình trạng ban đầu CHUNG-05 của `xa_mau02` là "Chưa có số liệu"; ô "Lý do hủy xác nhận" hiện sẵn; câu "Chưa nhập số tiền..." nằm trong khung "Kiểm tra trước khi gửi"), năm chỗ nhỏ, và câu ở đầu tài liệu về việc đã đi lại các bước.
+    - **D4-05** (`ops-docs`): hướng dẫn cập nhật nói đúng sự thật: bản đợt 1 **không báo gì** khi chạy trên dữ liệu của bản đợt 2 và có ghi thêm vào dữ liệu đó; bước chép lại `du-lieu` từ bản sao lưu khi quay về bản cũ là **bắt buộc**; dấu hiệu tự nhận ra là giao diện không còn các mục của đợt 2. Câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này" chỉ có từ bản đợt 2 trở đi.
+    - **INFO-36** (`backend`, **để đợt 3**): lệnh `dat-lai-quan-tri` và `du-lieu-mau` gặp tệp cơ sở dữ liệu chưa có thì dừng mà **không để lại tệp rỗng**, cùng cách với máy chủ (điểm 20, INFO-32). Không mất dữ liệu ở bản đợt 2 nên không sửa mã sau khi đã kiểm toán.
+    - **INFO-37** (`backend`, **để đợt 3**): cấu hình `.env` sai thì in đúng các dòng báo bằng tiếng Việt rồi dừng, không kèm vết lỗi của Node. Có từ đợt 1; dòng cần đọc hiện vẫn nguyên văn và khớp tài liệu.

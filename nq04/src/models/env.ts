@@ -1,6 +1,6 @@
-// Đọc và kiểm biến môi trường (ARCHITECTURE.md mục 10.1). Chạy được khi không có .env.
+// Đọc và kiểm biến môi trường (ARCHITECTURE.md mục 10.1, 17.8). Chạy được khi không có .env.
 import { z } from 'zod';
-import { CSDL_MAC_DINH, napTepEnv, quyDoiUrlCsdl } from './duong-dan';
+import { CSDL_MAC_DINH, namTrongThuMucCam, napTepEnv, quyDoiThuMucTep, quyDoiUrlCsdl, THU_MUC_TEP_MAC_DINH } from './duong-dan';
 
 napTepEnv();
 
@@ -44,6 +44,17 @@ const schema = z.object({
   LOGIN_MAX_FAILURES: soNguyen(5, 1, 100),
   LOGIN_LOCK_MINUTES: soNguyen(15, 1, 1440),
   LOGIN_RATE_LIMIT: soNguyen(300, 1, 100000),
+  // Kho tệp PDF; env.THU_MUC_TEP luôn là đường dẫn tuyệt đối.
+  THU_MUC_TEP: z
+    .string()
+    .default(THU_MUC_TEP_MAC_DINH)
+    .transform(quyDoiThuMucTep)
+    .refine(
+      (v) => !namTrongThuMucCam(v),
+      'không được nằm trong thư mục mã hoặc thư mục phục vụ tĩnh của phần mềm: trong thư mục cài đặt nq04 chỉ được dùng du-lieu/. Sửa dòng THU_MUC_TEP trong tệp .env thành ./du-lieu/tep, xóa dòng đó, hoặc trỏ ra một thư mục ngoài nq04.',
+    ),
+  TEP_MOI_DON_VI_MB: soNguyen(300, 1, 10000),
+  TEP_TONG_GB: soNguyen(40, 1, 10000),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'], { error: 'mức log không hợp lệ' })
     .default('info'),

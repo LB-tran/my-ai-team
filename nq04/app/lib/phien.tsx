@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import type { PhienThongTin, Toi } from '@/core/kieu';
 import type { QuyenHan } from '@/core/permissions';
+import { quenBanNhapDaLuu } from './ban-nhap-da-luu';
 import { api, ApiError, datCsrfToken, datXuLyChung, thongDiepLoi } from './api-client';
 
 /** Vì sao đang ở trạng thái chưa đăng nhập. */
@@ -51,6 +52,7 @@ export function PhienProvider({ children }: { children: ReactNode }) {
   const doDang = useRef(false);
 
   const apDung = useCallback((p: PhienThongTin) => {
+    quenBanNhapDaLuu();
     datCsrfToken(p.csrfToken);
     setS({ trangThai: 'da-dang-nhap', toi: p.toi, loi: null, lyDoRa: 'chua-dang-nhap' });
   }, []);

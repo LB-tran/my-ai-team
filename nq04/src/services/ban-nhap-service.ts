@@ -1,0 +1,85 @@
+// Nội dung đang nhập dở, tự lưu (ARCHITECTURE.md mục 17.3.10, 17.11.7). Máy chủ không hiểu nội dung, chỉ cất và trả lại
+// cho đúng tài khoản đã gửi.
+import type { NguoiThucHien } from '@/auth/context';
+import { laKhoaBanNhap, nhiemVuCuaKhoa } from '@/core/ban-nhap';
+import { fieldError, notFound, payloadTooLarge } from '@/core/errors';
+import type { BanNhap } from '@/core/kieu';
+import { coQuyen } from '@/core/permissions';
+import { bayGio } from '@/core/thoi-gian';
+import type { Prisma } from '@/models/db';
+import { docPhamViDonVi } from './danh-muc-service';
+import { giaoDich } from './giao-dich';
+import type { Db } from './giao-dich';
+import { sangBanNhap } from './mappers';
+
+export const BAN_NHAP_TOI_DA_BYTE = 64 * 1024;
+const DO_SAU_TOI_DA = 5;
+const SO_BAN_TOI_DA = 30;
+
+/** Tầng ngoài cùng là 1. Dừng ngay khi quá sâu nên không tràn ngăn xếp. */
+function kiemCay(v: unknown, tang: number): void {
+  if (typeof v === 'string') {
+    if (v.includes('\0')) throw fieldError('duLieu', 'Bản nháp có ký tự không hợp lệ.');
+    return;
+  }
+  if (typeof v !== 'object' || v === null) return;
+  if (tang > DO_SAU_TOI_DA) throw fieldError('duLieu', `Bản nháp lồng quá ${DO_SAU_TOI_DA} tầng.`);
+  for (const [k, x] of Object.entries(v)) {
+    kiemCay(k, tang);
+    kiemCay(x, tang + 1);
+  }
+}
+
+export function taoBanNhapService(db: Db) {
+  /** Khóa đúng dạng, và nếu là khóa của một việc thì việc đó phải thuộc đơn vị mình; ngoài phạm vi coi như không có. */
+  async function doiHoiKhoa(khoa: string, nguoi: NguoiThucHien): Promise<void> {
+    if (!laKhoaBanNhap(khoa)) throw fieldError('khoa', 'Mã bản nháp không hợp lệ.');
+    const nhiemVuId = nhiemVuCuaKhoa(khoa);
+    if (nhiemVuId === null) return;
+    const viec =
+      nguoi.donViId !== null && coQuyen(nguoi.quyen, 'viec.cua_minh') ? (await docPhamViDonVi(db, nguoi.donViId)).viec : [];
+    if (!viec.some((v) => v.id === nhiemVuId && v.hanNgay !== null)) throw notFound('Không tìm thấy việc này.');
+  }
+
+  async function lay(khoa: string, nguoi: NguoiThucHien): Promise<BanNhap> {
+    await doiHoiKhoa(khoa, nguoi);
+    const b = await db.banNhap.findUnique({ where: { taiKhoanId_khoa: { taiKhoanId: nguoi.taiKhoanId, khoa } } });
+    if (!b) throw notFound('Không có bản nháp.');
+    return sangBanNhap(b);
+  }
+
+  async function luu(khoa: string, duLieu: unknown, nguoi: NguoiThucHien): Promise<BanNhap> {
+    await doiHoiKhoa(khoa, nguoi);
+    if (typeof duLieu !== 'object' || duLieu === null || Array.isArray(duLieu)) {
+      throw fieldError('duLieu', 'Bản nháp phải là một đối tượng.');
+    }
+    kiemCay(duLieu, 1);
+    if (Buffer.byteLength(JSON.stringify(duLieu)) > BAN_NHAP_TOI_DA_BYTE) throw payloadTooLarge('Bản nháp vượt quá 64 KB.');
+    const { taiKhoanId } = nguoi;
+    const noiDung = { duLieu: duLieu as Prisma.InputJsonObject, capNhatLuc: bayGio() };
+    return giaoDich(db, async (tx) => {
+      const b = await tx.banNhap.upsert({
+        where: { taiKhoanId_khoa: { taiKhoanId, khoa } },
+        create: { taiKhoanId, khoa, ...noiDung },
+        update: noiDung,
+      });
+      const thua = await tx.banNhap.findMany({
+        where: { taiKhoanId, id: { not: b.id } },
+        orderBy: [{ capNhatLuc: 'desc' }, { id: 'desc' }],
+        skip: SO_BAN_TOI_DA - 1,
+        select: { id: true },
+      });
+      if (thua.length > 0) await tx.banNhap.deleteMany({ where: { id: { in: thua.map((t) => t.id) } } });
+      return sangBanNhap(b);
+    });
+  }
+
+  /** Không có thì thôi: xóa hai lần vẫn thành công. */
+  async function xoa(khoa: string, nguoi: NguoiThucHien): Promise<void> {
+    await doiHoiKhoa(khoa, nguoi);
+    await giaoDich(db, (tx) => tx.banNhap.deleteMany({ where: { taiKhoanId: nguoi.taiKhoanId, khoa } }));
+  }
+
+  return { lay, luu, xoa };
+}
+export type BanNhapService = ReturnType<typeof taoBanNhapService>;

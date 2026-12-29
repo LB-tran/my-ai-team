@@ -22,6 +22,7 @@ import { loginRateLimit } from './middleware/rate-limit';
 import { noStore, securityHeaders } from './middleware/security';
 import { ganGiaoDien } from './middleware/spa';
 import { createApiRouter } from './routes';
+import { createTepRouter } from './routes/tep';
 
 export type CauHinhUngDung = CauHinhXacThuc & Pick<Env, 'TRUST_PROXY' | 'LOG_LEVEL' | 'LOGIN_RATE_LIMIT'>;
 
@@ -70,8 +71,8 @@ export function createApp(deps: AppDeps): Express {
   );
   app.get('/api/he-thong/trang-thai', validate(), taoQuanTriController(nc).trangThai);
 
-  // Kiểm phiên và CSRF trước khi đọc thân.
-  app.use('/api', mw.authenticate, csrfProtection, enforcePasswordChange, docJson, createApiRouter(nc));
+  // Kiểm phiên và CSRF trước khi đọc thân. Tuyến nhận PDF đứng trước bộ đọc JSON.
+  app.use('/api', mw.authenticate, csrfProtection, enforcePasswordChange, createTepRouter(nc), docJson, createApiRouter(nc));
   app.use('/api', apiNotFound);
 
   app.use((_req, res) => {

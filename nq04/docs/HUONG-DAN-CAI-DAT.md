@@ -37,7 +37,9 @@ Hướng dẫn này dành cho người cài đặt và quản trị hệ thống
    - `[Buoc 4/5] Dung giao dien va may chu ...`
    - `[Buoc 5/5] Tao tai khoan quan tri ...`
 
-Bước 1 và bước 4 có thể mất vài phút. **Trong lúc này không đóng cửa sổ.** Bước 1 cần có mạng Internet.
+Bước 1 và bước 4 có thể mất vài phút. **Trong lúc này không đóng cửa sổ.**
+
+**Cần có mạng Internet mỗi lần chạy `cai-dat.bat`**, kể cả khi chỉ cập nhật phần mềm (lúc đó máy tải lại các thư viện cần thiết). Khi đã cài xong, lúc chạy `chay.bat` không cần Internet.
 
 ### Bước 4. Đặt mật khẩu cho tài khoản quản trị
 
@@ -291,9 +293,9 @@ Việc xóa chỉ bỏ dữ liệu mẫu. Dữ liệu thật và nhật ký đư
 
 ---
 
-## Phần 7. Sao lưu và phục hồi (đợt 1, làm thủ công)
+## Phần 7. Sao lưu và phục hồi (làm thủ công)
 
-Đợt 1 chưa có lệnh sao lưu tự động. Phải tự sao lưu bằng cách chép thư mục dữ liệu. Lệnh sao lưu và phục hồi tự động sẽ có ở đợt sau.
+Hiện chưa có lệnh sao lưu tự động. Phải tự sao lưu bằng cách chép cả thư mục `du-lieu`. Lệnh sao lưu và phục hồi tự động sẽ có ở đợt 6.
 
 **Nên sao lưu:** trước mỗi lần cập nhật phần mềm, và thường xuyên theo quy định của Ban.
 
@@ -301,7 +303,7 @@ Việc xóa chỉ bỏ dữ liệu mẫu. Dữ liệu thật và nhật ký đư
 
 1. **Tắt hệ thống:** đóng cửa sổ `chay.bat` (Bước 9).
 2. Mở thư mục `C:\nq04\du-lieu`.
-3. Chép **cả thư mục `du-lieu`** sang USB hoặc ổ đĩa khác. Nếu trong thư mục có tệp đuôi `-wal` hoặc `-shm`, cũng chép cùng lúc.
+3. Chép **cả thư mục `du-lieu`** sang USB hoặc ổ đĩa khác. Thư mục này gồm hai phần: tệp cơ sở dữ liệu (và các tệp đuôi `-wal`, `-shm` nếu có) và thư mục **`tep`**, chứa các tệp PDF minh chứng. **Phải chép cả hai.** Nếu chỉ chép tệp cơ sở dữ liệu, các tệp PDF sẽ không có khi phục hồi.
 4. Đặt tên thư mục đích theo ngày, ví dụ `du-lieu-ngay-dd-mm-yyyy`.
 5. Chạy lại `chay.bat` khi cần dùng.
 
@@ -316,11 +318,13 @@ Việc xóa chỉ bỏ dữ liệu mẫu. Dữ liệu thật và nhật ký đư
 
 ## Phần 8. Cập nhật phiên bản mới
 
-1. **Sao lưu** thư mục `du-lieu` (Phần 7).
+Khi có bản mới, làm theo [Hướng dẫn cập nhật từ bản đợt 1 lên bản đợt 2](HUONG-DAN-CAP-NHAT.md). Tóm tắt:
+
+1. **Sao lưu** cả thư mục `du-lieu` (Phần 7).
 2. **Tắt hệ thống:** đóng cửa sổ `chay.bat` (Bước 9).
 3. Chép đè các tệp mới vào `C:\nq04`. **Giữ nguyên** thư mục `du-lieu` và tệp `.env` (nếu có).
-4. Bấm đúp **cai-dat.bat**. Việc này không làm mất dữ liệu. Không hỏi lại mật khẩu `quantri` vì tài khoản đã có. Máy báo `Tài khoản quantri đã có. Không thay đổi gì.`
-5. Bấm đúp **chay.bat** để mở hệ thống.
+4. Bấm đúp **cai-dat.bat**. Việc này không làm mất dữ liệu. Không hỏi lại mật khẩu `quantri` vì tài khoản đã có.
+5. Bấm đúp **chay.bat** để mở hệ thống. Nếu cửa sổ báo "Cơ sở dữ liệu chưa được cập nhật cho bản mới", chạy lại `cai-dat.bat` rồi mở lại.
 
 ---
 
@@ -369,6 +373,12 @@ Nếu không còn ai đăng nhập được quản trị:
 | Hiện trang `Không có quyền` | Tài khoản không được dùng mục đó. Đúng như thiết kế. Cần dùng thì nhờ quản trị. |
 | Hiện trang `Không tìm thấy trang` | Địa chỉ không có hoặc không thuộc phần việc của tài khoản. Bấm nút **Về trang chính**. |
 | Hiện trang `Trang gặp lỗi` | Tải lại trang. Nếu vẫn lỗi, báo quản trị, chụp màn hình. |
+| Khi mở `chay.bat` có dòng `Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.` | Đóng `chay.bat`, chạy `cai-dat.bat` cho đến khi thấy `CAI DAT XONG`, rồi mở lại `chay.bat`. Xem thêm [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md). |
+| Khi mở `chay.bat` có dòng `Chưa có cơ sở dữ liệu. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.` | Chưa có dữ liệu nào, thường là chưa chạy cài đặt lần nào, hoặc tệp cơ sở dữ liệu đã bị xóa. Chạy `cai-dat.bat` cho đến khi thấy `CAI DAT XONG`, rồi mở lại `chay.bat`. Nếu tệp dữ liệu đã từng có và bị mất, **đừng** chạy cài đặt ngay: báo người hỗ trợ và phục hồi từ bản sao lưu (Phần 7). |
+| Khi mở `chay.bat` có dòng `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.` | Đang dùng phần mềm cũ hơn dữ liệu. Câu này chỉ có từ bản đợt 2 trở đi; bản đợt 1 không báo gì khi gặp dữ liệu mới và vẫn ghi thêm vào đó. Chép lại đúng bản phần mềm đã tạo dữ liệu, hoặc làm theo mục "Quay về bản cũ" trong [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md), trong đó bước chép lại `du-lieu` từ bản sao lưu là bắt buộc. Không chạy `cai-dat.bat` của bản cũ trên dữ liệu mới. |
+| Khi chạy `chay.bat` hoặc `cai-dat.bat` có dòng `THU_MUC_TEP: không được nằm trong thư mục mã hoặc thư mục phục vụ tĩnh của phần mềm` | Thư mục chứa tệp PDF đang đặt sai chỗ. Trong thư mục cài đặt `nq04`, chỉ được dùng `du-lieu\`. Mở tệp `.env`, sửa dòng `THU_MUC_TEP` thành `./du-lieu/tep`, hoặc xóa dòng đó, hoặc trỏ ra một thư mục ngoài `nq04`. Rồi chạy lại. |
+| Khi tải tệp PDF hiện `Tệp này không phải PDF hợp lệ. Mở tệp rồi lưu hoặc in lại thành PDF, sau đó tải lên lại.` | Mở tệp bằng trình đọc PDF, lưu hoặc in lại thành PDF, rồi tải lên lại. |
+| Khi tải tệp PDF hiện `Tệp vượt quá 20 MB.` | Tệp quá lớn. Giảm kích thước tệp (ví dụ quét với độ phân giải thấp hơn), rồi tải lên lại. |
 | Đóng cửa sổ `chay.bat` mà cửa sổ không đóng hết, hoặc Windows hỏi `Terminate batch job (Y/N)?` | Gõ **Y** rồi bấm Enter. Nếu vẫn không đóng được, báo người hỗ trợ. |
 | Khi nhập Excel hiện `Hệ thống đang đọc một tệp khác. Thử lại sau ít phút.` | Có người khác đang tải tệp lên. Chờ vài phút rồi bấm **Xem trước** lại. |
 | Khi nhập Excel hiện `Tệp có dòng hoặc cột nằm quá xa bảng danh sách. Xóa các dòng, cột thừa ở cuối bảng và các trang tính không cần, lưu rồi tải lên lại.` | Nếu tệp có các trang tính khác, xóa các trang đó, chỉ để lại trang "Danh sách đơn vị". Trong trang danh sách, xóa các dòng và cột thừa phía dưới và bên phải bảng. Lưu lại bằng Excel rồi tải lên lại. |
@@ -393,5 +403,8 @@ Nếu không còn ai đăng nhập được quản trị:
   - Các địa chỉ cách nhau bằng dấu phẩy, có kèm cổng. Phải có `localhost:3004` để máy chủ tự vào được. Ghi không kèm cổng (ví dụ `192.168.1.10`) thì nhận mọi cổng.
   - Trong tệp `.env` của bản chính **không sửa dòng PORT**: bản chính dùng cổng mặc định 3004.
   - Sau khi sửa `.env`, đóng và mở lại `chay.bat`. Việc này do người hỗ trợ kỹ thuật làm; người dùng thường không cần sửa.
-- **Đợt 1 chưa có sao lưu tự động.** Phải sao lưu thủ công theo Phần 7.
-- **Các phần việc khác** (nhiệm vụ, số liệu, báo cáo quý, tổng quan, xuất Word và Excel) sẽ có ở các đợt sau.
+- **Chưa có sao lưu tự động.** Phải sao lưu thủ công theo Phần 7.
+- **Tệp PDF minh chứng** nằm trong thư mục `du-lieu\tep`, cùng với cơ sở dữ liệu. Vì vậy sao lưu và phục hồi phải làm với cả thư mục `du-lieu`.
+- **Danh mục 79 nhiệm vụ** được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.
+- **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md) và [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md).
+- **Các phần việc còn lại** (kết quả từng quý, báo cáo quý, dự án và nhà đất, tổng hợp, biểu đồ, xuất Word và Excel, quản trị danh mục) sẽ có ở các đợt sau.

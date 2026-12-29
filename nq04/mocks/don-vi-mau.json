@@ -18,5 +18,8 @@
   { "ten": "Sở Mẫu E", "loai": "Sở, ngành", "mucViecRieng": null, "bieuSoRieng": null, "tenDangNhap": "so_maue", "inMatKhau": false },
   { "ten": "Cơ quan Mẫu A", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.8", "bieuSoRieng": null, "tenDangNhap": "coquan_maua", "inMatKhau": true },
   { "ten": "Cơ quan Mẫu B", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.4", "bieuSoRieng": "Công an", "tenDangNhap": "coquan_maub", "inMatKhau": false },
-  { "ten": "Cơ quan Mẫu C", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.13", "bieuSoRieng": null, "tenDangNhap": "coquan_mauc", "inMatKhau": false }
+  { "ten": "Cơ quan Mẫu C", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.13", "bieuSoRieng": null, "tenDangNhap": "coquan_mauc", "inMatKhau": false },
+  { "ten": "Cơ quan Mẫu D", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.3", "bieuSoRieng": null, "tenDangNhap": "coquan_maud", "inMatKhau": true },
+  { "ten": "Cơ quan Mẫu E", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.7 và IV.1", "bieuSoRieng": null, "tenDangNhap": "coquan_maue", "inMatKhau": true },
+  { "ten": "Cơ quan Mẫu F", "loai": "Cơ quan có việc riêng", "mucViecRieng": "IV.12", "bieuSoRieng": null, "tenDangNhap": "coquan_mauf", "inMatKhau": false }
 ]

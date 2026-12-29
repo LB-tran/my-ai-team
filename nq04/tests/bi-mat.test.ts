@@ -34,6 +34,43 @@ const nhoPhien = (ten: string, k: Khach): void => {
   them(`CSRF ${ten}`, k.csrf!, (b) => /\/api\/auth\/(login|me|change-password)$/.test(b.url) && b.status === 200);
 };
 
+/** Tên mọi bảng của ứng dụng trong CSDL, theo thứ tự chữ cái. */
+const tenBang = async (): Promise<string[]> =>
+  (await bo.db.$queryRaw<{ name: string }[]>`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_prisma%' ORDER BY name`).map((b) => b.name);
+
+/** Mọi cột của mọi bảng, dạng "bảng.cột", kèm kiểu khai trong CSDL. */
+async function cotCuaMoiBang(): Promise<{ ten: string; kieu: string }[]> {
+  const ket: { ten: string; kieu: string }[] = [];
+  for (const bang of await tenBang()) {
+    const cot = await bo.db.$queryRaw<{ name: string; type: string }[]>`SELECT name, type FROM pragma_table_info(${bang}) ORDER BY cid`;
+    expect(cot.length, bang).toBeGreaterThan(0);
+    for (const c of cot) ket.push({ ten: `${bang}.${c.name}`, kieu: c.type.toUpperCase() });
+  }
+  return ket;
+}
+
+/** Mọi chuỗi nằm trong một giá trị đọc thô từ CSDL: chuỗi, chuỗi JSON lồng bên trong, khối byte, khóa và giá trị của đối tượng. */
+function moiChuoi(x: unknown, ket: string[] = [], sau = 0): string[] {
+  if (x === null || x === undefined || sau > 12) return ket;
+  if (typeof x === 'string') {
+    ket.push(x);
+    if (/^\s*[[{"]/.test(x)) {
+      try {
+        moiChuoi(JSON.parse(x) as unknown, ket, sau + 1);
+      } catch {
+        // không phải JSON: đã tính như chuỗi thường
+      }
+    }
+  } else if (x instanceof Uint8Array) {
+    moiChuoi(Buffer.from(x).toString('utf8'), ket, sau + 1);
+    ket.push(Buffer.from(x).toString('utf16le'));
+  } else if (x instanceof Date) ket.push(x.toISOString());
+  else if (Array.isArray(x)) for (const y of x) moiChuoi(y, ket, sau + 1);
+  else if (typeof x === 'object') for (const [k, v] of Object.entries(x)) moiChuoi(v, moiChuoi(k, ket, sau + 1), sau + 1);
+  else ket.push(String(x));
+  return ket;
+}
+
 beforeAll(async () => {
   bo = await dungUngDung({ batLog: true });
   danCu = await dungDanCu(bo);
@@ -231,7 +268,65 @@ describe('Quét bí mật', () => {
   it('lô nhập trong CSDL không chứa mật khẩu; phiếu giao không được ghi vào bảng nào', async () => {
     const lo = JSON.stringify(await bo.db.loNhap.findMany());
     for (const bm of biMat) expect(lo.includes(bm.giaTri), bm.ten).toBe(false);
-    const bang = await bo.db.$queryRaw<{ name: string }[]>`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_prisma%' ORDER BY name`;
-    expect(bang.map((b) => b.name)).toEqual(['don_vi', 'lo_nhap', 'nhat_ky', 'phien_dang_nhap', 'tai_khoan']);
+    // Danh sách bảng ghi cứng CÓ CHỦ Ý: thêm một bảng thì test này hỏng, buộc người thêm tự hỏi "bảng mới có cất bí mật không"
+    // rồi mới sửa danh sách. Đợt 1: 5 bảng. Đợt 2 (ARCHITECTURE.md mục 17.2, migration dot_2): thêm 8 bảng về nhiệm vụ,
+    // minh chứng, tệp, kỳ, số liệu nền, bản nháp; không bảng nào dùng để cất mật khẩu, token hay phiếu giao (hai test dưới kiểm điều đó).
+    expect(await tenBang()).toEqual([
+      'ban_nhap',
+      'don_vi',
+      'ky_bao_cao',
+      'lo_nhap',
+      'minh_chung',
+      'nhat_ky',
+      'nhiem_vu',
+      'nhiem_vu_don_vi',
+      'nhom_nhiem_vu',
+      'phien_dang_nhap',
+      'so_lieu_nen',
+      'tai_khoan',
+      'tep',
+    ]);
+  });
+
+  it('không bảng nào có cột để cất mật khẩu dạng rõ, token hay phiếu giao: cột có tên kiểu bí mật hoặc mã băm là đúng danh sách đã rà', async () => {
+    const cot = await cotCuaMoiBang();
+    const kieuBiMat = /mat_?khau|password|passwd|secret|token|csrf|phieu|otp|api_?key|private|bam|hash|salt|muoi/i;
+    expect(cot.filter((c) => kieuBiMat.test(c.ten.split('.')[1]!)).map((c) => c.ten).sort()).toEqual([
+      'lo_nhap.bamTep', // SHA-256 của tệp Excel đã tải lên
+      'phien_dang_nhap.csrfToken', // token CSRF của phiên; không dùng để đăng nhập
+      'phien_dang_nhap.tokenBam', // SHA-256 của token phiên, không phải token
+      'tai_khoan.doiMatKhauLuc', // thời điểm
+      'tai_khoan.matKhauBam', // argon2id, không phải mật khẩu
+      'tai_khoan.phaiDoiMatKhau', // cờ đúng sai
+      'tep.bam', // đợt 2: SHA-256 của tệp PDF
+    ]);
+  });
+
+  it('cột chứa nội dung tự do dạng JSON hoặc khối byte (nơi một bí mật có thể lọt vào mà lược đồ không chặn) là đúng ba cột đã rà', async () => {
+    const cot = await cotCuaMoiBang();
+    // lo_nhap.duLieu: các dòng của tệp Excel chờ nhập. nhat_ky.chiTiet: đã có bộ lọc khóa nhạy cảm (tests/nhat-ky.test.ts).
+    // ban_nhap.duLieu (đợt 2): bản nháp do trình duyệt gửi, máy chủ không hiểu nội dung (mục 17.3.10); phải kiểm ở lượt kiểm toán đợt 2
+    // rằng biểu có ô mật khẩu không bao giờ được lưu nháp.
+    expect(cot.filter((c) => /JSON|BLOB/.test(c.kieu)).map((c) => c.ten).sort()).toEqual(['ban_nhap.duLieu', 'lo_nhap.duLieu', 'nhat_ky.chiTiet']);
+    const kieu = [...new Set(cot.map((c) => c.kieu))].sort();
+    expect(kieu, 'kiểu cột lạ: phải rà xem có cất được nội dung tự do không').toEqual(['BIGINT', 'BOOLEAN', 'DATETIME', 'INTEGER', 'JSONB', 'TEXT']);
+  });
+
+  it('đọc thô từng bảng (kể cả 8 bảng của đợt 2): không bảng nào chứa mật khẩu dạng rõ, token phiên hay token phiếu giao; token CSRF chỉ ở bảng phiên', async () => {
+    let soDong = 0;
+    for (const bang of await tenBang()) {
+      expect(bang).toMatch(/^[a-z_]+$/);
+      const dong = await bo.db.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${bang}"`);
+      soDong += dong.length;
+      const chu = moiChuoi(dong);
+      for (const bm of biMat) {
+        if (bm.ten.startsWith('CSRF') && bang === 'phien_dang_nhap') continue;
+        expect(chu.some((c) => c.includes(bm.giaTri)), `${bm.ten} nằm trong bảng ${bang}`).toBe(false);
+      }
+    }
+    expect(soDong).toBeGreaterThan(30);
+    // Phép quét có nghĩa: nó tìm ra được token CSRF của một phiên còn sống ở đúng bảng phiên.
+    const phien = moiChuoi(await bo.db.$queryRawUnsafe<Record<string, unknown>[]>('SELECT * FROM "phien_dang_nhap"'));
+    expect(biMat.filter((b) => b.ten.startsWith('CSRF')).some((b) => phien.includes(b.giaTri))).toBe(true);
   });
 });

@@ -255,7 +255,7 @@ Mọi trang có các phần sau, theo đúng thứ tự:
 - Tên mục của trang đơn vị: Việc của đơn vị; Báo cáo quý; Dự án, nhà đất của đơn vị; Số liệu nền.
 - Mục menu đặt trong `<nav aria-label="Mục chính">`.
 - Mỗi quyền chỉ thấy mục của mình (mục 3.1 và 3.2 của đặc tả): đơn vị vào "Việc của đơn vị"; thẩm định và lãnh đạo vào "Tổng quan"; quản trị vào "Quản trị" (mục chính riêng, thêm vào menu cho quyền Quản trị).
-- Mục "Chờ xác nhận" (trang Tổng quan) dành cho quyền Thẩm định: đặc tả mục 10.1 ghi Thẩm định là người dùng màn hình này; mục 3.1 không cho Lãnh đạo xác nhận. Lãnh đạo có thấy mục này hay không chờ Ban quyết (câu hỏi số 11, mục 17); nếu thấy thì mục đó không có nút xác nhận hay trả lại.
+- Mục "Chờ xác nhận" (trang Tổng quan) dành cho quyền Thẩm định: đặc tả mục 10.1 ghi Thẩm định là người dùng màn hình này; mục 3.1 không cho Lãnh đạo xác nhận. Lãnh đạo không có mục này (quyết định, câu hỏi số 11, mục 17).
 
 ### 7.2. Nút "Mục" và lớp phủ trên điện thoại (dưới 1024px)
 
@@ -341,8 +341,9 @@ Quy tắc hiện ô lý do (cách của bản mẫu tĩnh): trên trình duyệt
 - Ô viết kết quả, khó khăn, đề xuất: textarea nền `--o-nen`, viền 2px `--o-vien`, chữ 18px, cao tối thiểu 120px, `resize: vertical`, `maxlength="1000"`.
 - Bộ đếm dưới ô viết: chữ 16px đậm, `--chu-phu`, căn phải, dạng "110/1.000 ký tự". Số dùng dấu chấm ngăn nghìn.
 - Lời nhắc cạnh ô viết, cạnh nút tải tệp và cạnh ô khó khăn, đề xuất (bắt buộc, mục 12 của đặc tả). Chữ nguyên văn: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." Trình bày: chữ 16px, `--chu`, không khung, dấu "!" màu `--nhan` đậm đứng trước. Đặt ngay dưới ô hoặc nút.
+- Lời nhắc mục 12 đặt cạnh bốn ô viết của đợt 2 ("Lý do chậm", "Lý do không phát sinh", "Ý kiến trả lại", "Lý do hủy xác nhận"), ngay dưới ô, dạng gọn (thành phần LoiNhacMat với gon): cùng chữ nguyên văn, khoảng cách hẹp, có ký hiệu "!" đứng trước. Trong khối hẹp (khối cập nhật việc, khối thẩm định) không rút chữ, chỉ rút khoảng cách. (INFO-28)
 - Ô ngày: nhãn "Ngày ký", ô `type="text"` cao 44px, `inputmode="numeric"`, gợi ý "Định dạng dd/mm/yyyy" (16px).
-- Tệp PDF: khối có tên tệp (16px, đậm), dòng "Đã tải lên · 1,8 MB · Chỉ nhận PDF, tối đa 20 MB. Bắt buộc khi gửi." (16px), nút "Chọn tệp PDF" (phụ, 44px) là `label` chứa `input type="file" accept="application/pdf"` phủ kín nút, rồi lời nhắc mục 8.6.
+- Tệp PDF: khối có tên tệp (16px, đậm), dòng "Đã tải lên · 1,8 MB · Chỉ nhận PDF, tối đa 20 MB." (16px); dòng "Bắt buộc khi gửi." chỉ hiện ở việc bắt buộc tệp (CHUNG-01, ARCHITECTURE.md 17.11 điểm 11), nút "Chọn tệp PDF" (phụ, 44px) là `label` chứa `input type="file" accept="application/pdf"` phủ kín nút, rồi lời nhắc mục 8.6.
 - Ô số báo cáo: ô chữ, gợi ý "Ghi đủ ký hiệu, ví dụ: 31-BC/ĐU." (16px).
 
 ### 8.7. Ba mức: lỗi chặn gửi, cảnh báo vẫn gửi được, đạt
@@ -395,7 +396,8 @@ Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang)
 - Đường kẻ dưới mỗi hàng 1px `--duong`.
 - Tiêu đề cột theo bảng 11.1: "Đã xác nhận" và "Trả lại" là nhãn trên trang; "Đã gửi, chờ xác nhận" là cách hiện đề xuất, chờ Ban quyết (câu hỏi số 3, mục 17), còn đặc tả mục 8 gọi trạng thái này là "Đã gửi". "Chưa nộp" là nhóm đếm, không phải trạng thái.
 - Trên điện thoại: bảng giữ năm cột, tiêu đề 16px, ô số căn phải, không cuộn ngang. Tiêu đề cột có thể xuống hai dòng.
-- Chuỗi dài không có dấu cách (tên đăng nhập, tên tệp, tên đơn vị, tiêu đề) không làm cả trang tràn ngang. Ngoài bảng, chuỗi đó ngắt giữa chữ trong vùng nội dung của trang (lớp `.trang`, tiêu đề `h1` đến `h3`, khối mật khẩu tạm, tên tệp). Trong ô bảng trên máy tính, ô chỉ ngắt theo từ và không bị bóp hẹp: nếu chuỗi dài hơn bảng thì bảng cuộn ngang bên trong khung bảng (`.bang-wrap`), trang không cuộn. Trên điện thoại, mỗi ô là một khối đủ bề rộng và chuỗi dài ngắt giữa chữ khi cần. Ngày, giờ, số, địa chỉ mạng, tiêu đề cột, nhãn trạng thái và nút trong bảng không bao giờ ngắt giữa chữ ở mọi bề rộng từ 320 đến 1440px; chỉ ngắt giữa các từ. Tên đăng nhập và chữ ngắn thông thường không bị ngắt khi còn chỗ. Đã đo ở 320, 390, 768, 1024 và 1440px (đề xuất cho trang thật).
+- Chuỗi dài không có dấu cách (tên đăng nhập, tên tệp, tên đơn vị, tiêu đề) không làm cả trang tràn ngang. Ngoài bảng, chuỗi đó ngắt giữa chữ trong vùng nội dung của trang (lớp `.trang`, tiêu đề `h1` đến `h3`, khối mật khẩu tạm, tên tệp). Trong ô bảng trên máy tính, ô chỉ ngắt theo từ và không bị bóp hẹp: nếu chuỗi dài hơn bảng thì bảng cuộn ngang bên trong khung bảng (`.bang-wrap`), trang không cuộn. Trên điện thoại, mỗi ô là một khối đủ bề rộng và chuỗi dài ngắt giữa chữ khi cần; liên kết trong ô co theo ô. Khung bảng có thanh cuộn là một điểm dừng Tab (role region, nhãn lấy từ chú thích bảng, viền 3px `--chu`). Ngày, giờ, số, địa chỉ mạng, tiêu đề cột, nhãn trạng thái và nút trong bảng không bao giờ ngắt giữa chữ ở mọi bề rộng từ 320 đến 1440px; chỉ ngắt giữa các từ. Tên đăng nhập và chữ ngắn thông thường không bị ngắt khi còn chỗ. Đã đo ở 320, 390, 768, 1024 và 1440px (đề xuất cho trang thật).
+- Mã việc (CHUNG-03, VPTU-01, IV.3) giữ một dòng ở mọi bảng và danh sách; không ngắt sau dấu gạch ngang. Ô mã trong bảng có tên "mã" được bọc để không xuống dòng; ở 320px không tràn ngang. (INFO-30)
 
 ### 9.2. Việc giao riêng (trang Tổng quan)
 
@@ -487,7 +489,7 @@ Cột "Tỷ lệ" là tỷ lệ của nhãn đặc (chữ `#231710` trên nền 
 | Đã gửi | Đã gửi, chờ xác nhận (chờ Ban quyết, câu hỏi số 3, mục 17) | `--dang` `#F2DC8A` | Nhãn đặc | không | 12,80:1 |
 | Trả lại | Trả lại | `--loi` `#FF8A7A` | Nhãn đặc, kèm ý kiến trả lại | × | 7,63:1 |
 | Đã xác nhận | Đã xác nhận | `--ok` `#8FD29A` | Nhãn đặc | không | 9,87:1 |
-| Khóa (đề xuất, bản mẫu chưa có) | Khóa | `--chua` `#B9AB9A` có khóa SVG | Nhãn đặc, kèm chữ "Khóa" | biểu tượng khóa | 7,79:1 |
+| Khóa (trạng thái của kỳ, không lưu cho báo cáo; hiện qua prop `daKhoa`) | Khóa | `--chua` `#B9AB9A` có khóa SVG | Nhãn đặc, kèm chữ "Khóa" | biểu tượng khóa | 7,79:1 |
 
 Ghi chú: "Chờ xác nhận" của mục menu Ban là tên trang, không phải trạng thái báo cáo. "Chưa nộp" là nhóm đếm trên trang tổng hợp, không phải trạng thái lưu của báo cáo; không tạo thêm trạng thái cho nó. Đặc tả mục 8 ghi trạng thái này là "Đã gửi"; cách gọi "Đã gửi, chờ xác nhận" trên trang là đề xuất, chờ Ban quyết. Trên trang mẫu chỉ "Lỗi", "Cảnh báo" và "Đạt" có nhãn đặc; các trạng thái khác hiện bằng ô màu kèm chữ, nên cột "Cách hiện" của các dòng khác là cách hiện đề xuất cho trang thật.
 
@@ -506,6 +508,8 @@ Nhãn nguyên văn của mục 8: Chưa làm, Đang làm, Chờ xác nhận, Ho�
 | Không phát sinh (đề xuất, bản mẫu chưa có) | `--chua` `#B9AB9A` | Nhãn đặc, kèm lý do và "Được Phòng 2 đồng ý" | không | 7,79:1 |
 | Quá hạn (dấu hiệu tự gắn, không chọn tay) | `--qua` `#F39A8D` | Nhãn đặc | không | 8,17:1 |
 | Thiếu bản kế hoạch (chỉ CHUNG-01) | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
+| Chưa có số liệu, đã qua thời hạn (việc chưa khai mà đã qua hạn; INFO-27) | `--chua` `#B9AB9A` | Nhãn đặc, chữ dài hơn; không đổi sang kiểu "quá hạn" | không | 7,79:1 |
+| Xong sau thời hạn (dấu hiệu, chờ xác nhận: khai xong sau ngày hạn) | `--canh` `#F2C14E` | Nhãn đặc, kèm chữ "Xong sau thời hạn" (thay "! Hoàn thành chậm") | ! | 10,41:1 |
 
 Ba mức tình trạng kế hoạch của CHUNG-01 (đặc tả mục 6.1) và dấu gửi theo đường văn bản mật (đặc tả mục 8 và 12). Bản mẫu chưa có các dòng này; màu là đề xuất, đặc tả không chọn màu.
 
@@ -556,7 +560,7 @@ Quá hạn xử lý là dấu hiệu tự tính (đặc tả mục 7). Không ph
 |---|---|---|---|---|
 | Quá hạn (dấu hiệu nhiệm vụ) | `--qua` `#F39A8D` | Nhãn đặc | không | 8,17:1 |
 | Chưa nộp (đơn vị) | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
-| Chưa có số liệu (ô số) | dấu "–" kèm chữ, không màu | Chữ `--chu-phu` | – | 8,72:1 trên nền trang |
+| Chưa có số liệu (ô số; ở mức một việc: việc chưa có bản khai) | dấu "–" kèm chữ, không màu | Chữ `--chu-phu` | – | 8,72:1 trên nền trang |
 | Cao bất thường (đề xuất, bản mẫu chưa có) | `--canh` `#F2C14E` | Nhãn đặc, chữ "Cao bất thường" | ! | 10,41:1 |
 | Lỗi chặn gửi | `--loi` `#FF8A7A` | Nhãn đặc "Lỗi" | × | 7,63:1 |
 | Cảnh báo, vẫn gửi được | `--canh` `#F2C14E` | Nhãn đặc "Cảnh báo" | ! | 10,41:1 |
@@ -573,7 +577,7 @@ Khi một đơn vị có nhiều dấu hiệu (lỗi chặn gửi, cảnh báo, 
 ## 12. Điện thoại
 
 - Tới 720px: một cột. Khối xếp dọc, khoảng cách 18px.
-- Bảng: giữ cột số, nhãn không cắt, không cuộn ngang (mục 9).
+- Bảng: giữ cột số, nhãn không cắt; ở dạng khối không cuộn ngang. Trên máy tính, bảng rộng hơn khung thì khung cuộn ngang bên trong (mục 9.1).
 - Thẻ việc thời hạn và việc mỗi quý: bố cục ngang, vòng 116px bên trái, chữ bên phải, mỗi thẻ một hàng (mẫu đã dùng cho cả hai nhóm).
 - Lưới 2 cột cho số tổng hợp khi đủ rộng. Bản mẫu không có lưới nào đổi số cột ở mốc 400px (đo ở 720, 400, 399, 390, 360 và 320px); lưới ô số của khối Dự án, nhà đất giữ 2 cột tới 320px; lưới ô số của trang Báo cáo quý đã về 1 cột từ 720px. Mốc 400px chỉ bỏ bề rộng tối thiểu của nút (mục 5.2).
 - Ô nhập: giữ cao 44px. Nhóm nhập số một cột; khối số tự tính đặt ngay dưới nhóm đó.
@@ -599,6 +603,7 @@ Khi một đơn vị có nhiều dấu hiệu (lỗi chặn gửi, cảnh báo, 
 
 - Trang thật (ứng dụng): nút "Mục" là nút thật có `aria-expanded`; Enter và phím cách đều mở; Esc đóng; khi mở, tiêu điểm ở trong lớp phủ. Phần sau mô tả bản mẫu tĩnh.
 - Mọi điểm dừng Tab có viền tiêu điểm nhìn thấy: viền ngoài 3px `--chu`, lệch 2px, kể cả ô nhập (mục 3.3 và 8.4).
+- Thẻ chuyển nội dung: chỉ thẻ đang chọn có `aria-controls`, trỏ tới vùng nội dung đang hiện; thẻ chưa chọn không có thuộc tính này, vì vùng của nó không có trong trang. (INFO-30)
 - Thứ tự Tab theo thứ tự đọc của trang. Ô đánh dấu ẩn không xuất hiện trên máy tính (menu hiện đầy đủ); trên điện thoại ô đánh dấu của "Mục" được Tab tới, phím cách mở menu.
 - Đã kiểm: Tab tới được "Mục", phím cách mở; Tab đi hết trang cả hai chiều ở 1440, 1024 và 390px, không dừng trên phần tử không nhìn thấy. Dải dính đáy không che ô đang chọn, trừ một số ô viết trên điện thoại (đệm `scroll-padding-bottom`, mục 5.2). Trên điện thoại, một số ô viết có phần đáy bị dải che một phần khi lấy tiêu điểm (8 ô viết khác nhau, ở 6 trên 11 cỡ cửa sổ đã đo; mục 18).
 - Phím Enter không bật ô đánh dấu (checkbox). Phím cách làm được. Trang thật dùng nút thật có `aria-expanded` cho "Mục": Enter và phím cách đều mở (mục 7.2).
@@ -646,13 +651,14 @@ Mặc định đang dùng cho đến khi có trả lời. Số thứ tự dùng 
 | 3 | Nhãn trạng thái "Đã gửi, chờ xác nhận" trên trang, còn mục menu Ban giữ "Chờ xác nhận" | Dùng cách gọi này |
 | 4 | Thêm câu cảnh báo mục 12 cạnh ô "Lý do chưa có số liệu" | Chưa thêm; đặc tả mục 12 chỉ nêu ba vị trí (tệp, ô kết quả, ô khó khăn và đề xuất) |
 | 5 | Bản in có khối kiểm tra và nhãn "Nháp" | In cả hai |
-| 6 | Đặc tả chưa nói một đơn vị ở trạng thái nào (ví dụ "Chưa làm", "Đang làm") thì được đếm vào nhóm nào (ví dụ "Chưa có số liệu") | Chờ Ban trả lời; chưa tự quy đổi |
+| 6 | Đặc tả chưa nói một đơn vị ở trạng thái nào (ví dụ "Chưa làm", "Đang làm") thì được đếm vào nhóm nào (ví dụ "Chưa có số liệu") | Quyết định (ARCHITECTURE.md 17.3.2): quy đổi sang năm nhóm đếm; "Chờ xác nhận" và "Không phát sinh" đếm riêng, hiện riêng. Ban xác nhận |
 | 7 | Ngưỡng cảnh báo số cao bất thường và tăng giảm 5 lần | Theo đặc tả mục 9; quản trị sửa được (chưa vẽ trang quản trị) |
 | 8 | Hạn khai số liệu nền và hạn nộp báo cáo quý | Theo đặc tả mục 17: 15/3/2027 và ngày 10 tháng sau quý |
 | 9 | Khi một đơn vị có nhiều dấu hiệu (lỗi chặn gửi, cảnh báo, quá hạn, chưa nộp), danh sách của Ban hiện dấu hiệu nào | Chưa quy định. Danh sách của Ban không được ẩn dấu hiệu cảnh báo và tình trạng nộp báo cáo; cách hiện cụ thể chờ Ban quyết |
 | 10 | Khóa nút tạo tài khoản khi còn dòng lỗi (mục 20.5) | Giữ. Quyết định kỹ thuật theo ARCHITECTURE.md mục 6.5 (đặc tả mục 3.3 chỉ nói hiện bảng xem trước và báo dòng lỗi); Ban xác nhận |
-| 11 | Lãnh đạo có thấy mục "Chờ xác nhận" trên menu hay không (mục 7.1; đặc tả mục 3.1 không cho Lãnh đạo xác nhận) | Chưa quyết. Nếu thấy thì mục đó không có nút xác nhận hay trả lại |
+| 11 | Lãnh đạo có thấy mục "Chờ xác nhận" trên menu hay không (mục 7.1; đặc tả mục 3.1 không cho Lãnh đạo xác nhận) | Quyết định: Lãnh đạo không có mục "Chờ xác nhận". Ban xác nhận |
 | 12 | Cụm xác nhận xóa dữ liệu mẫu: cố định "XOA DU LIEU MAU" hay quản trị đặt (mục 20.6; đặc tả mục 14 chỉ nói "gõ lại một cụm từ") | Cố định "XOA DU LIEU MAU" theo ARCHITECTURE.md mục 6.8; Ban xác nhận |
+| 13 | Chữ nút và mã trên giao diện (ARCHITECTURE.md 17.11 điểm 11) | Đã chốt: nút gửi số liệu nền "Gửi số liệu nền"; nút gắn tệp "Gắn tệp PDF"; ô số của số liệu nền có mã "nen-tien" và "nen-don"; trang không nhắc "đợt 3", "đợt 4", "đợt 5" (thay bằng "Phần này chưa có trong bản dùng thử này.") |
 
 ## 18. Điểm bản mẫu còn tồn, sửa khi viết trang thật
 
@@ -784,6 +790,47 @@ Dùng cho: khóa tài khoản, đặt lại mật khẩu, xóa toàn bộ dữ l
 | Phiên hết hạn | Sau 30 phút không thao tác: hộp xác nhận, nội dung "Phiên làm việc đã hết vì không thao tác trong 30 phút." (số phút đổi theo cấu hình, mặc định 30). Câu "Nội dung đang nhập đã được lưu nháp." chỉ hiện ở trang có biểu nhập, từ đợt 2 (đợt 1 chưa có biểu nhập nên chưa có gì được lưu nháp), nút "Đăng nhập lại" (chính, 44px) |
 
 Mỗi thông báo có chữ và nhãn, không chỉ có màu. Thông báo lỗi tự đọc cho trình đọc màn hình (đề xuất, xem mục 14).
+
+### 20.9. Việc của đơn vị (`/viec-cua-don-vi`; ARCHITECTURE.md 17.6)
+
+Toàn bộ mục này là đề xuất (bản mẫu chưa có). Mẫu nằm ở `src/components/ui/_mau/Dot2Mau.tsx`. Chữ không dưới 16px; ô và nút cao từ 44px.
+
+- Danh sách việc chia theo ba nhóm theo ARCHITECTURE.md 17.3.2: "Cần xử lý trước", "Việc có thời hạn", "Đã hoàn thành". Tiêu đề nhóm có số việc trong ngoặc. Mỗi dòng việc là một nút cao từ 44px: mã (18px đậm), tên rút gọn hoặc nội dung, "Thời hạn: dd/mm/yyyy", nhãn tình trạng (mục 11.2), dấu hiệu "Phòng 2 trả lại", "Thiếu minh chứng", "Gửi theo đường văn bản mật"; thẻ "Việc chung" hoặc tên nhóm việc riêng. Việc đang chọn có viền 2px `--nhan` và `aria-current`.
+- Lọc "Tất cả / Việc chung / Việc riêng" là thẻ chuyển nội dung (thành phần ThanhThe): mũi tên trái, phải, Home, End đổi thẻ và đưa tiêu điểm tới thẻ đó.
+- Bố cục hai cột từ 1024px: danh sách bên trái, khối cập nhật bên phải. Dưới 1024px một cột; khi chọn việc thì khối cập nhật là một trang riêng có nút "Về danh sách việc" ở đầu.
+- Khối cập nhật một việc: tiêu đề có mã (nền `--nhan`) và nội dung đầy đủ; "Thời hạn gốc" và "Cần nộp". Khối "Phòng 2 trả lại" (nhãn "Phòng 2 trả lại" và câu ý kiến, có ngày) hiện khi có ý kiến trả lại.
+- Lựa chọn tình trạng là bốn nút chọn, mỗi nút cao từ 44px, nhãn theo đặc tả mục 8: "Chưa làm", "Đang làm", "Hoàn thành", "Không phát sinh". Chỉ một được chọn. Các ô theo từng lựa chọn hiện bên dưới: "Đang làm" có ngày dự kiến hoàn thành và lý do chậm (khi quá hạn, bắt buộc); "Hoàn thành" có ngày xong thực tế, khối thêm minh chứng và khối tệp PDF; "Không phát sinh" có lý do bắt buộc.
+- Khi chờ xác nhận hoặc đã hoàn thành, khối chỉ xem: dòng "Tình trạng: ..." thay cho bốn nút chọn.
+- Minh chứng: danh sách văn bản (số, ngày, trích yếu), tệp PDF (nút "Tải tệp về"), dấu "Gửi theo đường văn bản mật" (không có tệp). Dòng văn bản chưa có tệp (khi không chỉ xem) có nút "Gắn tệp PDF" (ARCHITECTURE.md 17.11 điểm 11); nút này dùng được bằng bàn phím và chỉ nhận PDF. Tệp đang gắn cho dòng đó hiện như dưới đây.
+- Khối tệp PDF: nút "Chọn tệp PDF", tên tệp, dung lượng. Khi đang tải lên: tên tệp, dung lượng, câu "Đang tải lên. Xin chờ." (vùng đọc được cho trình đọc màn hình, `aria-live`), thanh tiến độ và phần trăm đã tải khi biết tiến độ (ARCHITECTURE.md 17.11 điểm 10), nút "Hủy". Không có tiến độ thì chỉ có câu chờ. Dòng văn bản đang gắn tệp có nút "Hủy tải lên" riêng (prop `onHuyGan`). Câu cảnh báo mục 12 đúng nguyên văn nằm ngay bên dưới.
+- Nội dung người dùng viết (trích yếu, lý do, ý kiến, tên tệp) hiện như chữ thường, không chèn đoạn định dạng.
+- Dòng "Kết quả từng quý ghi trong Báo cáo quý. Phần này chưa có trong bản dùng thử này." và "Việc mỗi năm nhắc ở quý IV." dùng cho hai danh sách chỉ xem của việc mỗi quý và mỗi năm (ARCHITECTURE.md 17.11 điểm 11: không nhắc "đợt N").
+- Thời hạn hiện đủ hai chữ số trong chữ, ví dụ "30/06/2026" và "30/09/2026, sau đó mỗi quý" (ARCHITECTURE.md 17.11 điểm 13). Chữ gốc của đặc tả chỉ được giữ trong dữ liệu.
+- Khoảng cách: giữa các khối đứng liền nhau trong khung cập nhật là 16px (khối tình trạng và khối minh chứng; nút và khối chọn tệp). Trên trang Số liệu nền, câu dẫn cách tiêu đề nhóm 16px. Các tiêu đề nhóm ("Cần xử lý trước", "Việc có thời hạn", "Đã hoàn thành", "Việc mỗi quý", "Việc mỗi năm") cùng cỡ 20px đậm, cách khối trước 24px.
+- Nút đứng riêng ở đầu trang (ví dụ "Về danh sách chờ") rộng theo chữ từ 721px; dưới 721px rộng hết hàng như các nút khác.
+
+### 20.10. Số liệu nền (`/so-lieu-nen`)
+
+- Ba phần theo ARCHITECTURE.md 17.3.6: việc có thời hạn trong năm (dẫn tới từng việc, không lưu riêng); khối chữ "Phần này chưa có trong bản dùng thử này."; hai số (chỉ khi đơn vị nhập số).
+- Hai số của số liệu nền (ARCHITECTURE.md 17.11 điểm 14) dùng ô số của mục 8.5 nhưng không có hộp "Chưa có số liệu", không có mã, "Căn cứ" và "Ai báo". Mỗi ô chỉ có tên và dòng "Đơn vị tính: Triệu đồng" hoặc "Đơn vị tính: Đơn" đứng trên ô. Ô trống là "chưa có số liệu", khác số 0. Hai ô có `id` "nen-tien" và "nen-don" (không dùng S01, S02 vì trùng mã của báo cáo quý; điểm 11).
+- Ngày gõ theo dd/mm/yyyy, ô có gợi ý "Định dạng dd/mm/yyyy". Số gõ theo dấu chấm ngăn nghìn và dấu phẩy thập phân (ví dụ "1.234,5").
+- Khối "Kiểm tra trước khi gửi" (mục 8.7) và dải gửi dính đáy (mục 8.8) theo mục này; nút "Gửi số liệu nền" (không dùng "Gửi báo cáo"; điểm 11) bị khóa kèm lý do trong nút khi còn thiếu.
+- Dòng "Đã lưu nháp lúc 09:15." sau nút "Lưu nháp". Khi mở lại biểu có bản nháp mới hơn, dòng "Đã khôi phục nội dung nhập dở, tự lưu lúc 09:15 06/07/2027." kèm nút "Bỏ nội dung nhập dở" (ARCHITECTURE.md 17.3.10).
+
+### 20.11. Chờ xác nhận (`/cho-xac-nhan`, Thẩm định)
+
+- Hai thẻ chuyển nội dung: "Việc có thời hạn", "Số liệu nền", kèm số đang chờ trong thẻ.
+- Mỗi dòng: tên đơn vị và loại, nội dung, "Gửi lúc hh:mm dd/mm/yyyy", các dấu hiệu (thiếu minh chứng, hoàn thành chậm, gửi theo đường văn bản mật, nộp sau hạn), nút "Mở chi tiết".
+- Chi tiết có minh chứng, tải tệp về, nút "Xác nhận", "Trả lại" (ô ý kiến bắt buộc) và, khi đơn vị là đơn vị của Ban, hộp cam kết "Tôi không phải là người đã nhập nội dung này".
+
+### 20.12. Danh mục nhiệm vụ (`/nhiem-vu`)
+
+- Nhóm theo mục 6.1 của đặc tả; mỗi nhóm là một đề mục và một bảng: mã, nội dung, thời hạn (chữ nguyên văn), cần nộp. Tên nhóm dài tới khoảng 70 ký tự, xuống dòng, không cắt.
+- Dòng tóm tắt "Có N nhiệm vụ trong M nhóm." tính từ dữ liệu, không viết cứng; câu "Nội dung đã rút gọn; khi dùng chính thức, Ban đối chiếu lại với bản gốc." hiện dưới dòng tóm tắt.
+
+### 20.13. Hồ sơ đơn vị (phần thêm của đợt 2)
+
+- Thêm sau phần đợt 1: danh sách việc của đơn vị với tình trạng và minh chứng; số liệu nền. Thẩm định có nút "Xác nhận", "Trả lại", "Hủy xác nhận" ngay tại đây; Quản trị chỉ thấy phần đợt 1.
 
 ## Kiểm tra của người viết (ghi lại khi viết file này)
 

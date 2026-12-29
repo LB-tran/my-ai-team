@@ -1,5 +1,19 @@
 // Tên hiển thị tiếng Việt của các mã trong hệ thống.
-import type { BieuSoRieng, LoaiDonVi, Quyen, TrangThaiDong, TrangThaiTaiKhoan } from './kieu';
+import type {
+  BieuSoRieng,
+  DeNghiViec,
+  LoaiDonVi,
+  LoaiKy,
+  LoaiMinhChung,
+  Quyen,
+  TinhTrangViec,
+  TrangThaiBaoCao,
+  TrangThaiDong,
+  TrangThaiKy,
+  TrangThaiTaiKhoan,
+  TrangThaiViec,
+} from './kieu';
+import { hienNgay } from './ngay';
 
 export const TEN_QUYEN: Readonly<Record<Quyen, string>> = {
   DON_VI: 'Đơn vị',
@@ -36,7 +50,59 @@ export const TEN_TRANG_THAI_DONG: Readonly<Record<TrangThaiDong, string>> = {
   LOI: 'Lỗi',
 };
 
-/** Hành động nhật ký (mục 6.9). */
+// ---------- Việc, báo cáo, kỳ (GIAO-DIEN.md mục 11) ----------
+
+export const TEN_TRANG_THAI_VIEC: Readonly<Record<TrangThaiViec, string>> = {
+  CHUA_LAM: 'Chưa làm',
+  DANG_LAM: 'Đang làm',
+  CHO_XAC_NHAN: 'Chờ xác nhận',
+  HOAN_THANH: 'Hoàn thành',
+  KHONG_PHAT_SINH: 'Không phát sinh',
+};
+
+/** `CON_HAN` thì hiện chữ của trạng thái đã khai (Chưa làm, Đang làm); "Còn hạn" chỉ dùng khi đếm. */
+export const TEN_TINH_TRANG_VIEC: Readonly<Record<TinhTrangViec, string>> = {
+  CHUA_CO_SO_LIEU: 'Chưa có số liệu',
+  CON_HAN: 'Còn hạn',
+  QUA_HAN: 'Quá hạn',
+  THIEU_BAN_KE_HOACH: 'Thiếu bản kế hoạch',
+  CHO_XAC_NHAN: 'Chờ xác nhận',
+  HOAN_THANH_DUNG_HAN: 'Hoàn thành đúng hạn',
+  HOAN_THANH_CHAM: 'Hoàn thành chậm',
+  KHONG_PHAT_SINH: 'Không phát sinh',
+};
+
+export const TEN_DE_NGHI_VIEC: Readonly<Record<DeNghiViec, string>> = {
+  HOAN_THANH: 'hoàn thành',
+  KHONG_PHAT_SINH: 'không phát sinh',
+};
+
+export const TEN_LOAI_MINH_CHUNG: Readonly<Record<LoaiMinhChung, string>> = {
+  VAN_BAN: 'Văn bản',
+  TEP: 'Tệp PDF',
+  VAN_BAN_MAT: 'Gửi theo đường văn bản mật',
+};
+
+export const TEN_TRANG_THAI_BAO_CAO: Readonly<Record<TrangThaiBaoCao, string>> = {
+  NHAP: 'Nháp',
+  DA_GUI: 'Đã gửi',
+  TRA_LAI: 'Trả lại',
+  DA_XAC_NHAN: 'Đã xác nhận',
+};
+
+export const TEN_TRANG_THAI_KY: Readonly<Record<TrangThaiKy, string>> = {
+  CHUA_MO: 'Chưa mở',
+  DANG_MO: 'Đang mở',
+  DA_KHOA: 'Khóa',
+};
+
+/** "Số liệu nền đến 31/12/2026", "Quý I/2027". */
+export function tenKy(k: { loai: LoaiKy; nam: number; quy: number; denNgay: string }): string {
+  if (k.loai === 'SO_LIEU_NEN') return `Số liệu nền đến ${hienNgay(k.denNgay)}`;
+  return `Quý ${['I', 'II', 'III', 'IV'][k.quy - 1] ?? k.quy}/${k.nam}`;
+}
+
+/** Hành động nhật ký (mục 6.9, 17.3.12). */
 export const TEN_HANH_DONG = {
   'dang_nhap.thanh_cong': 'Đăng nhập',
   'dang_nhap.that_bai': 'Đăng nhập không thành công',
@@ -52,6 +118,17 @@ export const TEN_HANH_DONG = {
   'phieu_giao.tai': 'Tải danh sách giao tài khoản',
   'du_lieu_mau.nap': 'Nạp dữ liệu mẫu',
   'du_lieu_mau.xoa': 'Xóa dữ liệu mẫu',
+  'danh_muc.khoi_tao': 'Khởi tạo danh mục nhiệm vụ',
+  'viec.gui': 'Gửi việc chờ xác nhận',
+  'viec.xac_nhan': 'Xác nhận việc',
+  'viec.tra_lai': 'Trả lại việc',
+  'viec.huy_xac_nhan': 'Hủy xác nhận việc',
+  'so_lieu_nen.gui': 'Gửi số liệu nền',
+  'so_lieu_nen.xac_nhan': 'Xác nhận số liệu nền',
+  'so_lieu_nen.tra_lai': 'Trả lại số liệu nền',
+  'so_lieu_nen.huy_xac_nhan': 'Hủy xác nhận số liệu nền',
+  'tep.tai_len': 'Tải tệp lên',
+  'tep.xoa': 'Xóa tệp',
   'quan_tri.khoi_tao': 'Tạo tài khoản quản trị trên máy chủ',
   'quan_tri.dat_lai_tu_may_chu': 'Đặt lại mật khẩu quản trị trên máy chủ',
 } as const satisfies Record<string, string>;

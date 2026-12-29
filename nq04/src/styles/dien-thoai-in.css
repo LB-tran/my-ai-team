@@ -80,6 +80,7 @@
 
 /* ---------- In (A4, chữ đen, nền trắng) ---------- */
 @media print {
+  .bang-wrap { overflow: visible; }
   @page { size: A4; margin: 14mm; }
 
   *, *::before, *::after {

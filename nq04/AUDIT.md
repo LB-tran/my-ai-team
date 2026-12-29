@@ -1,5 +1,932 @@
 Trạng thái: `PASSED`
 
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 2, lượt bổ sung sau khi sửa
+
+- **Trạng thái:** `PASSED`. Không có phát hiện mức Nghiêm trọng, Cao hay Trung bình. D4-01 và D4-02 đã sửa và đã kiểm chứng trên bản dựng thật. **D4-04 và D4-05** (Thấp, tài liệu, `ops-docs`) **đã sửa, đã kiểm lại ở lượt chốt và đã đóng** (mục BS.11). Trong các phát hiện của đợt 2 (D4-01 đến D4-05) không còn cái nào đang mở. Ghi chú INFO-38 của lượt chốt (`ops-docs`: một chỗ chữ chưa đúng và hai đề nghị trong hai hướng dẫn) **đã sửa, người kiểm đã so chữ** (mục BS.11.8). INFO-36 và INFO-37 (`backend`) để đợt 3 theo `ARCHITECTURE.md` mục 17.11 điểm 21.
+- **Ngày kiểm:** 29/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại lời khai của agent khác, kể cả của Leader).
+- **Phạm vi:** 28 tệp mã và tài liệu thiết kế đổi so với bản đã băm ở mục Đ2.11, cộng 5 tệp tài liệu do `ops-docs` sửa sau đó (mã băm ở mục BS.10). Mã đứng yên suốt lượt kiểm (đã băm lại cuối lượt: 28/28 tệp không đổi). Lượt chốt: ba tệp tài liệu `ops-docs` sửa lại và điểm 21 mới ở mục 17.11 của `ARCHITECTURE.md` (mã băm ở mục BS.11.6); mã không đổi. Sau lượt chốt `ops-docs` sửa thêm ba dòng theo INFO-38 ở hai tệp hướng dẫn (mã băm ở mục BS.11.8). Hệ thống cũ ở gốc kho là sản phẩm khác: không kiểm, không sửa.
+- **`npm test` hiện tại:** 33 tệp, **1.454 test, 1.454 đạt, 0 hỏng, 0 bỏ qua**, mã thoát 0 (chạy trọn bốn lần ở lượt bổ sung; ở lượt chốt chạy thêm hai lần với tài liệu đã sửa, lần cuối sau khi đã ghi xong các mục BS.11.1 đến BS.11.7; kết quả như nhau). Sau khi `ops-docs` sửa INFO-38, người kiểm chỉ chạy lại `tests/quet-tinh.test.ts` và `tests/bi-mat.test.ts` (2 tệp, 53 test, đạt hết); chưa chạy lại trọn bộ sau lần sửa đó (mục BS.11.8). `npm run typecheck` đạt. `npm audit`: 0 lỗ hổng đã biết (đo ở lượt bổ sung; lượt chốt không chạy lại vì thư viện không đổi).
+- **Cách đọc báo cáo:** phần "Đợt 2, lượt bổ sung" ngay dưới đây là kết quả hiện hành. Phần "Đợt 2" và toàn bộ hồ sơ đợt 1 giữ nguyên văn ở phía sau. Chỗ nào phần bổ sung nói khác phần "Đợt 2" thì lấy theo phần bổ sung. Mục BS.11 (lượt chốt) là phần mới nhất: chỗ nào BS.11 nói khác các mục BS.1 đến BS.10 thì lấy theo BS.11.
+
+---
+
+# ĐỢT 2, LƯỢT BỔ SUNG
+
+Lượt kiểm sau khi các agent sửa theo quyết định của Leader ở `ARCHITECTURE.md` mục 17.11 điểm 20. Người kiểm tự đo lại từng điểm trên một bản dựng thật (bản sao tạm của kho, cơ sở dữ liệu và kho tệp ở thư mục tạm, máy chủ ở cổng 3110, trình duyệt Chromium), không dựa vào lời khai.
+
+## BS.1. Kết luận lượt bổ sung
+
+1. **Đạt.** Không có lỗ hổng mới. Đường tải tệp mới không mở thêm lối nào: máy chủ vẫn trả 401 khi chưa đăng nhập và 404 khi ngoài phạm vi; tệp không được lưu vào bộ nhớ trình duyệt; địa chỉ tạm được thu hồi sau một giây (mục BS.5.1).
+2. **D4-01 đã sửa và đã kiểm chứng** ở cả hai trường hợp (hết phiên, tệp mất). **D4-02 đã sửa và đã kiểm chứng** ở khối cập nhật việc, khối minh chứng, khối thẩm định việc và khối thẩm định số liệu nền (mục BS.5.2).
+3. **D4-03 đã sửa phần lớn.** Bản viết lại của hướng dẫn tự thử có **hai kết quả mong đợi sai** và hai chỗ sót của lần trước; gộp thành **D4-04** (Thấp, `ops-docs`). Đã sửa và đã đóng ở lượt chốt (mục BS.11.1).
+4. **Phát hiện mới D4-05** (Thấp, `ops-docs`): hướng dẫn cập nhật nói khi quay về bản cũ mà vẫn dùng dữ liệu mới thì máy sẽ báo "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này". Bản đợt 1 không có kiểm tra đó. Đã đo: bản đợt 1 chạy bình thường trên cơ sở dữ liệu đợt 2, không báo gì, và có ghi vào đó. Đã sửa và đã đóng ở lượt chốt (mục BS.11.2).
+5. **Các điểm INFO đã quyết sửa đều đã sửa và đã kiểm:** INFO-27 (làm rõ nhãn), 28, 30.1 đến 30.5, 31.1, 32.1, 32.2, 33.1, 34, 35.2, 35.3, và địa chỉ việc không có. Các điểm để lại có chủ ý: INFO-29, 31.2, 31.3, 35.1. Trạng thái từng điểm ở mục BS.2.
+6. **Test tự động:** từ 1.361 test (1.358 đạt, 3 hỏng có chủ ý) lên 1.454 test, đạt hết, bốn lượt liền. Ba test hỏng đều do hợp đồng đổi, không cái nào do mã sai. Test chập chờn ở `tests/dot2-tep.test.ts` đã sửa (mục BS.4).
+7. **Việc còn lại, không chặn** (đã cập nhật ở lượt chốt): INFO-38 của `ops-docs` đã sửa (mục BS.11.8); `backend` làm INFO-36, INFO-37 ở đợt 3 theo `ARCHITECTURE.md` mục 17.11 điểm 21; Leader hỏi người dùng về INFO-27. Những gì chưa kiểm chứng: mục BS.9 và mục BS.11.7.
+8. **Lượt chốt (mục BS.11):** `ops-docs` đã sửa D4-04 và D4-05; người kiểm đối chiếu từng chỗ với số đo, đo mới những câu chưa có số đo đỡ (kể cả chờ đủ 30 phút của Bài 12 và tên các mục của bản đợt 1). Cả hai phát hiện **đóng**. Mã không đổi.
+
+## BS.2. Trạng thái từng phát hiện của đợt 2
+
+| Mã | Quyết định của Leader (17.11 điểm 20) | Trạng thái sau lượt này | Người kiểm đo được |
+|---|---|---|---|
+| D4-01 | Tải tệp về bằng `fetch` → `blob` qua `api-client` | **Đã sửa, đã kiểm** | Mục BS.5.1 |
+| D4-02 | "Tải lại dữ liệu" bỏ nội dung đang sửa, xóa câu báo, rồi nạp lại; ở ba khối | **Đã sửa, đã kiểm** | Mục BS.5.2 |
+| D4-03 | Sửa bảy chỗ của hướng dẫn tự thử | **Đã sửa năm chỗ trọn vẹn** (số 1, 2, 5, 6, 7); chỗ số 3 và số 4 mỗi chỗ còn sót một nửa | Chuyển phần sót sang D4-04 |
+| INFO-27 | Giữ giả định, nhãn thành "Chưa có số liệu, đã qua thời hạn"; Leader hỏi người dùng | **Đã làm rõ trên màn hình, đã kiểm.** Còn chờ người dùng xác nhận cách hiểu | Nhãn hiện ở trang Việc của đơn vị và Hồ sơ đơn vị, đủ chữ, 16 px, không tràn ở 320 px; việc còn hạn vẫn là "Chưa có số liệu" |
+| INFO-28 | Thêm câu cảnh báo mục 12 cạnh bốn ô viết | **Đã sửa, đã kiểm** | Mục BS.5.4 |
+| INFO-29 | Lý do hủy xác nhận chưa lưu; chuyển đợt 3 | **Để lại có chủ ý** | Sau khi hủy, không trang nào hiện lại lý do. Hướng dẫn tự thử (Bài 5 bước 5) đã nói rõ lý do chưa được lưu |
+| INFO-30.1 | Thẻ chưa chọn không mang `aria-controls` | **Đã sửa, đã kiểm** | Trang Chờ xác nhận: thẻ đang chọn có `aria-controls` trỏ tới vùng có thật; thẻ kia không có |
+| INFO-30.2 | Mã việc không xuống dòng giữa mã | **Đã sửa, đã kiểm** | Ở 320, 390, 768 và 1280 px: 17 mã ở trang Việc của đơn vị (kể cả bảng "Việc mỗi quý") và 16 mã ở Hồ sơ đơn vị của một cơ quan có việc riêng, không mã nào bị ngắt thành hai dòng |
+| INFO-30.3 | Trang Số liệu nền hiện "còn N ngày" | **Đã sửa, đã kiểm** | "Hạn nộp 15/03/2027, còn 76 ngày" (ngày của máy chủ lúc đo là 29/12/2026) |
+| INFO-30.4 | Việc chờ xác nhận, xong sau hạn: dấu "Xong sau thời hạn" | **Đã sửa, đã kiểm** | Thẻ ở hàng chờ và trang chi tiết có "! Xong sau thời hạn"; không còn "Hoàn thành chậm" trước khi xác nhận |
+| INFO-30.5 | Dòng "Có nội dung chưa lưu. Bấm 'Lưu nháp' để kiểm tra lại." | **Đã sửa, đã kiểm** | Dòng hiện ngay khi sửa ô, mất sau khi lưu |
+| INFO-31.1 | `THU_MUC_TEP` trong thư mục cài đặt chỉ được nằm trong `du-lieu/`, có phân giải liên kết tượng trưng | **Đã sửa, đã kiểm** | Mục BS.6.1 |
+| INFO-31.2, 31.3 | Để đợt đưa lên Internet | **Để lại có chủ ý** | Không đo lại |
+| INFO-31.4 | (không có quyết định; đúng giả định số 10 ở mục 17.10) | Không đổi | Tệp trả về vẫn là tệp đính kèm, có `nosniff` và CSP `sandbox` |
+| INFO-32.1 | Tệp cơ sở dữ liệu chưa có thì máy chủ dừng, không tạo tệp rỗng | **Đã sửa ở máy chủ, đã kiểm.** Hai lệnh phụ vẫn tạo tệp rỗng: INFO-36 | Mục BS.6.2 |
+| INFO-32.2 | Cơ sở dữ liệu của bản mới hơn thì dừng | **Đã sửa, đã kiểm** ở máy chủ và cả ba lệnh | Mục BS.6.3 |
+| INFO-32.3 | (không có quyết định) | Không đổi, không ảnh hưởng | Không đo lại |
+| INFO-33.1 | Lưu nháp ngay trước khi tự đăng xuất; câu báo trung thực | **Đã sửa, đã kiểm** (với thời gian chờ 1 phút) | Mục BS.5.5 |
+| INFO-33.2 | (không có quyết định) | Không đổi, vô hại | Đo lại: tài khoản Thẩm định vẫn lưu và xóa được bản nháp `so-lieu-nen` của chính mình |
+| INFO-34 | Hướng dẫn cập nhật ghi rõ cần mạng | **Đã sửa** | `docs/HUONG-DAN-CAP-NHAT.md` Bước 4 và `README.md` nay ghi cần mạng mỗi lần chạy `cai-dat.bat` |
+| INFO-35.1 | Để đợt 6 | **Để lại có chủ ý** | Không đo lại |
+| INFO-35.2 | Bọc `new Response` trong `try` | **Đã sửa; kiểm ở mức test thành phần** | Với chín mã trạng thái bất thường (304, 205, 101, 103, 199, 600, 999, 0 và một mã tương tự), lượt tải lên kết thúc bằng một lỗi có câu tiếng Việt, không treo (`tests/dot2-giao-dien.test.ts`). Chưa tái hiện được bằng thao tác thật vì máy chủ không trả các mã này |
+| INFO-35.3 | `coQuyen()` trả `false` với tên lạ | **Đã sửa, đã kiểm** | `__proto__`, `constructor`, `toString`, chuỗi rỗng, giá trị không phải chuỗi đều trả `false`, không ném lỗi; `trangDauCua` với tên lạ trả trang an toàn (`tests/dot2-giao-dien.test.ts`) |
+| Địa chỉ việc không có | Một câu, không nút "Thử lại", danh sách vẫn hiện | **Đã sửa, đã kiểm** | `/viec-cua-don-vi/999`, `/abc`, `/0` và mã của việc thuộc nhóm khác: đều hiện "Không tìm thấy việc này trong danh sách việc của đơn vị.", không gọi API nào hỏng |
+
+## BS.3. Phát hiện mới của lượt này
+
+| Mã | Mức | Tệp, dòng | Tóm tắt | Người sửa |
+|---|---|---|---|---|
+| D4-04 | Thấp | `docs/HUONG-DAN-DUNG-THU-DOT-2.md:165`, `:42`, `:219`, `:108`, `:130` (và năm chỗ nhỏ) | Bản viết lại của hướng dẫn tự thử có hai kết quả mong đợi sai và hai chỗ sót của D4-03 | `ops-docs` |
+| D4-05 | Thấp | `docs/HUONG-DAN-CAP-NHAT.md:119`, `:88` | Tài liệu nói bản cũ sẽ báo khi gặp dữ liệu mới; bản đợt 1 không báo, vẫn chạy và ghi vào dữ liệu đó | `ops-docs` (Leader lưu ý) |
+| INFO-36 | INFO | `scripts/chung.ts`; `scripts/dat-lai-quan-tri.ts`; `scripts/du-lieu-mau.ts` | Hai lệnh phụ gặp tệp cơ sở dữ liệu chưa có thì dừng đúng nhưng để lại một tệp rỗng | `backend` |
+| INFO-37 | INFO | `src/models/env.ts:74` | Câu báo cấu hình sai (kể cả `THU_MUC_TEP`) hiện lẫn trong vết lỗi của Node | `backend` |
+
+**Trạng thái sau lượt chốt (mục BS.11):** D4-04 và D4-05 đã sửa, đã kiểm, đã đóng. INFO-36 và INFO-37 để đợt 3 theo `ARCHITECTURE.md` mục 17.11 điểm 21. Số dòng trong bảng trên và trong hai mục dưới đây là số dòng của bản tài liệu lúc phát hiện (mã băm ở mục BS.10).
+
+### D4-04 (Thấp, `ops-docs`): hướng dẫn tự thử đợt 2, bản viết lại, còn chỗ không khớp màn hình
+
+Người kiểm đi lại cả Phần A, mười ba bài và Phần C của bản tài liệu đã đóng băng (mã băm ở mục BS.10), đúng từng bước và từng nhãn. Bảng tình trạng ban đầu được đối chiếu thêm với một cơ sở dữ liệu mới nạp dữ liệu mẫu, chưa ai thao tác. Phần lớn các bước khớp từng chữ. Các chỗ không khớp:
+
+| Số | Dòng | Tài liệu viết | Thực tế đo được | Hậu quả với người thử |
+|---|---|---|---|---|
+| 1 | `:165` (Bài 8 bước 5) | Việc thành **Hoàn thành đúng hạn** "(ngày xong 20/12/2026 trước hạn của BNC-02)" | Việc thành **Hoàn thành chậm**. Hạn của BNC-02 là 30/06/2026; hệ thống tính đúng. Ngay ở bước 3 của bài này, thẻ của việc đã mang dấu "! Xong sau thời hạn" | Người thử đánh dấu "chưa đạt" oan cho một kết quả đúng |
+| 2 | `:42` (bảng tài khoản), `:219` (lời dẫn Bài 13) | `xa_mau02`: CHUNG-05 **Đang làm** (còn hạn) | Xã Mẫu 02 chưa có bản ghi nào cho CHUNG-05: nhãn **Chưa có số liệu**, chưa ô tình trạng nào được chọn. (Trong dữ liệu mẫu, CHUNG-05 "Đang làm" là của Xã Mẫu 01 và Xã Mẫu 04) | Sáu bước của Bài 13 vẫn làm được và cho đúng kết quả; chỉ tình trạng ban đầu khác lời tả |
+| 3 | `:108` (Bài 5 bước 4) | Bấm "Hủy xác nhận" "thì mở ô **Lý do hủy xác nhận (bắt buộc)**" | Ô này hiện sẵn từ trước. Bấm khi ô còn trống thì dưới ô hiện "Ghi lý do hủy xác nhận." | Không đáng kể. Sót của D4-03 chỗ số 4 (phần ô tìm đơn vị đã sửa đúng) |
+| 4 | `:130` (Bài 6 bước 6) | "Dưới ô số tiền hiện câu: Chưa nhập số tiền còn phải thu hồi. Không còn khoản nào thì nhập 0." | Câu này hiện trong khung **Kiểm tra trước khi gửi**, kèm liên kết "Đi tới ô số tiền"; dưới ô số tiền không có câu nào | Người thử tìm sai chỗ. Sót của D4-03 chỗ số 3 (phần "bấm Lưu nháp" đã sửa đúng) |
+
+Năm chỗ nhỏ, không làm sai kết quả thử:
+
+- `:46`: cột "Dùng ở bài" của `xa_mau04` ghi "(xem Phần C)", trong khi Bài 9 bước 5 và 6 dùng chính tài khoản này.
+- `:194` (Bài 10 bước 5): "Danh sách Việc của đơn vị ... vẫn hiện bên dưới". Ở màn hình rộng 1280 px, danh sách nằm bên trái, câu báo nằm ở khung chi tiết bên phải, ngang hàng với danh sách.
+- `:242` (Phần C): "Mọi việc hiện **Chưa có số liệu**". Với nhãn mới của INFO-27, ba trong bốn việc của các đơn vị này hiện "Chưa có số liệu, đã qua thời hạn".
+- `:210` (Bài 12 bước 3): "rồi bấm vào một mục bất kỳ". Khi đủ thời gian không thao tác, trang tự về Đăng nhập, không cần bấm.
+- `:182` (ghi chú Bài 9): ghi "chưa thử" việc đóng trình duyệt rồi mở lại. Người kiểm đã đo: đóng hẳn trình duyệt, mở lại, đăng nhập, bản nháp vẫn được khôi phục. Có thể bỏ chữ "chưa thử".
+
+- Dòng `:10` viết "Các bước dưới đây đã được đi lại trên máy chủ thử và trình duyệt." Với chỗ số 1 và số 2 thì câu này chưa đúng.
+- **Các chỗ `ops-docs` tự nhận chưa đo, người kiểm đã đo giúp:** Bài 8 bước 4 và Bài 13 bước 5: khi chưa tích ô thì **không có hộp hỏi**, câu báo hiện ngay dưới ô, không lệnh nào được gửi (đúng như tài liệu viết). Bài 5 bước 9: hiện "Đã trả lại.", việc về "Đang làm", có mục "Ý kiến đã trả lại" (đúng). Bài 7 bước 5: đi được bằng cách bấm qua danh sách, "Xã Mẫu 01" nằm ở trang đầu (đúng). Ghi chú Bài 9: bản nháp còn sau khi đóng mở lại trình duyệt (đúng). INFO-33.1 và câu cảnh báo ở bốn ô: mục BS.5.4, BS.5.5.
+- **Đề nghị sửa:** chỗ số 1 đổi thành "Hoàn thành chậm (hạn của BNC-02 là 30/06/2026)"; chỗ số 2 đổi thành "CHUNG-05 chưa có số liệu (còn hạn)"; chỗ số 3 và số 4 sửa theo cột "Thực tế đo được".
+
+### D4-05 (Thấp, `ops-docs`; Leader lưu ý): hướng dẫn cập nhật nói bản cũ sẽ báo khi gặp dữ liệu mới
+
+- **Tài liệu viết** (`docs/HUONG-DAN-CAP-NHAT.md:119`, mục "Quay về bản cũ"): "Dấu hiệu cho thấy đã quay về bản cũ nhưng vẫn dùng dữ liệu mới: khi chạy `chay.bat` hiện `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này...`". Dòng `:88` cũng viết câu này "thường xảy ra khi đã cập nhật, rồi chép lại bản cũ mà không chép lại `du-lieu` cũ". Tài liệu này là hướng dẫn cập nhật **từ bản đợt 1 lên bản đợt 2**, nên "bản cũ" ở đây là bản đợt 1.
+- **Thực tế:** kiểm tra "bản mới hơn" chỉ có trong mã từ bản đợt 2. Bản đợt 1 không có.
+- **Đã đo** (mã của commit đợt 1 xuất ra một thư mục tạm, chạy trên một bản sao của cơ sở dữ liệu đợt 2): máy chủ bản đợt 1 **khởi động bình thường**, không in câu nào về bản mới hơn; đăng nhập `quantri` được (200); danh sách đơn vị và tài khoản trả 200; địa chỉ của đợt 2 trả 404; tệp cơ sở dữ liệu **có đổi** sau lượt chạy (bản đợt 1 ghi phiên đăng nhập và nhật ký vào đó).
+- **Tác động:** người quay về bản cũ mà bỏ qua bước 4 và 5 (chép lại `du-lieu` từ bản sao lưu) sẽ không thấy cảnh báo nào như tài liệu hứa. Bản đợt 1 chạy trên dữ liệu đợt 2 và ghi thêm vào đó. Không phải lỗ hổng; không sửa được trong mã của bản đợt 1 đã phát hành. Câu báo mới vẫn có ích cho các lần cập nhật từ đợt 2 trở đi (mục BS.6.3).
+- **Đề nghị sửa:** ở `:119` và `:88` nói rõ bản đợt 1 **không báo gì**; bước 4 và 5 của mục "Quay về bản cũ" là bắt buộc; nêu một dấu hiệu khác để người dùng tự nhận ra (ví dụ giao diện không còn các mục của đợt 2).
+
+### Ghi chú INFO mới (không tính vào kết luận)
+
+- **INFO-36 (`backend`).** Khi `DATABASE_URL` trỏ tới một tệp chưa có, lệnh `dat-lai-quan-tri` và `du-lieu-mau` dừng đúng (mã thoát 1, câu "Cơ sở dữ liệu chưa được cài đặt. Chạy trước: npm run cai-dat") nhưng để lại một tệp cơ sở dữ liệu rỗng 4.096 byte. Sau đó máy chủ báo "Cơ sở dữ liệu chưa được cập nhật cho bản mới..." thay cho "Chưa có cơ sở dữ liệu...", nên lời dặn "nếu dữ liệu đã từng có và bị mất thì đừng chạy cài đặt ngay" ở `docs/HUONG-DAN-CAI-DAT.md:377` không tới được người dùng trong tình huống này. Quyết định của Leader cho INFO-32.1 chỉ nói về máy chủ, nên đây không tính là lỗi. Không mất dữ liệu: tệp rỗng chỉ được tạo khi chưa có tệp nào.
+- **INFO-37 (`backend`).** Khi cấu hình `.env` sai (đã đo với `THU_MUC_TEP` đặt sai chỗ), máy chủ, `cai-dat`, `dat-lai-quan-tri` và `du-lieu-mau` đều dừng với mã thoát 1 và không tạo gì, nhưng câu báo hiện giữa một vết lỗi của Node: trước nó là đường dẫn tệp và một dòng mã (ở bản dựng, dòng mã này là chuỗi ký tự đã mã hóa, không đọc được), sau nó là các dòng "at ...". Dòng cần đọc (`- THU_MUC_TEP: không được nằm trong ...` kèm cách sửa) vẫn nguyên văn và tài liệu chỉ đúng dòng đó. Ba câu báo về cơ sở dữ liệu thì gọn một dòng, không có vết lỗi. Cách in này có từ đợt 1; chỉ ghi để cân nhắc cho người dùng không chuyên.
+
+## BS.4. Test tự động (Việc 1)
+
+| Mốc | Tệp | Test | Đạt | Hỏng |
+|---|---|---|---|---|
+| Trước khi người kiểm sửa test (mã đã sửa xong) | 32 | 1.361 | 1.358 | 3 (có chủ ý) |
+| Sau khi sửa và thêm test, lượt 1 | 33 | 1.454 | 1.454 | 0 |
+| Lượt 2 (tài liệu đã đóng băng) | 33 | 1.454 | 1.454 | 0 |
+| Lượt 3 (sau khi ghi báo cáo này) | 33 | 1.454 | 1.454 | 0 |
+| Lượt 4 (sau lần chỉnh chữ cuối của báo cáo) | 33 | 1.454 | 1.454 | 0 |
+
+Lượt 1 chạy trùng khoảng một phút đầu với lúc `ops-docs` còn sửa tài liệu; từ lượt 2 trở đi mã và tài liệu đã đứng yên. Trong lúc lượt 2 và lượt 3 chạy, người kiểm vẫn chạy trình duyệt trên bản dựng thật; không test nào chập chờn. Không test nào bị bỏ qua.
+
+**Ba test hỏng có chủ ý, xét từng cái:**
+
+| Test | Vì sao hỏng | Xử lý | Có hạ chuẩn không |
+|---|---|---|---|
+| `tests/dot2-tep.test.ts`, "đường dẫn mặc định, thư mục có tên gần giống, thư mục ngoài kho mã: được" | Hợp đồng đổi (INFO-31.1): thư mục tên gần giống nằm trong thư mục cài đặt nay bị từ chối | Chuyển các trường hợp đó sang nhóm "bị từ chối"; giữ đường dẫn mặc định và thư mục ngoài là "được" | Không. Chặt hơn trước |
+| `tests/du-lieu-vao.test.ts`, "mã máy chủ đụng tới hệ tệp ở đúng sáu tệp..." | `src/models/duong-dan.ts` dùng thêm `realpathSync` để phân giải liên kết tượng trưng | Thêm đúng một hàm chỉ đọc này vào danh sách của đúng tệp đó | Không. Vẫn đúng sáu tệp; hàm ghi, đổi tên, xóa vẫn chỉ có ở kho tệp PDF |
+| `tests/dot2-khoi-dong.test.ts`, "CSDL trống hoàn toàn..." | Hợp đồng đổi (INFO-32.1): tệp chưa có thì câu báo là "Chưa có cơ sở dữ liệu..." và không được tạo tệp | Tách thành hai: tệp chưa có (câu mới, không tạo tệp, không tạo thư mục); tệp có nhưng trống (vẫn câu "chưa được cập nhật") | Không. Thêm điều kiện "không tạo tệp" |
+
+**Test chập chờn** (`tests/dot2-tep.test.ts`, đoạn kiểm tên tệp trên đĩa): test cũ dò con số "15" của tên gốc trong tên lưu, mà tên lưu là 32 chữ số hệ 16 ngẫu nhiên nên thỉnh thoảng tình cờ chứa "15". Nay kiểm đúng dạng `<2 ký tự>/<32 ký tự hệ 16>.pdf`, không chữ, dấu cách, dấu ngoặc của tên gốc, và tên lưu không suy ra được từ mã băm của nội dung hay của tên gốc. Không còn phép so nào phụ thuộc may rủi.
+
+**Test mới (93 test):**
+
+| Tệp | Số test | Nội dung |
+|---|---|---|
+| `tests/dot2-giao-dien.test.ts` (mới) | 76 | `coQuyen`, `trangDauCua`, `coMotTrongCacQuyen`, `quyenHanCua` với tên lạ và giá trị không phải chuỗi; nhãn "Chưa có số liệu, đã qua thời hạn"; dấu "Xong sau thời hạn"; `aria-controls` chỉ ở thẻ đang chọn; mã việc không ngắt dòng; câu cảnh báo gọn đứng ngay sau từng ô trong bốn ô viết; hàm tải tệp về (lệnh GET cùng nguồn, tên tệp lấy từ máy chủ và được làm sạch, thu hồi địa chỉ tạm, 401 thành mất phiên, 404 hiện câu của máy chủ, lỗi mạng); tải tệp lên với mã trạng thái bất thường; lưu nháp trước khi tự đăng xuất (ba câu báo, chờ tối đa 5 giây); "Tải lại dữ liệu" ở ba khối |
+| `tests/dot2-khoi-dong.test.ts` | 8 lên 21 | Tệp cơ sở dữ liệu chưa có: máy chủ dừng, không tạo tệp hay thư mục; cơ sở dữ liệu của bản mới hơn (migration lạ đã xong hoặc còn dở): máy chủ, `cai-dat`, `dat-lai-quan-tri`, `du-lieu-mau` đều dừng với đúng câu, mọi dòng của mọi bảng không đổi; cơ sở dữ liệu đợt 1 có thêm migration lạ: không chạy migration còn thiếu lên dữ liệu lạ; migration lạ đã đánh dấu hoàn tác thì không tính; `THU_MUC_TEP` sai chỗ ở mức tiến trình: câu báo có cách sửa, không lặp lại giá trị sai, không tạo thư mục; liên kết tượng trưng từ ngoài trỏ vào thư mục mã bị từ chối |
+| `tests/dot2-tep.test.ts` | 49 lên 52 | Quy tắc `THU_MUC_TEP`: danh sách bị từ chối (gốc thư mục cài đặt, `tests`, `mocks`, `docs`, `scripts`, tên gần giống `du-lieu`); liên kết tượng trưng theo cả hai chiều (ngoài trỏ vào thư mục mã: từ chối; ngoài trỏ vào `du-lieu`: được; trong `du-lieu` trỏ ra chỗ khác của thư mục cài đặt: từ chối) |
+| `tests/quet-tinh.test.ts` | 38 lên 39 | Tải tệp về chỉ đi qua một hàm của `app/lib/api-client.ts`: ngoài tệp đó không có `createObjectURL`, thuộc tính `download`, `FileReader`, `.blob(` hay chuỗi `/api`; đúng một lần tạo và một lần thu hồi địa chỉ tạm; đúng một chỗ gọi |
+| `tests/du-lieu-vao.test.ts` | 22 (không đổi số) | Danh sách hàm hệ tệp của `src/models/duong-dan.ts` thêm `realpathSync` |
+
+Các test liên kết tượng trưng tự bỏ qua trên máy không cho tạo liên kết (Windows không có quyền); liên kết tạo trong lúc test được gỡ ngay, không để lại gì trong kho.
+
+## BS.5. Kiểm trên bản dựng thật (Việc 2)
+
+Bản dựng từ một bản sao tạm của kho (`npm run build` đạt), máy chủ ở cổng 3110, cơ sở dữ liệu và kho tệp ở thư mục tạm, dữ liệu mẫu, Chromium 1280 × 900 và hai bề rộng 320, 390 px. Suốt các lượt: **0 yêu cầu ra ngoài máy, 0 lỗi trang, 0 vi phạm CSP, 0 trả lời 5xx.**
+
+### BS.5.1. D4-01 và đường tải tệp mới
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Hết phiên rồi bấm "Tải tệp về" (xóa cookie; đăng xuất ở thẻ khác) | Về trang Đăng nhập với câu "Phiên làm việc đã hết. Đăng nhập lại để tiếp tục."; không có lượt tải về nào |
+| Tệp mất trên đĩa rồi bấm "Tải tệp về" | Hiện "Tệp không còn trong kho. Báo quản trị." (vùng báo lỗi); không tải về; trang đứng yên; đặt lại tệp thì tải được và câu báo mất |
+| Còn phiên, còn tệp | Tệp tải về đúng từng byte, đúng tên; trang không đổi địa chỉ, không mở thẻ mới; bấm vào tên tệp (chỉ là chữ) không tải |
+| Địa chỉ tạm | Tạo đúng một lần mỗi lượt tải, thu hồi sau khoảng 1 giây, cùng một địa chỉ; sau đó không đọc lại được; không còn thẻ liên kết tạm nào trong trang |
+| Bộ nhớ trình duyệt trước và sau khi tải | `localStorage` chỉ có một mốc thời gian thao tác cuối; `sessionStorage` trống; không có IndexedDB, không có bộ đệm |
+| `GET /api/tep/<id>` | Chưa đăng nhập 401; đơn vị khác 404; Quản trị 404; Thẩm định và Lãnh đạo 200; mã sai dạng 400; mã không có 404 |
+| Phương thức khác trên `/api/tep/<id>` | POST, PUT, PATCH, DELETE: 404 |
+| Header khi trả tệp | `Content-Disposition: attachment` (tên được mã hóa phần trăm), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, CSP `sandbox; default-src 'none'`, `X-Frame-Options: DENY`, `Cross-Origin-Resource-Policy: same-origin`; không có `Access-Control-Allow-Origin` khi gửi `Origin` lạ |
+| Tên tệp có mã HTML (`<img ... onerror=...>.pdf`, `"><svg onload=...>'.pdf`) và tên có dấu, dấu ngoặc | Máy chủ bỏ ký tự nguy hiểm khi lưu tên; tên hiện ra là chữ thường, không phần tử lạ nào được tạo, không hộp thoại nào bật; tải về bằng nút: tên gợi ý của trình duyệt đúng bằng tên đã làm sạch |
+| Phiếu giao tài khoản của đợt 1 (dùng chung hàm tải) | Cấp lại mật khẩu cho một tài khoản mẫu rồi tải: tệp `.docx` hợp lệ, tên do máy chủ đặt, địa chỉ tạm thu hồi sau 1 giây, nút khóa lại, gọi lại mã đã dùng trả 410 |
+
+Ghi chú đo đạc: ở máy kiểm, khi trình duyệt chạy không có bảng mã UTF-8 của hệ điều hành thì tệp có tên tiếng Việt được trình duyệt gợi ý tên "download"; đặt bảng mã UTF-8 thì tên gợi ý đúng. Thuộc tính tên mà trang đặt là đúng trong cả hai lượt. Đây là đặc điểm của máy kiểm, không phải của hệ thống; chưa đo trên Windows.
+
+### BS.5.2. D4-02: "Tải lại dữ liệu" sau lỗi 409
+
+| Khối | Cách tạo 409 | Sau khi bấm "Tải lại dữ liệu" |
+|---|---|---|
+| Cập nhật việc, đúng năm bước của D4-02 | Thật: hai phiên cùng một tài khoản đơn vị, cùng một việc | Câu báo và nút mất; ô tình trạng hiện giá trị của phiên A trên máy chủ; bấm "Lưu" lần nữa **không** ghi đè thay đổi của phiên A |
+| Cập nhật việc, có chữ đang gõ và bản nháp đã tự lưu | Thật | Các ô hiện nội dung của phiên A; bản nháp trên máy chủ bị xóa (đọc lại trả 404); tải lại cả trang không còn dòng "Đã khôi phục..."; lưu lần nữa giữ dữ liệu của phiên A |
+| Minh chứng (thêm văn bản; tải tệp lên) | **Giả lập** ở tầng mạng của trình duyệt | Câu báo và nút mất; các ô "Số văn bản", "Ngày văn bản", "Trích yếu" đang gõ được xóa; phần đang sửa ở khối tình trạng cũng được bỏ; văn bản phiên A vừa thêm hiện ra |
+| Thẩm định việc | Thật: hai phiên cùng một tài khoản Thẩm định, phiên A trả lại trước | Ý kiến đang gõ được xóa; hiện tình trạng mới và ý kiến của phiên A; không còn nút thao tác |
+| Thẩm định số liệu nền | Thật: phiên A xác nhận trước, phiên B trả lại | Hiện "Đã xác nhận", chỉ còn nút "Hủy xác nhận" |
+
+Vì sao khối minh chứng phải giả lập: các lệnh thêm, đánh dấu, xóa minh chứng và tải tệp không mang `phienBan`, nên hai phiên bình thường không tạo ra 409 ở khối này (phiên B thêm minh chứng sau khi phiên A đã lưu vẫn nhận 201). 409 thật ở đây chỉ có khi hai lệnh tạo đụng nhau trong cùng một khoảnh khắc. Người kiểm chặn lệnh ở trình duyệt và trả về đúng thân lỗi 409 của máy chủ để xem trang xử lý thế nào.
+
+### BS.5.3. Các điểm INFO về giao diện
+
+Đã nêu ở bảng BS.2 (INFO-27, 30.1 đến 30.5, địa chỉ việc không có). Mọi nhãn mới đều có chữ, không chỉ dựa vào màu.
+
+### BS.5.4. Câu cảnh báo mục 12 ở bốn ô viết (INFO-28) và đo ở 320, 390 px
+
+Câu "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." đứng **ngay sau** từng ô: "Lý do chậm", "Lý do không phát sinh", "Ý kiến trả lại", "Lý do hủy xác nhận" (ở cả việc và số liệu nền). Đo trên 16 trạng thái trang ở 320 px và 13 trạng thái ở 390 px:
+
+| Chỉ số | Kết quả |
+|---|---|
+| Tràn ngang cả trang | 0 px ở mọi trạng thái |
+| Phần tử vượt mép phải | 0 |
+| Cỡ chữ nhỏ nhất | 16 px (không chữ nào dưới 16 px) |
+| Câu cảnh báo gọn | 16 px; rộng 254 đến 258 px ở 320 px, 324 đến 328 px ở 390 px; nằm trọn trong khung |
+| Nút, ô chọn thấp hơn 44 px | 0 |
+| Mã việc bị ngắt dòng | 0 |
+| Nhãn "Chưa có số liệu, đã qua thời hạn"; dấu "! Xong sau thời hạn" | Đủ chữ, 16 px, không vượt mép |
+| Hộp hỏi "Gửi Phòng 2 xác nhận?" ở 320 px | Từ 16 đến 304 px, nằm trọn trong màn hình |
+
+Các trạng thái đã đo: danh sách việc của đơn vị; việc quá hạn đang sửa (hai kiểu); Số liệu nền; bảng "Việc mỗi quý"; việc đang chọn "Hoàn thành" có minh chứng; hộp hỏi gửi; sau khi gửi; hàng Chờ xác nhận (hai thẻ); chi tiết việc chờ xác nhận; việc đã xác nhận; hồ sơ đơn vị có số liệu nền đã xác nhận, bị trả lại, còn nháp; Danh mục nhiệm vụ.
+
+### BS.5.5. Lưu nháp ngay trước khi tự đăng xuất (INFO-33.1)
+
+Đo với thời gian chờ đặt 1 phút (không đo đủ 30 phút):
+
+| Tình huống | Câu ở trang Đăng nhập | Bản nháp trên máy chủ | Đăng nhập lại |
+|---|---|---|---|
+| Không gõ gì | "Phiên làm việc đã hết vì không thao tác trong 1 phút." | Không có | Bình thường |
+| Gõ dở, lượt lưu thành công | Câu trên, thêm " Nội dung đang nhập dở đã được lưu nháp." | Có, đúng chữ đã gõ | Khôi phục đúng, có dòng "Đã khôi phục nội dung nhập dở..." |
+| Gõ dở, mọi lượt lưu bị chặn | Câu trên, thêm " Nội dung gõ trong vài giây cuối có thể chưa kịp lưu." | Không có | Hiện dữ liệu đã lưu chính thức, không có dòng khôi phục |
+| Gõ dở, lượt lưu cuối bị máy chủ từ chối vì phiên đã hết | Như dòng trên | Không có | Như dòng trên |
+| Gõ dở, lượt lưu treo không trả lời | Như dòng trên; trang chờ khoảng 5 giây rồi mới đăng xuất | Không có | Như dòng trên |
+
+Câu báo chỉ nói "đã được lưu nháp" khi bản nháp thật sự nằm trên máy chủ.
+
+### BS.5.6. Hồi quy nhanh
+
+- **Đợt 2:** đi lại trọn mười ba bài của hướng dẫn tự thử (danh mục 79 việc trong 14 nhóm; việc theo loại đơn vị; quá hạn tự hiện; thiếu bản PDF kế hoạch thì không gửi được; gửi, xác nhận, trả lại, hủy xác nhận; số liệu nền với ô trống khác số 0 và số đúng dạng; tệp không phải PDF và tệp trên 20 MB bị từ chối với đúng câu; việc của chính Ban cần ô cam kết; bản nháp tự lưu và bỏ nháp; địa chỉ của đơn vị khác; Quản trị không thấy việc và số liệu; Lãnh đạo chỉ xem; dấu văn bản mật cần ô "Đã nhận bản"). Kết quả khớp, trừ các chỗ ở D4-04.
+- **Đợt 1:** chín địa chỉ API khi chưa đăng nhập đều 401; sai mật khẩu và tên không có cho cùng một câu, cùng mã 401; thiếu token CSRF, token sai, `Origin` lạ đều 403; tài khoản Đơn vị gọi mười địa chỉ của Quản trị, Thẩm định và của đơn vị khác đều 403; Lãnh đạo gọi lệnh xác nhận 403; Thẩm định gọi quản trị tài khoản và nhật ký 403; Quản trị gọi việc của đơn vị, hàng chờ 403 và tệp 404; bốn chuỗi chèn SQL và HTML vào ô tìm ở ba địa chỉ đều trả 200 với 0 dòng, số tài khoản không đổi; danh sách tài khoản không có trường nào về mật khẩu ngoài cờ "phải đổi mật khẩu"; cookie phiên có `HttpOnly`, `SameSite=Strict`; trang gốc có CSP `default-src 'self'`, `frame-ancestors 'none'`, `nosniff`, `no-referrer`; địa chỉ kiểu `/.env`, `/.git/config` chỉ trả trang giao diện, các đường leo thư mục trả 404; Quản trị đi hết thanh mục và bốn phần của mục Quản trị không lỗi; đổi mật khẩu lần đầu từ chối mật khẩu 9 ký tự.
+
+## BS.6. Máy chủ và các lệnh trên tiến trình thật
+
+Chạy trong bản sao tạm của kho. Ngoài test tự động ở mục BS.4, người kiểm chạy tay từng lệnh và đọc mã thoát, hai luồng ra, và hệ tệp sau lệnh.
+
+### BS.6.1. Quy tắc `THU_MUC_TEP` (INFO-31.1)
+
+| `THU_MUC_TEP` trỏ tới | Máy chủ bản dựng |
+|---|---|
+| Một thư mục trong `src/` | Dừng, mã 1, có dòng `THU_MUC_TEP: không được nằm trong ...` kèm cách sửa; không tạo thư mục |
+| Đường dẫn tương đối ở gốc thư mục cài đặt | Dừng, mã 1; không tạo thư mục |
+| `du-lieu-2/tep` (tên gần giống) | Dừng, mã 1; không tạo thư mục |
+| Chính thư mục cài đặt | Dừng, mã 1 |
+| Liên kết tượng trưng ở ngoài, trỏ vào `src/` | Dừng, mã 1; không tạo gì trong `src/` |
+| Liên kết tượng trưng ở ngoài, trỏ vào `du-lieu/` | Khởi động được |
+| Một thư mục ở ngoài hẳn | Khởi động được |
+| Liên kết tượng trưng trong `du-lieu/`, trỏ sang `docs/` | Dừng, mã 1; không tạo gì trong `docs/` |
+
+`cai-dat`, `dat-lai-quan-tri`, `du-lieu-mau` với giá trị sai: cũng dừng, mã 1, cùng dòng báo, không tạo tệp cơ sở dữ liệu, không tạo thư mục. Câu ở `docs/HUONG-DAN-CAI-DAT.md:379` ("khi chạy `chay.bat` hoặc `cai-dat.bat` có dòng ...") đúng. Cách in: xem INFO-37.
+
+### BS.6.2. Tệp cơ sở dữ liệu chưa có (INFO-32.1)
+
+Máy chủ bản dựng, `DATABASE_URL` trỏ tới một tệp chưa có trong một thư mục cũng chưa có: mã thoát 1; luồng ra chuẩn trống; luồng lỗi đúng một câu "Chưa có cơ sở dữ liệu. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại."; không tệp, không thư mục nào được tạo. Hai lệnh phụ: xem INFO-36.
+
+### BS.6.3. Cơ sở dữ liệu của bản mới hơn (INFO-32.2)
+
+Một cơ sở dữ liệu đợt 2 được thêm một dòng migration mà mã không biết. Máy chủ bản dựng, `cai-dat`, `dat-lai-quan-tri`, `du-lieu-mau`: cả bốn dừng với mã 1, luồng ra chuẩn trống, luồng lỗi đúng một câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ."; mã băm của tệp cơ sở dữ liệu **không đổi** sau cả bốn lệnh; không có tệp phụ nào bị bỏ lại. Giới hạn của kiểm tra này với bản đợt 1: xem D4-05.
+
+## BS.7. Rà tĩnh (Việc 3)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Tên đơn vị thật, tên đăng nhập thật (so với tệp thật của Ban, chỉ in số đếm) | Không có trong mã, tài liệu, test, dữ liệu mẫu và báo cáo này. Kết quả theo từng loại giống hệt lượt đợt 2 |
+| Bí mật, mật khẩu, khóa | Không có. `.env.example` chỉ gồm các dòng chú thích; phần mới về `THU_MUC_TEP` không chứa giá trị nào của máy thật |
+| Gọi ra ngoài | Không có địa chỉ ngoài nào trong 28 tệp đổi; trên bản dựng thật 0 yêu cầu ra ngoài |
+| `style` nội tuyến, `innerHTML`, `eval` | Không có trong các tệp đổi |
+| Bộ nhớ trình duyệt | Chỉ một khóa mốc thời gian thao tác cuối, như trước; hàm tải tệp không ghi gì |
+| `XMLHttpRequest` | Chỉ ở `app/lib/api-client.ts` (tải tệp lên), như trước |
+| Tạo địa chỉ tạm cho tệp | Chỉ ở một hàm của `app/lib/api-client.ts`; có test giữ (mục BS.4) |
+| `package.json`, tệp khóa thư viện, bốn tệp `.bat`, migration của đợt 1 | Không đổi so với bản đã kiểm |
+| `npm audit` (cả bản chạy và bản phát triển) | 0 lỗ hổng đã biết |
+
+## BS.8. Tài liệu (Việc 4)
+
+Kiểm sau khi Leader báo tài liệu đã đóng băng.
+
+| Tệp | Kết quả |
+|---|---|
+| `docs/HUONG-DAN-DUNG-THU-DOT-2.md` | Đi lại Phần A, mười ba bài, Phần C. Khớp từng chữ, trừ các chỗ ở D4-04. Số tài khoản in ra khi nạp dữ liệu mẫu (sáu của đơn vị, hai của Ban) đúng. Bài 12: câu ở trang Đổi mật khẩu đúng nguyên văn, đổi xong vào thẳng hệ thống; câu hết phiên đo với 1 phút, đúng dạng |
+| `docs/HUONG-DAN-CAI-DAT.md` | Ba câu báo khởi động (dòng 376 đến 378) đúng nguyên văn với mã; dòng về `THU_MUC_TEP` (379) đúng với kết quả đo ở cả `chay.bat` và `cai-dat.bat` (đo bằng lệnh tương ứng trên Linux) |
+| `docs/HUONG-DAN-CAP-NHAT.md` | Bước 3 mục 4 về `THU_MUC_TEP` đúng với quy tắc đo được; Bước 4 nay ghi rõ cần mạng (INFO-34); bảng "Các thông báo khác khi khởi động" đúng nguyên văn hai câu. Mục "Quay về bản cũ": xem D4-05 |
+| `README.md` | Khớp: nội dung đợt 2, phần chưa có theo từng đợt, cần mạng mỗi lần chạy `cai-dat.bat`, chưa thử trên Windows thật. Không có mật khẩu |
+| `.env.example` | Chỉ thêm chú thích về `THU_MUC_TEP`; quy tắc và câu báo chép đúng nguyên văn; mọi dòng vẫn là chú thích |
+
+## BS.9. Điều chưa kiểm trong lượt này
+
+1. **Máy Windows thật:** các tệp `.bat`, liên kết kiểu Windows (junction), tên tệp tải về có dấu tiếng Việt, cách cửa sổ lệnh hiện các câu báo khởi động. Mọi phép đo ở trên làm trên Linux.
+2. **Hết phiên đủ 30 phút:** chỉ đo với thời gian chờ đặt 1 phút. (Lượt chốt đã đo đủ 30 phút: mục BS.11.4.)
+3. **409 thật ở khối minh chứng:** chỉ giả lập (lý do ở mục BS.5.2).
+4. **INFO-35.2:** chỉ kiểm ở mức test thành phần với đối tượng giả.
+5. **Trình duyệt khác Chromium** (Firefox, Edge, Safari): chưa đo đường tải tệp mới.
+6. **Nút "Hủy tải lên"** với tệp lớn trên đường truyền chậm: không đo lại ở lượt này (đã đo ở lượt đợt 2).
+7. **Tệp Excel thật của Ban** và **cập nhật từ cơ sở dữ liệu đợt 1 bằng tay:** không đo lại ở lượt này; phần cập nhật vẫn có test tự động giữ.
+8. **Quay về bản đợt 1 (D4-05):** chỉ đo việc bản đợt 1 khởi động, đăng nhập và ghi được trên cơ sở dữ liệu đợt 2; chưa đo hậu quả khi dùng lâu.
+9. **INFO-31.2, 31.3, 32.3, 35.1:** không đo lại (để lại có chủ ý hoặc không có quyết định).
+
+## BS.10. Mã băm các tệp đã kiểm (12 ký tự đầu của SHA-256)
+
+Tệp mã và tài liệu thiết kế đổi so với mục Đ2.11 (28 tệp; băm lần đầu khi bắt đầu lượt, băm lại cuối lượt: không tệp nào đổi):
+
+| Tệp | Mã băm |
+|---|---|
+| `ARCHITECTURE.md` | `9bace502a9f5` |
+| `GIAO-DIEN.md` | `f81f87aa1e4c` |
+| `app/lib/api-client.ts` | `1911c8d0e335` |
+| `app/lib/ban-nhap-da-luu.ts` | `13ab1c3e27aa` |
+| `scripts/cai-dat.ts` | `1c6134337433` |
+| `scripts/chung.ts` | `9ed63b30f57d` |
+| `src/api/server.ts` | `4addc6001bf3` |
+| `src/components/khung/cong-vao.tsx` | `fbe161efcb0e` |
+| `src/components/ui/_mau/Dot2Mau.tsx` | `f7e0b6339716` |
+| `src/components/ui/bang-du-lieu.tsx` | `9c3f9775b862` |
+| `src/components/ui/nhan-viec.tsx` | `983739a937b8` |
+| `src/components/ui/thanh-the.tsx` | `25922dff9b02` |
+| `src/components/ui/thong-bao.tsx` | `55219cc389c9` |
+| `src/components/viec/ban-so-lieu.tsx` | `66840a814f16` |
+| `src/components/viec/ban-viec.tsx` | `ecb77d0d62f8` |
+| `src/components/viec/cap-nhat-viec.tsx` | `3df31eeb63e9` |
+| `src/components/viec/hien-viec.tsx` | `9fd8fb043d5d` |
+| `src/components/viec/minh-chung-viec.tsx` | `99a986f0dd3c` |
+| `src/components/viec/thao-tac-tham-dinh.tsx` | `6cbbaa0b043b` |
+| `src/core/permissions.ts` | `06a489a2536f` |
+| `src/hooks/use-ban-nhap.ts` | `9e3b17db309e` |
+| `src/models/duong-dan.ts` | `6915d4cf10f4` |
+| `src/models/env.ts` | `456ecff034b6` |
+| `src/models/migration.ts` | `800bba0b4ebb` |
+| `src/pages/cho-xac-nhan.tsx` | `d81aa3ef0b06` |
+| `src/pages/so-lieu-nen.tsx` | `38ee8b1e6689` |
+| `src/pages/viec-cua-don-vi.tsx` | `70b40dcadb69` |
+| `src/styles/dot-2.css` | `9bed7f5b2ada` |
+
+Tài liệu do `ops-docs` sửa (bản đã đóng băng mà người kiểm đi lại):
+
+| Tệp | Mã băm |
+|---|---|
+| `docs/HUONG-DAN-DUNG-THU-DOT-2.md` | `c2b581d630b8` |
+| `docs/HUONG-DAN-CAI-DAT.md` | `db8bdb13a63f` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | `d069d2f258a9` |
+| `README.md` | `9dc67d53f680` |
+| `.env.example` | `55b86bf31302` |
+
+Tệp test người kiểm sửa hoặc thêm ở lượt này:
+
+| Tệp | Mã băm |
+|---|---|
+| `tests/dot2-giao-dien.test.ts` (mới) | `caa677baf43a` |
+| `tests/dot2-khoi-dong.test.ts` | `ae4dddee4d19` |
+| `tests/dot2-tep.test.ts` | `9bea5f0d2a00` |
+| `tests/du-lieu-vao.test.ts` | `d0b68bfdd913` |
+| `tests/quet-tinh.test.ts` | `bc38d61d889d` |
+
+Người kiểm không sửa tệp nào ngoài thư mục `tests/` và báo cáo này. Mọi thứ dùng để đo (bản sao tạm của kho, bản xuất mã đợt 1, cơ sở dữ liệu, kho tệp, tệp thử) nằm ngoài kho và đã xóa sau khi đo; thư mục `du-lieu/` của kho không bị đụng tới.
+
+## BS.11. Lượt chốt: kiểm lại D4-04 và D4-05 sau khi `ops-docs` sửa
+
+Leader quyết ở `ARCHITECTURE.md` mục 17.11 điểm 21: D4-04 và D4-05 sửa ngay; INFO-36 và INFO-37 để `backend` làm ở đợt 3, không sửa mã sau khi đã kiểm toán. Lượt chốt chỉ kiểm phần tài liệu vừa sửa. Ngày kiểm: 29/12/2026.
+
+- **Cái gì đổi so với mục BS.10:** ba tệp tài liệu (`docs/HUONG-DAN-DUNG-THU-DOT-2.md`, `docs/HUONG-DAN-CAP-NHAT.md`, `docs/HUONG-DAN-CAI-DAT.md`) và `ARCHITECTURE.md` (thêm điểm 21). 27 tệp còn lại trong bảng đầu của mục BS.10, 5 tệp test, `README.md` và `.env.example` có mã băm như cũ nên không rà lại. Ba tệp tài liệu đứng yên suốt lượt chốt (băm đầu lượt và cuối lượt như nhau).
+- **Cách kiểm:** so từng dòng bản mới của hướng dẫn tự thử với bản đã đi lại ở lượt bổ sung: 15 dòng đổi, 257 dòng còn lại giống hệt. Từng dòng đổi được đối chiếu với số đo đã có. Câu nào chưa có số đo đỡ thì đo mới trên bản dựng thật (bản sao tạm của kho, cơ sở dữ liệu và kho tệp ở thư mục tạm, cổng 3110, Chromium): Bài 8 từ bước 1 đến bước 5; Phần C với `phuong_mau03` và `xa_mau08`; tên các mục trên thanh mục của bản hiện tại và của bản đợt 1; thời gian chờ đủ 30 phút của Bài 12.
+- **Kết quả:** D4-04 và D4-05 **đã sửa, đã kiểm, đóng**. Còn một chỗ chữ chưa đúng và hai đề nghị, gộp thành INFO-38 (`ops-docs`, không chặn, mục BS.11.3). INFO-38 đã sửa ngay sau đó và đã so chữ: mục BS.11.8.
+
+### BS.11.1. D4-04: đã sửa, đã kiểm, đóng
+
+Số dòng ở cột "Nay viết" là của bản mới (mã băm ở mục BS.11.6).
+
+| Chỗ nêu ở mục BS.3 | Nay viết | Đối chiếu | Kết quả |
+|---|---|---|---|
+| Chính 1: Bài 8 bước 5 | `:165`: việc thành "Hoàn thành chậm (ngày xong 20/12/2026 sau hạn 30/06/2026)", vào mục "Đã hoàn thành", chi tiết việc có dòng "Tình trạng: Hoàn thành chậm" | Đo lại ở lượt chốt: hiện "Đã xác nhận."; dòng "Tình trạng: Hoàn thành chậm" có ở trang của Phòng 2 ngay sau khi xác nhận, ở Hồ sơ đơn vị và ở trang của chính đơn vị; đơn vị thấy BNC-02 trong "Đã hoàn thành (3)" | Khớp |
+| Chính 2: CHUNG-05 của `xa_mau02` | `:42` và `:219`: "Chưa có số liệu (còn hạn), chưa chọn tình trạng nào" | Số đo ở lượt bổ sung (cơ sở dữ liệu mẫu mới nạp, và màn hình của chính tài khoản này) | Khớp |
+| Chính 3: Bài 5 bước 4 | `:108`: ô "Lý do hủy xác nhận (bắt buộc)" hiện sẵn; bấm "Hủy xác nhận" khi ô trống thì dưới ô hiện "Ghi lý do hủy xác nhận." | Số đo ở lượt bổ sung | Khớp |
+| Chính 4: Bài 6 bước 6 | `:130`: câu "Chưa nhập số tiền còn phải thu hồi. Không còn khoản nào thì nhập 0." nằm trong khung "Kiểm tra trước khi gửi", kèm liên kết "Đi tới ô số tiền"; dưới ô số tiền không có câu nào | Số đo ở lượt bổ sung | Khớp |
+| Nhỏ: `xa_mau04` | `:46`: cột "Dùng ở bài" ghi 9 | Bài 9 bước 5 và 6 dùng tài khoản này | Khớp |
+| Nhỏ: Bài 10 bước 5 | `:194`: danh sách ở bên trái, câu báo ở khung chi tiết bên phải, ngang hàng; ghi rõ đo ở màn hình rộng 1280 px | Số đo ở lượt bổ sung | Khớp |
+| Nhỏ: Phần C | `:242` (và dòng bảng `:48`): các đơn vị này có việc nhưng chưa có số liệu; việc đã qua hạn hiện "Chưa có số liệu, đã qua thời hạn"; `phuong_mau03` có 4 việc chưa có số liệu, trong đó 3 việc đã qua hạn | Đo lại ở lượt chốt bằng chính `phuong_mau03` và `xa_mau08`: mục "Cần xử lý trước (3)" gồm CHUNG-01, CHUNG-02, CHUNG-03 với nhãn "Chưa có số liệu, đã qua thời hạn"; mục "Việc có thời hạn (1)" là CHUNG-05 với nhãn "Chưa có số liệu"; trang Số liệu nền để trống cả hai ô | Khớp. Con số 4 và 3 là số việc có thời hạn; 7 việc mỗi quý (chỉ xem) không tính vào |
+| Nhỏ: Bài 12 bước 3 | `:210`: "không bấm gì", "Máy tự về trang Đăng nhập" | Số đo ở lượt bổ sung (1 phút) và ở lượt chốt (đủ 30 phút, mục BS.11.4) | Khớp |
+| Nhỏ: ghi chú Bài 9 | `:182`: bỏ chữ "chưa thử"; "Đóng hẳn trình duyệt, mở lại, đăng nhập, rồi vào Số liệu nền: nháp vẫn được khôi phục" | Số đo ở lượt bổ sung: đo ở chính trang Số liệu nền, lúc bản nháp chưa bị bỏ | Khớp; xem thêm INFO-38.3 |
+| Câu ở đầu tài liệu | `:10`: thêm "trừ những chỗ ghi rõ là chưa thử trong từng bài" | Hai kết quả mong đợi sai đã sửa; câu nay có giới hạn rõ | Khớp |
+
+Các dòng đổi khác, ngoài danh sách của mục BS.3:
+
+- `:163` (Bài 8 bước 3) thêm: thẻ BNC-02 ở hàng chờ có dấu "!" và nhãn "Xong sau thời hạn". Đo lại ở lượt chốt: đúng. Ghi chú `:167` nay trỏ về bước 3: đúng.
+- `:213` (ghi chú Bài 12) nay viết "Bước này do người kiểm toán đo". Lúc `ops-docs` viết thì câu này chưa có số đo đỡ; người kiểm đã đo đủ 30 phút ở lượt chốt nên nay câu đúng (mục BS.11.4).
+- Bài 8 bước 4 (`:164`) và Bài 13 bước 5 (`:227`) không có chữ "bấm Xác nhận trong hộp hỏi"; hai dòng này giống hệt bản đã kiểm. Đo lại Bài 8 bước 4 ở lượt chốt: không có hộp hỏi, không lệnh nào được gửi, ngay dưới ô cam kết hiện nhãn "Lỗi" và đúng câu tài liệu chép.
+- Đi lại Bài 8 trọn năm bước ở lượt chốt: không có nút "Lưu" sau khi chọn "Hoàn thành"; ô "Lý do chậm (bắt buộc)" đã có sẵn chữ của dữ liệu mẫu nên hộp "Gửi Phòng 2 xác nhận?" mở ngay; mọi câu báo đúng nguyên văn. Không có lỗi bảng điều khiển, không có yêu cầu ra ngoài.
+
+### BS.11.2. D4-05: đã sửa, đã kiểm, đóng
+
+| Chỗ | Nay viết | Đối chiếu | Kết quả |
+|---|---|---|---|
+| `docs/HUONG-DAN-CAP-NHAT.md:88` (bảng thông báo khi khởi động) | Câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này..." chỉ có từ bản đợt 2 trở đi; bản đợt 1 không báo gì khi gặp dữ liệu của bản đợt 2 | Số đo ở lượt bổ sung, đo lại ở lượt chốt (dưới đây) | Khớp |
+| Đoạn cũ ở `:119` ("Dấu hiệu cho thấy...") | Đã bỏ. Thay bằng "Lưu ý quan trọng" (`:126`): bản đợt 1 không báo gì, vẫn chạy được và ghi thêm vào dữ liệu đó; bỏ qua bước 4 và 5 thì không có cảnh báo nào. Dòng `:128`: câu báo mới chỉ có từ bản đợt 2 | Như trên | Khớp |
+| Bước 5 của mục "Quay về bản cũ" (`:114`) | Ghi "BẮT BUỘC", "Bước này không được bỏ qua" | Đúng đề nghị ở mục BS.3 | Khớp |
+| Mục mới "Cách nhận biết mình đang chạy bản cũ (đợt 1)" (`:117` đến `:122`) | Tài khoản Phòng 2: không thấy "Chờ xác nhận" và "Danh mục nhiệm vụ", chỉ thấy "Tổng quan" và "Hồ sơ đơn vị". Tài khoản đơn vị: không thấy "Số liệu nền", chỉ thấy "Việc của đơn vị" | Đo ở lượt chốt trên hai bản dựng (bảng dưới) | Tên các mục khớp. Chữ "bên trái" chưa đúng: INFO-38.1 |
+| `docs/HUONG-DAN-CAP-NHAT.md:137` (phần còn lại cần biết) | Đã thử quay về bản đợt 1 trên Linux bằng một bản sao cơ sở dữ liệu đợt 2: bản đợt 1 vẫn chạy và không báo gì | Đúng với số đo của người kiểm | Khớp |
+| `docs/HUONG-DAN-CAI-DAT.md:378` (bảng sự cố) | Thêm: câu này chỉ có từ bản đợt 2 trở đi; bản đợt 1 không báo gì và vẫn ghi thêm vào dữ liệu mới; bước chép lại `du-lieu` từ bản sao lưu là bắt buộc | Như trên. Ba câu báo khởi động ở `:376` đến `:378` vẫn đúng nguyên văn với mã; dòng `:379` về `THU_MUC_TEP` không đổi | Khớp |
+
+Tên các mục trên thanh mục, đo ở màn hình rộng 1280 px. Cột giữa là bản đợt 1 (mã của commit đợt 1 xuất ra thư mục tạm rồi dựng) chạy trên một bản sao của cơ sở dữ liệu đợt 2 có dữ liệu mẫu:
+
+| Quyền (tài khoản mẫu đã dùng) | Bản đợt 1 | Bản hiện tại |
+|---|---|---|
+| Thẩm định (`canbo_mau1`) | Tổng quan; Hồ sơ đơn vị | Tổng quan; Chờ xác nhận; Hồ sơ đơn vị; Danh mục nhiệm vụ |
+| Đơn vị (`xa_mau01`) | Việc của đơn vị | Việc của đơn vị; Số liệu nền |
+| Lãnh đạo (`lanhdao_mau1`) | Tổng quan; Hồ sơ đơn vị | Tổng quan; Hồ sơ đơn vị; Danh mục nhiệm vụ |
+| Quản trị (`quantri`) | Quản trị; Hồ sơ đơn vị | Quản trị; Hồ sơ đơn vị; Danh mục nhiệm vụ |
+
+- Bản đợt 1 đã dựng khởi động bình thường trên bản sao dữ liệu đợt 2, không in câu nào về "bản mới hơn" hay "chưa được cập nhật"; cả bốn tài khoản đăng nhập được; địa chỉ của đợt 2 trả 404; tệp cơ sở dữ liệu đổi sau lượt chạy. Đúng như tài liệu nay viết.
+- Ở cả hai bản, thanh mục nằm ngang ở đầu trang, cạnh hoặc ngay dưới tên hệ thống, không nằm ở bên trái. Ở bản hiện tại, màn hình rộng 390 px giấu thanh mục sau nút "Mục".
+- Giới hạn cần biết: dấu hiệu này cho biết **phần mềm** đang chạy là bản nào, không cho biết thư mục `du-lieu` là của bản nào. Tài liệu không hứa hơn thế, và đoạn "Lưu ý quan trọng" nói đúng điều này.
+
+### BS.11.3. INFO-38 (`ops-docs`, không chặn): chữ còn lại trong hai hướng dẫn
+
+| Mã | Tệp, dòng | Chữ đang có | Thực tế đo được | Chữ đúng |
+|---|---|---|---|---|
+| INFO-38.1 | `docs/HUONG-DAN-CAP-NHAT.md:117` | "khi đăng nhập, thanh mục bên trái **không còn** các mục của đợt 2" | Thanh mục nằm ngang ở đầu trang ở cả bản đợt 1 và bản hiện tại; bên trái không có thanh nào | "khi đăng nhập, thanh mục ở đầu trang **không còn** các mục của đợt 2" |
+| INFO-38.2 (đề nghị) | `docs/HUONG-DAN-CAP-NHAT.md:119` đến `:120` | Chỉ nêu dấu hiệu của tài khoản Phòng 2 và tài khoản đơn vị | Người làm bước quay về bản cũ là quản trị hệ thống. Tài liệu bảo đăng nhập bằng `quantri` để kiểm tra ở Bước 5 mục 3; bước 6 của mục "Quay về bản cũ" chỉ ghi "Đăng nhập kiểm tra". Với `quantri`, bản đợt 1 chỉ có "Quản trị" và "Hồ sơ đơn vị"; bản hiện tại có thêm "Danh mục nhiệm vụ" | Thêm một dòng: "Tài khoản `quantri`: không thấy **Danh mục nhiệm vụ**. Chỉ thấy **Quản trị** và **Hồ sơ đơn vị**." |
+| INFO-38.3 (đề nghị) | `docs/HUONG-DAN-DUNG-THU-DOT-2.md:182` | "Đóng hẳn trình duyệt, mở lại, đăng nhập, rồi vào **Số liệu nền**: nháp vẫn được khôi phục." | Đúng khi bản nháp còn. Người thử đọc ghi chú này sau bước 4 của Bài 9, tức là sau khi đã bấm "Bỏ nội dung nhập dở", thì không còn bản nháp nào để khôi phục | Thêm điều kiện, ví dụ: "Muốn thử: làm lại bước 1 và 2, đóng hẳn trình duyệt, mở lại, đăng nhập, rồi vào **Số liệu nền**: nháp vẫn được khôi phục." |
+
+Không chỗ nào trong ba chỗ trên làm sai kết quả thử hay gây mất dữ liệu. Người kiểm không sửa tài liệu.
+
+**Trạng thái:** cả ba chỗ đã được `ops-docs` sửa, người kiểm đã so chữ (mục BS.11.8). Số dòng trong bảng trên là của bản có mã băm ở mục BS.11.6.
+
+### BS.11.4. Bài 12 bước 3: đo đủ 30 phút
+
+Ghi chú của Bài 12 (`docs/HUONG-DAN-DUNG-THU-DOT-2.md:213`) nay viết: "bước 3 mất 30 phút. Bước này do người kiểm toán đo." Lúc `ops-docs` viết câu này, người kiểm mới chỉ đo với thời gian chờ đặt 1 phút (mục BS.9 điểm 2), nên câu chưa có số đo đỡ. Người kiểm đã đo đủ ở lượt chốt:
+
+- Bản dựng thật, thời gian hết phiên để mặc định (30 phút). Hai tài khoản ở hai ngữ cảnh trình duyệt riêng: `xa_mau01` ở trang Việc của đơn vị, `canbo_mau1` ở trang Tổng quan. Đăng nhập xong không thao tác gì.
+- Cả hai tự về trang Đăng nhập sau 1.799 giây, hiện đúng câu "Phiên làm việc đã hết vì không thao tác trong 30 phút."
+- Trong lúc chờ, trang không gọi máy chủ lần nào. Lúc hết giờ trang gọi lệnh đăng xuất và nhận 401 vì phiên ở máy chủ cũng đã hết; không có lỗi nào hiện ra. Sau đó máy chủ trả 401 cho phiên cũ.
+- Đăng nhập lại (bước 4): vào được trang đầu của từng tài khoản.
+
+Kết luận: Bài 12 bước 3 và bước 4 đúng với 30 phút thật, và câu ở `:213` nay đúng, không cần sửa. Phần lưu nháp ngay trước khi tự đăng xuất (INFO-33.1) vẫn mới đo với 1 phút.
+
+### BS.11.5. Rà ba tệp tài liệu đã đổi và chạy test
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Tên đơn vị thật, tên đăng nhập thật (so với tệp thật của Ban, chỉ in số đếm) | Không có. Kết quả theo từng loại giống hệt lượt bổ sung. Ba tệp chỉ dùng tên mẫu ("Xã Mẫu 01", `xa_mau01`...) và `quantri` |
+| Mật khẩu, bí mật | Không có giá trị mật khẩu nào trong ba tệp |
+| Gạch ngang dài | Không có |
+| Đường dẫn nội bộ của máy phát triển, địa chỉ ngoài | Không có; chỉ có địa chỉ `localhost` và địa chỉ mạng nội bộ viết dạng mẫu |
+| Câu hứa điều hệ thống không làm | Không thấy. Chỗ chữ chưa đúng duy nhất là vị trí thanh mục (INFO-38.1) |
+| `npm test` với tài liệu đã sửa | Chạy trọn hai lần ở lượt chốt: lần đầu trước khi ghi mục này, lần sau khi đã ghi xong các mục BS.11.1 đến BS.11.7 và phần đầu báo cáo (trước khi có mục BS.11.8). Cả hai lần: 33 tệp, **1.454 test, 1.454 đạt, 0 hỏng, 0 bỏ qua**, mã thoát 0. `npm run typecheck` đạt |
+
+### BS.11.6. Trạng thái các phát hiện và mã băm sau lượt chốt
+
+| Mã | Trạng thái sau lượt chốt |
+|---|---|
+| D4-04 | **Đã sửa, đã kiểm, đóng** (mục BS.11.1) |
+| D4-05 | **Đã sửa, đã kiểm, đóng** (mục BS.11.2) |
+| INFO-36 | Để đợt 3 theo `ARCHITECTURE.md` mục 17.11 điểm 21 (`backend`). Mã không đổi; không đo lại |
+| INFO-37 | Để đợt 3 theo `ARCHITECTURE.md` mục 17.11 điểm 21 (`backend`). Mã không đổi; không đo lại |
+| INFO-38 | Nêu ở mục BS.11.3 (`ops-docs`). **Đã sửa, đã so chữ, đóng** (mục BS.11.8) |
+
+| Tệp | Mã băm ở mục BS.10 | Mã băm sau lượt chốt |
+|---|---|---|
+| `docs/HUONG-DAN-DUNG-THU-DOT-2.md` | `c2b581d630b8` | `9ca9460832a2` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | `d069d2f258a9` | `155e88408363` |
+| `docs/HUONG-DAN-CAI-DAT.md` | `db8bdb13a63f` | `96cabc904221` |
+| `ARCHITECTURE.md` | `9bace502a9f5` | `eede669adeff` (thêm điểm 21 ở mục 17.11) |
+| `README.md` | `9dc67d53f680` | không đổi |
+| `.env.example` | `55b86bf31302` | không đổi |
+| 27 tệp còn lại của bảng đầu mục BS.10 và 5 tệp test | như mục BS.10 | không đổi |
+
+Hai tệp hướng dẫn đầu bảng đổi thêm một lần sau lượt chốt (sửa INFO-38): mã băm mới nhất ở mục BS.11.8.
+
+### BS.11.7. Điều chưa kiểm ở lượt chốt
+
+1. **Máy Windows thật:** như mục BS.9 điểm 1.
+2. **So từng dòng hai tệp còn lại:** người kiểm không giữ bản cũ đầy đủ của `docs/HUONG-DAN-CAP-NHAT.md` và `docs/HUONG-DAN-CAI-DAT.md`. Hướng dẫn cập nhật (140 dòng) được đọc lại trọn và so với các đoạn đã trích ở lượt bổ sung. Hướng dẫn cài đặt (410 dòng) chỉ so được năm dòng đã trích (bốn dòng không đổi, dòng `:378` đổi đúng), đọc lại các dòng nói về câu báo khởi động, và quét trọn tệp theo mục BS.11.5.
+3. **Bản đợt 1 trên màn hình hẹp** và **dùng lâu bản đợt 1 trên dữ liệu đợt 2:** không đo.
+4. **INFO-36, INFO-37:** không đo lại vì mã không đổi.
+5. **Lưu nháp ngay trước khi tự đăng xuất (INFO-33.1) với đủ 30 phút:** không đo; mới đo với 1 phút ở lượt bổ sung.
+
+Mọi thứ dùng để đo ở lượt chốt (hai bản sao tạm, cơ sở dữ liệu, kho tệp, tệp mật khẩu tạm) nằm ngoài kho và đã xóa sau khi đo; hai máy chủ thử ở cổng 3110 do người kiểm bật đã được tắt đúng tiến trình. Người kiểm chỉ ghi vào báo cáo này.
+
+### BS.11.8. Ghi nhận sau lượt chốt: INFO-38 đã sửa, đã so chữ
+
+`ops-docs` sửa ba chỗ của INFO-38. Người kiểm so từng dòng hai tệp với bản đã băm ở mục BS.11.6 (dựng lại đúng mã băm `9ca9460832a2` và `155e88408363` rồi so). Không chạy bản dựng: cả ba câu mới đều có số đo sẵn đỡ.
+
+| Mã | Dòng đổi | Nay viết | Đối chiếu | Kết quả |
+|---|---|---|---|---|
+| INFO-38.1 | `docs/HUONG-DAN-CAP-NHAT.md:117` | "khi đăng nhập, thanh mục ở đầu trang **không còn** các mục của đợt 2" | Thanh mục nằm ngang ở đầu trang ở cả bản đợt 1 và bản hiện tại (mục BS.11.2) | Đã sửa, khớp |
+| INFO-38.2 | Cùng tệp, dòng mới `:121` | "Tài khoản `quantri`: không thấy **Danh mục nhiệm vụ**. Chỉ thấy **Quản trị** và **Hồ sơ đơn vị**." | Bảng tên mục ở mục BS.11.2, dòng Quản trị | Đã sửa, khớp |
+| INFO-38.3 | `docs/HUONG-DAN-DUNG-THU-DOT-2.md:182` | "Muốn thử: làm lại bước 1 và 2, đóng hẳn trình duyệt, mở lại, đăng nhập, rồi vào **Số liệu nền**: nháp vẫn được khôi phục. (Sau bước 4 đã bấm **Bỏ nội dung nhập dở** nên lúc đó không còn gì để khôi phục.)" | Số đo ở lượt bổ sung: bấm mục khác ở bước 2 thì bản nháp được lưu lên máy chủ; đóng hẳn trình duyệt, mở lại, đăng nhập thì ô được điền lại và có dòng "Đã khôi phục nội dung nhập dở..."; sau khi bấm "Bỏ nội dung nhập dở" thì máy chủ không còn bản nháp | Đã sửa, khớp |
+
+- **Chỉ đúng ba dòng trên đổi.** Hướng dẫn tự thử đổi một dòng (`:182`). Hướng dẫn cập nhật đổi một dòng (`:117`) và thêm một dòng (`:121`), nên từ đó trở xuống mỗi dòng lùi một số so với số dòng ghi ở mục BS.11.2 (ví dụ `:126` nay là `:127`, `:137` nay là `:138`). `docs/HUONG-DAN-CAI-DAT.md`, `README.md`, `.env.example`, `ARCHITECTURE.md`, 27 tệp còn lại của bảng đầu mục BS.10 và 5 tệp test: mã băm không đổi.
+- Chữ "bên trái" trong `docs/` và `README.md` nay chỉ còn ở Bài 10 bước 5 của hướng dẫn tự thử (danh sách việc nằm bên trái khung chi tiết), đúng với số đo.
+- Rà hai tệp đã đổi: không tên đơn vị thật, không tên đăng nhập thật (kết quả quét theo từng loại giống hệt các lượt trước), không giá trị mật khẩu, không gạch ngang dài, không đường dẫn nội bộ, không địa chỉ ngoài.
+- Test: chỉ chạy `tests/quet-tinh.test.ts` (quét mọi tệp văn bản của kho, gồm tài liệu và báo cáo này) và `tests/bi-mat.test.ts`, sau khi đã ghi xong mục này: 2 tệp, **53 test, 53 đạt**, mã thoát 0. Người kiểm không chạy lại trọn bộ sau lần sửa này; lượt trọn bộ gần nhất là lượt ở mục BS.11.5, chạy trước khi `ops-docs` sửa INFO-38.
+
+| Tệp | Mã băm ở mục BS.11.6 | Mã băm sau khi sửa INFO-38 |
+|---|---|---|
+| `docs/HUONG-DAN-DUNG-THU-DOT-2.md` | `9ca9460832a2` | `cef3ca8effbf` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | `155e88408363` | `7192d02afc9a` |
+
+**INFO-38: đóng.** Sau lần sửa này người kiểm không còn chỗ nào chưa khớp trong ba tệp hướng dẫn đã kiểm. Điều chưa kiểm vẫn như mục BS.11.7.
+
+---
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 2 (danh mục 79 việc, việc của đơn vị, số liệu nền, tệp PDF, thẩm định, bản nháp)
+
+- **Trạng thái:** `PASSED`. Không có phát hiện mức Nghiêm trọng, Cao hay Trung bình. Có **3 phát hiện mức Thấp** chưa sửa (D4-01, D4-02 của `frontend`; D4-03 của `ops-docs`) và 9 ghi chú INFO (INFO-27 đến INFO-35), trong đó ba ghi chú cần Leader hỏi lại người dùng. D4-03 nên sửa trước khi đưa hướng dẫn tự thử cho người dùng, vì ba bước trong hướng dẫn không làm theo được đúng như đã viết.
+- **Ngày kiểm:** 29/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại lời khai của agent khác, kể cả của Leader).
+- **Phạm vi:** toàn bộ thư mục `nq04/` ở trạng thái làm việc hiện có (122 tệp đổi hoặc mới so với bản đợt 1, mã băm ở mục Đ2.11). Hệ thống cũ ở gốc kho là sản phẩm khác: không kiểm, không sửa.
+- **`npm test` hiện tại:** 32 tệp, **1.361 test, 1.361 đạt, 0 hỏng, 0 bỏ qua**, mã thoát 0 (chạy trọn ba lần, lần cuối sau khi đã ghi xong báo cáo này; kết quả như nhau). `npm run typecheck` đạt.
+- **Cách đọc báo cáo:** phần "Đợt 2" ngay dưới đây là kết quả hiện hành. Toàn bộ hồ sơ đợt 1 (ba lần kiểm và lượt bổ sung) giữ nguyên văn ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 1".
+
+---
+
+# ĐỢT 2
+
+## Đ2.1. Kết luận
+
+1. **Đạt.** Không tìm thấy lỗ hổng phân quyền, rò dữ liệu giữa các đơn vị, chèn mã, giả mạo yêu cầu hay rò bí mật trong phần mã của đợt 2. Mọi lượt tấn công thử trên bản dựng thật đều bị chặn đúng tầng máy chủ (mục Đ2.5).
+2. **Bốn điều kiện "Đạt khi" của đợt 2 (đặc tả mục 15):** đạt cả bốn, với một điểm cần người dùng xác nhận ở điều kiện thứ ba (mục Đ2.2).
+3. **Test tự động:** từ 938 test (928 đạt, 10 hỏng có chủ ý) lên 1.361 test, đạt hết. Mười test hỏng đều do hợp đồng đổi ở đợt 2, không cái nào do mã sai (mục Đ2.4).
+4. **Cập nhật từ bản đợt 1:** thử lại độc lập trên hai cơ sở dữ liệu dựng bằng mã của commit đợt 1, gồm một cơ sở dữ liệu có 192 đơn vị nhập từ tệp Excel thật của Ban. Dữ liệu cũ còn nguyên từng byte; 79 việc tự nạp; chạy cài đặt lần hai không đổi gì (mục Đ2.6).
+5. **Ba phát hiện mức Thấp** (mục Đ2.3): nút "Tải tệp về" không đi qua lớp gọi API chung nên khi hết phiên hay tệp mất thì không có câu báo (D4-01); sau lỗi "dữ liệu đã thay đổi ở nơi khác", nút "Tải lại dữ liệu" không bỏ nội dung đang sửa nên lần lưu sau ghi đè thay đổi của phiên kia (D4-02); hướng dẫn tự thử đợt 2 có bảy chỗ không khớp màn hình, ba chỗ trong đó làm người thử không đi tiếp được hoặc phải đánh dấu "chưa đạt" oan (D4-03).
+6. **Việc còn lại, không chặn:** `frontend` sửa D4-01, D4-02; `ops-docs` sửa D4-03 và xem INFO-34; Leader hỏi người dùng về INFO-27, INFO-28, INFO-29; các ghi chú INFO-30 đến INFO-33 và INFO-35 để các agent liên quan cân nhắc. Những gì chưa kiểm chứng: mục Đ2.10.
+
+## Đ2.2. Bốn điều kiện "Đạt khi" của đợt 2
+
+| Điều kiện (đặc tả mục 15) | Kết quả | Bằng chứng người kiểm tự đo |
+|---|---|---|
+| Đủ 79 việc, đúng thời hạn | **Đạt** | Người kiểm tự lập bảng kỳ vọng từ đặc tả mục 6 (không lấy từ tệp JSON của kho) rồi so từng việc: 14 nhóm, 79 việc, 27 việc có thời hạn, đúng hạn từng việc; `batBuocBanPdf` chỉ ở CHUNG-01, `chiDanhDauMat` chỉ ở VPTU-01 (`tests/dot2-danh-muc.test.ts`, 37 test). Trên trình duyệt: trang Danh mục nhiệm vụ có dòng "Có 79 nhiệm vụ trong 14 nhóm.", 14 bảng, 79 dòng. Sau khi cập nhật hai cơ sở dữ liệu đợt 1: bảng `nhom_nhiem_vu` 14 dòng, `nhiem_vu` 79 dòng |
+| Mỗi loại đơn vị chỉ thấy đúng việc của mình | **Đạt** | Hàm thuần và API cho xã, phường; sở, ngành; từng nhóm riêng; nhóm miễn việc chung; đơn vị hai nhóm (`tests/dot2-danh-muc.test.ts`). Việc ngoài tập của đơn vị: đọc, ghi, tải tệp, lưu nháp, gửi đều 404 (đo trên bản dựng thật với BTC-01, VPTU-01, CHUNG-04). Với 192 đơn vị thật sau khi cập nhật: 166 xã, phường và 14 sở, ngành mỗi đơn vị 10 việc (4 việc có thời hạn); 12 cơ quan có việc riêng mỗi đơn vị từ 10 đến 23 việc; không đơn vị nào không có việc; không mã nhóm riêng nào nằm ngoài danh mục |
+| Việc quá hạn tự hiện | **Đạt, có một điểm cần người dùng xác nhận** | Việc đã khai "Chưa làm" hoặc "Đang làm" chuyển sang "Quá hạn" theo đồng hồ máy chủ mà không ai ghi gì; đúng ngày hạn vẫn còn hạn, sau một ngày là quá hạn (`tests/dot2-tinh-trang.test.ts`, 18 test). Trên trình duyệt: UBND-03 của Cơ quan Mẫu D nằm ở "Cần xử lý trước" với chữ "Quá hạn, chưa làm". **Điểm cần xác nhận (INFO-27):** việc mà đơn vị chưa khai gì, dù đã qua hạn, hiện nhãn "Chưa có số liệu" (vẫn nằm ở nhóm "Cần xử lý trước"), không hiện "Quá hạn". Đây là giả định số 1 của Leader ở `ARCHITECTURE.md` mục 17.10; mã làm đúng giả định đó |
+| Kế hoạch chỉ có số, ngày mà không có bản PDF thì không được tính hoàn thành | **Đạt** | CHUNG-01 chỉ có văn bản không tệp: tình trạng "Thiếu bản kế hoạch", đếm riêng, không gộp vào "Quá hạn"; gửi xác nhận bị máy chủ từ chối `409 INVALID_STATE` với đúng câu của kiến trúc; Phòng 2 không xác nhận được (`tests/dot2-tinh-trang.test.ts`, `tests/dot2-viec.test.ts`). Trên trình duyệt (Xã Mẫu 02): bấm "Gửi Phòng 2 xác nhận" thì không mở hộp hỏi, không gửi yêu cầu nào, hiện đúng câu "Chưa có bản PDF của kế hoạch nên chưa gửi xác nhận được. Tải bản PDF lên, hoặc đánh dấu 'Gửi theo đường văn bản mật' nếu kế hoạch là văn bản mật." Kế hoạch mật: chỉ dấu "Gửi theo đường văn bản mật", Phòng 2 phải tích "Đã nhận bản theo đường văn bản mật" mới xác nhận được |
+
+## Đ2.3. Phát hiện
+
+| Mã | Mức | Tệp, dòng | Tóm tắt | Người sửa |
+|---|---|---|---|---|
+| D4-01 | Thấp | `src/components/viec/minh-chung-viec.tsx:38-46`, `:161`; `app/lib/api-client.ts:176-193` | Nút "Tải tệp về" dùng liên kết thường, không dùng `fetch` → `blob` như kiến trúc quy định; khi hết phiên hoặc tệp mất thì không có câu báo nào | `frontend` |
+| D4-02 | Thấp | `src/components/viec/cap-nhat-viec.tsx`; `src/pages/viec-cua-don-vi.tsx` (hàm `onTaiLai`); `src/components/viec/minh-chung-viec.tsx` | Sau lỗi 409, "Tải lại dữ liệu" nạp bản mới nhưng giữ nội dung đang sửa và giữ câu báo; bấm "Lưu" lần nữa thì ghi đè thay đổi của phiên kia | `frontend` |
+| D4-03 | Thấp | `docs/HUONG-DAN-DUNG-THU-DOT-2.md:151`, `:211`, `:182`, `:122`, `:103`, `:154`, `:214`, `:197`, `:143`, `:10` | Bảy chỗ hướng dẫn tự thử không khớp màn hình; ba chỗ làm bước thử không làm theo được | `ops-docs` |
+| INFO-27 | INFO | `ARCHITECTURE.md` mục 17.10 điểm 1; `src/core/viec.ts` | Việc chưa khai mà đã qua hạn hiện "Chưa có số liệu", không hiện "Quá hạn": cần người dùng xác nhận | Leader |
+| INFO-28 | INFO | `src/components/viec/cap-nhat-viec.tsx`; `src/components/viec/thao-tac-tham-dinh.tsx` | Câu cảnh báo của đặc tả mục 12 có cạnh nút chọn tệp và trong khối thêm minh chứng, không có cạnh bốn ô viết còn lại | Leader, `frontend` |
+| INFO-29 | INFO | `ARCHITECTURE.md` mục 17.5 (dòng "Lý do hủy xác nhận không lưu...") | Lý do hủy xác nhận bắt buộc nhập nhưng không lưu ở đâu | Leader |
+| INFO-30 | INFO | xem chi tiết | Năm điểm nhỏ về giao diện | `frontend`, `ui-layout` |
+| INFO-31 | INFO | `src/models/duong-dan.ts:40`; `src/services/tep-service.ts`; `src/api/routes/tep.ts` | Bốn giới hạn đã biết của kho tệp | `core-lead`, `backend` |
+| INFO-32 | INFO | `src/api/server.ts`; `src/models/migration.ts` | Ba điểm nhỏ khi khởi động | `backend` |
+| INFO-33 | INFO | `src/hooks/use-ban-nhap.ts`; `src/hooks/use-het-phien.ts`; `src/api/routes/dot-2.ts` | Hai điểm nhỏ về bản nháp | `frontend`, `backend` |
+| INFO-34 | INFO | `docs/HUONG-DAN-CAP-NHAT.md:50-53`; `cai-dat.bat:13` | Hướng dẫn cập nhật không nói bước cài thư viện có cần mạng hay không | `ops-docs` |
+| INFO-35 | INFO | `src/services/viec-service.ts:72-92`; `app/lib/api-client.ts:233`; `src/core/permissions.ts:41-43` | Ba điểm chỉ thấy khi đọc mã, chưa tái hiện được bằng thao tác thật | `core-lead`, `frontend` |
+
+### D4-01 (Thấp, `frontend`): nút "Tải tệp về" không đi qua lớp gọi API chung
+
+- **Quy định:** `ARCHITECTURE.md` mục 17.6: tải tệp về bằng `fetch` → `blob` → liên kết tạm (như phiếu giao); mục 17.11 điểm 10: mọi chỗ ngoài việc tải tệp lên vẫn dùng `fetch` qua `api-client`.
+- **Thực tế:** hàm `taiVe()` ở `src/components/viec/minh-chung-viec.tsx:38-46` tạo một liên kết `<a href="/api/tep/<id>" download>` rồi bấm. Hàm tải bằng `blob` đã có sẵn ở `app/lib/api-client.ts` (`api.taiTep`) nhưng chỉ nhận lệnh POST.
+- **Tái hiện** (Chromium, bản dựng thật): đăng nhập Phòng 2, mở hồ sơ một đơn vị có tệp, xóa phiên ở máy chủ (hoặc chờ hết phiên), bấm "Tải tệp về". Trình duyệt tạo một lượt tải về mang tên dạng `<id>.json` rồi hỏng; trang đứng yên, không chuyển về trang Đăng nhập, không có câu báo. Tương tự khi tệp đã mất trên đĩa: câu "Tệp không còn trong kho. Báo quản trị." của máy chủ không bao giờ tới được người dùng.
+- **Tác động:** không ảnh hưởng bảo mật (máy chủ vẫn kiểm phiên và phạm vi; tệp trả về luôn là tệp đính kèm, có `nosniff` và CSP `sandbox`). Người dùng không biết vì sao không tải được. Khi còn phiên và tệp còn, nút chạy đúng: tệp tải về đúng từng byte, đúng tên.
+- **Đề nghị sửa:** thêm vào `api-client` một hàm tải `blob` bằng lệnh GET (dùng chung phần đọc `Content-Disposition` và xử lý 401, 404 sẵn có) rồi gọi hàm đó trong `taiVe()`. Sửa xong thử lại hai trường hợp trên.
+
+### D4-02 (Thấp, `frontend`): "Tải lại dữ liệu" sau lỗi 409 không bỏ nội dung đang sửa
+
+- **Tái hiện** (Chromium, bản dựng thật, hai phiên cùng một tài khoản đơn vị, cùng một việc):
+  1. Phiên A và phiên B cùng mở một việc đang "Chưa làm".
+  2. Phiên A chọn "Đang làm", bấm "Lưu": máy chủ ghi `DANG_LAM`, `phienBan` lên 2.
+  3. Phiên B (vẫn thấy "Chưa làm") bấm "Lưu": máy chủ trả `409 CONFLICT`, trang hiện đúng câu "Dữ liệu đã thay đổi ở nơi khác. Tải lại trang rồi làm lại." kèm nút "Tải lại dữ liệu".
+  4. Phiên B bấm "Tải lại dữ liệu": trang gọi lại API (nhận `phienBan` 2) nhưng các ô vẫn giữ giá trị cũ của phiên B, câu báo 409 và nút vẫn còn.
+  5. Phiên B bấm "Lưu" lần nữa: máy chủ nhận (vì `phienBan` nay khớp) và ghi `CHUA_LAM`, `phienBan` 3. Thay đổi của phiên A mất mà phiên B chưa hề thấy nó.
+- **Nguyên nhân:** `CapNhatViec` hiện `bieu = daSua ? f : banDau`; `onTaiLai` ở `src/pages/viec-cua-don-vi.tsx` chỉ gọi lại truy vấn, không đặt lại `daSua` và không xóa lỗi. Trang Số liệu nền làm đúng (`taiLaiHet()` ở `src/pages/so-lieu-nen.tsx` xóa lỗi, bỏ nội dung đang sửa rồi mới nạp lại).
+- **Tác động:** chỉ trong phạm vi một đơn vị (mỗi đơn vị một tài khoản), chỉ với nội dung chưa gửi Phòng 2; máy chủ vẫn chặn đúng (409 ở bước 3). Không phải lỗ hổng phân quyền. Tải lại cả trang bằng trình duyệt (đúng như câu báo nói) thì không gặp.
+- **Đề nghị sửa:** khi bấm "Tải lại dữ liệu" ở khối cập nhật việc và khối minh chứng: bỏ nội dung đang sửa (`setDaSua(false)`), xóa lỗi (`ghi.xoaLoi()`), rồi mới nạp lại, như trang Số liệu nền đã làm.
+
+### D4-03 (Thấp, `ops-docs`): hướng dẫn tự thử đợt 2 có bảy chỗ không khớp màn hình
+
+Người kiểm đi lại cả mười ba bài của `docs/HUONG-DAN-DUNG-THU-DOT-2.md` trên một cơ sở dữ liệu mới nạp dữ liệu mẫu, bằng Chromium, đúng từng bước và từng nhãn như tài liệu viết (bản tài liệu đọc lúc 13:28 đến 13:44 giờ UTC ngày 29/12/2026; mã băm ở mục Đ2.11). Bảng tình trạng ban đầu ở Phần A và phần lớn các bước đều khớp. Bảy chỗ không khớp:
+
+| Số | Dòng | Tài liệu viết | Thực tế đo được | Hậu quả với người thử |
+|---|---|---|---|---|
+| 1 | `:151` (Bài 8 bước 1), `:211` (Bài 13 bước 2) | Chọn "Hoàn thành", nhập ngày, bấm **Lưu**; hiện "Đã lưu tình trạng." | Khi đã chọn "Hoàn thành" thì **không có nút "Lưu"**; chỉ có "Gửi Phòng 2 xác nhận" (nút "Lưu" chỉ có khi chọn "Chưa làm" hoặc "Đang làm") | Không làm được bước này. Bước kế tiếp (gửi) vẫn làm được |
+| 2 | `:182` (Bài 10 bước 5) | Gõ `/viec-cua-don-vi/999`: "Không báo lỗi" | Trang vẫn là "Việc của đơn vị" của chính đơn vị, nhưng cuối danh sách có khối "Không tải được dữ liệu. Không tìm thấy việc này." kèm nút "Thử lại" | Người thử thấy câu lỗi, dễ đánh dấu "chưa đạt" dù hệ thống chặn đúng |
+| 3 | `:122` (Bài 6 bước 6) | Xóa hết ô số tiền, bấm "Gửi số liệu nền": trong khung có câu "Chưa nhập số tiền còn phải thu hồi. Không còn khoản nào thì nhập 0." | Câu đó chỉ hiện sau khi bấm **"Lưu nháp"** (khung "Kiểm tra trước khi gửi" tính trên dữ liệu đã lưu). Chỉ xóa ô thì khung không đổi | Làm đúng như viết thì không thấy câu |
+| 4 | `:103` (Bài 5 bước 4) | Bấm "Hồ sơ đơn vị", bấm "Cơ quan Mẫu D"; bấm "Hủy xác nhận" thì "mở ô Lý do hủy xác nhận" | Danh sách có 23 đơn vị, 20 đơn vị mỗi trang; Cơ quan Mẫu D ở trang 2 (phải bấm "Sau" hoặc gõ vào ô "Tìm theo tên đơn vị"). Ô "Lý do hủy xác nhận (bắt buộc)" hiện sẵn từ trước khi bấm | Phải tự tìm đơn vị |
+| 5 | `:154` (Bài 8 bước 4), `:214` (Bài 13 bước 5) | Không tích ô, bấm "Xác nhận" "rồi bấm Xác nhận trong hộp hỏi" | Khi chưa tích ô thì **không có hộp hỏi**; câu báo hiện ngay, không lệnh nào được gửi | Kết quả cuối giống tài liệu; chỉ thừa một thao tác |
+| 6 | `:197` (Bài 12 bước 2) | "Đặt mật khẩu mới rồi đăng nhập lại" | Đổi mật khẩu xong thì vào thẳng hệ thống, không phải đăng nhập lại | Không đáng kể |
+| 7 | `:143` (ghi chú Bài 7) | "Tên tệp tải về do máy chủ đặt. Tên gốc người dùng đặt chỉ để hiển thị." | Tệp tải về mang tên gốc đã làm sạch (ví dụ `tep-minh-hoa.pdf`); tên do máy chủ đặt là tên tệp trong kho, người dùng không thấy | Không đáng kể |
+
+- Dòng `:10` viết "Các bước dưới đây đã được đi lại trên máy chủ thử và trình duyệt." Với các chỗ số 1, 2, 3 thì câu này chưa đúng.
+- **Đề nghị sửa:** sửa bảy chỗ theo cột "Thực tế đo được"; riêng chỗ số 1 bỏ thao tác "bấm Lưu" và dòng "Đã lưu tình trạng." ở hai bài. Sửa xong đi lại Bài 5, 6, 8, 10, 13.
+- Các tài liệu còn lại (`docs/HUONG-DAN-CAP-NHAT.md`, phần đổi của `docs/HUONG-DAN-CAI-DAT.md`, `README.md`, `.env.example`, `mocks/README.md`): khớp hành vi đo được, không có mật khẩu, lời nói về các đợt sau khớp bảng đợt của đặc tả mục 15 (mục Đ2.8).
+
+### Ghi chú INFO (không tính vào kết luận)
+
+- **INFO-27 (Leader hỏi người dùng).** Đặc tả mục 8 viết "Quá hạn" do hệ thống tự gắn khi đã qua thời hạn mà chưa hoàn thành. Mã (theo giả định số 1 ở `ARCHITECTURE.md` mục 17.10) chỉ gắn "Quá hạn" cho việc đã khai "Chưa làm" hoặc "Đang làm"; việc chưa khai gì thì hiện "Chưa có số liệu" dù đã qua hạn, và vẫn xếp ở nhóm "Cần xử lý trước". Đã đo: Cơ quan Mẫu A có CHUNG-03 (hạn 30/09/2026) chưa khai, API trả `CHUA_CO_SO_LIEU`. Hai cách hiểu đều có cơ sở (đặc tả mục 5.3 đếm "chưa có số liệu" thành nhóm riêng), nên cần người dùng quyết.
+- **INFO-28 (Leader, `frontend`).** Câu "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." hiện đúng nguyên văn cạnh nút "Chọn tệp PDF" và trong khối "Thêm minh chứng" (đúng `ARCHITECTURE.md` mục 17.3.8). Câu này **không** hiện cạnh bốn ô viết khác của đợt 2: "Lý do chậm", "Lý do không phát sinh", "Ý kiến trả lại", "Lý do hủy xác nhận". Đặc tả mục 12 yêu cầu câu cảnh báo ở các ô viết; Leader cân nhắc có thêm hay không.
+- **INFO-29 (Leader hỏi người dùng).** Ô "Lý do hủy xác nhận (bắt buộc)" bắt Phòng 2 phải gõ, nhưng theo `ARCHITECTURE.md` mục 17.5 lý do này không lưu vào bảng nghiệp vụ và nhật ký chỉ ghi là có hủy. Đã đo: sau khi hủy, không trang nào hiện lại lý do. Người gõ có thể tưởng lý do được giữ.
+- **INFO-30 (`frontend`, `ui-layout`).** Năm điểm nhỏ về giao diện, không ảnh hưởng dữ liệu:
+  1. Trang Chờ xác nhận: thẻ chưa chọn có `aria-controls="noi-dung-so-lieu"` trỏ tới một vùng không có trong trang lúc đó.
+  2. Hồ sơ của đơn vị nhóm VPTU: mã việc trong bảng "Việc mỗi quý" bị xuống dòng thành "CHUNG-" và "03".
+  3. Trang Số liệu nền hiện "Hạn nộp 15/03/2027" mà không có phần "còn N ngày" như mẫu ở `GIAO-DIEN.md` mục 6.
+  4. Việc đang chờ xác nhận mà đơn vị khai xong sau hạn có thêm nhãn "! Hoàn thành chậm" kiểu cảnh báo; bảng nhãn ở `GIAO-DIEN.md` mục 11.2 chỉ có "Hoàn thành chậm" kiểu đạt, không ký hiệu.
+  5. Khung "Kiểm tra trước khi gửi" của trang Số liệu nền chỉ tính trên dữ liệu đã lưu; sửa ô mà chưa bấm "Lưu nháp" thì khung chưa đổi (xem D4-03 chỗ số 3).
+- **INFO-31 (`core-lead`, `backend`).** Giới hạn đã biết của kho tệp:
+  1. `THU_MUC_TEP` chỉ bị từ chối khi nằm trong sáu thư mục `dist`, `public`, `src`, `app`, `node_modules`, `prisma`. Đặt trong `tests`, `mocks`, `docs`, `scripts` hay ở gốc `nq04` vẫn được nhận, và liên kết tượng trưng không được phân giải. Các thư mục này không được phục vụ tĩnh nên không lộ tệp; rủi ro chỉ là tệp minh chứng nằm lẫn trong kho mã.
+  2. Cả hệ thống nhận tối đa bốn lượt tải lên cùng lúc, mỗi lượt có thể kéo dài tới 5 phút. Bốn tài khoản cố ý gửi thật chậm có thể làm các đơn vị khác nhận câu 429 trong thời gian đó (chỉ ảnh hưởng việc tải tệp).
+  3. Lệnh tải lên bị từ chối sau khi đã bắt đầu nhận thân vẫn đọc bỏ phần thân còn lại (tối đa 20 MB) trước khi trả lời.
+  4. Kho chỉ kiểm vỏ PDF (mở đầu `%PDF-`, có `%%EOF` trong 1.024 byte cuối), không quét nội dung. Một tệp PDF có nhúng HTML hay script vẫn được nhận; khi trả về, tệp luôn là tệp đính kèm, có `nosniff` và CSP `sandbox` nên không chạy được trong trang (có test). Đúng giả định số 10 ở mục 17.10.
+- **INFO-32 (`backend`).** Khi khởi động: (1) `DATABASE_URL` trỏ tới một tệp chưa có thì một tệp cơ sở dữ liệu rỗng được tạo trước khi máy chủ từ chối chạy; (2) cơ sở dữ liệu có thêm một migration mà mã không biết (bản mã cũ hơn dữ liệu) vẫn khởi động bình thường; (3) khi không có tệp tạm nào để dọn thì không có dòng nhật ký kỹ thuật nào nói đã dọn.
+- **INFO-33 (`frontend`, `backend`).** Bản nháp: (1) nội dung gõ trong khoảng dưới 20 giây cuối trước khi máy ngủ hoặc hết phiên có thể chưa kịp tự lưu, trong khi câu báo hết phiên vẫn nói nội dung đã được lưu nháp; (2) tài khoản không phải Đơn vị cũng lưu được bản nháp khóa `so-lieu-nen` của chính mình (vô hại: bản nháp chỉ thuộc tài khoản đã gửi, có trần kích thước và số lượng).
+- **INFO-34 (`ops-docs`).** `cai-dat.bat` bước 1 chạy `npm ci`, tức cài lại toàn bộ thư viện. `docs/HUONG-DAN-CAP-NHAT.md` Bước 4 không nói máy có cần mạng lúc cập nhật hay không; `README.md` chỉ nói cần mạng một lần khi cài đặt. Người kiểm chưa thử cập nhật trên máy không có mạng.
+- **INFO-35 (`core-lead`, `frontend`).** Ba điểm chỉ thấy khi đọc mã; người kiểm chưa tạo được tình huống thật để tái hiện, nên chỉ ghi để các agent cân nhắc:
+  1. `src/services/viec-service.ts:72-92`: việc đã khai được đọc lại theo tập việc **hiện tại** của đơn vị. Nếu loại hoặc nhóm riêng của một đơn vị đổi sau khi đơn vị đã khai một việc, việc nằm ngoài tập mới sẽ trả 404 cho cả đơn vị lẫn người của Ban, dù bản ghi và tệp vẫn nằm trong cơ sở dữ liệu và kho tệp.
+  2. `app/lib/api-client.ts:233`: khi tải tệp lên bị lỗi, câu báo được đọc qua `new Response(..., { status })`. Với mã trạng thái không được phép có thân (ví dụ 304) hoặc ngoài khoảng 200 đến 599, lệnh này ném lỗi và lượt tải lên không bao giờ báo xong hay hỏng. Máy chủ của hệ thống không trả các mã đó cho lệnh tải tệp; chỉ có thể gặp nếu sau này đặt một máy trung gian ở giữa.
+  3. `src/core/permissions.ts:41-43`: `coQuyen()` với tên quyền lạ kiểu `__proto__` ném lỗi thay vì trả `false` như chú thích của hàm. Kết quả vẫn là từ chối; tên quyền chỉ lấy từ cơ sở dữ liệu (kiểu liệt kê), người dùng không đưa vào được.
+- **Ghi chú khác, đúng thiết kế, không cần sửa:** máy chủ không kiểm `Referer` (kiểm `X-CSRF-Token`, `Origin`, `Sec-Fetch-Site` theo `ARCHITECTURE.md` mục 6.4); địa chỉ `/api/...` không tồn tại trả 404 cả khi chưa đăng nhập; ô "Cần nộp" của CHUNG-02 khác chữ đặc tả theo mục 17.11 điểm 1; khi khôi phục bản nháp, từng trường được kiểm kiểu nên khóa lạ kiểu `__proto__` không có tác dụng.
+
+## Đ2.4. Test tự động (Việc 1)
+
+| | Số tệp | Số test | Đạt | Hỏng |
+|---|---|---|---|---|
+| Lúc nhận việc | 22 | 938 | 928 | 10 |
+| Hiện tại | 32 | 1.361 | 1.361 | 0 |
+
+**Mười test hỏng lúc nhận việc.** Người kiểm xét từng cái: cả mười đều hỏng vì hợp đồng đổi có chủ ý ở đợt 2, không cái nào vì mã sai. Cách sửa không hạ chuẩn:
+
+| Tệp | Số test | Hợp đồng đổi | Cách sửa test |
+|---|---|---|---|
+| `tests/du-lieu-mau.test.ts` | 1 | Kết quả nạp có thêm số việc, số số liệu nền; 23 đơn vị, 8 tài khoản thử | Đổi số kỳ vọng; thêm tệp `tests/dot2-du-lieu-mau.test.ts` kiểm phần mới |
+| `tests/du-lieu-vao.test.ts` | 1 | `src/services/tep-service.ts` được ghi tệp PDF vào kho | Chỉ nới đúng tệp này; mọi tệp khác vẫn bị cấm ghi đĩa |
+| `tests/lenh-may-chu.test.ts` | 1 | Cài đặt ghi thêm dòng nhật ký `danh_muc.khoi_tao` | Thêm dòng này vào kỳ vọng |
+| `tests/nhat-ky.test.ts` | 2 | Bảng mã hành động nhiều hơn | Kịch bản "mỗi hành động có ít nhất một dòng" chạy đủ hành động mới |
+| `tests/phan-quyen.test.ts`, `tests/helpers/bang-endpoint.ts` | 2 | Thêm mọi đường dẫn ở mục 17.5 và quyền ở mục 17.4 | Bảng endpoint và ma trận quyền thêm đủ; tệp này từ 134 lên 275 test |
+| `tests/quet-tinh.test.ts` | 3 | `app/lib/api-client.ts` được dùng `XMLHttpRequest` cho đúng việc tải tệp lên; có `.gitattributes` và một tệp PDF mẫu; `.env.example` có ba biến mới | Nới đúng một tệp và kiểm trong tệp đó chỉ gọi cùng nguồn, có `X-CSRF-Token`; ghim mã băm tệp PDF mẫu; thêm ba biến |
+
+**Mười tệp test mới, 231 test:**
+
+| Tệp | Số test | Nội dung |
+|---|---|---|
+| `tests/dot2-danh-muc.test.ts` | 37 | Danh mục so với đặc tả mục 6; khởi tạo danh mục; tập việc theo loại đơn vị (hàm thuần và qua API) |
+| `tests/dot2-tinh-trang.test.ts` | 18 | `daQuaHan()` ở ranh giới ngày; bảng đầy đủ của `tinhTrangViec()`; "Thiếu bản kế hoạch"; quá hạn tự hiện theo đồng hồ |
+| `tests/dot2-viec.test.ts` | 43 | Lưu, gửi hoàn thành, gửi không phát sinh; khóa lạc quan `phienBan` và hai yêu cầu cùng lúc; minh chứng; VPTU-01; bảng "Đã nhận bản theo đường văn bản mật" (mục 17.11 điểm 16); xác nhận, trả lại, hủy xác nhận; quy tắc hai người; hàng chờ của Phòng 2 |
+| `tests/dot2-tep.test.ts` | 49 | Nhận và từ chối tệp; biên 100 byte và 20 MB; tên tệp lạ; header khi tải về và phạm vi; cổng phiên, CSRF, quyền, đổi mật khẩu trên lệnh thân thô; hạn mức 507 (mỗi đơn vị và toàn kho); ngắt giữa chừng, đồng thời (socket thô trên máy chủ HTTP thật); dọn kho khi khởi động; thư mục cấm |
+| `tests/dot2-so-lieu-nen.test.ts` | 23 | Ô trống khác số 0; điều kiện gửi; đơn vị không nhập số; xác nhận, trả lại, hủy; hai người; kỳ khóa hoặc chưa mở |
+| `tests/dot2-ban-nhap.test.ts` | 14 | Khóa lạ → 400; việc ngoài đơn vị → 404; tài khoản khác không đọc được; trần kích thước và số lượng |
+| `tests/dot2-so-ngay.test.ts` | 21 | "1.234,5" đúng, "1,234.5" sai, số âm, quá ba chữ số thập phân, trần; ngày không có thật; `ngayHaiChuSoTrongChu()` |
+| `tests/dot2-pham-vi.test.ts` | 6 | Đơn vị B không đọc, không ghi được gì của đơn vị A; người của Ban xem đúng mức |
+| `tests/dot2-khoi-dong.test.ts` | 8 | Cơ sở dữ liệu đợt 1: máy chủ từ chối chạy, đúng câu, mã thoát 1; cài đặt cập nhật, chạy lại không đổi gì; khởi động khi danh mục trống |
+| `tests/dot2-du-lieu-mau.test.ts` | 12 | Nạp đủ dữ liệu mẫu đợt 2; nạp lỗi giữa chừng thì hủy cả lượt, kể cả tệp; xóa dữ liệu mẫu xóa hết phần đợt 2 |
+
+192 test còn lại nằm ở các tệp sẵn có được mở rộng (bảng phân quyền trên mọi endpoint cho bốn quyền và người chưa đăng nhập, CSRF và kiểm cùng nguồn trên các lệnh ghi mới, nhật ký, quét tĩnh).
+
+Bộ test chạy từ đầu trên máy sạch, không dùng tệp thật của Ban, không dùng `nq04/du-lieu/`, không để lại tệp trong kho mã; mật khẩu trong test sinh ngẫu nhiên lúc chạy. Trong lúc làm có một test hỏng vì test sai (phép dò số điện thoại bắt nhầm mười chữ số liền nhau trong một mã băm SHA-256 ghim ở test mới); đã sửa ở phía test bằng cách bỏ các chuỗi 64 ký tự hex trước khi dò.
+
+## Đ2.5. Kiểm trên bản dựng thật (Việc 2)
+
+Máy chủ do người kiểm tự dựng từ một bản sao của thư mục `nq04` (dựng trong thư mục tạm ngoài kho mã, nên `nq04/dist` không bị đụng), cổng 3110, `NODE_ENV=production`; `DATABASE_URL` và `THU_MUC_TEP` đều trỏ vào thư mục tạm. Cài đặt và nạp dữ liệu mẫu bằng chính hai lệnh `cai-dat` và `du-lieu-mau`: 14 nhóm, 79 nhiệm vụ; 23 đơn vị mẫu, 25 tài khoản mẫu, 35 việc, 19 minh chứng, 7 tệp, 4 số liệu nền; 8 tài khoản thử. Thư mục `nq04/du-lieu/` trống trước và sau khi kiểm. Trình duyệt: Chromium qua Playwright.
+
+### Đ2.5.1. Header và khi chưa đăng nhập
+
+- Header trên mọi phản hồi: CSP `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cache-Control: no-store` trên API; không có `X-Powered-By`. Cookie phiên: `HttpOnly`, `SameSite=Strict`.
+- 28 lệnh gọi tới các đường dẫn của đợt 2 khi chưa đăng nhập: cả 28 trả `401 UNAUTHENTICATED`.
+- 15 đường dẫn thử lấy tệp tĩnh hoặc thoát thư mục (tệp cơ sở dữ liệu, `package.json`, lược đồ Prisma, tệp PDF mẫu, đường dẫn có `..` mã hóa): đều 404, 401 hoặc trang vỏ của ứng dụng; không lộ cơ sở dữ liệu, tệp PDF hay mã nguồn.
+- Trên trình duyệt: sáu địa chỉ của đợt 2 khi chưa đăng nhập đều chuyển về trang Đăng nhập, không lộ nội dung.
+
+### Đ2.5.2. Phân quyền và phạm vi đơn vị (IDOR)
+
+17 phép thử, đạt cả 17:
+
+- Tệp của đơn vị A: đơn vị khác và Quản trị nhận 404, thân phản hồi giống từng byte với trường hợp mã tệp không tồn tại; đơn vị chủ tệp, Phòng 2 và Lãnh đạo nhận 200.
+- Đơn vị khác gắn tệp vào hoặc xóa minh chứng của đơn vị A: 404, không có tệp mới trong kho.
+- Đơn vị khác đọc việc hoặc số liệu nền của đơn vị A qua đường dẫn của Ban: 403; đọc hồ sơ đơn vị A: 404.
+- Đơn vị, Quản trị, Lãnh đạo gọi lệnh thẩm định: 403. Quản trị đọc việc, số liệu nền, hàng chờ: 403. Phòng 2 và Lãnh đạo sửa nội dung của đơn vị: 403.
+- Việc ngoài tập của đơn vị (BTC-01, VPTU-01, CHUNG-04 với một xã): đọc, ghi, tải tệp, lưu nháp, gửi đều 404.
+- Chèn `donViId` vào thân hoặc chuỗi truy vấn: 400.
+- Bản nháp: tài khoản khác không đọc, không ghi, không xóa được.
+- Không có header CORS nào trên phản hồi của lệnh dò trước.
+- Trên trình duyệt, gõ thẳng địa chỉ ngoài quyền với cả bốn quyền: trang "Không có quyền" hoặc "Không tìm thấy trang", không có nội dung; thanh mục đúng quyền (Lãnh đạo không có "Chờ xác nhận"; Quản trị không có mục nào về việc và số liệu; hồ sơ đơn vị dưới quyền Quản trị chỉ có phần thông tin đơn vị).
+
+### Đ2.5.3. CSRF và kiểm cùng nguồn
+
+10 lệnh ghi mới (gồm cả hai lệnh tải tệp thân thô) × 13 kiểu giả mạo (thiếu mã, sai mã, mã của phiên khác, `Origin` lạ, `Origin` rỗng kiểu `null`, `Sec-Fetch-Site` khác `same-origin`, đổi phương thức, đổi kiểu nội dung và các tổ hợp) = 130 yêu cầu: **cả 130 trả `403 CSRF_INVALID`**; trạng thái dữ liệu không đổi, không có tệp nào xuống đĩa.
+
+### Đ2.5.4. XSS lưu trữ
+
+Gieo chuỗi tấn công (thẻ `<script>`, `<img onerror>`, `<svg onload>`, thuộc tính sự kiện, liên kết `javascript:`) vào mọi ô chữ mới: lý do chậm, lý do không phát sinh, số văn bản, trích yếu, ý kiến trả lại (việc và số liệu nền), lý do hủy xác nhận, hai tên tệp `X-Ten-Tep` thù địch, nội dung và khóa bản nháp. Mở 21 trang với cả bốn quyền:
+
+- Không đoạn mã nào chạy; 0 phần tử `img`, `script`, `svg`, `iframe` hay thuộc tính sự kiện bị chèn; 0 hộp thoại; 0 lỗi trang.
+- **0 vi phạm CSP. 0 yêu cầu ra ngoài máy chủ.**
+- 8 trang hiện các chuỗi này dưới dạng chữ thường. Tên tệp được làm sạch (bỏ `<`, `>`, `"` và ký tự đảo chiều chữ).
+- Bộ nhớ trình duyệt với cả bốn quyền: `localStorage` chỉ có một khóa mốc thời gian hoạt động (13 chữ số); `sessionStorage` trống; không IndexedDB, không Cache, không service worker; `document.cookie` rỗng.
+- Tải tệp về: `Content-Type: application/pdf`, `Content-Disposition: attachment` (tên trong dấu nháy luôn là `tep-<id>.pdf`, tên gốc chỉ nằm trong `filename*` đã mã hóa), `nosniff`, `Content-Security-Policy: sandbox; default-src 'none'`, `no-store`.
+
+### Đ2.5.5. Đặc tả mục 12, mục 1 và mục 14
+
+- Câu cảnh báo của mục 12 hiện đúng nguyên văn cạnh nút "Chọn tệp PDF" và trong khối "Thêm minh chứng" (xem INFO-28 về các ô viết còn lại).
+- VPTU-01 (người kiểm tự tạo một đơn vị mẫu nhóm này trong cơ sở dữ liệu tạm): không có ô chọn tệp, không có ô số văn bản, ngày, trích yếu; chỉ có nút đánh dấu "Gửi theo đường văn bản mật". Đi hết luồng: đơn vị đánh dấu và gửi; Phòng 2 chưa tích "Đã nhận bản theo đường văn bản mật" thì có câu báo và không xác nhận được; tích rồi thì "Đã xác nhận.", việc thành "Hoàn thành đúng hạn".
+- Không trang nào có chữ hay bảng xếp hạng đơn vị (dò chữ trên mọi trang đã mở).
+- Dải "Số liệu minh họa" và dòng ở chân trang có trên mọi trang đã đo.
+- Số 0 hiện "0"; ô chưa có số hiện "Chưa có số liệu"; số thập phân hiện dấu phẩy ("125,5").
+
+### Đ2.5.6. Bảng rà `GIAO-DIEN.md` mục 19 cho các trang mới
+
+| Điểm | Kết quả đo |
+|---|---|
+| 1, 2, 3, 4 (dải minh họa, cỡ chữ, chiều cao ô và nút, tràn ngang) | 96 lượt đo: 7 tài khoản (có đơn vị nhóm VPTU và nhóm miễn việc chung) × các trang việc (danh sách, đang sửa, đã chọn "Hoàn thành", chỉ xem), số liệu nền (sửa, xem), chờ xác nhận (hai thẻ và hai trang chi tiết), hồ sơ đơn vị, danh mục nhiệm vụ × 1440, 1024, 390, 320 px. **0 trang tràn ngang, 0 chữ dưới 16 px, 0 ô hay nút dưới 44 px**, dải minh họa có đủ |
+| 5 (tương phản) | 10 trang, từ 49 đến 411 đoạn chữ mỗi trang: không cặp chữ và nền nào dưới 4,5:1 (3:1 với chữ lớn) |
+| 6 (không gọi ra ngoài) | 0 yêu cầu ra ngoài ở mọi lượt |
+| 7 (không xếp hạng) | Đạt (mục Đ2.5.5) |
+| 9, 10 (ngày, số) | Không ngày kiểu ISO, không số kiểu "1,234" trên 10 trang. Ngày chưa đủ hai chữ số chỉ có 5 chỗ, đều nằm trong câu nhiệm vụ nguyên văn đặc tả ở trang Danh mục nhiệm vụ (ngoại lệ đã chốt, mục 17.11 điểm 19); dòng thời hạn hiện đủ hai chữ số (điểm 13) |
+| 11, 12 (số 0, trạng thái có chữ) | Đạt. Hơn 20 kiểu nhãn gặp trên các trang đợt 2 đều có chữ; nhãn lỗi và cảnh báo có ký hiệu × và ! (xem INFO-30 điểm 4) |
+| 15 (câu cảnh báo mục 12) | Đạt ở tệp và khối minh chứng (INFO-28) |
+| 16, 17 (lỗi cạnh ô, `aria-invalid`) | Gửi "Hoàn thành" khi thiếu ngày: ô "Ngày xong thực tế" có `aria-invalid` và `aria-describedby` trỏ tới "Ghi ngày xong thực tế."; nhập "-5" vào ô số: "Không nhận số âm."; nhập "1,234.5": "Số chưa đúng dạng. Ví dụ đúng: 1.234,5" |
+| 18 (Tab hai chiều, viền tiêu điểm) | Trang việc đang sửa, số liệu nền đang sửa, chờ xác nhận (danh sách và chi tiết), hồ sơ đơn vị, danh mục nhiệm vụ ở 1440, 1024, 390 px: mọi điểm dừng có viền tiêu điểm từ 3 px; không điểm nào bị dải dính đáy che hoàn toàn |
+| 19 (nút "Mục" trên điện thoại) | Ở 390 px với hai quyền: Tab tới được nút; Enter mở, tiêu điểm vào mục đầu, Tab không ra khỏi lớp phủ; Esc đóng và trả tiêu điểm về nút; phím cách mở; mọi mục cao từ 44 px; có đủ mục của đợt 2 |
+| 20 (in) | Chỉ đo kiểu in của trang hồ sơ đơn vị: chữ đen nền trắng, thanh mục ẩn. Các trang khác chưa đo (mục Đ2.10) |
+| 24 (không có trang công khai) | Đạt (mục Đ2.5.1) |
+| 25 (phông) | Chỉ hai họ Noto Serif và Source Sans 3; cả hai đã nạp, có đủ dấu tiếng Việt |
+| 27, 29 (huy hiệu, bản đồ) | Không ảnh, không `canvas`; ô huy hiệu chỉ có chữ "Chỗ đặt huy hiệu (chờ Ban cung cấp)" |
+| 30 (nhãn đúng bảng mục 11) | Khớp, trừ điểm ở INFO-30 mục 4 |
+
+Bàn phím khác: nhóm nút chọn tình trạng có tên "Tình trạng", đổi bằng phím mũi tên; chọn một việc bằng Enter thì tiêu điểm chuyển sang vùng cập nhật; hộp xác nhận mở với tiêu điểm ở nút "Hủy", giữ tiêu điểm trong hộp, Esc đóng và trả tiêu điểm, không gửi gì; các thẻ đổi bằng mũi tên, Home, End và có `aria-selected`.
+
+Các điểm 8, 13, 14, 21, 22, 23, 26, 28 thuộc trang tổng hợp hoặc đã kiểm ở đợt 1 và không đổi ở đợt 2; lượt này không đo lại.
+
+### Đ2.5.7. Các luồng Leader yêu cầu thử lại
+
+| Luồng | Kết quả đo |
+|---|---|
+| Hết phiên khi đang nhập dở (máy chủ chạy với `SESSION_IDLE_MINUTES=1`) | Sau 20 giây ngừng gõ có dòng "Đã lưu nháp lúc ..."; bản nháp không nằm trong bộ nhớ trình duyệt. Sau 60 giây không thao tác: về trang Đăng nhập với câu "Phiên làm việc đã hết vì không thao tác trong 1 phút. Nội dung đang nhập dở đã được lưu nháp."; cookie cũ nhận 401; bấm nút lùi không thấy lại nội dung; bản nháp nằm ở máy chủ, chưa thành dữ liệu chính thức. Đăng nhập lại: "Đã khôi phục nội dung nhập dở, tự lưu lúc ..."; "Bỏ nội dung nhập dở" trả ô về giá trị đã lưu và xóa bản nháp ở máy chủ |
+| VPTU-01 | Đạt (mục Đ2.5.5) |
+| Chặn ở trình duyệt trước khi gửi | Tệp không phải `.pdf`: "Chỉ nhận tệp PDF (đuôi .pdf)."; tệp trống: "Tệp đang trống."; quá 20 MB: "Tệp vượt quá 20 MB."; không yêu cầu nào được gửi |
+| Tệp giả đuôi `.pdf` | Máy chủ từ chối, trang hiện "Tệp này không phải PDF hợp lệ. Mở tệp rồi lưu hoặc in lại thành PDF, sau đó tải lên lại." |
+| Tải lên chậm | Hiện "Đang tải lên ... Xin chờ.", phần trăm, vùng `aria-live`, nút hủy; hủy thì tệp tạm bị xóa |
+| 409 | Đúng câu "Dữ liệu đã thay đổi ở nơi khác. Tải lại trang rồi làm lại." và nút "Tải lại dữ liệu" (xem D4-02) |
+| 413 | Phản hồi thật của máy chủ hiện thành "Tệp vượt quá 20 MB." |
+| 429 | "Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp." |
+| 507 (máy chủ chạy với `TEP_MOI_DON_VI_MB=1`) | "Dung lượng tệp của đơn vị đã đầy. Xóa bớt tệp không cần hoặc báo Ban Nội chính."; tệp không được lưu, không còn tệp tạm |
+
+## Đ2.6. Cập nhật từ bản đợt 1
+
+Người kiểm lấy mã của commit đợt 1 (`a95a81b`) ra một thư mục tạm bằng `git worktree` (không đổi nhánh của kho; đã gỡ sau khi xong), dùng mã đó dựng hai cơ sở dữ liệu:
+
+- **A:** cài đặt rồi nạp dữ liệu mẫu đợt 1: 20 đơn vị, 23 tài khoản, 2 dòng nhật ký.
+- **B:** cài đặt rồi nhập tệp Excel thật của Ban qua API của bản đợt 1: xem trước 195 dòng (192 sẽ tạo, 3 không cấp, 0 lỗi), thực hiện tạo 192 đơn vị; 193 tài khoản, 3 dòng nhật ký. Chỉ ghi số đếm; tên thật không được in ra hay ghi vào đâu.
+
+Rồi chạy bản đợt 2 lên từng cơ sở dữ liệu:
+
+| Bước | A (dữ liệu mẫu đợt 1) | B (192 đơn vị thật) |
+|---|---|---|
+| Khởi động máy chủ đợt 2 khi chưa cập nhật | Mã thoát 1; không in gì ra đầu ra chuẩn; đầu ra lỗi đúng một câu "Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại."; cơ sở dữ liệu không đổi | Như A |
+| `npm run cai-dat` lần 1 | "Đã nạp danh mục: 14 nhóm, 79 nhiệm vụ." và "Tài khoản quantri đã có. Không thay đổi gì."; thêm 8 bảng của đợt 2; nhật ký thêm đúng 1 dòng `danh_muc.khoi_tao` | Như A |
+| Dữ liệu cũ | `don_vi` 20, `tai_khoan` 23, 2 dòng nhật ký cũ: còn nguyên từng byte (so từng dòng với bản sao chụp trước khi cập nhật) | `don_vi` 192, `tai_khoan` 193, `lo_nhap` 1, `phien_dang_nhap` 1: dấu vân tay của từng bảng trước và sau giống nhau |
+| `npm run cai-dat` lần 2 | Không bảng nào đổi | Không bảng nào đổi |
+| Toàn vẹn | `integrity_check` đạt; `foreign_key_check` 0 dòng; tệp migration đợt 1 không bị sửa (cùng mã kiểm) | Như A |
+| Máy chủ đợt 2 sau cập nhật | Khởi động được. Quản trị đăng nhập bằng mật khẩu đã đặt ở đợt 1. Tài khoản mẫu tạo ở đợt 1 đăng nhập bằng mật khẩu tạm của đợt 1, bị buộc đổi mật khẩu, đổi xong đọc được việc đợt 2. Nạp dữ liệu mẫu đợt 2: "Đã tạo 3 đơn vị mẫu, 3 tài khoản mẫu. Đã có sẵn: 22.", 35 việc, 4 số liệu nền; tổng 23 đơn vị | Khởi động được. Quản trị đăng nhập bằng mật khẩu đợt 1; API báo 192 đơn vị (166 xã, phường; 14 sở, ngành; 12 cơ quan có việc riêng), 193 tài khoản, danh mục 14 nhóm và 79 nhiệm vụ. Tập việc của cả 192 đơn vị tính được (mục Đ2.2) |
+
+Ghi chú: ở lượt đầu với B, lệnh cài đặt trả "Hệ thống đang chạy. Đóng cửa sổ chay.bat rồi chạy lại." vì máy chủ đợt 1 của người kiểm còn giữ cơ sở dữ liệu; đây là hành vi đúng. Sau khi tắt máy chủ đó, các bước chạy như bảng.
+
+## Đ2.7. Rà tĩnh (Việc 3)
+
+- **Tên thật.** Quét mọi tệp của `nq04/` (trừ `node_modules`, `dist`, mã sinh tự động) với tên của mọi đơn vị trong tệp thật (cả 195 dòng), phần tên riêng và tên đăng nhập suy ra từ tên: **0 trùng với 166 xã, phường**; không dòng nào của báo cáo này trùng. Các chuỗi trùng còn lại đều là tên cơ quan hoặc cụm từ chung có trong chính câu chữ của đặc tả và trong mã nhóm, tên nhóm, tên việc của danh mục (`prisma/du-lieu-goc/danh-muc-nhiem-vu.json`, `ARCHITECTURE.md`, `GIAO-DIEN.md`, một dòng của hướng dẫn tự thử, tệp mẫu giao diện, test danh mục của người kiểm). Đây là dữ liệu danh mục, được phép theo mục 17.2 và 17.11 điểm 8.
+- **Tệp thật và đặc tả.** Không tệp nào trong kho trùng mã băm với tệp Excel thật hay tệp đặc tả; không tệp nào chứa dòng tiêu đề của đặc tả; trong 262 dòng dài của đặc tả, mỗi tệp của kho trùng nhiều nhất 1 dòng (câu trích có chủ ý).
+- **Tệp nhị phân.** Chỉ có `mocks/tep-minh-hoa.pdf` (619 byte, một trang, chữ "TEP MINH HOA - KHONG PHAI VAN BAN THAT"; không siêu dữ liệu tác giả, không JavaScript, không hành động mở, không tệp nhúng, không liên kết). Không có tệp cơ sở dữ liệu, `.env`, khóa hay tệp nén.
+- **Bí mật.** `tests/bi-mat.test.ts` và `tests/quet-tinh.test.ts` (52 test) đạt; các tệp test mới không có mật khẩu ghi cứng, không có đường dẫn nội bộ. Mật khẩu tạm của dữ liệu mẫu không nằm trong cơ sở dữ liệu ở dạng đọc được (có test).
+- **Mẫu mã nguy hiểm.** Không `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `window.open`, `target="_blank"`, `javascript:` trong mã giao diện. `localStorage` chỉ dùng cho mốc thời gian hoạt động. Gọi mạng chỉ ở `app/lib/api-client.ts`. SQL thô chỉ là các câu hằng (PRAGMA và đọc bảng migration). Lệnh hệ thống chỉ có một chỗ ở `scripts/cai-dat.ts` (chạy `prisma migrate deploy`, đối số cố định).
+- **Trang mẫu giao diện** (`src/components/ui/_mau/`) không được nối vào bộ định tuyến và không nằm trong bản dựng.
+- **Phụ thuộc.** `package.json` và `package-lock.json` không đổi so với bản đợt 1: không có phụ thuộc mới. `npm audit --omit=dev`: **0 lỗ hổng** (đo ngày 29/12/2026).
+- **Bốn tệp `.bat`:** không đổi so với bản đợt 1; mọi dòng kết thúc bằng CRLF. **`.gitattributes`** (mới): `*.bat -text` giữ nguyên từng byte, `*.pdf` và các loại nhị phân khác đặt `binary`; `git ls-files --eol` báo bốn tệp `.bat` là CRLF ở cả chỉ mục và thư mục làm việc.
+
+## Đ2.8. Tài liệu (kiểm sau cùng)
+
+Đọc lúc 13:28 đến 13:44 giờ UTC ngày 29/12/2026. Lần sửa cuối của các tệp tài liệu là 12:18 giờ UTC; từ đó đến hết lượt kiểm không tệp nào của kho đổi ngoài tệp test và báo cáo này.
+
+| Tệp | Kết quả |
+|---|---|
+| `docs/HUONG-DAN-DUNG-THU-DOT-2.md` | Đi lại đủ 13 bài và Phần A trên trình duyệt. Bảng tình trạng ban đầu khớp (đối chiếu mọi dòng của bảng qua giao diện và API). Luồng đặt lại mật khẩu, đổi mật khẩu lần đầu (dưới 10 ký tự bị từ chối), các câu báo đều khớp. **Bảy chỗ không khớp: D4-03.** Không có mật khẩu |
+| `docs/HUONG-DAN-CAP-NHAT.md` | Các bước, tên năm bước của `cai-dat.bat`, các dòng chữ của `cai-dat.bat` và `chay.bat`, câu "Cơ sở dữ liệu chưa được cập nhật cho bản mới...", câu "Tài khoản quantri đã có. Không thay đổi gì." đều khớp tệp lệnh và kết quả đo ở mục Đ2.6. Tài liệu tự ghi rõ chưa thử trên Windows thật. Xem INFO-34 |
+| `docs/HUONG-DAN-CAI-DAT.md` (phần đổi) | Thư mục `du-lieu` gồm cả `tep`; hai câu báo khi tải tệp; cổng 3004 và 3005: khớp |
+| `README.md` | Danh sách "có gì" khớp chức năng đo được; danh sách "chưa có gì" và số đợt khớp bảng ở đặc tả mục 15; Node từ 22.16 khớp `package.json` |
+| `.env.example` | Ba biến mới đúng tên, đúng mặc định (`./du-lieu/tep`, 300, 40), đúng sáu thư mục cấm; không có giá trị bí mật |
+| `mocks/README.md` | Số đếm 23, 35, 4, tám tài khoản, tham số `--van-nap`, câu về ngày nạp: khớp mã và test (đã thử nạp vào ba ngày khác nhau của năm 2027) |
+
+## Đ2.9. Danh sách kiểm bảo mật của đợt 2 (`ARCHITECTURE.md` mục 17.7)
+
+| Điểm | Kết quả | Nơi có bằng chứng |
+|---|---|---|
+| 1, 2. Phạm vi đơn vị trên việc, minh chứng, tệp, số liệu nền, bản nháp | Đạt | `tests/dot2-pham-vi.test.ts`, `tests/dot2-tep.test.ts`, `tests/dot2-ban-nhap.test.ts`; mục Đ2.5.2 |
+| 3. Tệp: chỉ PDF, trần kích thước, tên lưu ngẫu nhiên, không thành đường dẫn, header khi trả về, hạn mức, ngắt giữa chừng, đồng thời | Đạt | `tests/dot2-tep.test.ts` (49 test); mục Đ2.5.4, Đ2.5.7; INFO-31 |
+| 4. Phân quyền trên mọi endpoint, bốn quyền và người chưa đăng nhập | Đạt | `tests/phan-quyen.test.ts` (275 test); mục Đ2.5.1, Đ2.5.2 |
+| 5. CSRF và kiểm cùng nguồn trên lệnh ghi mới, kể cả thân thô | Đạt | `tests/phien-csrf.test.ts` (74 test); mục Đ2.5.3 |
+| 6. XSS qua ô chữ mới và tên tệp | Đạt | Mục Đ2.5.4 |
+| 7. Nhật ký: đủ hành động, không chứa chữ người dùng viết | Đạt | `tests/nhat-ky.test.ts` (28 test), `tests/dot2-du-lieu-mau.test.ts` |
+| Quy tắc hai người cho việc và số liệu nền của chính Ban | Đạt | `tests/dot2-viec.test.ts`, `tests/dot2-so-lieu-nen.test.ts`; Bài 8 của hướng dẫn trên trình duyệt |
+| Khóa lạc quan | Đạt ở máy chủ; giao diện: D4-02 | `tests/dot2-viec.test.ts` |
+
+## Đ2.10. Những gì CHƯA kiểm chứng
+
+1. **Windows thật.** Bốn tệp `.bat`, đường dẫn kiểu Windows cho `THU_MUC_TEP`, việc chép đè và sao lưu thư mục `du-lieu` khi tệp đang bị giữ, cập nhật trên máy không có mạng: chỉ đọc mã và thử trên Linux.
+2. **Hết giờ tải tệp 5 phút:** chỉ đọc mã, chưa chờ đủ thời gian trên máy chủ thật.
+3. **Trình duyệt khác Chromium**, trình đọc màn hình thật, điện thoại thật: chưa thử.
+4. **In:** chỉ đo kiểu in của trang hồ sơ đơn vị; chưa in ra giấy, chưa đo các trang mới khác.
+5. **Tệp PDF thật** do máy quét hay phần mềm văn phòng sinh, tệp có mật khẩu, tệp gần 20 MB qua mạng chậm thật: test dùng tệp PDF tự sinh.
+6. **Tải nặng:** 192 đơn vị dùng cùng lúc, kho tệp gần đầy thật (trần toàn kho chỉ thử bằng test với trần nhỏ).
+7. **Hàm đo bố cục:** lượt này không chạy riêng phép thử đối chứng (một trang cố ý sai) để chứng minh các hàm đo cỡ chữ, chiều cao nút, tràn ngang báo được lỗi; năm trang đã được xem lại bằng mắt qua ảnh chụp.
+8. **Bảng rà mục 19, các điểm 8, 13, 14, 21, 22, 23, 26, 28:** không đo lại ở lượt này.
+9. **Đặc tả so với mã ở mức nghiệp vụ sâu** ngoài các mục 3, 4, 6, 8, 12, 13, 14, 15: các giả định ở `ARCHITECTURE.md` mục 17.10 là quyết định của Leader chờ người dùng xác nhận; người kiểm chỉ xác nhận mã làm đúng các giả định đó.
+10. **`npm run build` trong chính thư mục `nq04`:** người kiểm không chạy vì lệnh ghi vào `dist/`, ngoài phạm vi được ghi; đã dựng thành công trên một bản sao đầy đủ của thư mục ở nơi tạm và dùng chính bản dựng đó để kiểm.
+
+## Đ2.11. Mã băm các tệp đã kiểm (SHA-256, 12 ký tự đầu)
+
+122 tệp đổi hoặc mới so với bản đợt 1 (commit `a95a81b`), không kể báo cáo này. Tệp không có trong danh sách thì không đổi so với bản đã kiểm ở đợt 1.
+
+```
+f3375af90f3f  .env.example
+c6b0a87df588  .gitattributes
+fbcfbbbd7f8e  ARCHITECTURE.md
+02c56c76d3ae  GIAO-DIEN.md
+f7045ed1da0b  README.md
+dec68767c26e  app/lib/api-client.ts
+8f3915a6273a  app/lib/ban-nhap-da-luu.ts
+da66017daeaf  app/lib/phien.tsx
+44f10462057a  app/router.tsx
+015f38913f7a  docs/HUONG-DAN-CAI-DAT.md
+866fe4bb8742  docs/HUONG-DAN-CAP-NHAT.md
+ea091f7d74ee  docs/HUONG-DAN-DUNG-THU-DOT-2.md
+42d552b3b409  mocks/README.md
+c63384702315  mocks/don-vi-mau.json
+53ecb8a327f0  mocks/so-lieu-nen-mau.json
+f9ec45ab930e  mocks/tep-minh-hoa.pdf
+c6a08835a703  mocks/viec-mau.json
+1bbbed68f7cb  prisma/du-lieu-goc/danh-muc-nhiem-vu.json
+d1edb80b7713  prisma/migrations/20261229093406_dot_2/migration.sql
+f9fc41714a5d  prisma/schema.prisma
+b14a082ff540  scripts/cai-dat.ts
+558687f0555a  scripts/du-lieu-mau.ts
+7a6bb9054a2f  src/api/app.ts
+a721105a76b4  src/api/routes/dot-2.ts
+d44f7d833588  src/api/routes/index.ts
+6dae3249664f  src/api/routes/tep.ts
+ccc45c875634  src/api/server.ts
+4a3400e8a4d1  src/auth/context.ts
+83517d7c4e92  src/components/chung/chu-nhat-ky.ts
+4ad54c32afad  src/components/chung/dung-luong.ts
+f28335bb471e  src/components/khung/cong-vao.tsx
+9053cb5a1ecf  src/components/khung/khung-ung-dung.tsx
+c9a8ce1ef540  src/components/ui/_mau/Dot2Mau.tsx
+462eafe64459  src/components/ui/_mau/TrangMau.tsx
+b9dc314054ba  src/components/ui/ban-nhap.tsx
+db0e175feb73  src/components/ui/bang-du-lieu.tsx
+36256bc1850e  src/components/ui/bang-nhiem-vu.tsx
+89992c4fe35c  src/components/ui/bo-cuc-hai-cot.tsx
+52735144dd39  src/components/ui/dong-cho-xac-nhan.tsx
+8286ede85b80  src/components/ui/index.ts
+8303055350c3  src/components/ui/khoi-cap-nhat-viec.tsx
+6c94bcb6cc80  src/components/ui/kiem-tra-gui.tsx
+4cc8646db91e  src/components/ui/minh-chung.tsx
+65b28205486c  src/components/ui/nhan-viec.tsx
+547535814242  src/components/ui/o-ngay-so.tsx
+93fb5a4dbdc1  src/components/ui/thanh-the.tsx
+6fcaff8d300a  src/components/ui/viec-danh-sach.tsx
+91452c0c3c4e  src/components/viec/ban-so-lieu.tsx
+16147129c2e4  src/components/viec/ban-viec.tsx
+b23743827b46  src/components/viec/cap-nhat-viec.tsx
+801f533fc74f  src/components/viec/hien-viec.tsx
+22213c2dd2dd  src/components/viec/ho-so-viec.tsx
+87352b19271c  src/components/viec/loi-ghi.tsx
+2f23bef0ee7e  src/components/viec/minh-chung-viec.tsx
+92c07f11516a  src/components/viec/thao-tac-tham-dinh.tsx
+566b9d8a883c  src/controllers/ban-nhap-controller.ts
+a47fbb48b670  src/controllers/so-lieu-nen-controller.ts
+018eba36052e  src/controllers/tep-controller.ts
+189d6ab46682  src/controllers/tham-dinh-controller.ts
+c12b532ef879  src/controllers/viec-controller.ts
+99fd86315363  src/core/ban-nhap.ts
+ca535824fb71  src/core/chuan-hoa.ts
+9d25791a202e  src/core/errors.ts
+c68291ba8ec9  src/core/kieu.ts
+16a184a89b67  src/core/ngay.ts
+94280257a576  src/core/nhan.ts
+90dbf33025f2  src/core/permissions.ts
+560ad8652656  src/core/so.ts
+60f51fe031bc  src/core/viec.ts
+acd7c30927e1  src/hooks/use-ban-nhap.ts
+0c478fe0c42a  src/hooks/use-dem-cho.ts
+d3a5c6895513  src/hooks/use-giu-tieu-diem.ts
+ff00017888bb  src/hooks/use-trang.ts
+a2c1508300cc  src/models/duong-dan.ts
+e37abbaa693d  src/models/env.ts
+6bbae5009e59  src/models/migration.ts
+aa23f01df21c  src/models/repositories/don-vi.ts
+e33afe824d50  src/models/repositories/tham-dinh.ts
+da8fb47f1a39  src/models/schemas/tham-dinh.ts
+1461751671cd  src/models/schemas/viec.ts
+6a28a53d828d  src/pages/cho-xac-nhan.tsx
+ea6313f9ad52  src/pages/don-vi-chi-tiet.tsx
+aab8afad4925  src/pages/nhiem-vu.tsx
+d1bc89136c43  src/pages/so-lieu-nen.tsx
+1f865e9194e0  src/pages/tong-quan.tsx
+fbd3c7d1c3be  src/pages/viec-cua-don-vi.tsx
+df854b5c09bf  src/services/ban-nhap-service.ts
+9e67103845d6  src/services/danh-muc-service.ts
+f52b689032e2  src/services/doc-tep-xlsx-luong.ts
+d244fb3c9f03  src/services/don-vi-service.ts
+99006e8a8c7f  src/services/du-lieu-mau-service.ts
+1e8cda1cddad  src/services/mappers.ts
+02a59df7142c  src/services/so-lieu-nen-service.ts
+059a411b75f5  src/services/tao-dich-vu.ts
+f4b0e943178e  src/services/tep-service.ts
+dfffc3accf5c  src/services/viec-service.ts
+0832703a6814  src/styles/bang.css
+32c6edaeffe8  src/styles/dien-thoai-in.css
+05ce04152ecf  src/styles/dot-2.css
+381478e329cc  src/styles/index.css
+322c6b5df273  src/styles/nut.css
+f87cc896ca26  tests/bi-mat.test.ts
+b6c93df075f6  tests/dot2-ban-nhap.test.ts
+93f58d234836  tests/dot2-danh-muc.test.ts
+8ccb871a9f27  tests/dot2-du-lieu-mau.test.ts
+941124e15404  tests/dot2-khoi-dong.test.ts
+753e0d92b94f  tests/dot2-pham-vi.test.ts
+cada3ab4d6d5  tests/dot2-so-lieu-nen.test.ts
+9cfc653ae1ea  tests/dot2-so-ngay.test.ts
+2e9b6088f35a  tests/dot2-tep.test.ts
+387d6a4ec6db  tests/dot2-tinh-trang.test.ts
+964df5ee15dc  tests/dot2-viec.test.ts
+56dd540090dc  tests/du-lieu-mau.test.ts
+efa0a9fc8a7e  tests/du-lieu-vao.test.ts
+1cee45194f55  tests/helpers/bang-endpoint.ts
+3ab840cc5307  tests/helpers/dot-2.ts
+0857786ef85e  tests/lenh-may-chu.test.ts
+a6296b997fdb  tests/nhat-ky.test.ts
+b5a6a6f64492  tests/phan-quyen.test.ts
+ee9964a83fe1  tests/phien-csrf.test.ts
+d0e4acae41d8  tests/quet-tinh.test.ts
+6b35dcf6503e  tests/setup/moi-truong.ts
+```
+
+## Đ2.12. Phạm vi ghi và tiến trình của người kiểm
+
+- **Tệp người kiểm tạo:** `tests/helpers/dot-2.ts`, `tests/dot2-danh-muc.test.ts`, `tests/dot2-tinh-trang.test.ts`, `tests/dot2-viec.test.ts`, `tests/dot2-tep.test.ts`, `tests/dot2-so-lieu-nen.test.ts`, `tests/dot2-ban-nhap.test.ts`, `tests/dot2-so-ngay.test.ts`, `tests/dot2-pham-vi.test.ts`, `tests/dot2-khoi-dong.test.ts`, `tests/dot2-du-lieu-mau.test.ts`.
+- **Tệp người kiểm sửa:** `tests/du-lieu-vao.test.ts`, `tests/lenh-may-chu.test.ts`, `tests/helpers/bang-endpoint.ts`, `tests/phan-quyen.test.ts`, `tests/phien-csrf.test.ts`, `tests/du-lieu-mau.test.ts`, `tests/nhat-ky.test.ts`, `tests/quet-tinh.test.ts`, `tests/setup/moi-truong.ts`, `tests/bi-mat.test.ts`, và báo cáo này.
+- Người kiểm không sửa mã tính năng, tài liệu, cấu hình; không chạy `git add`, `git commit`, `git push`, không đổi nhánh. Lệnh git duy nhất có ghi là tạo rồi gỡ một `git worktree` tạm cho commit đợt 1 (mục Đ2.6); sau khi gỡ, `git worktree list` chỉ còn thư mục chính.
+- Mọi máy chủ người kiểm bật (cổng 3110) đã được tắt theo đúng mã tiến trình; cổng 3110 trống. Mọi thư mục tạm (cơ sở dữ liệu tạm, kho tệp tạm, bản dựng tạm, tệp ghi mật khẩu tạm của bản thử, cơ sở dữ liệu có 192 đơn vị thật) đã xóa. `nq04/du-lieu/` trống; `nq04/dist/` không bị đụng.
+- Cổng 3104 (máy chủ thử của Leader): người kiểm không gửi lệnh nào tới ứng dụng ở cổng này; có đúng một lần thử kết nối để xem cổng có đang nghe hay không, và kết nối bị từ chối (không có gì đang nghe lúc đó).
+- Ra ngoài mạng: chỉ `npm audit`. Ngoài ra, ở một lượt chạy đầu, tiến trình nền của chính trình duyệt Chrome (bộ cập nhật thành phần, không phải trang của ứng dụng) đã thử một kết nối ra ngoài và bị lớp mạng của môi trường kiểm từ chối; không có dữ liệu của dự án trong kết nối đó, và bộ đếm yêu cầu của trang vẫn là 0 yêu cầu ra ngoài. Từ đó trình duyệt được bật với các cờ tắt hẳn kết nối nền.
+- Các mật khẩu tạm của bản thử chỉ nằm trong thư mục tạm đã xóa; không mật khẩu, tên đơn vị thật hay tên đăng nhập thật nào được ghi vào báo cáo này hay vào tệp test.
+
+---
+
+# HỒ SƠ ĐỢT 1 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 1, giữ nguyên từng chữ như khi kết thúc đợt 1. Các số và dòng trạng thái trong phần này (ví dụ "22 tệp, 931 test") là của thời điểm đó; kết quả hiện hành xem ở phần Đợt 2 phía trên.
+
+Trạng thái: `PASSED`
+
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 1 (cài đặt, đăng nhập, bốn quyền, nhập đơn vị từ Excel, nhật ký)
 
 - **Trạng thái:** `PASSED` sau lượt kiểm bổ sung của lần 3. Không còn phát hiện mức Nghiêm trọng, Cao hay Trung bình chưa sửa. D3-01, INFO-21, INFO-23 (phần phiên bản Node) và INFO-24 đã được sửa và người kiểm đã đo lại. Lượt bổ sung ghi thêm **3 phát hiện mức Thấp** (D3-02, D3-03 về bố cục bảng với chuỗi dài không dấu cách; D3-04 về một câu báo của bộ đọc tệp) và **2 ghi chú INFO** (INFO-25, INFO-26); không mục nào chặn kết luận.

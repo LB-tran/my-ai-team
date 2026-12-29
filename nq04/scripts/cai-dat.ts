@@ -1,25 +1,20 @@
 // Cài đặt: cập nhật cấu trúc CSDL rồi tạo đúng một tài khoản quantri (mục 10.2).
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { taoDb } from '@/models/db';
 import { THU_MUC_GOC } from '@/models/duong-dan';
 import { env } from '@/models/env';
+import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
 import { CAU_CSDL_BI_KHOA, LoiLenh, chayLenh, laCsdlBiKhoa, nhapMatKhauQuanTri } from './chung';
 
 // Còn migration chưa áp dụng? Đóng kết nối ngay, vì Prisma không migrate được khi CSDL đang bị giữ.
 async function canCapNhat(): Promise<boolean> {
   const db = await taoDb(env.DATABASE_URL);
   try {
-    const daChay = await db.$queryRaw<{ migration_name: string }[]>`
-      SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
-    const ten = new Set(daChay.map((d) => d.migration_name));
-    return readdirSync(path.join(THU_MUC_GOC, 'prisma', 'migrations'), { withFileTypes: true }).some(
-      (t) => t.isDirectory() && !ten.has(t.name),
-    );
-  } catch {
-    return true; // CSDL mới, chưa có bảng theo dõi migration
+    // CSDL của bản mới hơn: dừng trước mọi lệnh ghi. Không đọc được thì cũng dừng, không đoán.
+    if ((await migrationKhongBiet(db)).length > 0) throw new LoiLenh(CAU_CSDL_MOI_HON);
+    return (await migrationConThieu(db)).length > 0;
   } finally {
     await db.$disconnect();
   }
@@ -39,6 +34,9 @@ async function capNhatCsdl(): Promise<void> {
 }
 
 await chayLenh(async (dv) => {
+  // Chỉ nạp khi còn trống. Không gọi dv.khoiDong(): nó dọn tệp tạm của máy chủ đang chạy.
+  const danhMuc = await dv.danhMuc.khoiTao();
+  if (danhMuc.soNhom > 0) console.log(`Đã nạp danh mục: ${danhMuc.soNhom} nhóm, ${danhMuc.soNhiemVu} nhiệm vụ.`);
   if (await dv.taiKhoan.daCoQuanTri()) {
     console.log('Tài khoản quantri đã có. Không thay đổi gì.');
     console.log('Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri');

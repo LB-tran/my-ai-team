@@ -32,6 +32,14 @@ export interface CotBang<T> {
   cotDau?: boolean;
 }
 
+/* Mã không có dấu cách (CHUNG-03, VPTU-01) giữ nguyên một dòng: trình duyệt không được ngắt sau dấu gạch ngang (INFO-30). */
+function giuMa(noi: ReactNode): ReactNode {
+  if (typeof noi === "string" && noi.length <= 24 && !/\s/.test(noi)) {
+    return <span className="ma-khong-ngat">{noi}</span>;
+  }
+  return noi;
+}
+
 export interface BangDuLieuProps<T> {
   caption: string;
   cot: CotBang<T>[];
@@ -60,7 +68,7 @@ export function BangDuLieu<T>({
   const soCot = cot.length + (chonDuoc ? 1 : 0);
   const idGoc = useId();
   return (
-    <div className="bang-wrap">
+    <div className="bang-wrap" role="region" aria-label={caption} tabIndex={0}>
       <table className="bang-du-lieu">
         <caption>{caption}</caption>
         <thead>
@@ -113,7 +121,7 @@ export function BangDuLieu<T>({
                 {cot.map((c) =>
                   c.cotDau ? (
                     <th key={c.khoa} scope="row">
-                      {c.hienThi(d)}
+                      {giuMa(c.hienThi(d))}
                     </th>
                   ) : (
                     <td key={c.khoa} className={ghepLop(c.soHoc && "o-so")} data-nhan={c.tieu}>

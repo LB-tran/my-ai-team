@@ -1,0 +1,6 @@
+[
+  { "donVi": "Xã Mẫu 01", "buoc": "XAC_NHAN", "conPhaiThuHoiTrieu": 125.5, "donTon": 3, "yKienTraLai": null },
+  { "donVi": "Xã Mẫu 04", "buoc": "NHAP", "conPhaiThuHoiTrieu": 42, "donTon": null, "yKienTraLai": null },
+  { "donVi": "Xã Mẫu 05", "buoc": "GUI", "conPhaiThuHoiTrieu": 0, "donTon": 0, "yKienTraLai": null },
+  { "donVi": "Xã Mẫu 06", "buoc": "TRA_LAI", "conPhaiThuHoiTrieu": 10, "donTon": 2, "yKienTraLai": "Đề nghị ghi rõ số tiền còn phải thu hồi (mẫu)" }
+]

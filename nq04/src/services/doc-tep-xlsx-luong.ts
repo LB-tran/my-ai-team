@@ -39,8 +39,8 @@ function timCot(tieuDe: Row | undefined): { viTri: Map<KhoaCot, number>; thieu: 
   (tieuDe ?? []).forEach((o, i) => {
     const k = COT_THEO_TEN.get(khoaCot(chuCuaO(o) ?? ''));
     if (!k) return;
-    if (viTri.has(k)) lap.push(k);
-    else viTri.set(k, i);
+    if (!viTri.has(k)) viTri.set(k, i);
+    else if (!lap.includes(k)) lap.push(k); // mỗi tên một lần, để câu báo không dài quá trần của thông điệp
   });
   return { viTri, lap, thieu: CAC_COT.filter((k) => !viTri.has(k)) };
 }

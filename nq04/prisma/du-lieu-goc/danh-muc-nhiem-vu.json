@@ -1,0 +1,1027 @@
+{
+  "nhom": [
+    {
+      "ma": "CHUNG",
+      "muc": "IV.14",
+      "ten": "Việc chung",
+      "ghiChu": null,
+      "laViecChung": true,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "CHUNG-01",
+          "noiDung": "Nghiên cứu, học tập, quán triệt; xây dựng chương trình hoặc kế hoạch thực hiện NQ 04 và CTr 27, triển khai đến chi bộ, cơ sở",
+          "tenRutGon": "Quán triệt, xây dựng kế hoạch thực hiện",
+          "hanNgay": "2026-06-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/6/2026",
+          "canNop": "Số, ngày và bản PDF của chương trình hoặc kế hoạch",
+          "batBuocBanPdf": true,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-02",
+          "noiDung": "Rà soát, xử lý công trình, dự án chậm tiến độ, tồn đọng, có nguy cơ thất thoát, lãng phí; hoàn thành xử lý cơ sở nhà, đất dôi dư sau sắp xếp",
+          "tenRutGon": "Xử lý dự án tồn đọng; nhà, đất dôi dư",
+          "hanNgay": "2026-06-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/6/2026",
+          "canNop": "Danh mục từng mục (dự án tồn đọng và nhà, đất dôi dư)",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-03",
+          "noiDung": "Sửa đổi, hoàn thiện quy chế, quy định, quy trình, tiêu chuẩn, định mức, chế độ chi tiêu công; quy định về công khai, giải trình, chuyển đổi vị trí công tác",
+          "tenRutGon": "Sửa đổi quy chế, quy định, định mức",
+          "hanNgay": "2026-09-30",
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "30/9/2026, sau đó mỗi quý",
+          "canNop": "Văn bản đã sửa, đã ban hành",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-04",
+          "noiDung": "Phát hiện, xử lý nghiêm hành vi tham nhũng, lãng phí, tiêu cực; ưu tiên thu hồi tài sản, khắc phục hậu quả",
+          "tenRutGon": "Phát hiện, xử lý tham nhũng, lãng phí, tiêu cực",
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "S02, S03, S07, S08 và kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-05",
+          "noiDung": "Rà soát, sửa đổi hoặc kiến nghị sửa đổi văn bản quy phạm pháp luật",
+          "tenRutGon": "Rà soát, sửa đổi văn bản quy phạm pháp luật",
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo rà soát hoặc văn bản kiến nghị",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-06",
+          "noiDung": "Thường xuyên giám sát hoạt động của đội ngũ cán bộ cơ sở",
+          "tenRutGon": "Giám sát đội ngũ cán bộ cơ sở",
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "S01 và kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-07",
+          "noiDung": "Tăng cường kiểm soát quyền lực trong các lĩnh vực và trong vận hành chính quyền 2 cấp; xử lý tình trạng nhũng nhiễu, gây phiền hà",
+          "tenRutGon": "Kiểm soát quyền lực; xử lý nhũng nhiễu",
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "S01, S05 và kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-08",
+          "noiDung": "Nâng cao vai trò, trách nhiệm cấp ủy, người đứng đầu; xử lý người đứng đầu thiếu trách nhiệm; giáo dục liêm chính",
+          "tenRutGon": "Trách nhiệm cấp ủy, người đứng đầu",
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "S04 và kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-09",
+          "noiDung": "Nắm bắt dư luận; giải quyết kiến nghị, phản ánh, khiếu nại, tố cáo; người đứng đầu tiếp dân, đối thoại",
+          "tenRutGon": "Giải quyết kiến nghị, khiếu nại; tiếp dân",
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "S09 đến S12 và kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CHUNG-10",
+          "noiDung": "Nâng cao vai trò, sức chiến đấu của chi bộ; quản lý, giám sát đảng viên; kiểm tra khi có dấu hiệu vi phạm",
+          "tenRutGon": "Vai trò chi bộ; giám sát đảng viên",
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "S01 và kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "BCD",
+      "muc": "IV.1",
+      "ten": "Ban Chỉ đạo tỉnh",
+      "ghiChu": "Ban Nội chính nhập thay",
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "BCD-01",
+          "noiDung": "Tăng cường lãnh đạo, chỉ đạo công tác phòng, chống tham nhũng, lãng phí, tiêu cực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BCD-02",
+          "noiDung": "Chỉ đạo đồng bộ các giải pháp phòng ngừa, xây dựng văn hóa liêm chính, kiểm soát quyền lực, chuyển đổi số",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BCD-03",
+          "noiDung": "Chỉ đạo phát hiện, xử lý nghiêm minh, đồng bộ, kịp thời hành vi tham nhũng, lãng phí, tiêu cực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BCD-04",
+          "noiDung": "Kiện toàn, sửa đổi chức năng, nhiệm vụ, quyền hạn, Quy chế làm việc của Ban Chỉ đạo tỉnh",
+          "tenRutGon": null,
+          "hanNgay": "2026-06-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/6/2026",
+          "canNop": "Quyết định, quy chế",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BCD-05",
+          "noiDung": "Chỉ đạo kiểm tra, giám sát việc thực hiện các quy định về kiểm soát quyền lực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BCD-06",
+          "noiDung": "Chỉ đạo củng cố tổ chức bộ máy, nâng cao hiệu quả phối hợp và năng lực Cơ quan Thường trực, cơ quan tham mưu của cấp ủy xã",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "HDND",
+      "muc": "IV.2",
+      "ten": "Đảng ủy HĐND tỉnh",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "HDND-01",
+          "noiDung": "Tổng rà soát hệ thống văn bản quy phạm pháp luật thuộc thẩm quyền, khắc phục sơ hở, bất cập",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo rà soát",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "HDND-02",
+          "noiDung": "Kiểm tra, giám sát thực hiện Quy định 178-QĐ/TW về kiểm soát quyền lực trong xây dựng pháp luật",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "HDND-03",
+          "noiDung": "Nâng cao hiệu quả giám sát của HĐND các cấp; giám sát chuyên đề về phòng, chống tham nhũng, lãng phí, tiêu cực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "UBND",
+      "muc": "IV.3",
+      "ten": "Đảng ủy UBND tỉnh",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": true,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "UBND-01",
+          "noiDung": "Triển khai chủ trương mới, trọng tâm là Nghị quyết 29/2026/QH16 và Nghị định 147/2026/NĐ-CP",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Không ghi hạn, theo dõi mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-02",
+          "noiDung": "Phương án xử lý từng dự án chậm tiến độ, tồn đọng; hoàn thành xử lý, khai thác cơ sở nhà, đất dôi dư",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo tổng hợp toàn tỉnh",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-03",
+          "noiDung": "Rà soát, sửa đổi quy định về tiêu chuẩn, quy chuẩn, định mức kinh tế - kỹ thuật, chế độ chi tiêu công",
+          "tenRutGon": null,
+          "hanNgay": "2026-09-30",
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "30/9/2026, sau đó mỗi quý",
+          "canNop": "Kết quả rà soát, văn bản đã sửa",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-04",
+          "noiDung": "Giáo dục liêm chính trong hệ thống giáo dục; xây dựng, đổi mới chương trình giáo dục đạo đức cách mạng cho học sinh, sinh viên",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "31/12/2026, sau đó mỗi quý",
+          "canNop": "Chương trình đã ban hành",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-05",
+          "noiDung": "Kiểm soát, chuẩn hóa quy trình xây dựng, ban hành văn bản quy phạm pháp luật; đổi mới cơ chế thi hành pháp luật",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-06",
+          "noiDung": "Cải cách hành chính, chuyển đổi số, dịch vụ công trực tuyến, thanh toán không dùng tiền mặt",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-07",
+          "noiDung": "Kiểm tra, giám sát thực hiện các quy định của Bộ Chính trị về kiểm soát quyền lực và hoạt động của chính quyền 2 cấp",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-08",
+          "noiDung": "Triển khai hai Chiến lược quốc gia; rà soát cơ sở dữ liệu về các nguồn lực của nền kinh tế trên địa bàn",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "31/12/2026, sau đó mỗi quý",
+          "canNop": "Kết quả rà soát",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-09",
+          "noiDung": "Nâng cao hiệu quả giám định tư pháp, định giá, thu hồi tài sản ở giai đoạn thi hành án dân sự",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBND-10",
+          "noiDung": "Thống kê, tổng hợp, công bố sai phạm, vi phạm điển hình phát hiện qua thanh tra",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_NAM",
+          "thoiHanGhi": "Mỗi năm",
+          "canNop": "Bản tổng hợp năm",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "CA",
+      "muc": "IV.4",
+      "ten": "Đảng ủy Công an tỉnh",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "CA-01",
+          "noiDung": "Tham mưu sơ kết, đánh giá việc thực hiện Nghị quyết 12-NQ/TW ngày 16/3/2022",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Văn bản tham mưu, báo cáo sơ kết",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CA-02",
+          "noiDung": "Chủ động phát hiện, điều tra, xử lý hành vi tham nhũng, lãng phí, tiêu cực; hằng năm công bố dạng sai phạm điển hình",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "CA1, kết quả; bản tổng hợp năm",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CA-03",
+          "noiDung": "Ứng dụng công nghệ, dữ liệu lớn; hoàn thiện phần mềm quản lý hồ sơ, nghiệp vụ điều tra",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CA-04",
+          "noiDung": "Kiểm tra, giám sát, thực hiện Quy định 132-QĐ/TW trong điều tra, thi hành án hình sự",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "CA-05",
+          "noiDung": "Phối hợp với cơ quan chức năng; chuyển thông tin sai phạm của cán bộ, đảng viên đến Ủy ban Kiểm tra",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "CA2",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "VKS",
+      "muc": "IV.5",
+      "ten": "Đảng ủy Viện Kiểm sát nhân dân tỉnh",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "VKS-01",
+          "noiDung": "Cụ thể hóa chủ trương; kiến nghị sửa đổi Bộ luật Tố tụng hình sự, pháp luật liên quan; cơ chế khởi kiện vụ án dân sự, hành chính bảo vệ nhóm dễ bị tổn thương, lợi ích công",
+          "tenRutGon": null,
+          "hanNgay": "2027-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2027",
+          "canNop": "Văn bản kiến nghị",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "VKS-02",
+          "noiDung": "Nâng cao hiệu quả thực hành quyền công tố, kiểm sát hoạt động tư pháp trong các vụ án, vụ việc",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "KS1, kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "VKS-03",
+          "noiDung": "Chuyển đổi số; hoàn thiện phần mềm quản lý hồ sơ, nghiệp vụ truy tố, kiểm sát",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "VKS-04",
+          "noiDung": "Kiểm tra, giám sát, thực hiện Quy định 132-QĐ/TW",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "VKS-05",
+          "noiDung": "Phối hợp giám định tư pháp, định giá tài sản; thu hồi, xử lý tài sản, vật chứng ở giai đoạn truy tố",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "KS2, kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "VKS-06",
+          "noiDung": "Phối hợp với cơ quan chức năng; chuyển thông tin sai phạm đến Ủy ban Kiểm tra",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "KS3",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "TA",
+      "muc": "IV.6",
+      "ten": "Đảng ủy Tòa án nhân dân tỉnh",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "TA-01",
+          "noiDung": "Cụ thể hóa chủ trương trong văn bản thuộc thẩm quyền; rà soát, kiến nghị sửa đổi cơ chế, chính sách, pháp luật",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo rà soát, văn bản kiến nghị",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TA-02",
+          "noiDung": "Nâng cao chất lượng, hiệu quả xét xử các vụ án tham nhũng, lãng phí, tiêu cực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "TA1, kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TA-03",
+          "noiDung": "Kiểm tra, giám sát, thực hiện Quy định 132-QĐ/TW trong hoạt động xét xử",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TA-04",
+          "noiDung": "Thu hồi, xử lý tài sản, vật chứng ở giai đoạn xét xử",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "TA2, kết quả",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TA-05",
+          "noiDung": "Chuyển đổi số; hoàn thiện phần mềm quản lý hồ sơ vụ án",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TA-06",
+          "noiDung": "Phối hợp với cơ quan liên quan; chuyển thông tin sai phạm đến Ủy ban Kiểm tra",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "TA3",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "BNC",
+      "muc": "IV.7",
+      "ten": "Ban Nội chính Tỉnh ủy",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": true,
+      "nhiemVu": [
+        {
+          "ma": "BNC-01",
+          "noiDung": "Phối hợp tham mưu tổ chức Hội nghị toàn tỉnh nghiên cứu, học tập, quán triệt các nghị quyết, chỉ thị",
+          "tenRutGon": null,
+          "hanNgay": "2026-06-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/6/2026",
+          "canNop": "Kế hoạch, kết quả hội nghị",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BNC-02",
+          "noiDung": "Chủ trì, phối hợp tham mưu kiện toàn, sửa đổi chức năng, nhiệm vụ, Quy chế làm việc của Ban Chỉ đạo tỉnh",
+          "tenRutGon": null,
+          "hanNgay": "2026-06-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/6/2026",
+          "canNop": "Văn bản tham mưu",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BNC-03",
+          "noiDung": "Tham mưu lãnh đạo, chỉ đạo phổ biến, quán triệt, thực hiện các chủ trương của Trung ương",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BNC-04",
+          "noiDung": "Tham mưu tổ chức các đoàn kiểm tra, giám sát hằng năm; hướng dẫn, theo dõi cơ quan tham mưu của cấp ủy xã",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BNC-05",
+          "noiDung": "Phối hợp tham mưu chỉ đạo xử lý dứt điểm vụ án, vụ việc thuộc diện Ban Chỉ đạo theo dõi",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Chỉ nêu số lượng, không nêu nội dung vụ án",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BNC-06",
+          "noiDung": "Tham mưu kiểm tra, giám sát thực hiện các quy định của Bộ Chính trị về kiểm soát quyền lực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BNC-07",
+          "noiDung": "Hướng dẫn, theo dõi, đôn đốc, kiểm tra việc thực hiện NQ 04 và CTr 27; định kỳ tổng hợp, báo cáo",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Báo cáo tổng hợp",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "BTC",
+      "muc": "IV.8",
+      "ten": "Ban Tổ chức Tỉnh ủy",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "BTC-01",
+          "noiDung": "Tham mưu sơ kết Kết luận 14-KL/TW ngày 22/9/2021 về khuyến khích, bảo vệ cán bộ năng động, sáng tạo",
+          "tenRutGon": null,
+          "hanNgay": "2026-09-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/9/2026",
+          "canNop": "Báo cáo sơ kết",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BTC-02",
+          "noiDung": "Tham mưu sơ kết Nghị quyết 21-NQ/TW ngày 16/6/2022 về tổ chức cơ sở đảng",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo sơ kết",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BTC-03",
+          "noiDung": "Tham mưu tổng kết Nghị quyết 26-NQ/TW ngày 19/5/2018 về xây dựng đội ngũ cán bộ các cấp",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo tổng kết",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BTC-04",
+          "noiDung": "Giám sát chuyên đề về nâng cao chất lượng đội ngũ cán bộ cơ sở",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo giám sát",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BTC-05",
+          "noiDung": "Đổi mới công tác cán bộ; kịp thời thay thế, cho từ chức cán bộ yếu kém, uy tín thấp, có biểu hiện vi phạm",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "BTC-06",
+          "noiDung": "Kiểm tra, giám sát, thực hiện Quy định 114-QĐ/TW về kiểm soát quyền lực trong công tác cán bộ",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "UBKT",
+      "muc": "IV.9",
+      "ten": "Ủy ban Kiểm tra Tỉnh ủy",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "UBKT-01",
+          "noiDung": "Ban hành quy chế phối hợp với Công an, Quân đội, Thanh tra, Kiểm toán, Viện Kiểm sát, Tòa án và các cơ quan liên quan",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Quy chế đã ban hành",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBKT-02",
+          "noiDung": "Đổi mới, nâng cao hiệu quả kiểm tra, giám sát; giám sát thường xuyên, ngay từ đầu; tập trung lĩnh vực dễ phát sinh vi phạm",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBKT-03",
+          "noiDung": "Giám sát thường xuyên việc thực hiện các quy định của Bộ Chính trị về kiểm soát quyền lực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBKT-04",
+          "noiDung": "Kiểm tra, giám sát việc kê khai, công khai tài sản, thu nhập của cán bộ thuộc diện cấp ủy quản lý",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "UBKT-05",
+          "noiDung": "Đẩy mạnh chuyển đổi số trong công tác kiểm tra, giám sát",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "TGDV",
+      "muc": "IV.10",
+      "ten": "Ban Tuyên giáo và Dân vận Tỉnh ủy",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "TGDV-01",
+          "noiDung": "Chủ trì tham mưu tổ chức Hội nghị toàn tỉnh; chỉ đạo tuyên truyền, quán triệt NQ 04",
+          "tenRutGon": null,
+          "hanNgay": "2026-06-30",
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "30/6/2026, sau đó mỗi quý",
+          "canNop": "Kế hoạch, kết quả hội nghị",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TGDV-02",
+          "noiDung": "Xây dựng tài liệu học tập bắt buộc về cần, kiệm, liêm, chính, chí công vô tư theo Chỉ thị 42-CT/TW; hướng dẫn học tập",
+          "tenRutGon": null,
+          "hanNgay": "2026-09-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/9/2026",
+          "canNop": "Tài liệu, hướng dẫn",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TGDV-03",
+          "noiDung": "Tham mưu tổng kết 10 năm thực hiện Chỉ thị 05-CT/TW ngày 15/5/2016",
+          "tenRutGon": null,
+          "hanNgay": "2026-06-30",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "30/6/2026",
+          "canNop": "Báo cáo tổng kết",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TGDV-04",
+          "noiDung": "Tham mưu tổng kết Quyết định 217-QĐ/TW và 218-QĐ/TW ngày 12/12/2013",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Báo cáo tổng kết",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TGDV-05",
+          "noiDung": "Hiện đại hóa thông tin, tuyên truyền; phản bác quan điểm sai trái, thù địch",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TGDV-06",
+          "noiDung": "Định kỳ điều tra dư luận xã hội về công tác phòng, chống tham nhũng, lãng phí, tiêu cực",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả điều tra khi có",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "VPTU",
+      "muc": "IV.11",
+      "ten": "Văn phòng Tỉnh ủy",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "VPTU-01",
+          "noiDung": "Tham mưu triển khai quy định về thể chế hóa văn bản của Đảng thuộc danh mục bí mật nhà nước theo Chỉ thị 43-CT/TW",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Chỉ báo tình trạng, không tải văn bản",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": true
+        },
+        {
+          "ma": "VPTU-02",
+          "noiDung": "Đẩy mạnh chuyển đổi số trong sinh hoạt đảng, giám sát nội bộ, đánh giá cán bộ, cải cách hành chính trong Đảng",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "VPTU-03",
+          "noiDung": "Phối hợp tham mưu xây dựng chương trình kiểm tra, giám sát của Ban Thường vụ Tỉnh ủy về thực hiện NQ 04 và CTr 27",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_NAM",
+          "thoiHanGhi": "Mỗi năm",
+          "canNop": "Chương trình năm",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "MTTQ",
+      "muc": "IV.12",
+      "ten": "Đảng ủy Mặt trận Tổ quốc và các tổ chức chính trị - xã hội",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "MTTQ-01",
+          "noiDung": "Nâng cao chất lượng giám sát, phản biện xã hội; giám sát thực thi pháp luật, thực thi công vụ",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "MTTQ-02",
+          "noiDung": "Tham mưu xây dựng cơ chế để Nhân dân phản ánh, tố giác và tham gia kiểm soát quyền lực",
+          "tenRutGon": null,
+          "hanNgay": "2027-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2027",
+          "canNop": "Cơ chế đã ban hành",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "MTTQ-03",
+          "noiDung": "Tuyên truyền, tạo đồng thuận; phát huy giám sát trực tiếp của Nhân dân; theo dõi giải quyết kiến nghị, phản ánh",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả trong quý",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    },
+    {
+      "ma": "TCT",
+      "muc": "IV.13",
+      "ten": "Trường Chính trị tỉnh",
+      "ghiChu": null,
+      "laViecChung": false,
+      "mienViecChung": false,
+      "laCuaBan": false,
+      "nhiemVu": [
+        {
+          "ma": "TCT-01",
+          "noiDung": "Xây dựng giáo trình, tài liệu về giáo dục liêm chính, bổ sung vào chương trình đào tạo, bồi dưỡng",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_NAM",
+          "thoiHanGhi": "Mỗi năm",
+          "canNop": "Giáo trình, tài liệu",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TCT-02",
+          "noiDung": "Đưa chuyên đề giáo dục cần, kiệm, liêm chính, chí công vô tư vào chương trình giáo dục chính trị",
+          "tenRutGon": null,
+          "hanNgay": "2026-12-31",
+          "chuKy": "KHONG",
+          "thoiHanGhi": "31/12/2026",
+          "canNop": "Chương trình đã đưa chuyên đề",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        },
+        {
+          "ma": "TCT-03",
+          "noiDung": "Tổ chức hội thảo chuyên đề, tổng kết thực tiễn để sửa đổi nội dung đào tạo, bồi dưỡng",
+          "tenRutGon": null,
+          "hanNgay": null,
+          "chuKy": "MOI_QUY",
+          "thoiHanGhi": "Mỗi quý",
+          "canNop": "Kết quả khi có",
+          "batBuocBanPdf": false,
+          "chiDanhDauMat": false
+        }
+      ]
+    }
+  ]
+}

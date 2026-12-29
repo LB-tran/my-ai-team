@@ -1,0 +1,11 @@
+# Tệp nhị phân: git không được đổi ký tự xuống dòng (nếu đổi, tệp hỏng và lệch mã băm).
+*.pdf   binary
+*.xlsx  binary
+*.docx  binary
+*.woff2 binary
+*.png   binary
+*.jpg   binary
+*.ico   binary
+# Tệp lệnh Windows giữ nguyên từng byte (đang là CRLF); tệp lệnh shell giữ LF.
+*.bat   -text
+*.sh    text eol=lf

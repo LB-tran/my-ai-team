@@ -2,6 +2,7 @@
    Dữ liệu chỉ là tên mẫu ("Xã Mẫu 01", "Sở Mẫu A") và số giả. Không nằm trong bản dựng chính. */
 
 import { useState } from "react";
+import { Dot2Mau } from "./Dot2Mau";
 import {
   KhungTrang,
   TieuDeTrang,
@@ -262,6 +263,8 @@ export function TrangMau() {
         <TrangKhongCoQuyen lienKet={<Nut>Về trang của bạn</Nut>} />
         <PhienHetHan lienKet={<Nut bien="chinh">Đăng nhập lại</Nut>} />
       </section>
+
+      <Dot2Mau />
     </KhungTrang>
   );
 }

@@ -5,6 +5,7 @@ import { dinhDangNgayGio } from '@app/lib/dinh-dang';
 import { usePhien } from '@app/lib/phien';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { NhanTaiKhoan } from '@/components/chung/nhan-tai-khoan';
+import { HoSoViec } from '@/components/viec/ho-so-viec';
 import { KhoiThongTin, TieuDeTrang } from '@/components/ui';
 import type { DonVi } from '@/core/kieu';
 import { TEN_BIEU_SO_RIENG, TEN_LOAI_DON_VI } from '@/core/nhan';
@@ -25,7 +26,14 @@ function ChiTiet({ id }: { id: string }) {
   });
 
   if (q.error instanceof ApiError && q.error.status === 404) return <TrangKhongTimThayPage />;
-  return <NoiDung q={q} xemTatCa={coQuyenHan('don_vi.xem_tat_ca')} quanTri={coQuyenHan('tai_khoan.quan_ly')} />;
+  return (
+    <>
+      <NoiDung q={q} xemTatCa={coQuyenHan('don_vi.xem_tat_ca')} quanTri={coQuyenHan('tai_khoan.quan_ly')} />
+      {q.data && coQuyenHan('du_lieu.xem_tat_ca') && (
+        <HoSoViec donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
+      )}
+    </>
+  );
 }
 
 function NoiDung({

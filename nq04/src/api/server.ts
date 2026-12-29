@@ -1,42 +1,67 @@
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { dongDb, layDb } from '@/models/db';
 import { THU_MUC_GOC } from '@/models/duong-dan';
 import { env } from '@/models/env';
+import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
 import { taoDichVu } from '@/services/tao-dich-vu';
 import { createApp } from './app';
 import { createLogger } from './middleware/logger';
 
+const CAU_CHUA_CAP_NHAT =
+  'Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.';
+
+const CAU_CHUA_CO_CSDL =
+  'Chưa có cơ sở dữ liệu. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.';
+
+async function dungLai(cau: string): Promise<never> {
+  console.error(cau);
+  await dongDb();
+  process.exit(1);
+}
+
 const logger = createLogger(env.LOG_LEVEL);
+// Kiểm trước khi mở: mở tệp chưa có sẽ tạo ra một CSDL rỗng (mục 17.11.20). DATABASE_URL ở đây luôn tuyệt đối.
+const tepCsdl = env.DATABASE_URL.slice('file:'.length);
+if (tepCsdl !== ':memory:' && !existsSync(tepCsdl)) await dungLai(CAU_CHUA_CO_CSDL);
 const db = await layDb();
 const dv = taoDichVu(db, env);
 
-try {
-  if (!(await dv.taiKhoan.daCoQuanTri())) {
-    console.log('Chưa có tài khoản quantri. Chạy lệnh cài đặt: npm run cai-dat');
-  }
-} catch (e) {
-  if ((e as { code?: unknown }).code !== 'P2021') throw e;
-  console.error('Cơ sở dữ liệu chưa được cài đặt. Chạy lệnh: npm run cai-dat');
-  process.exit(1);
+// Mã chạy trên CSDL khác bản sẽ lỗi giữa chừng hoặc ghi sai: dừng ngay, không tự migrate (mục 17.11.2, 17.11.20).
+if ((await migrationKhongBiet(db)).length > 0) await dungLai(CAU_CSDL_MOI_HON);
+if ((await migrationConThieu(db)).length > 0) await dungLai(CAU_CHUA_CAP_NHAT);
+if (!(await dv.taiKhoan.daCoQuanTri())) {
+  console.log('Chưa có tài khoản quantri. Chạy lệnh cài đặt: npm run cai-dat');
 }
-await dv.xacThuc.khoiDong();
 
 const app = createApp({ db, env, dichVu: dv, logger });
 
-const server = app.listen(env.PORT, env.HOST, (loi?: Error) => {
-  if (loi) {
-    const ma = (loi as NodeJS.ErrnoException).code;
-    console.error(
-      ma === 'EADDRINUSE'
-        ? `Cổng ${env.PORT} đang được dùng. Có thể hệ thống đã chạy ở một cửa sổ khác.`
-        : `Không mở được cổng ${env.PORT} (${ma ?? loi.message}).`,
-    );
-    process.exit(1);
-  }
-  inDiaChi();
+// Chiếm cổng TRƯỚC khi dọn tệp tạm: mở nhầm cửa sổ thứ hai thì dừng ở đây, không xóa tệp đang tải của máy chủ đang chạy.
+// Yêu cầu tới trong lúc khởi động thì chờ.
+let moCua!: () => void;
+const sanSang = new Promise<void>((xong) => {
+  moCua = xong;
 });
+const server = createServer((req, res) => void sanSang.then(() => app(req, res)));
+server.once('error', (loi: NodeJS.ErrnoException) => {
+  console.error(
+    loi.code === 'EADDRINUSE'
+      ? `Cổng ${env.PORT} đang được dùng. Có thể hệ thống đã chạy ở một cửa sổ khác.`
+      : `Không mở được cổng ${env.PORT} (${loi.code ?? loi.message}).`,
+  );
+  process.exit(1);
+});
+await new Promise<void>((xong) => server.listen(env.PORT, env.HOST, xong));
+
+const kd = await dv.khoiDong();
+if (kd.tep.soTepTamDaXoa > 0) logger.info({ soTep: kd.tep.soTepTamDaXoa }, 'Đã xóa tệp tạm còn sót');
+if (kd.tep.tepMoCoi.length > 0) {
+  logger.warn({ soTep: kd.tep.tepMoCoi.length, tep: kd.tep.tepMoCoi.slice(0, 20) }, 'Có tệp trong kho không còn dữ liệu đi kèm');
+}
+moCua();
+inDiaChi();
 
 function inDiaChi(): void {
   const moiGiaoDien = env.HOST === '0.0.0.0' || env.HOST === '::';

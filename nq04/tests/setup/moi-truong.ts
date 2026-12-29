@@ -18,6 +18,8 @@ for (const ten of [
   'LOGIN_MAX_FAILURES',
   'LOGIN_LOCK_MINUTES',
   'LOGIN_RATE_LIMIT',
+  'TEP_MOI_DON_VI_MB',
+  'TEP_TONG_GB',
 ]) {
   process.env[ten] = '';
 }
@@ -25,3 +27,6 @@ process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 // CSDL mặc định của module env: một tệp tạm riêng, KHÔNG BAO GIỜ là nq04/du-lieu/nq04.db.
 process.env.DATABASE_URL = `file:${path.join(inject('thuMucTam'), `mac-dinh-${randomUUID()}.db`)}`;
+// Kho tệp PDF (đợt 2, ARCHITECTURE.md mục 17.8): một thư mục tạm riêng cho mỗi file test, KHÔNG BAO GIỜ là nq04/du-lieu/tep.
+// Tiến trình con của test (lệnh máy chủ, máy chủ thật) thừa hưởng biến này qua process.env.
+process.env.THU_MUC_TEP = path.join(inject('thuMucTam'), `tep-${randomUUID()}`);

@@ -6,6 +6,7 @@ import { usePhien, useToi } from '@app/lib/phien';
 import { DangTai, TrangLoiTai } from '@/components/ui';
 import type { Quyen } from '@/core/kieu';
 import type { QuyenHan } from '@/core/permissions';
+import { cauVeBanNhap, luuNhapNgay } from '@app/lib/ban-nhap-da-luu';
 import { useHetPhien } from '@/hooks/use-het-phien';
 import { TrangKhongCoQuyenPage } from '@/pages/trang-loi';
 import { KhungUngDung } from './khung-ung-dung';
@@ -22,7 +23,7 @@ export function ManHinhCho() {
 function TrongPhien() {
   const toi = useToi();
   const { dangXuat } = usePhien();
-  const het = useCallback(() => void dangXuat('het-phien'), [dangXuat]);
+  const het = useCallback(() => void luuNhapNgay().then(() => dangXuat('het-phien')), [dangXuat]);
   useHetPhien(toi.phutNhanRoi, het);
   return <Outlet />;
 }
@@ -37,6 +38,7 @@ export function CongDangNhap() {
     if (lyDoRa === 'chua-dang-nhap') state.tu = `${pathname}${search}`;
     if (lyDoRa === 'het-phien') {
       state.thongBao = `Phiên làm việc đã hết vì không thao tác trong ${phutNhanRoiCu} phút.`;
+      state.thongBao += cauVeBanNhap();
     }
     if (lyDoRa === 'mat-phien') state.thongBao = 'Phiên làm việc đã hết. Đăng nhập lại để tiếp tục.';
     return <Navigate to="/dang-nhap" replace state={state} />;

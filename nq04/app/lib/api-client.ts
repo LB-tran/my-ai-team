@@ -97,11 +97,19 @@ async function docLoi(res: Response): Promise<ApiError> {
   return new ApiError(res.status, code, message, details);
 }
 
-async function goi(method: 'GET' | 'POST', path: string, tc: TuyChon = {}): Promise<Response> {
+/** Hết phiên, phải đổi mật khẩu: xử lý một chỗ cho mọi lệnh gọi. */
+function xuLyLoiChung(loi: ApiError): void {
+  if (loi.status === 401 && loi.code === 'UNAUTHENTICATED') xuLyChung.matPhien?.();
+  else if (loi.code === 'PASSWORD_CHANGE_REQUIRED') xuLyChung.phaiDoiMatKhau?.();
+}
+
+type PhuongThuc = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+async function goi(method: PhuongThuc, path: string, tc: TuyChon = {}): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   let body: BodyInit | undefined;
-  if (method === 'POST') {
-    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+  if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
+  if (method === 'POST' || method === 'PUT') {
     if (tc.tep) {
       Object.assign(headers, tc.tep.headers);
       body = tc.tep.noiDung;
@@ -126,10 +134,7 @@ async function goi(method: 'GET' | 'POST', path: string, tc: TuyChon = {}): Prom
   }
   if (!res.ok) {
     const loi = await docLoi(res);
-    if (!tc.boQuaXuLyChung) {
-      if (loi.status === 401 && loi.code === 'UNAUTHENTICATED') xuLyChung.matPhien?.();
-      else if (loi.code === 'PASSWORD_CHANGE_REQUIRED') xuLyChung.phaiDoiMatKhau?.();
-    }
+    if (!tc.boQuaXuLyChung) xuLyLoiChung(loi);
     throw loi;
   }
   return res;
@@ -149,10 +154,39 @@ async function duLieu<T>(res: Response): Promise<T> {
   return (json === undefined ? undefined : json.data) as T;
 }
 
+/** Ưu tiên `filename*=UTF-8''...` (tên có dấu), sau đó mới tới `filename=`. */
 function tenTepTuHeader(header: string | null): string | null {
-  const khop = /filename\s*=\s*"?([^";]+)"?/i.exec(header ?? '');
-  const ten = khop?.[1]?.replace(/[\\/]/g, '_').trim();
-  return ten || null;
+  const h = header ?? '';
+  let ten: string | undefined;
+  const coDau = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(h)?.[1];
+  if (coDau) {
+    try {
+      ten = decodeURIComponent(coDau.trim());
+    } catch {
+      /* mã hóa hỏng: dùng tên thường */
+    }
+  }
+  ten ??= /filename\s*=\s*"?([^";]+)"?/i.exec(h)?.[1];
+  return ten?.replace(/[\\/]/g, '_').trim() || null;
+}
+
+/** Trả lời là tệp: blob → liên kết tạm → hủy. Lỗi (401, 404...) đã được `goi` xử lý như mọi lệnh. */
+async function taiXuong(method: 'GET' | 'POST', path: string, tenMacDinh: string): Promise<void> {
+  const res = await goi(method, path);
+  let blob: Blob;
+  try {
+    blob = await res.blob();
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', CAU_MAT_MANG);
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = tenTepTuHeader(res.headers.get('Content-Disposition')) ?? tenMacDinh;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 type TuyChonDoc = Pick<TuyChon, 'query' | 'signal' | 'boQuaXuLyChung'>;
@@ -164,22 +198,63 @@ export const api = {
     duLieu<T>(await goi('POST', path, { body, ...tc })),
   guiTep: async <T>(path: string, noiDung: Blob, headers: Record<string, string>) =>
     duLieu<T>(await goi('POST', path, { tep: { noiDung, headers } })),
-  /** POST rồi tải tệp trả về: blob → liên kết tạm → hủy. */
-  taiTep: async (path: string, tenMacDinh: string): Promise<void> => {
-    const res = await goi('POST', path);
-    let blob: Blob;
-    try {
-      blob = await res.blob();
-    } catch {
-      throw new ApiError(0, 'NETWORK_ERROR', CAU_MAT_MANG);
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = tenTepTuHeader(res.headers.get('Content-Disposition')) ?? tenMacDinh;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  },
+  put: async <T = void>(path: string, body?: unknown, tc?: Pick<TuyChon, 'boQuaXuLyChung'>) =>
+    duLieu<T>(await goi('PUT', path, { body, ...tc })),
+  xoa: async <T = void>(path: string, tc?: Pick<TuyChon, 'boQuaXuLyChung'>) =>
+    duLieu<T>(await goi('DELETE', path, tc)),
+  /** POST rồi tải tệp trả về. */
+  taiTep: (path: string, tenMacDinh: string) => taiXuong('POST', path, tenMacDinh),
+  /** GET rồi tải tệp trả về. */
+  taiVe: (path: string, tenMacDinh: string) => taiXuong('GET', path, tenMacDinh),
 };
+
+/**
+ * Tải một tệp PDF lên dạng thân thô, có phần trăm (ARCHITECTURE.md mục 17.11 điểm 10).
+ * Đây là chỗ DUY NHẤT dùng XMLHttpRequest, vì fetch không cho biết tiến trình gửi. Cùng nguồn, cùng header CSRF,
+ * cùng kiểu lỗi và cùng xử lý hết phiên như các lệnh gọi khác. `tenTepDaMaHoa` đã qua encodeURIComponent.
+ */
+export function taiTepLen<T>(
+  method: 'POST' | 'PUT',
+  path: string,
+  tep: Blob,
+  tenTepDaMaHoa: string,
+  tc: { onTienDo: (phanTram: number) => void; signal: AbortSignal },
+): Promise<T> {
+  return new Promise<T>((xong, hong) => {
+    const daHuy = () => new DOMException('Đã hủy', 'AbortError');
+    if (tc.signal.aborted) return hong(daHuy());
+    const x = new XMLHttpRequest();
+    x.open(method, `${API_BASE}${path}`);
+    x.setRequestHeader('Accept', 'application/json');
+    x.setRequestHeader('Content-Type', 'application/pdf');
+    x.setRequestHeader('X-Ten-Tep', tenTepDaMaHoa);
+    if (csrfToken) x.setRequestHeader('X-CSRF-Token', csrfToken);
+    x.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) tc.onTienDo((e.loaded / e.total) * 100);
+    };
+    const huy = () => x.abort();
+    tc.signal.addEventListener('abort', huy);
+    x.onloadend = () => tc.signal.removeEventListener('abort', huy);
+    x.onabort = () => hong(daHuy());
+    x.onerror = () => hong(new ApiError(0, 'NETWORK_ERROR', CAU_MAT_MANG));
+    x.onload = async () => {
+      if (x.status >= 200 && x.status < 300) {
+        try {
+          return xong((JSON.parse(x.responseText) as { data: T }).data);
+        } catch {
+          return hong(new ApiError(x.status, 'INTERNAL_ERROR', cauMacDinh(500)));
+        }
+      }
+      let loi: ApiError;
+      try {
+        loi = await docLoi(new Response(x.responseText, { status: x.status }));
+      } catch {
+        // Mã trạng thái lạ (máy trung gian): Response không nhận. Vẫn phải báo hỏng, không để lượt tải treo.
+        loi = new ApiError(x.status, 'INTERNAL_ERROR', cauMacDinh(500));
+      }
+      xuLyLoiChung(loi);
+      hong(loi);
+    };
+    x.send(tep);
+  });
+}

@@ -5,9 +5,18 @@ import { isAppError } from '@/core/errors';
 import { THU_MUC_GOC } from '@/models/duong-dan';
 import { LoiLenh, chayLenh } from './chung';
 
-async function docMau(ten: string): Promise<unknown> {
+async function docTepMau(ten: string): Promise<Buffer> {
   try {
-    return JSON.parse(await readFile(path.join(THU_MUC_GOC, 'mocks', ten), 'utf8'));
+    return await readFile(path.join(THU_MUC_GOC, 'mocks', ten));
+  } catch {
+    throw new LoiLenh(`Không đọc được tệp mocks/${ten}.`);
+  }
+}
+
+async function docMau(ten: string): Promise<unknown> {
+  const noiDung = await docTepMau(ten);
+  try {
+    return JSON.parse(noiDung.toString('utf8'));
   } catch {
     throw new LoiLenh(`Không đọc được tệp mocks/${ten}.`);
   }
@@ -16,7 +25,13 @@ async function docMau(ten: string): Promise<unknown> {
 await chayLenh(async (dv) => {
   const thamSo = process.argv.slice(2);
   if (thamSo.some((t) => t !== '--van-nap')) throw new LoiLenh('Tham số không hợp lệ. Chỉ nhận: --van-nap');
-  const vao = { donVi: await docMau('don-vi-mau.json'), taiKhoanBan: await docMau('tai-khoan-ban-mau.json') };
+  const vao = {
+    donVi: await docMau('don-vi-mau.json'),
+    taiKhoanBan: await docMau('tai-khoan-ban-mau.json'),
+    viec: await docMau('viec-mau.json'),
+    soLieuNen: await docMau('so-lieu-nen-mau.json'),
+    tepMinhHoa: await docTepMau('tep-minh-hoa.pdf'),
+  };
   const ket = await dv.duLieuMau.nap(vao, { vanNap: thamSo.includes('--van-nap') }).catch((e: unknown) => {
     if (isAppError(e) && e.code === 'INVALID_STATE') {
       throw new LoiLenh('Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.');
@@ -25,6 +40,7 @@ await chayLenh(async (dv) => {
   });
 
   console.log(`Đã tạo ${ket.soDonViDaTao} đơn vị mẫu, ${ket.soTaiKhoanDaTao} tài khoản mẫu. Đã có sẵn: ${ket.soDaCo}.`);
+  console.log(`Đã nạp ${ket.soViecDaNap} việc mẫu, ${ket.soSoLieuNenDaNap} số liệu nền mẫu.`);
   if (ket.taiKhoanThu.length === 0) {
     console.log('Không tạo tài khoản thử mới. Cần mật khẩu thì quản trị dùng chức năng đặt lại mật khẩu.');
     return;

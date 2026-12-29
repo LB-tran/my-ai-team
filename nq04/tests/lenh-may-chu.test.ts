@@ -1,12 +1,13 @@
 // Các lệnh chạy trên máy chủ (ARCHITECTURE.md mục 10.2): cai-dat, dat-lai-quan-tri, du-lieu-mau.
 // Chạy đúng tệp lệnh thật trong một tiến trình con, CSDL nằm trong thư mục tạm NGOÀI kho mã.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { xacMinhMatKhau } from '@/auth/password';
 import { taoDb } from '@/models/db';
+import { env } from '@/models/env';
 import type { PrismaClient } from '@/models/db';
 import { matKhauMoi, taoDonVi } from './helpers/du-lieu';
 
@@ -43,7 +44,16 @@ const dong = async (): Promise<void> => {
 const mkDau = matKhauMoi();
 const mkSau = matKhauMoi();
 let tepTrongKhoTruoc: string[];
-const lietKeDuLieu = (): string[] => (existsSync(path.join(GOC, 'du-lieu')) ? readdirSync(path.join(GOC, 'du-lieu')).sort() : []);
+/** Mọi tệp và thư mục dưới nq04/du-lieu, kể cả lồng sâu (từ đợt 2 kho tệp PDF mặc định là du-lieu/tep/<..>/). */
+const lietKeDuLieu = (): string[] =>
+  existsSync(path.join(GOC, 'du-lieu')) ? (readdirSync(path.join(GOC, 'du-lieu'), { recursive: true }) as string[]).map((t) => t.split(path.sep).join('/')).sort() : [];
+
+/** Số đếm lấy từ chính mocks/ (ARCHITECTURE.md mục 11, 17.3.13); con số theo quy định được ghi cứng ở tests/du-lieu-mau.test.ts. */
+const docMau = (ten: string): unknown[] => JSON.parse(readFileSync(path.join(GOC, 'mocks', ten), 'utf8')) as unknown[];
+const SO_DON_VI = docMau('don-vi-mau.json').length;
+const SO_TAI_KHOAN = SO_DON_VI + docMau('tai-khoan-ban-mau.json').length;
+/** QUY ĐỊNH, ghi cứng có chủ ý: lệnh nạp in mật khẩu của đúng sáu tài khoản đơn vị và hai tài khoản của Ban. */
+const TAI_KHOAN_IN_MAT_KHAU = ['canbo_mau1', 'coquan_maua', 'coquan_maud', 'coquan_maue', 'lanhdao_mau1', 'phuong_mau01', 'so_maua', 'xa_mau01'];
 
 beforeAll(() => {
   thuMuc = inject('thuMucTam');
@@ -62,7 +72,12 @@ describe('npm run cai-dat', () => {
     expect(r.ra + r.loi).not.toContain(ngan);
     // Cấu trúc CSDL đã được tạo (thư mục chứa tệp tự được tạo), nhưng chưa có tài khoản nào.
     expect(existsSync(tep)).toBe(true);
-    expect(await (await mo()).taiKhoan.count()).toBe(0);
+    const d = await mo();
+    expect(await d.taiKhoan.count()).toBe(0);
+    // Từ đợt 2 (mục 17.2, 17.11 điểm 2): lệnh cài đặt nạp danh mục nhiệm vụ và mở kỳ số liệu nền TRƯỚC khi hỏi mật khẩu,
+    // nên lần chạy đầu này đã nạp xong, dù mật khẩu bị từ chối.
+    expect(r.ra).toContain('Đã nạp danh mục: 14 nhóm, 79 nhiệm vụ.');
+    expect([await d.nhomNhiemVu.count(), await d.nhiemVu.count(), await d.kyBaoCao.count()]).toEqual([14, 79, 1]);
     await dong();
   });
 
@@ -88,24 +103,43 @@ describe('npm run cai-dat', () => {
     expect(ds[0]).toMatchObject({ tenDangNhap: 'quantri', quyen: 'QUAN_TRI', donViId: null, biKhoa: false, laMau: false, phaiDoiMatKhau: false, soLanSai: 0 });
     expect(ds[0]!.matKhauBam).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
     expect(await xacMinhMatKhau(ds[0]!.matKhauBam, mkDau)).toBe(true);
-    const nk = await d.nhatKy.findMany();
-    expect(nk).toHaveLength(1);
-    expect(nk[0]).toMatchObject({ hanhDong: 'quan_tri.khoi_tao', ip: null });
-    expect(nk[0]!.chiTiet).toMatchObject({ nguon: 'may_chu' });
+    // Danh mục đã nạp ở lần chạy đầu của tệp test này: không nạp lại, không in lại.
+    expect(r.ra).not.toContain('Đã nạp danh mục');
+    expect([await d.nhomNhiemVu.count(), await d.nhiemVu.count(), await d.kyBaoCao.count()]).toEqual([14, 79, 1]);
+    // Nhật ký: đúng hai dòng. Dòng khởi tạo danh mục (đợt 2, ghi ở lần chạy đầu) rồi dòng tạo quantri.
+    const nk = await d.nhatKy.findMany({ orderBy: { id: 'asc' } });
+    expect(nk.map((n) => n.hanhDong)).toEqual(['danh_muc.khoi_tao', 'quan_tri.khoi_tao']);
+    expect(nk[0]).toMatchObject({ hanhDong: 'danh_muc.khoi_tao', ip: null, taiKhoanId: null });
+    expect(nk[0]!.chiTiet).toEqual({ nguon: 'may_chu', soNhom: 14, soNhiemVu: 79, daTaoKy: true });
+    expect(nk[1]).toMatchObject({ hanhDong: 'quan_tri.khoi_tao', ip: null });
+    expect(nk[1]!.chiTiet).toMatchObject({ nguon: 'may_chu' });
     expect(JSON.stringify(nk)).not.toContain(mkDau);
     await dong();
   });
 
-  it('chạy lại → không thay đổi gì: không tạo thêm, không đổi mật khẩu, không cần gõ gì', async () => {
-    const truoc = await (await mo()).taiKhoan.findFirstOrThrow();
-    await dong();
-    const r = chay('cai-dat', tep, `${matKhauMoi()}\n`);
-    expect(r.ma).toBe(0);
-    expect(r.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
-    expect(r.ra).toContain('npm run dat-lai-quan-tri');
-    const sau = await (await mo()).taiKhoan.findMany();
-    expect(sau).toEqual([truoc]);
-    await dong();
+  it('chạy lại → không thay đổi gì: không tạo thêm, không đổi mật khẩu, không nạp lại danh mục, không ghi thêm nhật ký, không cần gõ gì', async () => {
+    const chup = async () => {
+      const d = await mo();
+      const ket = {
+        taiKhoan: await d.taiKhoan.findMany(),
+        nhatKy: await d.nhatKy.findMany({ orderBy: { id: 'asc' } }),
+        nhom: await d.nhomNhiemVu.findMany({ orderBy: { id: 'asc' } }),
+        nhiemVu: await d.nhiemVu.findMany({ orderBy: { id: 'asc' } }),
+        ky: await d.kyBaoCao.findMany(),
+      };
+      await dong();
+      return ket;
+    };
+    const truoc = await chup();
+    expect(truoc.taiKhoan).toHaveLength(1);
+    for (let lan = 0; lan < 2; lan++) {
+      const r = chay('cai-dat', tep, `${matKhauMoi()}\n`);
+      expect(r.ma).toBe(0);
+      expect(r.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
+      expect(r.ra).toContain('npm run dat-lai-quan-tri');
+      expect(r.ra).not.toContain('Đã nạp danh mục');
+      expect(await chup()).toEqual(truoc);
+    }
   });
 });
 
@@ -165,23 +199,26 @@ describe('npm run du-lieu-mau', () => {
     await dong();
   });
 
-  it('nạp lần đầu: in đúng 6 tài khoản thử kèm mật khẩu tạm một lần; mật khẩu in ra đúng là mật khẩu trong CSDL', async () => {
+  it('nạp lần đầu: in đúng 8 tài khoản thử (6 của đơn vị, 2 của Ban) kèm mật khẩu tạm một lần; mật khẩu in ra đúng là mật khẩu trong CSDL', async () => {
     const r = chay('du-lieu-mau', tep);
     expect(r.loi).toBe('');
     expect(r.ma).toBe(0);
-    expect(r.ra).toContain('Đã tạo 20 đơn vị mẫu, 22 tài khoản mẫu. Đã có sẵn: 0.');
+    expect(r.ra).toContain(`Đã tạo ${SO_DON_VI} đơn vị mẫu, ${SO_TAI_KHOAN} tài khoản mẫu. Đã có sẵn: 0.`);
     expect(r.ra).toContain('mật khẩu chỉ hiện MỘT lần');
-    const dong6 = r.ra.split('\n').map((d) => /^(\S+)\s{2,}(\S+)\s{2,}(.+)$/.exec(d)).filter((m): m is RegExpExecArray => m !== null && /_mau/.test(m[1]!));
-    expect(dong6.map((m) => m[1]).sort()).toEqual(['canbo_mau1', 'coquan_maua', 'lanhdao_mau1', 'phuong_mau01', 'so_maua', 'xa_mau01']);
+    const dongThu = r.ra.split('\n').map((d) => /^(\S+)\s{2,}(\S+)\s{2,}(.+)$/.exec(d)).filter((m): m is RegExpExecArray => m !== null && /_mau/.test(m[1]!));
+    expect(TAI_KHOAN_IN_MAT_KHAU).toHaveLength(8);
+    expect(dongThu.map((m) => m[1]).sort()).toEqual(TAI_KHOAN_IN_MAT_KHAU);
+    expect(new Set(dongThu.map((m) => m[2])).size).toBe(8);
     const d = await mo();
-    for (const m of dong6) {
+    for (const m of dongThu) {
       const tk = await d.taiKhoan.findUniqueOrThrow({ where: { tenDangNhap: m[1]! } });
       expect(await xacMinhMatKhau(tk.matKhauBam, m[2]!), m[1]).toBe(true);
       expect(tk.phaiDoiMatKhau).toBe(true);
       expect(tk.laMau).toBe(true);
       expect([...m[2]!].length).toBeGreaterThanOrEqual(10);
     }
-    expect(await d.donVi.count({ where: { laMau: true } })).toBe(20);
+    expect(await d.donVi.count({ where: { laMau: true } })).toBe(SO_DON_VI);
+    expect(await d.taiKhoan.count({ where: { laMau: true } })).toBe(SO_TAI_KHOAN);
     expect(await d.taiKhoan.count({ where: { laMau: false } })).toBe(1);
     await dong();
   });
@@ -189,10 +226,10 @@ describe('npm run du-lieu-mau', () => {
   it('nạp lại: không tạo trùng, không in lại mật khẩu nào', async () => {
     const r = chay('du-lieu-mau', tep);
     expect(r.ma).toBe(0);
-    expect(r.ra).toContain('Đã tạo 0 đơn vị mẫu, 0 tài khoản mẫu. Đã có sẵn: 22.');
+    expect(r.ra).toContain(`Đã tạo 0 đơn vị mẫu, 0 tài khoản mẫu. Đã có sẵn: ${SO_TAI_KHOAN}.`);
     expect(r.ra).toContain('Không tạo tài khoản thử mới.');
     expect(r.ra).not.toMatch(/xa_mau01\s+\S+/);
-    expect(await (await mo()).taiKhoan.count()).toBe(23);
+    expect(await (await mo()).taiKhoan.count()).toBe(SO_TAI_KHOAN + 1);
     await dong();
   });
 
@@ -213,7 +250,7 @@ describe('npm run du-lieu-mau', () => {
 
     const r2 = chay('du-lieu-mau', tepThat, '', ['--van-nap']);
     expect(r2.ma).toBe(0);
-    expect(r2.ra).toContain('Đã tạo 20 đơn vị mẫu, 22 tài khoản mẫu.');
+    expect(r2.ra).toContain(`Đã tạo ${SO_DON_VI} đơn vị mẫu, ${SO_TAI_KHOAN} tài khoản mẫu.`);
   });
 });
 
@@ -222,5 +259,15 @@ describe('Các lệnh không đụng tới thư mục du-lieu/ của kho mã', (
     expect(lietKeDuLieu()).toEqual(tepTrongKhoTruoc);
     expect(existsSync(tep)).toBe(true);
     expect(tep.startsWith(GOC)).toBe(false);
+  });
+
+  it('kho tệp PDF của lượt test (THU_MUC_TEP, đợt 2) nằm trong thư mục tạm ngoài kho mã, không phải nq04/du-lieu/tep; lệnh chạy ở tiến trình con nhận đúng thư mục đó', () => {
+    // tests/setup/moi-truong.ts đặt biến này trước khi nạp mã; chay() chuyển nguyên process.env cho tiến trình con.
+    expect(process.env.THU_MUC_TEP).toBeTruthy();
+    expect(env.THU_MUC_TEP).toBe(process.env.THU_MUC_TEP);
+    expect(path.isAbsolute(env.THU_MUC_TEP)).toBe(true);
+    expect(env.THU_MUC_TEP.startsWith(thuMuc + path.sep)).toBe(true);
+    expect(env.THU_MUC_TEP.startsWith(GOC)).toBe(false);
+    expect(existsSync(path.join(GOC, 'du-lieu', 'tep'))).toBe(tepTrongKhoTruoc.includes('tep'));
   });
 });

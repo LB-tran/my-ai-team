@@ -1,10 +1,11 @@
 // Đường dẫn gốc nq04/, nạp .env và quy đổi đường dẫn CSDL. Dùng chung cho Prisma CLI và ứng dụng.
 import { config } from 'dotenv';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CSDL_MAC_DINH = 'file:./du-lieu/nq04.db';
+export const THU_MUC_TEP_MAC_DINH = './du-lieu/tep';
 
 // Đi ngược lên tới package.json của nq04, đúng cả khi chạy từ src/ lẫn dist/server/.
 function timThuMucGoc(): string {
@@ -22,9 +23,43 @@ function timThuMucGoc(): string {
 
 export const THU_MUC_GOC = timThuMucGoc();
 
+// Dữ liệu gốc của danh mục nhiệm vụ (ARCHITECTURE.md mục 17.2).
+export const TEP_DANH_MUC_GOC = join(THU_MUC_GOC, 'prisma', 'du-lieu-goc', 'danh-muc-nhiem-vu.json');
+
+// Đường dẫn tuyệt đối của kho tệp; tương đối thì tính từ nq04/. Không tạo thư mục ở đây.
+export function quyDoiThuMucTep(duongDan: string): string {
+  return resolve(THU_MUC_GOC, duongDan);
+}
+
 // Chỉ đọc nq04/.env (nếu có); biến môi trường đã đặt sẵn được giữ nguyên.
 export function napTepEnv(): void {
   config({ path: join(THU_MUC_GOC, '.env'), quiet: true });
+}
+
+// Phân giải liên kết tượng trưng của phần đường dẫn đã tồn tại; phần chưa có thì giữ nguyên.
+function duongThat(duongDan: string): string {
+  try {
+    return realpathSync.native(duongDan);
+  } catch {
+    const cha = dirname(duongDan);
+    return cha === duongDan ? duongDan : join(duongThat(cha), basename(duongDan));
+  }
+}
+
+// relative() của Windows không phân biệt hoa thường.
+function namTrong(thuMuc: string, duongDan: string): boolean {
+  const r = relative(thuMuc, duongDan);
+  return r !== '..' && !r.startsWith(`..${sep}`) && !isAbsolute(r);
+}
+
+/**
+ * Kho tệp không được đặt ở đây (mục 17.11.3, 17.11.20): trong nq04/ thì chỉ được nằm trong nq04/du-lieu/.
+ * Xét cả đường dẫn như đã ghi (liên kết nằm trong dist/ mà trỏ ra ngoài vẫn được phục vụ công khai) và đường dẫn thật
+ * (liên kết ở ngoài mà trỏ vào src/).
+ */
+export function namTrongThuMucCam(duongDanTuyetDoi: string): boolean {
+  const cam = (goc: string, p: string): boolean => namTrong(goc, p) && !namTrong(join(goc, 'du-lieu'), p);
+  return cam(THU_MUC_GOC, duongDanTuyetDoi) || cam(duongThat(THU_MUC_GOC), duongThat(duongDanTuyetDoi));
 }
 
 // Đổi "file:..." tương đối thành tuyệt đối theo nq04/.

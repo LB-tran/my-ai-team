@@ -3,6 +3,7 @@ import type { NguoiThucHien } from '@/auth/context';
 import { forbidden, notFound } from '@/core/errors';
 import type { DonVi } from '@/core/kieu';
 import { coQuyen } from '@/core/permissions';
+import { docNhom } from './danh-muc-service';
 import type { Db } from './giao-dich';
 import { kemTaiKhoan, sangDonVi } from './mappers';
 
@@ -15,7 +16,7 @@ export function taoDonViService(db: Db) {
     if (!laCuaMinh && !coQuyen(nguoi.quyen, 'don_vi.xem_tat_ca')) throw notFound(KHONG_TIM_THAY);
     const d = await db.donVi.findUnique({ where: { id }, include: kemTaiKhoan });
     if (!d) throw notFound(KHONG_TIM_THAY);
-    return sangDonVi(d, laCuaMinh || nguoi.quyen === 'QUAN_TRI');
+    return sangDonVi(d, laCuaMinh || nguoi.quyen === 'QUAN_TRI', await docNhom(db));
   }
 
   async function layCuaToi(nguoi: NguoiThucHien): Promise<DonVi> {

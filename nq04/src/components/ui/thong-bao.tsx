@@ -10,7 +10,8 @@
    Ví dụ: <ThongBao loai="loi" id="err-S05">S05 (3 người) lớn hơn S03 (2 người).</ThongBao>
 
    LoiNhacMat: lời nhắc bắt buộc mục 12 của đặc tả, chép nguyên văn; đặt cạnh nút tải tệp,
-   ô viết kết quả, ô khó khăn và ô đề xuất. */
+   ô viết kết quả, ô khó khăn, lý do chậm, lý do không phát sinh, ý kiến trả lại, lý do hủy xác nhận.
+   Props: gon? (true: khoảng cách hẹp, dùng ngay dưới ô viết trong khối hẹp). Ví dụ: <LoiNhacMat gon /> */
 
 import type { ReactNode } from "react";
 
@@ -44,6 +45,11 @@ export function ThongBao({ loai, nhan, id, children }: ThongBaoProps) {
 export const CAU_NHAC_MAT =
   "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo.";
 
-export function LoiNhacMat() {
-  return <p className="loi-nhac-mat">{CAU_NHAC_MAT}</p>;
+export interface LoiNhacMatProps {
+  gon?: boolean;
+}
+
+/* gon: cùng chữ, khoảng cách hẹp để đặt ngay dưới ô viết trong khối hẹp (INFO-28). */
+export function LoiNhacMat({ gon = false }: LoiNhacMatProps) {
+  return <p className={gon ? "loi-nhac-mat loi-nhac-mat--gon" : "loi-nhac-mat"}>{CAU_NHAC_MAT}</p>;
 }

@@ -25,8 +25,32 @@ export const router = createBrowserRouter([
               { path: '/', element: <VeTrangDau /> },
               { path: '/tai-khoan', element: <TaiKhoanCuaToiPage /> },
               {
-                element: <CongQuyen canMot={['don_vi.xem_cua_minh']} />,
-                children: [{ path: '/viec-cua-don-vi', element: <ViecCuaDonViPage /> }],
+                element: <CongQuyen canMot={['viec.cua_minh']} />,
+                children: [
+                  { path: '/viec-cua-don-vi/:nhiemVuId?', element: <ViecCuaDonViPage /> },
+                  {
+                    path: '/so-lieu-nen',
+                    lazy: async () => ({ Component: (await import('@/pages/so-lieu-nen')).SoLieuNenPage }),
+                  },
+                ],
+              },
+              {
+                element: <CongQuyen quyen={['THAM_DINH']} />,
+                children: [
+                  {
+                    path: '/cho-xac-nhan',
+                    lazy: async () => ({ Component: (await import('@/pages/cho-xac-nhan')).ChoXacNhanPage }),
+                  },
+                ],
+              },
+              {
+                element: <CongQuyen canMot={['danh_muc.xem']} />,
+                children: [
+                  {
+                    path: '/nhiem-vu',
+                    lazy: async () => ({ Component: (await import('@/pages/nhiem-vu')).NhiemVuPage }),
+                  },
+                ],
               },
               {
                 element: <CongQuyen quyen={['THAM_DINH', 'LANH_DAO']} />,

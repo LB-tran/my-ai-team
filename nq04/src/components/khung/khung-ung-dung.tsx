@@ -6,17 +6,23 @@ import { KhungTrang } from '@/components/ui';
 import type { MucChinh } from '@/components/ui';
 import type { Quyen } from '@/core/kieu';
 import { TEN_QUYEN } from '@/core/nhan';
+import { useDemCho } from '@/hooks/use-dem-cho';
 import { useCoDuLieuMau } from '@/hooks/use-trang-thai-he-thong';
 import { NutDangXuat } from './nut-dang-xuat';
 
 const HO_SO: MucChinh = { nhan: 'Hồ sơ đơn vị', href: '/don-vi' };
 const TONG_QUAN: MucChinh = { nhan: 'Tổng quan', href: '/tong-quan' };
+const DANH_MUC: MucChinh = { nhan: 'Danh mục nhiệm vụ', href: '/nhiem-vu' };
+const CHO_XAC_NHAN: MucChinh = { nhan: 'Chờ xác nhận', href: '/cho-xac-nhan' };
 
 const MUC_THEO_QUYEN: Record<Quyen, MucChinh[]> = {
-  DON_VI: [{ nhan: 'Việc của đơn vị', href: '/viec-cua-don-vi' }],
-  THAM_DINH: [TONG_QUAN, HO_SO],
-  LANH_DAO: [TONG_QUAN, HO_SO],
-  QUAN_TRI: [{ nhan: 'Quản trị', href: '/quan-tri' }, HO_SO],
+  DON_VI: [
+    { nhan: 'Việc của đơn vị', href: '/viec-cua-don-vi' },
+    { nhan: 'Số liệu nền', href: '/so-lieu-nen' },
+  ],
+  THAM_DINH: [TONG_QUAN, CHO_XAC_NHAN, HO_SO, DANH_MUC],
+  LANH_DAO: [TONG_QUAN, HO_SO, DANH_MUC],
+  QUAN_TRI: [{ nhan: 'Quản trị', href: '/quan-tri' }, HO_SO, DANH_MUC],
 };
 
 export function KhungUngDung({ children }: { children: ReactNode }) {
@@ -24,8 +30,12 @@ export function KhungUngDung({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const coDuLieuMau = useCoDuLieuMau();
 
+  const dem = useDemCho(toi.quyen === 'THAM_DINH');
+  const soCho = dem.data ? dem.data.viec + dem.data.soLieuNen : undefined;
+
   const muc = MUC_THEO_QUYEN[toi.quyen].map((m) => ({
     ...m,
+    soDem: m === CHO_XAC_NHAN ? soCho : undefined,
     dangMo: pathname === m.href || pathname.startsWith(`${m.href}/`),
   }));
 

@@ -1,0 +1,30 @@
+// Hai tuyến nhận PDF, gắn TRƯỚC bộ đọc JSON để không gì đọc thân trước service (ARCHITECTURE.md mục 17.5).
+import { Router } from 'express';
+import type { RequestHandler } from 'express';
+import { requireAuth, requirePermission } from '@/auth/middleware';
+import type { NguCanhUngDung } from '@/controllers/ngu-canh';
+import { taoTepController } from '@/controllers/tep-controller';
+import { fileInvalid } from '@/core/errors';
+import { idParams } from '@/models/schemas/common';
+import { validate } from '@/models/schemas/validate';
+import { nhiemVuParams } from '@/models/schemas/viec';
+
+const chiNhanPdf: RequestHandler = (req, _res, next) => {
+  const kieu = req.headers['content-type']?.split(';')[0]!.trim().toLowerCase();
+  next(kieu === 'application/pdf' ? undefined : fileInvalid('Chỉ nhận tệp PDF.'));
+};
+
+export function createTepRouter(nc: NguCanhUngDung): Router {
+  const r = Router();
+  const tep = taoTepController(nc);
+  const quyen = [requireAuth, requirePermission('viec.cua_minh')];
+  r.post(
+    '/viec-cua-toi/:nhiemVuId/minh-chung/tep',
+    ...quyen,
+    validate({ params: nhiemVuParams, body: false }),
+    chiNhanPdf,
+    tep.them,
+  );
+  r.put('/minh-chung/:id/tep', ...quyen, validate({ params: idParams, body: false }), chiNhanPdf, tep.gan);
+  return r;
+}

@@ -5,10 +5,18 @@ import { coQuyen } from '@/core/permissions';
 import type { QuyenHan } from '@/core/permissions';
 import type { Env } from '@/models/env';
 
-/** Phần cấu hình mà lớp xác thực cần; truyền thẳng `env` vào được. */
+/** Phần cấu hình mà auth và các service cần (kể cả kho tệp); truyền thẳng `env` vào được. */
 export type CauHinhXacThuc = Pick<
   Env,
-  'SESSION_IDLE_MINUTES' | 'SESSION_ABSOLUTE_HOURS' | 'LOGIN_MAX_FAILURES' | 'LOGIN_LOCK_MINUTES' | 'COOKIE_SECURE' | 'ALLOWED_HOSTS'
+  | 'SESSION_IDLE_MINUTES'
+  | 'SESSION_ABSOLUTE_HOURS'
+  | 'LOGIN_MAX_FAILURES'
+  | 'LOGIN_LOCK_MINUTES'
+  | 'COOKIE_SECURE'
+  | 'ALLOWED_HOSTS'
+  | 'THU_MUC_TEP'
+  | 'TEP_MOI_DON_VI_MB'
+  | 'TEP_TONG_GB'
 >;
 
 /** Lấy từ CSDL ở mỗi yêu cầu, không bao giờ từ dữ liệu trình duyệt gửi lên. */

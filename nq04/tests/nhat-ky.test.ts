@@ -1,12 +1,33 @@
-// Nhật ký thao tác (ARCHITECTURE.md mục 5.3, 6.9; đặc tả mục 12): ghi đủ, không sửa xóa được, không chứa bí mật.
+// Nhật ký thao tác (ARCHITECTURE.md mục 5.3, 6.9, 17.3.12, 17.7 điểm 7; đặc tả mục 12): ghi đủ, không sửa xóa được,
+// không chứa bí mật, và từ đợt 2 không chép chữ người dùng viết (lý do, ý kiến, trích yếu, số văn bản, tên tệp, bản nháp).
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { MucNhatKy } from '@/core/kieu';
+import type { MucNhatKy, SoLieuNen, ViecChiTiet } from '@/core/kieu';
+import { homNay } from '@/core/ngay';
 import { CAC_HANH_DONG, TEN_HANH_DONG } from '@/core/nhan';
 import { datDongHo } from '@/core/thoi-gian';
 import { locChiTiet } from '@/services/audit-service';
 import { lietKeRoute } from './helpers/bang-endpoint';
+import {
+  doi,
+  guiHoanThanh,
+  guiKhongPhatSinh,
+  guiSoLieuNen,
+  huyXacNhanViec,
+  idNhiemVu,
+  khoiTaoDanhMuc,
+  laySoLieuNen,
+  luuSoLieuNen,
+  luuViec,
+  pdfMau,
+  taiTep,
+  themVanBan,
+  traLaiViec,
+  xacNhanViec,
+  xoaMinhChung,
+} from './helpers/dot-2';
 import { dungDanCu, matKhauMoi, taoDonVi, taoDonViCoTaiKhoan, taoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
 import { taoTepDanhSach } from './helpers/excel';
@@ -25,6 +46,14 @@ interface KichBan {
   qt: Khach;
   biMat: string[];
   token: string[];
+  /** Số đơn vị mẫu và số tài khoản mẫu đã nạp, đếm từ các tệp trong mocks/. */
+  soMau: { donVi: number; taiKhoan: number };
+  /** Mọi chuỗi mà "người dùng" đã viết ở đợt 2: không chuỗi nào được có trong nhật ký. */
+  chuNguoiDung: string[];
+  /** Ý kiến trả lại mà máy chủ ĐÃ lưu và trả về lúc trả lại (đơn vị gửi lại thì bị xóa, theo mục 17.2). */
+  yKienDaLuu: (string | null)[];
+  /** Đơn vị đã khai việc ở đợt 2 và các mã để đối chiếu. */
+  dot2: { donViId: number; tenDonVi: string; tenDangNhap: string; matKhau: string; viecId: number; viec2Id: number; nenId: number; kichThuocTep: number[] };
 }
 
 async function chayKichBan(): Promise<KichBan> {
@@ -49,7 +78,11 @@ async function chayKichBan(): Promise<KichBan> {
 
   // du_lieu_mau.nap (trước khi có... đơn vị thật đã có nên dùng vanNap như lệnh --van-nap)
   const doc = async (ten: string): Promise<unknown> => JSON.parse(await readFile(path.join(GOC, 'mocks', ten), 'utf8'));
-  const nap = await bo.dv.duLieuMau.nap({ donVi: await doc('don-vi-mau.json'), taiKhoanBan: await doc('tai-khoan-ban-mau.json') }, { vanNap: true });
+  const donViMau = (await doc('don-vi-mau.json')) as unknown[];
+  const banMau = (await doc('tai-khoan-ban-mau.json')) as unknown[];
+  const nap = await bo.dv.duLieuMau.nap({ donVi: donViMau, taiKhoanBan: banMau }, { vanNap: true });
+  // Số đếm lấy từ chính mocks/ (con số theo quy định được ghi cứng ở tests/du-lieu-mau.test.ts).
+  const soMau = { donVi: donViMau.length, taiKhoan: donViMau.length + banMau.length };
   biMat.push(...nap.taiKhoanThu.map((t) => t.matKhauTam));
 
   // dang_nhap.thanh_cong
@@ -104,7 +137,62 @@ async function chayKichBan(): Promise<KichBan> {
   // du_lieu_mau.xoa
   await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA DU LIEU MAU' });
 
-  return { bo, danCu, qt, biMat, token };
+  // ---------- Đợt 2 (mục 17.3.12): 11 hành động mới ----------
+  const chuNguoiDung: string[] = [];
+  /** Một chuỗi "người dùng viết", khác nhau từng ô, để dò trong nhật ký. */
+  const chu = (o: string): string => {
+    const c = `CHU-${o}-${randomBytes(6).toString('hex')}`;
+    chuNguoiDung.push(c);
+    return c;
+  };
+  // danh_muc.khoi_tao
+  await khoiTaoDanhMuc(bo);
+  const dvViec = await taoDonViCoTaiKhoan(bo.db, 'Xã Mẫu nhật ký việc', 'dux_nkviec');
+  biMat.push(dvViec.matKhau);
+  const u = nho(await vao(bo.app, dvViec.tenDangNhap, dvViec.matKhau));
+  const td = nho(await vao(bo.app, danCu.thamDinh.tenDangNhap, danCu.thamDinh.matKhau));
+  const [nv1, nv2] = [await idNhiemVu(bo.db, 'CHUNG-01'), await idNhiemVu(bo.db, 'CHUNG-02')];
+  const hn = homNay();
+  // tep.tai_len (hai lần), tep.xoa (xóa minh chứng có tệp)
+  const [tep1, tep2] = [pdfMau('nhat-ky-1'), pdfMau('nhat-ky-22')];
+  const coTep = doi<ViecChiTiet>(await taiTep(u, nv1, tep1, `${chu('ten-tep-1')}.pdf`), 201);
+  doi(await xoaMinhChung(u, coTep.minhChung[0]!.id));
+  doi(await taiTep(u, nv1, tep2, `${chu('ten-tep-2')}.pdf`), 201);
+  doi(await themVanBan(u, nv1, { soVanBan: chu('so-van-ban').slice(0, 50), ngayVanBan: hn, trichYeu: chu('trich-yeu') }), 201);
+  chuNguoiDung.push(chuNguoiDung.at(-2)!.slice(0, 50));
+  // Bản nháp tự lưu: không có hành động nhật ký, và nội dung càng không được vào nhật ký.
+  doi(await u.goi('PUT', `/api/ban-nhap/viec:${nv1}`, { body: { duLieu: { lyDoCham: chu('ban-nhap') } } }));
+  // viec.gui → viec.tra_lai → viec.gui → viec.xac_nhan → viec.huy_xac_nhan
+  const gui1 = doi<ViecChiTiet>(await guiHoanThanh(u, nv1, hn, { lyDoCham: chu('ly-do-cham') }));
+  const yKienDaLuu = [doi<ViecChiTiet>(await traLaiViec(td, gui1.id!, gui1.phienBan, chu('y-kien-tra-lai'))).yKienTraLai];
+  doi(await luuViec(u, nv1, { lyDoCham: chu('ly-do-cham-luu'), ngayDuKien: '2099-12-31' }));
+  const gui2 = doi<ViecChiTiet>(await guiHoanThanh(u, nv1, hn, { lyDoCham: chu('ly-do-cham-2') }));
+  const xn = doi<ViecChiTiet>(await xacNhanViec(td, gui2.id!, { phienBan: gui2.phienBan }));
+  doi(await huyXacNhanViec(td, xn.id!, xn.phienBan, chu('ly-do-huy')));
+  // viec.gui với đề nghị "không phát sinh"
+  const kps = doi<ViecChiTiet>(await guiKhongPhatSinh(u, nv2, chu('ly-do-khong-phat-sinh')));
+  // so_lieu_nen.gui → tra_lai → gui → xac_nhan → huy_xac_nhan
+  for (const v of (await laySoLieuNen(u)).viecNam2026) {
+    if (v.trangThai === null) doi(await luuViec(u, v.nhiemVu.id, { lyDoCham: chu('ly-do-cham-nen'), ngayDuKien: '2099-12-31' }));
+  }
+  doi(await luuSoLieuNen(u, { conPhaiThuHoiNghin: 1500, donTon: 3 }));
+  const nen1 = doi<SoLieuNen>(await guiSoLieuNen(u));
+  yKienDaLuu.push(doi<SoLieuNen>(await td.post(`/api/tham-dinh/so-lieu-nen/${nen1.id}/tra-lai`, { phienBan: nen1.phienBan, yKien: chu('y-kien-tra-lai-nen') })).yKienTraLai);
+  const nen2 = doi<SoLieuNen>(await guiSoLieuNen(u));
+  const nenXn = doi<SoLieuNen>(await td.post(`/api/tham-dinh/so-lieu-nen/${nen2.id}/xac-nhan`, { phienBan: nen2.phienBan }));
+  doi(await td.post(`/api/tham-dinh/so-lieu-nen/${nenXn.id}/huy-xac-nhan`, { phienBan: nenXn.phienBan, lyDo: chu('ly-do-huy-nen') }));
+
+  const dot2 = {
+    donViId: dvViec.donViId!,
+    tenDonVi: dvViec.tenDonVi,
+    tenDangNhap: dvViec.tenDangNhap,
+    matKhau: dvViec.matKhau,
+    viecId: gui1.id!,
+    viec2Id: kps.id!,
+    nenId: nen1.id!,
+    kichThuocTep: [tep1.length, tep2.length],
+  };
+  return { bo, danCu, qt, biMat, token, soMau, chuNguoiDung, yKienDaLuu, dot2 };
 }
 
 let kb: KichBan;
@@ -115,14 +203,31 @@ afterEach(() => datDongHo(null));
 afterAll(() => kb.bo.dong());
 
 describe('Ghi đủ các hành động của mục 6.9', () => {
-  it('bảng tên hành động có đúng 16 mã như kiến trúc', () => {
-    expect([...CAC_HANH_DONG].sort()).toEqual(
-      [
-        'dang_nhap.thanh_cong', 'dang_nhap.that_bai', 'dang_xuat', 'mat_khau.doi', 'mat_khau.doi_that_bai',
-        'tai_khoan.tao', 'tai_khoan.khoa', 'tai_khoan.mo_khoa', 'tai_khoan.dat_lai_mat_khau', 'tai_khoan.cap_lai_hang_loat',
-        'nhap_danh_sach.thuc_hien', 'phieu_giao.tai', 'du_lieu_mau.nap', 'du_lieu_mau.xoa', 'quan_tri.khoi_tao', 'quan_tri.dat_lai_tu_may_chu',
-      ].sort(),
-    );
+  it('bảng tên hành động có đúng 27 mã: 16 mã của mục 6.9 và 11 mã của mục 17.3.12, tên hiển thị đúng bảng kiến trúc', () => {
+    const DOT_1 = [
+      'dang_nhap.thanh_cong', 'dang_nhap.that_bai', 'dang_xuat', 'mat_khau.doi', 'mat_khau.doi_that_bai',
+      'tai_khoan.tao', 'tai_khoan.khoa', 'tai_khoan.mo_khoa', 'tai_khoan.dat_lai_mat_khau', 'tai_khoan.cap_lai_hang_loat',
+      'nhap_danh_sach.thuc_hien', 'phieu_giao.tai', 'du_lieu_mau.nap', 'du_lieu_mau.xoa', 'quan_tri.khoi_tao', 'quan_tri.dat_lai_tu_may_chu',
+    ];
+    // Chép tay từ bảng mục 17.3.12.
+    const DOT_2: Record<string, string> = {
+      'danh_muc.khoi_tao': 'Khởi tạo danh mục nhiệm vụ',
+      'viec.gui': 'Gửi việc chờ xác nhận',
+      'viec.xac_nhan': 'Xác nhận việc',
+      'viec.tra_lai': 'Trả lại việc',
+      'viec.huy_xac_nhan': 'Hủy xác nhận việc',
+      'so_lieu_nen.gui': 'Gửi số liệu nền',
+      'so_lieu_nen.xac_nhan': 'Xác nhận số liệu nền',
+      'so_lieu_nen.tra_lai': 'Trả lại số liệu nền',
+      'so_lieu_nen.huy_xac_nhan': 'Hủy xác nhận số liệu nền',
+      'tep.tai_len': 'Tải tệp lên',
+      'tep.xoa': 'Xóa tệp',
+    };
+    expect(DOT_1).toHaveLength(16);
+    expect(Object.keys(DOT_2)).toHaveLength(11);
+    expect([...CAC_HANH_DONG].sort()).toEqual([...DOT_1, ...Object.keys(DOT_2)].sort());
+    expect(CAC_HANH_DONG).toHaveLength(27);
+    for (const [ma, ten] of Object.entries(DOT_2)) expect(TEN_HANH_DONG[ma as keyof typeof TEN_HANH_DONG], ma).toBe(ten);
   });
 
   it('sau một lượt dùng đủ chức năng, MỖI hành động đều có ít nhất một dòng nhật ký', async () => {
@@ -131,6 +236,128 @@ describe('Ghi đủ các hành động của mục 6.9', () => {
     for (const ma of CAC_HANH_DONG) expect(daGhi.get(ma) ?? 0, ma).toBeGreaterThan(0);
     // Không có mã lạ ngoài bảng.
     expect([...daGhi.keys()].filter((m) => !(CAC_HANH_DONG as string[]).includes(m))).toEqual([]);
+    // Đợt 2: đúng số dòng của từng hành động trong kịch bản (mỗi lần làm đúng một dòng, không thừa không thiếu).
+    expect(Object.fromEntries([...daGhi].filter(([m]) => /^(danh_muc|viec|so_lieu_nen|tep)\./.test(m)).sort())).toEqual({
+      'danh_muc.khoi_tao': 1,
+      'so_lieu_nen.gui': 2,
+      'so_lieu_nen.huy_xac_nhan': 1,
+      'so_lieu_nen.tra_lai': 1,
+      'so_lieu_nen.xac_nhan': 1,
+      'tep.tai_len': 2,
+      'tep.xoa': 1,
+      'viec.gui': 3,
+      'viec.huy_xac_nhan': 1,
+      'viec.tra_lai': 1,
+      'viec.xac_nhan': 1,
+    });
+  });
+
+  it('đợt 2: mỗi dòng ghi đúng người làm, đúng đối tượng, và chiTiet CHỈ gồm các khóa mục 17.3.12 cho phép', async () => {
+    const { donViId, tenDonVi, tenDangNhap, viecId, viec2Id, nenId, kichThuocTep } = kb.dot2;
+    const ds = await kb.bo.db.nhatKy.findMany({ where: { hanhDong: { startsWith: 'viec.' } }, orderBy: { id: 'asc' } });
+    const td = kb.danCu.thamDinh.tenDangNhap;
+    const chung = { maDonVi: donViId, tenDonVi };
+    expect(ds.map((d) => [d.hanhDong, d.tenDangNhap, d.quyen, d.doiTuong, d.chiTiet])).toEqual([
+      ['viec.gui', tenDangNhap, 'DON_VI', `viec:${viecId}`, { maViec: 'CHUNG-01', ...chung, deNghi: 'HOAN_THANH', soMinhChung: 2 }],
+      ['viec.tra_lai', td, 'THAM_DINH', `viec:${viecId}`, { maViec: 'CHUNG-01', ...chung, deNghi: 'HOAN_THANH' }],
+      ['viec.gui', tenDangNhap, 'DON_VI', `viec:${viecId}`, { maViec: 'CHUNG-01', ...chung, deNghi: 'HOAN_THANH', soMinhChung: 2 }],
+      // Hai cờ daNhanBanMat, camKetKhacNguoiNhap chỉ được ghi khi có (thử ở tests/dot2-tham-dinh.test.ts).
+      ['viec.xac_nhan', td, 'THAM_DINH', `viec:${viecId}`, { maViec: 'CHUNG-01', ...chung, deNghi: 'HOAN_THANH' }],
+      ['viec.huy_xac_nhan', td, 'THAM_DINH', `viec:${viecId}`, { maViec: 'CHUNG-01', ...chung, deNghi: 'HOAN_THANH' }],
+      ['viec.gui', tenDangNhap, 'DON_VI', `viec:${viec2Id}`, { maViec: 'CHUNG-02', ...chung, deNghi: 'KHONG_PHAT_SINH', soMinhChung: 0 }],
+    ]);
+    const nen = await kb.bo.db.nhatKy.findMany({ where: { hanhDong: { startsWith: 'so_lieu_nen.' } }, orderBy: { id: 'asc' } });
+    expect(nen.map((d) => [d.hanhDong, d.tenDangNhap, d.doiTuong])).toEqual([
+      ['so_lieu_nen.gui', tenDangNhap, `so_lieu_nen:${nenId}`],
+      ['so_lieu_nen.tra_lai', td, `so_lieu_nen:${nenId}`],
+      ['so_lieu_nen.gui', tenDangNhap, `so_lieu_nen:${nenId}`],
+      ['so_lieu_nen.xac_nhan', td, `so_lieu_nen:${nenId}`],
+      ['so_lieu_nen.huy_xac_nhan', td, `so_lieu_nen:${nenId}`],
+    ]);
+    for (const d of nen) {
+      const ct = d.chiTiet as Record<string, unknown>;
+      expect(ct).toMatchObject(chung);
+      expect(Object.keys(ct).filter((k) => !['maDonVi', 'tenDonVi', 'nopSauHan', 'camKetKhacNguoiNhap'].includes(k)), d.hanhDong).toEqual([]);
+      // Ngoài tên đơn vị, không giá trị nào là chữ: hai con số đơn vị nhập không vào nhật ký.
+      expect(Object.entries(ct).filter(([k, v]) => k !== 'tenDonVi' && typeof v !== 'boolean' && v !== donViId)).toEqual([]);
+    }
+    const tep = await kb.bo.db.nhatKy.findMany({ where: { hanhDong: { startsWith: 'tep.' } }, orderBy: { id: 'asc' } });
+    expect(tep.map((d) => [d.hanhDong, d.tenDangNhap, (d.chiTiet as { kichThuoc: number }).kichThuoc])).toEqual([
+      ['tep.tai_len', tenDangNhap, kichThuocTep[0]],
+      ['tep.xoa', tenDangNhap, kichThuocTep[0]],
+      ['tep.tai_len', tenDangNhap, kichThuocTep[1]],
+    ]);
+    for (const d of tep) {
+      expect(d.doiTuong).toMatch(/^tep:\d+$/);
+      expect(Object.keys(d.chiTiet as object).sort()).toEqual(['kichThuoc', 'maBamTep', 'maDonVi']);
+      expect((d.chiTiet as { maBamTep: string }).maBamTep).toMatch(/^[0-9a-f]{64}$/);
+      expect((d.chiTiet as { maDonVi: number }).maDonVi).toBe(donViId);
+    }
+    // Tệp đã xóa và tệp tải lần đầu là một: cùng đối tượng, cùng mã băm.
+    expect([tep[1]!.doiTuong, (tep[1]!.chiTiet as { maBamTep: string }).maBamTep]).toEqual([tep[0]!.doiTuong, (tep[0]!.chiTiet as { maBamTep: string }).maBamTep]);
+    const dm = await kb.bo.db.nhatKy.findFirstOrThrow({ where: { hanhDong: 'danh_muc.khoi_tao' } });
+    expect(dm).toMatchObject({ tenDangNhap: null, taiKhoanId: null, quyen: null, ip: null, doiTuong: null });
+    expect(dm.chiTiet).toEqual({ nguon: 'may_chu', soNhom: 14, soNhiemVu: 79, daTaoKy: true });
+  });
+
+  it('đợt 2 (17.7 điểm 7): KHÔNG chuỗi nào người dùng viết nằm trong nhật ký: lý do chậm, lý do không phát sinh, ý kiến trả lại, lý do hủy, số văn bản, trích yếu, tên tệp, nội dung bản nháp', async () => {
+    expect(kb.chuNguoiDung.length).toBeGreaterThanOrEqual(14);
+    // Các chuỗi đó có thật trong CSDL (đã lưu ở bảng nghiệp vụ), nên phép thử dưới đây không rỗng.
+    const noiKhac = JSON.stringify(
+      [
+        await kb.bo.db.viecDonVi.findMany(),
+        await kb.bo.db.minhChung.findMany(),
+        await kb.bo.db.tep.findMany(),
+        await kb.bo.db.soLieuNen.findMany(),
+        await kb.bo.db.banNhap.findMany(),
+      ],
+      (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v),
+    );
+    const coThat = kb.chuNguoiDung.filter((c) => noiKhac.includes(c));
+    expect(coThat.length).toBeGreaterThanOrEqual(7);
+    for (const o of ['ten-tep-2', 'so-van-ban', 'trich-yeu', 'ban-nhap', 'ly-do-cham-2', 'ly-do-khong-phat-sinh', 'ly-do-cham-nen']) {
+      expect(coThat.some((c) => c.startsWith(`CHU-${o}-`)), o).toBe(true);
+    }
+    // Hai ý kiến trả lại đã từng được lưu và trả về (rồi bị xóa khi đơn vị gửi lại).
+    expect(kb.yKienDaLuu).toHaveLength(2);
+    for (const y of kb.yKienDaLuu) expect(kb.chuNguoiDung).toContain(y);
+    // Lý do hủy xác nhận: kiến trúc mục 17.5 quy định KHÔNG lưu ở đâu cả (bắt buộc gõ, nhưng chỉ nhật ký ghi là có hủy).
+    for (const o of ['ly-do-huy', 'ly-do-huy-nen']) expect(coThat.some((c) => c.startsWith(`CHU-${o}-`)), o).toBe(false);
+    const tho = await kb.bo.db.$queryRawUnsafe<Record<string, unknown>[]>('SELECT * FROM nhat_ky');
+    const nhatKy = tho.map((d) => Object.values(d).map((v) => (v instanceof Uint8Array ? Buffer.from(v).toString('utf8') : String(v))).join('\u0001')).join('\n');
+    expect(nhatKy).toContain('viec.huy_xac_nhan');
+    for (const c of kb.chuNguoiDung) expect(nhatKy.includes(c), `nhật ký chứa chữ người dùng viết: ${c.slice(0, 22)}…`).toBe(false);
+    expect(nhatKy).not.toMatch(/CHU-[a-z0-9-]+-[0-9a-f]{12}/);
+    // API xem nhật ký của quản trị cũng vậy.
+    let api = '';
+    for (let page = 1; ; page++) {
+      const res = await kb.qt.get(`${NK}?pageSize=100&page=${page}`);
+      expect(res.status).toBe(200);
+      api += res.text;
+      if ((res.body.data as unknown[]).length < 100) break;
+    }
+    expect(api).toContain('viec.huy_xac_nhan');
+    expect(api).not.toMatch(/CHU-[a-z0-9-]+-[0-9a-f]{12}/);
+  });
+
+  it('đợt 2: lệnh bị từ chối (sai phiên bản, sai trạng thái, thiếu ý kiến, tệp hỏng, ngoài phạm vi) không để lại dòng nhật ký nào', async () => {
+    const u = await vao(kb.bo.app, kb.dot2.tenDangNhap, kb.dot2.matKhau);
+    const td = await vao(kb.bo.app, kb.danCu.thamDinh.tenDangNhap, kb.danCu.thamDinh.matKhau);
+    const nv3 = await idNhiemVu(kb.bo.db, 'CHUNG-03');
+    const truoc = await kb.bo.db.nhatKy.count({ where: { hanhDong: { not: 'dang_nhap.thanh_cong' } } });
+    const cho = await kb.bo.db.viecDonVi.findUniqueOrThrow({ where: { id: kb.dot2.viecId } });
+    expect(cho.trangThai).toBe('CHO_XAC_NHAN');
+    // Thẩm định: sai phiên bản → 409; trả lại thiếu ý kiến → 400; hủy xác nhận việc chưa xác nhận → 409; mã không có → 404.
+    expect((await xacNhanViec(td, cho.id, { phienBan: cho.phienBan + 7 })).status).toBe(409);
+    expect((await traLaiViec(td, cho.id, cho.phienBan, '   ')).status).toBe(400);
+    expect((await huyXacNhanViec(td, cho.id, cho.phienBan)).status).toBe(409);
+    expect((await xacNhanViec(td, 999_999, { phienBan: 1 })).status).toBe(404);
+    // Đơn vị: gửi việc đang chờ → 409; gửi không phát sinh thiếu lý do → 400; tệp không phải PDF → 400; số liệu nền đã gửi → 409.
+    expect((await guiHoanThanh(u, await idNhiemVu(kb.bo.db, 'CHUNG-01'), homNay(), { phienBan: cho.phienBan })).status).toBe(409);
+    expect((await guiKhongPhatSinh(u, nv3, '  ')).status).toBe(400);
+    expect((await taiTep(u, nv3, Buffer.from('khong phai pdf '.repeat(20)))).status).toBe(400);
+    expect((await guiSoLieuNen(u)).status).toBe(409);
+    expect(await kb.bo.db.nhatKy.count({ where: { hanhDong: { not: 'dang_nhap.thanh_cong' } } })).toBe(truoc);
   });
 
   it('đăng nhập thất bại ghi đúng lý do; lần sai thứ 5 đánh dấu kích hoạt tạm khóa', async () => {
@@ -225,7 +452,9 @@ describe('Ghi đủ các hành động của mục 6.9', () => {
       expect((d.chiTiet as { nguon: string }).nguon).toBe('may_chu');
     }
     const xoaMau = await kb.bo.db.nhatKy.findFirstOrThrow({ where: { hanhDong: 'du_lieu_mau.xoa' } });
-    expect(xoaMau.chiTiet).toEqual({ soDonViDaXoa: 20, soTaiKhoanDaXoa: 22 });
+    expect(kb.soMau.donVi).toBeGreaterThan(0);
+    expect(kb.soMau.taiKhoan).toBeGreaterThan(kb.soMau.donVi);
+    expect(xoaMau.chiTiet).toEqual({ soDonViDaXoa: kb.soMau.donVi, soTaiKhoanDaXoa: kb.soMau.taiKhoan });
   });
 
   it('thao tác bị từ chối không để lại dòng nhật ký "đã làm"', async () => {

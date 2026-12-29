@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'GONE'
   | 'PAYLOAD_TOO_LARGE'
   | 'RATE_LIMITED'
+  | 'STORAGE_FULL'
   | 'INTERNAL_ERROR';
 
 export const ERROR_HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
@@ -34,6 +35,7 @@ export const ERROR_HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
   GONE: 410,
   PAYLOAD_TOO_LARGE: 413,
   RATE_LIMITED: 429,
+  STORAGE_FULL: 507,
   INTERNAL_ERROR: 500,
 };
 
@@ -53,6 +55,7 @@ export const DEFAULT_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   GONE: 'Danh sách này chỉ tải được một lần và không còn nữa. Dùng chức năng đặt lại mật khẩu nếu cần cấp lại.',
   PAYLOAD_TOO_LARGE: 'Dữ liệu gửi lên vượt quá giới hạn cho phép.',
   RATE_LIMITED: 'Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau.',
+  STORAGE_FULL: 'Kho tệp của hệ thống đã đầy. Báo quản trị.',
   INTERNAL_ERROR: 'Hệ thống gặp lỗi. Thử lại sau hoặc báo quản trị.',
 };
 
@@ -109,10 +112,12 @@ export const forbidden = (message?: string): AppError => new AppError('FORBIDDEN
 export const csrfInvalid = (message?: string): AppError => new AppError('CSRF_INVALID', message);
 export const notFound = (message?: string): AppError => new AppError('NOT_FOUND', message);
 export const conflict = (message?: string, details?: unknown): AppError => new AppError('CONFLICT', message, details);
-export const invalidState = (message?: string): AppError => new AppError('INVALID_STATE', message);
+export const invalidState = (message?: string, details?: unknown): AppError =>
+  new AppError('INVALID_STATE', message, details);
 export const gone = (message?: string): AppError => new AppError('GONE', message);
 export const payloadTooLarge = (message?: string): AppError => new AppError('PAYLOAD_TOO_LARGE', message);
 export const rateLimited = (message?: string): AppError => new AppError('RATE_LIMITED', message);
+export const storageFull = (message?: string): AppError => new AppError('STORAGE_FULL', message);
 /** Không bao giờ gắn thông điệp nội bộ vào lỗi này. */
 export const internalError = (): AppError => new AppError('INTERNAL_ERROR');
 

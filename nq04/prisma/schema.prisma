@@ -38,6 +38,8 @@ model DonVi {
   taoLuc       DateTime     @default(now())
   capNhatLuc   DateTime     @updatedAt
   taiKhoan     TaiKhoan?
+  viecDonVi    ViecDonVi[]
+  soLieuNen    SoLieuNen?
 
   @@index([loai, tenKhongDau])
   @@map("don_vi")
@@ -62,6 +64,7 @@ model TaiKhoan {
   taoLuc          DateTime        @default(now())
   capNhatLuc      DateTime        @updatedAt
   phien           PhienDangNhap[]
+  banNhap         BanNhap[]
 
   @@index([quyen])
   @@map("tai_khoan")
@@ -110,4 +113,207 @@ model LoNhap {
   trangThai String // CHO_XAC_NHAN | DA_THUC_HIEN | DA_HUY
 
   @@map("lo_nhap")
+}
+
+// Đợt 2 (ARCHITECTURE.md mục 17.2). Ngày lịch là chuỗi yyyy-mm-dd; tiền là nghìn đồng.
+enum ChuKy {
+  KHONG
+  MOI_QUY
+  MOI_NAM
+}
+
+// đúng 5 trạng thái của đặc tả mục 8
+enum TrangThaiViec {
+  CHUA_LAM
+  DANG_LAM
+  CHO_XAC_NHAN
+  HOAN_THANH
+  KHONG_PHAT_SINH
+}
+
+enum DeNghiViec {
+  HOAN_THANH
+  KHONG_PHAT_SINH
+}
+
+enum LoaiMinhChung {
+  VAN_BAN
+  TEP
+  VAN_BAN_MAT
+}
+
+enum LoaiKy {
+  SO_LIEU_NEN
+  QUY
+}
+
+enum TrangThaiKy {
+  CHUA_MO
+  DANG_MO
+  DA_KHOA
+}
+
+// "Khóa" = kỳ DA_KHOA, không lưu riêng
+enum TrangThaiBaoCao {
+  NHAP
+  DA_GUI
+  TRA_LAI
+  DA_XAC_NHAN
+}
+
+model NhomNhiemVu {
+  id            Int       @id @default(autoincrement())
+  ma            String    @unique // "CHUNG", "BCD", "HDND"...
+  muc           String    @unique // "IV.14", "IV.1"... khớp DonVi.mucViecRieng
+  ten           String // tiêu đề nhóm ở mục 6 đặc tả
+  ghiChu        String? // "Ban Nội chính nhập thay"
+  laViecChung   Boolean   @default(false) // nhóm CHUNG
+  mienViecChung Boolean   @default(false) // đơn vị được giao nhóm này KHÔNG làm việc chung và KHÔNG nhập số (nhóm UBND)
+  laCuaBan      Boolean   @default(false) // nhóm của chính Ban Nội chính (BNC): áp quy tắc hai người (17.3.9)
+  thuTu         Int
+  nhiemVu       NhiemVu[]
+
+  @@map("nhom_nhiem_vu")
+}
+
+model NhiemVu {
+  id            Int         @id @default(autoincrement())
+  ma            String      @unique // "CHUNG-01"
+  nhomId        Int
+  nhom          NhomNhiemVu @relation(fields: [nhomId], references: [id], onDelete: Restrict)
+  noiDung       String // cột "Nhiệm vụ", nguyên văn đặc tả
+  tenRutGon     String? // GIAO-DIEN.md mục 16; chỉ 10 việc chung có
+  hanNgay       String? // "2026-06-30"; null nếu không có thời hạn
+  chuKy         ChuKy // phần lặp lại
+  thoiHanGhi    String // cột "Thời hạn", nguyên văn: "30/9/2026, sau đó mỗi quý"
+  canNop        String // cột "Cần nộp", nguyên văn
+  batBuocBanPdf Boolean     @default(false) // CHUNG-01: phải có bản PDF mới tính hoàn thành
+  chiDanhDauMat Boolean     @default(false) // VPTU-01: "Chỉ báo tình trạng, không tải văn bản"
+  anTuLuc       DateTime? // đợt 6: ẩn, không xóa
+  thuTu         Int
+  taoLuc        DateTime    @default(now())
+  capNhatLuc    DateTime    @updatedAt
+  viecDonVi     ViecDonVi[]
+
+  @@index([nhomId, thuTu])
+  @@map("nhiem_vu")
+}
+
+// Bảng nhiem_vu_don_vi: CHỈ cho việc có thời hạn (hanNgay khác null).
+model ViecDonVi {
+  id                Int           @id @default(autoincrement())
+  nhiemVuId         Int
+  nhiemVu           NhiemVu       @relation(fields: [nhiemVuId], references: [id], onDelete: Restrict)
+  donViId           Int
+  donVi             DonVi         @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  trangThai         TrangThaiViec
+  deNghi            DeNghiViec? // có khi CHO_XAC_NHAN; giữ lại sau khi xác nhận
+  ngayXongThucTe    String?
+  lyDoCham          String? // ≤ 1.000
+  ngayDuKien        String?
+  lyDoKhongPhatSinh String? // ≤ 1.000
+  guiLuc            DateTime?
+  guiBoiId          Int?
+  xacNhanLuc        DateTime?
+  xacNhanBoiId      Int?
+  daNhanBanMat      Boolean       @default(false)
+  yKienTraLai       String? // ≤ 1.000; xóa khi đơn vị gửi lại
+  traLaiLuc         DateTime?
+  traLaiBoiId       Int?
+  phienBan          Int           @default(0) // tăng 1 mỗi lần ghi (khóa lạc quan)
+  taoLuc            DateTime      @default(now())
+  capNhatLuc        DateTime      @updatedAt
+  minhChung         MinhChung[]
+
+  @@unique([nhiemVuId, donViId])
+  @@index([donViId])
+  @@index([trangThai])
+  @@map("nhiem_vu_don_vi")
+}
+
+model MinhChung {
+  id          Int           @id @default(autoincrement())
+  viecDonViId Int? // đợt 4 thêm mucTaiSanId
+  viecDonVi   ViecDonVi?    @relation(fields: [viecDonViId], references: [id], onDelete: Restrict)
+  loai        LoaiMinhChung
+  soVanBan    String? // ≤ 50
+  ngayVanBan  String?
+  trichYeu    String? // ≤ 300
+  tepId       Int?          @unique
+  tep         Tep?          @relation(fields: [tepId], references: [id], onDelete: Restrict)
+  taoBoiId    Int
+  taoLuc      DateTime      @default(now())
+
+  @@index([viecDonViId])
+  @@map("minh_chung")
+}
+
+// Mọi tệp PDF đã nhận (minh chứng; đợt 3: báo cáo ký số).
+model Tep {
+  id          Int        @id @default(autoincrement())
+  maLuu       String     @unique // 32 ký tự hex ngẫu nhiên: tên tệp trên đĩa, KHÔNG lấy từ người dùng
+  tenGoc      String // tên người dùng đặt, đã làm sạch; chỉ để hiển thị
+  kichThuoc   Int
+  bam         String // SHA-256 (hex)
+  donViId     Int // đơn vị sở hữu, để kiểm phạm vi
+  taiLenBoiId Int
+  taoLuc      DateTime   @default(now())
+  minhChung   MinhChung?
+
+  @@index([donViId])
+  @@index([bam])
+  @@map("tep")
+}
+
+model KyBaoCao {
+  id         Int         @id @default(autoincrement())
+  loai       LoaiKy
+  nam        Int // số liệu nền: 2026 (đến 31/12/2026)
+  quy        Int         @default(0) // 1..4; 0 với số liệu nền
+  tuNgay     String? // null với số liệu nền
+  denNgay    String // "2026-12-31"
+  hanNop     String // "2027-03-15"
+  trangThai  TrangThaiKy
+  taoLuc     DateTime    @default(now())
+  capNhatLuc DateTime    @updatedAt
+  soLieuNen  SoLieuNen[]
+
+  @@unique([loai, nam, quy])
+  @@map("ky_bao_cao")
+}
+
+model SoLieuNen {
+  id            Int             @id @default(autoincrement())
+  donViId       Int             @unique
+  donVi         DonVi           @relation(fields: [donViId], references: [id], onDelete: Restrict)
+  kyId          Int
+  ky            KyBaoCao        @relation(fields: [kyId], references: [id], onDelete: Restrict)
+  trangThai     TrangThaiBaoCao
+  conPhaiThuHoi BigInt? // nghìn đồng; null = chưa có số liệu (khác 0)
+  donTon        Int? // null = chưa có số liệu
+  guiLuc        DateTime?
+  guiBoiId      Int?
+  xacNhanLuc    DateTime?
+  xacNhanBoiId  Int?
+  yKienTraLai   String?
+  traLaiLuc     DateTime?
+  traLaiBoiId   Int?
+  phienBan      Int             @default(0)
+  taoLuc        DateTime        @default(now())
+  capNhatLuc    DateTime        @updatedAt
+
+  @@map("so_lieu_nen")
+}
+
+// Nội dung đang nhập dở, tự lưu (mục 17.3.10).
+model BanNhap {
+  id         Int      @id @default(autoincrement())
+  taiKhoanId Int
+  taiKhoan   TaiKhoan @relation(fields: [taiKhoanId], references: [id], onDelete: Cascade)
+  khoa       String // "viec:12", "so-lieu-nen"
+  duLieu     Json
+  capNhatLuc DateTime
+
+  @@unique([taiKhoanId, khoa])
+  @@map("ban_nhap")
 }

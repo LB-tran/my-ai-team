@@ -1,8 +1,10 @@
-// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 kèm kỳ vọng tường minh cho từng quyền.
-// Dùng chung cho test phân quyền và test "buộc đổi mật khẩu".
+// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng) và mục 17.5 (đợt 2, 28 dòng)
+// kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
 import type { Express } from 'express';
 import type { Response } from 'supertest';
-import type { Quyen } from '@/core/kieu';
+import type { NguoiThucHien } from '@/auth/context';
+import type { Quyen, SoLieuNen, ViecChiTiet } from '@/core/kieu';
+import { doi, idNhiemVu, khoiTaoDanhMuc, pdfMau, taiTep, themVanBan, tuyChonPdf } from './dot-2';
 import { matKhauMoi, taoDonViCoTaiKhoan, taoTaiKhoan } from './du-lieu';
 import type { DanCu, TaiKhoanThu } from './du-lieu';
 import { taoTepDanhSach } from './excel';
@@ -67,9 +69,102 @@ export interface DongBang {
   /**
    * `tuLam` = true: `k` có quyền và tự tạo tài nguyên của mình (lô, phiếu).
    * `tuLam` = false: dùng tài nguyên có thật của quản trị chính, để lời từ chối không phải do "không tìm thấy".
+   * `vaiTro`: quyền của `k` nếu người gọi biết (test ma trận quyền). Các dòng đợt 2 dùng để đơn vị tự tạo việc,
+   * minh chứng, tệp của CHÍNH mình; quyền khác thì gọi vào tài nguyên có thật của đơn vị mẫu A.
    */
-  goi(k: Khach, nc: NguCanhBang, tuLam: boolean): Promise<Response>;
+  goi(k: Khach, nc: NguCanhBang, tuLam: boolean, vaiTro?: VaiTro): Promise<Response>;
 }
+
+// ---------- Đồ dựng sẵn của đợt 2 ----------
+
+interface DoDot2 {
+  /** id của CHUNG-01 (việc có thời hạn, mọi xã, phường đều có). */
+  chung01: number;
+  chung02: number;
+  chung03: number;
+  /** Đơn vị mẫu A đã đăng nhập: chủ của các tài nguyên dùng để thử người KHÁC. */
+  kA: Khach;
+  /** Tệp PDF của đơn vị mẫu A. */
+  tepA: number;
+  /** Minh chứng "văn bản có số, ngày" chưa có tệp của đơn vị mẫu A. */
+  vanBanA: number;
+  thamDinh: NguoiThucHien;
+}
+
+const doDot2 = new WeakMap<BoThu, Promise<DoDot2>>();
+
+/** Dựng một lần cho mỗi ứng dụng thử: nạp danh mục, cho đơn vị mẫu A một tệp và một văn bản chưa có tệp. */
+export function chuanBiDot2(nc: NguCanhBang): Promise<DoDot2> {
+  let d = doDot2.get(nc.bo);
+  if (!d) {
+    d = (async () => {
+      const { bo, danCu } = nc;
+      await khoiTaoDanhMuc(bo);
+      const [chung01, chung02, chung03] = [await idNhiemVu(bo.db, 'CHUNG-01'), await idNhiemVu(bo.db, 'CHUNG-02'), await idNhiemVu(bo.db, 'CHUNG-03')];
+      const kA = await vao(bo.app, danCu.donViA.tenDangNhap, danCu.donViA.matKhau);
+      const coTep = doi<ViecChiTiet>(await taiTep(kA, chung01), 201);
+      const coVanBan = doi<ViecChiTiet>(await themVanBan(kA, chung02), 201);
+      return {
+        chung01,
+        chung02,
+        chung03,
+        kA,
+        tepA: coTep.minhChung[0]!.tep!.id,
+        vanBanA: coVanBan.minhChung[0]!.id,
+        thamDinh: { taiKhoanId: danCu.thamDinh.id, tenDangNhap: danCu.thamDinh.tenDangNhap, quyen: 'THAM_DINH', donViId: null, ip: null },
+      };
+    })();
+    doDot2.set(nc.bo, d);
+  }
+  return d;
+}
+
+/** Một đơn vị mới tinh, dưới dạng "người thực hiện" để gọi thẳng service (không tốn một lần đăng nhập). */
+async function donViMoi(nc: NguCanhBang): Promise<NguoiThucHien & { donViId: number }> {
+  const n = soMoi();
+  const tk = await taoDonViCoTaiKhoan(nc.bo.db, `Xã Mẫu việc ${n}`, `dux_viec${n}`);
+  return { taiKhoanId: tk.id, tenDangNhap: tk.tenDangNhap, quyen: 'DON_VI', donViId: tk.donViId!, ip: null };
+}
+
+const NGAY_XA = '2099-12-31';
+const LY_DO_MAU = 'Lý do mẫu của bộ test.';
+
+/** Một việc của một đơn vị mới, đang chờ xác nhận (đề nghị "không phát sinh": không cần minh chứng). */
+export async function viecChoMoi(nc: NguCanhBang): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot2(nc);
+  const v = await nc.bo.dv.viec.gui(d.chung01, { phienBan: 0, deNghi: 'KHONG_PHAT_SINH', lyDoKhongPhatSinh: LY_DO_MAU }, await donViMoi(nc));
+  return { id: v.id!, phienBan: v.phienBan };
+}
+
+export async function viecDaXacNhanMoi(nc: NguCanhBang): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot2(nc);
+  const cho = await viecChoMoi(nc);
+  const v = await nc.bo.dv.viec.xacNhan(cho.id, { phienBan: cho.phienBan }, d.thamDinh);
+  return { id: v.id!, phienBan: v.phienBan };
+}
+
+/** Số liệu nền đã gửi của một đơn vị mới: khai đủ các việc năm 2026, nhập đủ hai số, rồi gửi, đều qua service thật. */
+export async function soLieuNenDaGuiMoi(nc: NguCanhBang): Promise<{ id: number; phienBan: number }> {
+  await chuanBiDot2(nc);
+  const { dv } = nc.bo;
+  const nguoi = await donViMoi(nc);
+  for (const v of (await dv.soLieuNen.cuaToi(nguoi)).viecNam2026) {
+    await dv.viec.luuTinhTrang(v.nhiemVu.id, { phienBan: 0, trangThai: 'DANG_LAM', lyDoCham: LY_DO_MAU, ngayDuKien: NGAY_XA }, nguoi);
+  }
+  const nhap = await dv.soLieuNen.luu({ phienBan: 0, conPhaiThuHoiNghin: 0, donTon: 0 }, nguoi);
+  const s = await dv.soLieuNen.gui({ phienBan: nhap.phienBan }, nguoi);
+  return { id: s.id!, phienBan: s.phienBan };
+}
+
+export async function soLieuNenDaXacNhanMoi(nc: NguCanhBang): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot2(nc);
+  const gui = await soLieuNenDaGuiMoi(nc);
+  const s = await nc.bo.dv.soLieuNen.xacNhan(gui.id, { phienBan: gui.phienBan }, d.thamDinh);
+  return { id: s.id!, phienBan: s.phienBan };
+}
+
+const laDonVi = (v: VaiTro | undefined): boolean => v === 'DON_VI';
+const KHOA_NHAP = 'so-lieu-nen';
 
 const XOA = 'XOA DU LIEU MAU';
 
@@ -169,7 +264,199 @@ export const BANG: DongBang[] = [
     kyVong: [401, 403, 403, 403, 200],
     goi: (k) => k.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: XOA }),
   },
+
+  // ---------- Đợt 2 (mục 17.5): 28 dòng ----------
+  // Quản trị KHÔNG có du_lieu.xem_tat_ca (mục 17.4): không xem việc, số liệu, minh chứng, tệp của đơn vị.
+  {
+    ten: 'GET /api/nhiem-vu',
+    kyVong: [401, 403, 200, 200, 200],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.get('/api/nhiem-vu')),
+  },
+  {
+    ten: 'GET /api/viec-cua-toi',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.get('/api/viec-cua-toi')),
+  },
+  {
+    ten: 'GET /api/viec-cua-toi/:nhiemVuId',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => k.get(`/api/viec-cua-toi/${(await chuanBiDot2(nc)).chung01}`),
+  },
+  {
+    ten: 'PUT /api/viec-cua-toi/:nhiemVuId',
+    kyVong: [401, 200, 403, 403, 403],
+    // Lý do và ngày dự kiến luôn kèm: đúng dù hôm chạy test việc đã quá hạn hay chưa.
+    goi: async (k, nc) =>
+      k.goi('PUT', `/api/viec-cua-toi/${(await chuanBiDot2(nc)).chung01}`, {
+        body: { phienBan: 0, trangThai: 'DANG_LAM', lyDoCham: LY_DO_MAU, ngayDuKien: NGAY_XA },
+      }),
+  },
+  {
+    ten: 'POST /api/viec-cua-toi/:nhiemVuId/gui',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) =>
+      k.post(`/api/viec-cua-toi/${(await chuanBiDot2(nc)).chung01}/gui`, { phienBan: 0, deNghi: 'KHONG_PHAT_SINH', lyDoKhongPhatSinh: LY_DO_MAU }),
+  },
+  {
+    ten: 'POST /api/viec-cua-toi/:nhiemVuId/minh-chung',
+    kyVong: [401, 201, 403, 403, 403],
+    goi: async (k, nc) => themVanBan(k, (await chuanBiDot2(nc)).chung01, { ngayVanBan: '2026-01-05' }),
+  },
+  {
+    ten: 'POST /api/viec-cua-toi/:nhiemVuId/minh-chung/tep',
+    kyVong: [401, 201, 403, 403, 403],
+    goi: async (k, nc) => taiTep(k, (await chuanBiDot2(nc)).chung01),
+  },
+  {
+    ten: 'PUT /api/minh-chung/:id/tep',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const d = await chuanBiDot2(nc);
+      const id = laDonVi(vaiTro)
+        ? doi<ViecChiTiet>(await themVanBan(k, d.chung02, { ngayVanBan: '2026-01-05' }), 201).minhChung[0]!.id
+        : d.vanBanA;
+      return k.goi('PUT', `/api/minh-chung/${id}/tep`, tuyChonPdf(pdfMau()));
+    },
+  },
+  {
+    ten: 'DELETE /api/minh-chung/:id',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const d = await chuanBiDot2(nc);
+      const id = laDonVi(vaiTro)
+        ? doi<ViecChiTiet>(await themVanBan(k, d.chung03, { ngayVanBan: '2026-01-05' }), 201).minhChung[0]!.id
+        : d.vanBanA;
+      return k.goi('DELETE', `/api/minh-chung/${id}`);
+    },
+  },
+  {
+    // Đơn vị tải tệp của CHÍNH mình. Thẩm định, lãnh đạo tải tệp của đơn vị mẫu A. Quản trị: 404 (mục 17.3.7).
+    ten: 'GET /api/tep/:id',
+    kyVong: [401, 200, 200, 200, 404],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const d = await chuanBiDot2(nc);
+      const id = laDonVi(vaiTro) ? doi<ViecChiTiet>(await taiTep(k, d.chung01), 201).minhChung[0]!.tep!.id : d.tepA;
+      return k.get(`/api/tep/${id}`, { nhiPhan: vaiTro !== undefined && vaiTro !== 'CHUA_DANG_NHAP' && vaiTro !== 'QUAN_TRI' });
+    },
+  },
+  {
+    ten: 'GET /api/so-lieu-nen/cua-toi',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.get('/api/so-lieu-nen/cua-toi')),
+  },
+  {
+    ten: 'PUT /api/so-lieu-nen/cua-toi',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.goi('PUT', '/api/so-lieu-nen/cua-toi', { body: { phienBan: 0, conPhaiThuHoiNghin: 0, donTon: 0 } })),
+  },
+  {
+    ten: 'POST /api/so-lieu-nen/cua-toi/gui',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      await chuanBiDot2(nc);
+      if (!laDonVi(vaiTro)) return k.post('/api/so-lieu-nen/cua-toi/gui', { phienBan: 0 });
+      // Đơn vị: khai đủ từng việc năm 2026 và nhập đủ hai số rồi mới gửi được (mục 17.3.6).
+      for (const v of doi<SoLieuNen>(await k.get('/api/so-lieu-nen/cua-toi')).viecNam2026) {
+        doi(await k.goi('PUT', `/api/viec-cua-toi/${v.nhiemVu.id}`, { body: { phienBan: 0, trangThai: 'DANG_LAM', lyDoCham: LY_DO_MAU, ngayDuKien: NGAY_XA } }));
+      }
+      const nhap = doi<SoLieuNen>(await k.goi('PUT', '/api/so-lieu-nen/cua-toi', { body: { phienBan: 0, conPhaiThuHoiNghin: 0, donTon: 0 } }));
+      return k.post('/api/so-lieu-nen/cua-toi/gui', { phienBan: nhap.phienBan });
+    },
+  },
+
+  {
+    ten: 'GET /api/don-vi/:id/viec',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/viec`)),
+  },
+  {
+    ten: 'GET /api/don-vi/:id/viec/:nhiemVuId',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/viec/${(await chuanBiDot2(nc)).chung01}`),
+  },
+  {
+    ten: 'GET /api/don-vi/:id/so-lieu-nen',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/so-lieu-nen`)),
+  },
+  { ten: 'GET /api/tham-dinh/dem', kyVong: [401, 403, 200, 200, 403], goi: async (k, nc) => (await chuanBiDot2(nc), k.get('/api/tham-dinh/dem')) },
+  { ten: 'GET /api/tham-dinh/viec', kyVong: [401, 403, 200, 200, 403], goi: async (k, nc) => (await chuanBiDot2(nc), k.get('/api/tham-dinh/viec')) },
+  {
+    ten: 'GET /api/tham-dinh/so-lieu-nen',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot2(nc), k.get('/api/tham-dinh/so-lieu-nen')),
+  },
+
+  // Sáu lệnh của Thẩm định: mỗi lần gọi một mục mới đang ở đúng trạng thái, để lời từ chối không phải do trạng thái.
+  {
+    ten: 'POST /api/tham-dinh/viec/:id/xac-nhan',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const v = await viecChoMoi(nc);
+      return k.post(`/api/tham-dinh/viec/${v.id}/xac-nhan`, { phienBan: v.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/viec/:id/tra-lai',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const v = await viecChoMoi(nc);
+      return k.post(`/api/tham-dinh/viec/${v.id}/tra-lai`, { phienBan: v.phienBan, yKien: LY_DO_MAU });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/viec/:id/huy-xac-nhan',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const v = await viecDaXacNhanMoi(nc);
+      return k.post(`/api/tham-dinh/viec/${v.id}/huy-xac-nhan`, { phienBan: v.phienBan, lyDo: LY_DO_MAU });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/so-lieu-nen/:id/xac-nhan',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const s = await soLieuNenDaGuiMoi(nc);
+      return k.post(`/api/tham-dinh/so-lieu-nen/${s.id}/xac-nhan`, { phienBan: s.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/so-lieu-nen/:id/tra-lai',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const s = await soLieuNenDaGuiMoi(nc);
+      return k.post(`/api/tham-dinh/so-lieu-nen/${s.id}/tra-lai`, { phienBan: s.phienBan, yKien: LY_DO_MAU });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/so-lieu-nen/:id/huy-xac-nhan',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const s = await soLieuNenDaXacNhanMoi(nc);
+      return k.post(`/api/tham-dinh/so-lieu-nen/${s.id}/huy-xac-nhan`, { phienBan: s.phienBan, lyDo: LY_DO_MAU });
+    },
+  },
+
+  // Bản nháp: mọi tài khoản đã đăng nhập, chỉ của chính mình (mục 17.3.10).
+  {
+    ten: 'GET /api/ban-nhap/:khoa',
+    kyVong: [401, 200, 200, 200, 200],
+    goi: async (k, _nc, _tuLam, vaiTro) => {
+      if (vaiTro !== undefined && vaiTro !== 'CHUA_DANG_NHAP') doi(await k.goi('PUT', `/api/ban-nhap/${KHOA_NHAP}`, { body: { duLieu: { o: 'đang nhập dở' } } }));
+      return k.get(`/api/ban-nhap/${KHOA_NHAP}`);
+    },
+  },
+  {
+    ten: 'PUT /api/ban-nhap/:khoa',
+    kyVong: [401, 200, 200, 200, 200],
+    goi: (k) => k.goi('PUT', `/api/ban-nhap/${KHOA_NHAP}`, { body: { duLieu: { o: 'đang nhập dở' } } }),
+  },
+  { ten: 'DELETE /api/ban-nhap/:khoa', kyVong: [401, 204, 204, 204, 204], goi: (k) => k.goi('DELETE', `/api/ban-nhap/${KHOA_NHAP}`) },
 ];
+
+/** Số dòng của bảng theo từng mục kiến trúc. */
+export const SO_ENDPOINT_DOT_1 = 23;
+export const SO_ENDPOINT_DOT_2 = 28;
 
 /** Mật khẩu hiện tại của từng khách do khachMoiCoMatKhau tạo. */
 const matKhauCua = new WeakMap<Khach, string>();

@@ -1,4 +1,4 @@
-// Ma trận quyền hạn đợt 1 (ARCHITECTURE.md mục 4). Thuần, trình duyệt dùng được.
+// Ma trận quyền hạn (ARCHITECTURE.md mục 4, 17.4). Thuần, trình duyệt dùng được.
 import type { Quyen } from './kieu';
 
 export const CAC_QUYEN_HAN = [
@@ -8,19 +8,25 @@ export const CAC_QUYEN_HAN = [
   'nhap_danh_sach.thuc_hien',
   'nhat_ky.xem',
   'du_lieu_mau.xoa',
+  'viec.cua_minh',
+  'du_lieu.xem_tat_ca',
+  'tham_dinh.thuc_hien',
+  'danh_muc.xem',
 ] as const;
 export type QuyenHan = (typeof CAC_QUYEN_HAN)[number];
 
 const MA_TRAN: Readonly<Record<Quyen, ReadonlySet<QuyenHan>>> = {
-  DON_VI: new Set<QuyenHan>(['don_vi.xem_cua_minh']),
-  THAM_DINH: new Set<QuyenHan>(['don_vi.xem_tat_ca']),
-  LANH_DAO: new Set<QuyenHan>(['don_vi.xem_tat_ca']),
+  DON_VI: new Set<QuyenHan>(['don_vi.xem_cua_minh', 'viec.cua_minh']),
+  THAM_DINH: new Set<QuyenHan>(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'tham_dinh.thuc_hien', 'danh_muc.xem']),
+  LANH_DAO: new Set<QuyenHan>(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'danh_muc.xem']),
+  // Cố ý không có du_lieu.xem_tat_ca: quản trị không xem số liệu, minh chứng, tệp của đơn vị.
   QUAN_TRI: new Set<QuyenHan>([
     'don_vi.xem_tat_ca',
     'tai_khoan.quan_ly',
     'nhap_danh_sach.thuc_hien',
     'nhat_ky.xem',
     'du_lieu_mau.xoa',
+    'danh_muc.xem',
   ]),
 };
 
@@ -31,9 +37,11 @@ const TRANG_DAU: Readonly<Record<Quyen, string>> = {
   QUAN_TRI: '/quan-tri',
 };
 
+// Tra bảng bằng hasOwn: tên như `constructor`, `__proto__` không được lấy phải thuộc tính thừa kế.
+
 /** Quyền lạ → false (đóng mặc định). */
 export function coQuyen(quyen: Quyen, quyenHan: QuyenHan): boolean {
-  return MA_TRAN[quyen]?.has(quyenHan) ?? false;
+  return Object.hasOwn(MA_TRAN, quyen) && MA_TRAN[quyen].has(quyenHan);
 }
 
 /** true khi có ÍT NHẤT MỘT quyền hạn trong danh sách. */
@@ -48,5 +56,5 @@ export function quyenHanCua(quyen: Quyen): QuyenHan[] {
 
 /** Trang mở ra sau khi đăng nhập. */
 export function trangDauCua(quyen: Quyen): string {
-  return TRANG_DAU[quyen] ?? '/';
+  return Object.hasOwn(TRANG_DAU, quyen) ? TRANG_DAU[quyen] : '/';
 }

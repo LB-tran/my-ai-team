@@ -5,6 +5,7 @@ import { kiemTraMatKhauMoi } from '@/core/mat-khau';
 import { TEN_QUAN_TRI } from '@/auth/account-service';
 import { dongDb, layDb } from '@/models/db';
 import { env } from '@/models/env';
+import { CAU_CSDL_MOI_HON, migrationKhongBiet } from '@/models/migration';
 import { taoDichVu } from '@/services/tao-dich-vu';
 import type { DichVu } from '@/services/tao-dich-vu';
 
@@ -23,7 +24,10 @@ export const laCsdlBiKhoa = (e: unknown): boolean => {
 export async function chayLenh(viec: (dv: DichVu) => Promise<void>, chuanBi?: () => Promise<void>): Promise<void> {
   try {
     await chuanBi?.();
-    await viec(taoDichVu(await layDb(), env));
+    const db = await layDb();
+    // CSDL của bản mới hơn: dừng trước khi ghi bất cứ gì (mục 17.11.20). Thiếu migration thì để từng lệnh tự xử lý.
+    if ((await migrationKhongBiet(db)).length > 0) throw new LoiLenh(CAU_CSDL_MOI_HON);
+    await viec(taoDichVu(db, env));
   } catch (e) {
     if (e instanceof LoiLenh) console.error(e.message);
     else if (isAppError(e)) console.error(`Lỗi: ${e.message}`);

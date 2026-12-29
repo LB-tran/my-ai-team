@@ -1,5 +1,10 @@
-// Dữ liệu mẫu (ARCHITECTURE.md mục 6.8, 11; đặc tả mục 14): nạp, cờ coDuLieuMau, từ chối khi có đơn vị thật,
+// Dữ liệu mẫu (ARCHITECTURE.md mục 6.8, 11, 17.3.13; đặc tả mục 14): nạp, cờ coDuLieuMau, từ chối khi có đơn vị thật,
 // xóa bằng cụm từ xác nhận, xóa không đụng dữ liệu thật và nhật ký.
+//
+// Số đơn vị và số tài khoản mẫu ở các test nạp, xóa lấy từ CHÍNH các tệp trong mocks/ (SO_DON_VI, SO_TAI_KHOAN), để thêm bớt
+// đơn vị mẫu không làm hỏng chúng. Con số theo quy định (23 đơn vị từ đợt 2; đúng 6 tài khoản đơn vị in mật khẩu) ghi cứng
+// ở nhóm "Nội dung thư mục mocks/": đổi mocks/ mà lệch quy định thì nhóm đó hỏng.
+import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import request from 'supertest';
@@ -29,27 +34,60 @@ interface TaiKhoanBanMau {
 
 let donViMau: DonViMau[];
 let banMau: TaiKhoanBanMau[];
+/** Lấy từ mocks/ trong beforeAll. */
+let SO_DON_VI: number;
+let SO_TAI_KHOAN: number;
+
+/** QUY ĐỊNH, ghi cứng có chủ ý (ARCHITECTURE.md mục 11 và phần bổ sung của 17.3.13): đúng sáu tài khoản đơn vị in mật khẩu. */
+const DON_VI_IN_MAT_KHAU = ['coquan_maua', 'coquan_maud', 'coquan_maue', 'phuong_mau01', 'so_maua', 'xa_mau01'];
+/** Tài khoản thử được in mật khẩu khi nạp: sáu tài khoản đơn vị trên và hai tài khoản của Ban. */
+const TAI_KHOAN_THU = ['canbo_mau1', ...DON_VI_IN_MAT_KHAU, 'lanhdao_mau1'].sort();
 const docMocks = async () => ({ donVi: donViMau as unknown, taiKhoanBan: banMau as unknown });
 
 beforeAll(async () => {
   donViMau = JSON.parse(await readFile(path.join(GOC, 'mocks', 'don-vi-mau.json'), 'utf8')) as DonViMau[];
   banMau = JSON.parse(await readFile(path.join(GOC, 'mocks', 'tai-khoan-ban-mau.json'), 'utf8')) as TaiKhoanBanMau[];
+  SO_DON_VI = donViMau.length;
+  SO_TAI_KHOAN = donViMau.length + banMau.length;
 });
 
-describe('Nội dung thư mục mocks/ (mục 11)', () => {
-  it('đúng 20 đơn vị mẫu: 12 xã, phường; 5 sở, ngành; 3 cơ quan có việc riêng; tên đều là tên mẫu', () => {
-    expect(donViMau).toHaveLength(20);
+describe('Nội dung thư mục mocks/ (mục 11, 17.3.13)', () => {
+  it('đúng 23 đơn vị mẫu: 12 xã, phường; 5 sở, ngành; 6 cơ quan có việc riêng; tên đều là tên mẫu; đúng 6 tài khoản đơn vị in mật khẩu', () => {
+    expect(donViMau).toHaveLength(23);
+    expect(donViMau.length + banMau.length).toBe(25);
     expect(donViMau.filter((d) => d.loai === 'Xã, phường')).toHaveLength(12);
     expect(donViMau.filter((d) => d.loai === 'Sở, ngành')).toHaveLength(5);
-    expect(donViMau.filter((d) => d.loai === 'Cơ quan có việc riêng')).toHaveLength(3);
+    expect(donViMau.filter((d) => d.loai === 'Cơ quan có việc riêng')).toHaveLength(6);
     for (const d of donViMau) {
-      expect(d.ten).toMatch(/^(Xã|Phường|Sở|Cơ quan) Mẫu [0-9A-E]{1,2}$/);
-      expect(d.tenDangNhap).toMatch(/^(xa|phuong|so|coquan)_mau[0-9a-e]{1,2}$/);
+      expect(d.ten).toMatch(/^(Xã|Phường|Sở|Cơ quan) Mẫu [0-9A-F]{1,2}$/);
+      expect(d.tenDangNhap).toMatch(/^(xa|phuong|so|coquan)_mau[0-9a-f]{1,2}$/);
       expect(Object.keys(d).sort()).toEqual(['bieuSoRieng', 'inMatKhau', 'loai', 'mucViecRieng', 'ten', 'tenDangNhap']);
     }
-    expect(donViMau.filter((d) => d.inMatKhau).map((d) => d.tenDangNhap).sort()).toEqual(['coquan_maua', 'phuong_mau01', 'so_maua', 'xa_mau01']);
+    // Đúng các tên nêu ở mục 11 và 17.3.13, mỗi tên đi với đúng tên đăng nhập của nó.
+    const so2 = (i: number): string => String(i + 1).padStart(2, '0');
+    const chu = (n: number): string[] => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
+    const mongDoi = [
+      ...Array.from({ length: 9 }, (_, i) => `Xã Mẫu ${so2(i)}|xa_mau${so2(i)}`),
+      ...Array.from({ length: 3 }, (_, i) => `Phường Mẫu ${so2(i)}|phuong_mau${so2(i)}`),
+      ...chu(5).map((c) => `Sở Mẫu ${c}|so_mau${c.toLowerCase()}`),
+      ...chu(6).map((c) => `Cơ quan Mẫu ${c}|coquan_mau${c.toLowerCase()}`),
+    ];
+    expect(donViMau.map((d) => `${d.ten}|${d.tenDangNhap}`).sort()).toEqual(mongDoi.sort());
+    // Quy định: đúng SÁU tài khoản đơn vị in mật khẩu (con số ghi cứng, không lấy từ tệp).
+    expect(DON_VI_IN_MAT_KHAU).toHaveLength(6);
+    expect(donViMau.filter((d) => d.inMatKhau)).toHaveLength(6);
+    expect(donViMau.filter((d) => d.inMatKhau).map((d) => d.tenDangNhap).sort()).toEqual(DON_VI_IN_MAT_KHAU);
     const coQuan = donViMau.filter((d) => d.loai === 'Cơ quan có việc riêng').map((d) => [d.ten, d.mucViecRieng, d.bieuSoRieng]);
-    expect(coQuan).toEqual([['Cơ quan Mẫu A', 'IV.8', null], ['Cơ quan Mẫu B', 'IV.4', 'Công an'], ['Cơ quan Mẫu C', 'IV.13', null]]);
+    expect(coQuan).toEqual([
+      ['Cơ quan Mẫu A', 'IV.8', null],
+      ['Cơ quan Mẫu B', 'IV.4', 'Công an'],
+      ['Cơ quan Mẫu C', 'IV.13', null],
+      ['Cơ quan Mẫu D', 'IV.3', null],
+      ['Cơ quan Mẫu E', 'IV.7 và IV.1', null],
+      ['Cơ quan Mẫu F', 'IV.12', null],
+    ]);
+    // Đơn vị không phải cơ quan có việc riêng thì không có mục việc riêng, biểu số riêng.
+    for (const d of donViMau.filter((x) => x.loai !== 'Cơ quan có việc riêng')) expect([d.ten, d.mucViecRieng, d.bieuSoRieng]).toEqual([d.ten, null, null]);
   });
 
   it('hai tài khoản mẫu của Ban: một Thẩm định, một Lãnh đạo; không có tài khoản Quản trị mẫu', () => {
@@ -59,11 +97,25 @@ describe('Nội dung thư mục mocks/ (mục 11)', () => {
     ]);
   });
 
-  it('không có mật khẩu hay khóa bí mật nào trong mocks/', async () => {
-    for (const ten of ['don-vi-mau.json', 'tai-khoan-ban-mau.json', 'README.md']) {
+  it('mocks/ chỉ gồm sáu tệp đã biết; không có mật khẩu hay khóa bí mật nào trong mọi tệp văn bản của mocks/', async () => {
+    // Danh sách ghi cứng có chủ ý: thêm tệp mới vào mocks/ thì phải rà nội dung rồi mới thêm tên vào đây.
+    // tep-minh-hoa.pdf là tệp nhị phân duy nhất, được kiểm chặt ở tests/quet-tinh.test.ts.
+    const tep = readdirSync(path.join(GOC, 'mocks')).sort();
+    expect(tep).toEqual(['README.md', 'don-vi-mau.json', 'so-lieu-nen-mau.json', 'tai-khoan-ban-mau.json', 'tep-minh-hoa.pdf', 'viec-mau.json']);
+    for (const ten of tep.filter((t) => !t.endsWith('.pdf'))) {
       const s = await readFile(path.join(GOC, 'mocks', ten), 'utf8');
       expect(s, ten).not.toMatch(/"(matKhau\w*|password|pass|secret|token)"\s*:/i);
       expect(s, ten).not.toMatch(/\$argon2/);
+    }
+  });
+
+  it('tệp việc mẫu và số liệu nền mẫu (đợt 2) chỉ nhắc tới các đơn vị mẫu của don-vi-mau.json', async () => {
+    const tenMau = new Set(donViMau.map((d) => d.ten));
+    for (const ten of ['viec-mau.json', 'so-lieu-nen-mau.json']) {
+      const ds = JSON.parse(await readFile(path.join(GOC, 'mocks', ten), 'utf8')) as { donVi?: unknown }[];
+      expect(Array.isArray(ds), ten).toBe(true);
+      expect(ds.length, ten).toBeGreaterThan(0);
+      for (const [i, x] of ds.entries()) expect(tenMau.has(x.donVi as string), `${ten}, phần tử ${i}: ${String(x.donVi)}`).toBe(true);
     }
   });
 });
@@ -85,21 +137,22 @@ describe('Nạp dữ liệu mẫu', () => {
     expect(res.body).toEqual({ data: { coDuLieuMau: false } });
   });
 
-  it('nạp: tạo 20 đơn vị mẫu và 22 tài khoản mẫu, tất cả mang cờ laMau; in ra đúng 6 tài khoản thử', async () => {
+  it('nạp: tạo đủ đơn vị mẫu và tài khoản mẫu theo mocks/, tất cả mang cờ laMau; in ra đúng 8 tài khoản thử (6 của đơn vị, 2 của Ban)', async () => {
     ket = await bo.dv.duLieuMau.nap(await docMocks());
-    expect(ket.soDonViDaTao).toBe(20);
-    expect(ket.soTaiKhoanDaTao).toBe(22);
+    expect(ket.soDonViDaTao).toBe(SO_DON_VI);
+    expect(ket.soTaiKhoanDaTao).toBe(SO_TAI_KHOAN);
     expect(ket.soDaCo).toBe(0);
-    expect(ket.taiKhoanThu.map((t) => t.tenDangNhap).sort()).toEqual(['canbo_mau1', 'coquan_maua', 'lanhdao_mau1', 'phuong_mau01', 'so_maua', 'xa_mau01']);
-    expect(new Set(ket.taiKhoanThu.map((t) => t.matKhauTam)).size).toBe(6);
-    expect(await bo.db.donVi.count({ where: { laMau: true } })).toBe(20);
-    expect(await bo.db.taiKhoan.count({ where: { laMau: true } })).toBe(22);
+    expect(ket.taiKhoanThu.map((t) => t.tenDangNhap).sort()).toEqual(TAI_KHOAN_THU);
+    expect(ket.taiKhoanThu).toHaveLength(8);
+    expect(new Set(ket.taiKhoanThu.map((t) => t.matKhauTam)).size).toBe(8);
+    expect(await bo.db.donVi.count({ where: { laMau: true } })).toBe(SO_DON_VI);
+    expect(await bo.db.taiKhoan.count({ where: { laMau: true } })).toBe(SO_TAI_KHOAN);
     expect(await bo.db.taiKhoan.count({ where: { laMau: true, quyen: 'QUAN_TRI' } })).toBe(0);
     expect(await bo.db.taiKhoan.count({ where: { laMau: true, phaiDoiMatKhau: false } })).toBe(0);
     const b = await bo.db.donVi.findFirstOrThrow({ where: { ten: 'Cơ quan Mẫu B' } });
     expect(b).toMatchObject({ loai: 'CO_QUAN_RIENG', mucViecRieng: 'IV.4', bieuSoRieng: 'CONG_AN' });
     const nk = await bo.db.nhatKy.findFirstOrThrow({ where: { hanhDong: 'du_lieu_mau.nap' } });
-    expect(nk.chiTiet).toEqual({ nguon: 'may_chu', soDonVi: 20, soTaiKhoan: 22 });
+    expect(nk.chiTiet).toEqual({ nguon: 'may_chu', soDonVi: SO_DON_VI, soTaiKhoan: SO_TAI_KHOAN });
     expect(JSON.stringify(await bo.db.nhatKy.findMany())).not.toMatch(new RegExp(ket.taiKhoanThu.map((t) => t.matKhauTam).join('|')));
   });
 
@@ -108,8 +161,10 @@ describe('Nạp dữ liệu mẫu', () => {
     expect(res.body).toEqual({ data: { coDuLieuMau: true } });
   });
 
-  it('sáu tài khoản thử đăng nhập được bằng mật khẩu in ra, đúng quyền, và bị buộc đổi mật khẩu', async () => {
-    const quyen: Record<string, string> = { xa_mau01: 'DON_VI', phuong_mau01: 'DON_VI', so_maua: 'DON_VI', coquan_maua: 'DON_VI', canbo_mau1: 'THAM_DINH', lanhdao_mau1: 'LANH_DAO' };
+  it('tám tài khoản thử đăng nhập được bằng mật khẩu in ra, đúng quyền, và bị buộc đổi mật khẩu', async () => {
+    const quyen: Record<string, string> = { ...Object.fromEntries(DON_VI_IN_MAT_KHAU.map((t) => [t, 'DON_VI'])), canbo_mau1: 'THAM_DINH', lanhdao_mau1: 'LANH_DAO' };
+    expect(Object.keys(quyen).sort()).toEqual(TAI_KHOAN_THU);
+    expect(ket.taiKhoanThu).toHaveLength(8);
     for (const t of ket.taiKhoanThu) {
       const k = new Khach(bo.app);
       const res = await k.dangNhap(t.tenDangNhap, t.matKhauTam);
@@ -118,12 +173,13 @@ describe('Nạp dữ liệu mẫu', () => {
     }
   });
 
-  it('quản trị xem tình trạng: 20 đơn vị, 22 tài khoản; trong danh sách các dòng mẫu mang laMau = true', async () => {
+  it('quản trị xem tình trạng: đúng số đơn vị mẫu, số tài khoản mẫu; trong danh sách các dòng mẫu mang laMau = true', async () => {
     qt = await vao(bo.app, 'quantri', mkQuanTri);
     const res = await qt.get('/api/quan-tri/du-lieu-mau');
-    expect(res.body).toEqual({ data: { coDuLieuMau: true, soDonVi: 20, soTaiKhoan: 22 } });
+    expect(res.body).toEqual({ data: { coDuLieuMau: true, soDonVi: SO_DON_VI, soTaiKhoan: SO_TAI_KHOAN } });
     const ds = await qt.get('/api/quan-tri/tai-khoan?pageSize=100');
-    expect((ds.body.data as { laMau: boolean; tenDangNhap: string }[]).filter((t) => t.laMau)).toHaveLength(22);
+    expect(SO_TAI_KHOAN + 1).toBeLessThanOrEqual(100); // một trang 100 dòng chứa đủ
+    expect((ds.body.data as { laMau: boolean; tenDangNhap: string }[]).filter((t) => t.laMau)).toHaveLength(SO_TAI_KHOAN);
     expect((ds.body.data as { laMau: boolean; tenDangNhap: string }[]).find((t) => t.tenDangNhap === 'quantri')!.laMau).toBe(false);
   });
 
@@ -131,8 +187,10 @@ describe('Nạp dữ liệu mẫu', () => {
     const bamTruoc = await bo.db.taiKhoan.findMany({ where: { laMau: true }, select: { id: true, matKhauBam: true }, orderBy: { id: 'asc' } });
     const nkTruoc = await bo.db.nhatKy.count({ where: { hanhDong: 'du_lieu_mau.nap' } });
     const lai = await bo.dv.duLieuMau.nap(await docMocks());
-    expect(lai).toEqual({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soDaCo: 22, taiKhoanThu: [] });
-    expect(await bo.db.donVi.count()).toBe(20);
+    // Từ đợt 2 kết quả có thêm số việc và số liệu nền đã nạp (mục 17.3.13). Ở đây chỉ nạp đơn vị và tài khoản nên cả hai là 0;
+    // nạp đủ việc, minh chứng, tệp, số liệu nền mẫu được thử ở tests/dot2-du-lieu-mau.test.ts.
+    expect(lai).toEqual({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soViecDaNap: 0, soSoLieuNenDaNap: 0, soDaCo: SO_TAI_KHOAN, taiKhoanThu: [] });
+    expect(await bo.db.donVi.count()).toBe(SO_DON_VI);
     expect(await bo.db.taiKhoan.findMany({ where: { laMau: true }, select: { id: true, matKhauBam: true }, orderBy: { id: 'asc' } })).toEqual(bamTruoc);
     expect(await bo.db.nhatKy.count({ where: { hanhDong: 'du_lieu_mau.nap' } })).toBe(nkTruoc);
   });
@@ -172,7 +230,7 @@ describe('Từ chối nạp khi đã có đơn vị thật', () => {
       expect((await request(bo.app).get('/api/he-thong/trang-thai')).body.data.coDuLieuMau).toBe(false);
 
       const ket = await bo.dv.duLieuMau.nap(await docMocks(), { vanNap: true });
-      expect(ket.soDonViDaTao).toBe(20);
+      expect(ket.soDonViDaTao).toBe(SO_DON_VI);
       expect(await bo.db.donVi.count({ where: { laMau: false } })).toBe(2);
     } finally {
       await bo.dong();
@@ -249,7 +307,7 @@ describe('Xóa dữ liệu mẫu', () => {
 
     const res = await qt.post(XOA, { xacNhan: '  xoa du lieu mau ' });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body).toEqual({ data: { soDonViDaXoa: 20, soTaiKhoanDaXoa: 22 } });
+    expect(res.body).toEqual({ data: { soDonViDaXoa: SO_DON_VI, soTaiKhoanDaXoa: SO_TAI_KHOAN } });
 
     expect(await bo.db.donVi.count({ where: { laMau: true } })).toBe(0);
     expect(await bo.db.taiKhoan.count({ where: { laMau: true } })).toBe(0);
@@ -261,7 +319,7 @@ describe('Xóa dữ liệu mẫu', () => {
     const nhatKySau = await bo.db.nhatKy.findMany({ orderBy: { id: 'asc' } });
     expect(nhatKySau.slice(0, nhatKyTruoc.length)).toEqual(nhatKyTruoc);
     expect(nhatKySau).toHaveLength(nhatKyTruoc.length + 1);
-    expect(nhatKySau.at(-1)).toMatchObject({ hanhDong: 'du_lieu_mau.xoa', tenDangNhap: 'quantri', chiTiet: { soDonViDaXoa: 20, soTaiKhoanDaXoa: 22 } });
+    expect(nhatKySau.at(-1)).toMatchObject({ hanhDong: 'du_lieu_mau.xoa', tenDangNhap: 'quantri', chiTiet: { soDonViDaXoa: SO_DON_VI, soTaiKhoanDaXoa: SO_TAI_KHOAN } });
     expect(nhatKySau.some((n) => n.tenDangNhap === 'xa_mau01')).toBe(true);
 
     // Phiên của tài khoản mẫu chết; phiên của tài khoản thật còn.

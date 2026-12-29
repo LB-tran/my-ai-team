@@ -13,6 +13,15 @@ export function chuanHoaTen(s: string): string {
   return s.normalize('NFC').replace(/\s+/gu, ' ').trim();
 }
 
+/** Đoạn văn người dùng viết (lý do, ý kiến, trích yếu): giữ xuống dòng, bỏ ký tự điều khiển khác. */
+export function chuanHoaDoanVan(s: string): string {
+  return s
+    .normalize('NFC')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\P{Cc}\n\t]/gu, '')
+    .trim();
+}
+
 /** Chữ thường, bỏ dấu, đ → d. Dùng để tìm kiếm. */
 export function boDau(s: string): string {
   return s

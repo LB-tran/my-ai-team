@@ -14,6 +14,7 @@ import { dsNhatKyQuery, loParams, tokenParams, xoaDuLieuMauBody } from '@/models
 import { capLaiBody, capTaiKhoanBody, dsTaiKhoanQuery } from '@/models/schemas/tai-khoan';
 import { validate } from '@/models/schemas/validate';
 import { nhanTepExcel } from '../middleware/upload';
+import { ganTuyenDot2 } from './dot-2';
 
 export function createApiRouter(nc: NguCanhUngDung): Router {
   const r = Router();
@@ -58,6 +59,8 @@ export function createApiRouter(nc: NguCanhUngDung): Router {
   const mau = requirePermission('du_lieu_mau.xoa');
   r.get('/quan-tri/du-lieu-mau', mau, validate(), quanTri.tinhTrangDuLieuMau);
   r.post('/quan-tri/du-lieu-mau/xoa', mau, validate({ body: xoaDuLieuMauBody }), quanTri.xoaDuLieuMau);
+
+  ganTuyenDot2(r, nc);
 
   return r;
 }

@@ -8,7 +8,7 @@ export function TongQuanPage() {
     <>
       <TieuDeTrang tieu="Tổng quan" />
       <section className="khoi">
-        <p>Trang Tổng quan sẽ có ở đợt 5.</p>
+        <p>Trang Tổng quan chưa có trong bản dùng thử này.</p>
         <Link className="lien-ket-dong" to="/don-vi">
           Hồ sơ đơn vị
         </Link>

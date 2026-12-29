@@ -241,12 +241,74 @@ describe('Quét tĩnh mã máy chủ', () => {
     expect(caiDat).toMatch(/spawnSync\(process\.execPath,/);
   });
 
-  it('không eval, new Function, và không ghi tệp tải lên ra đĩa', () => {
+  it('không eval, new Function; ghi tệp tải lên ra đĩa chỉ có ở kho tệp PDF (src/services/tep-service.ts, mục 17.3.7)', () => {
     const maApi = ['src/api', 'src/auth', 'src/controllers', 'src/core', 'src/models', 'src/services'].flatMap((t) => tepTrong(path.join(GOC, t)));
     const evalViPham = maApi.filter((p) => /\beval\s*\(|new Function\s*\(/.test(boChuThich(doc(p)))).map(tuongDoi);
     expect(evalViPham).toEqual([]);
+    // Đợt 1: không tệp nào. Từ đợt 2: đúng MỘT tệp là kho tệp PDF. Tệp Excel vẫn không bao giờ được ghi ra đĩa.
     const ghiTep = maApi.filter((p) => /writeFile|createWriteStream|appendFile|mkdtemp|multer|formidable|busboy|tmpdir\(/.test(boChuThich(doc(p)))).map(tuongDoi);
-    expect(ghiTep).toEqual([]);
+    expect(ghiTep).toEqual(['src/services/tep-service.ts']);
+    expect(boChuThich(doc(path.join(GOC, 'src/api/middleware/upload.ts')))).not.toMatch(/node:fs|from 'fs/);
+  });
+
+  it('mã máy chủ đụng tới hệ tệp ở đúng sáu tệp, mỗi tệp đúng các hàm đã rà; chỉ kho tệp PDF có hàm ghi, đổi tên, xóa', () => {
+    const maApi = ['src/api', 'src/auth', 'src/controllers', 'src/core', 'src/models', 'src/services'].flatMap((t) => tepTrong(path.join(GOC, t)));
+    const nhapFs: Record<string, string[]> = {};
+    for (const p of maApi) {
+      const ma = boChuThich(doc(p));
+      for (const m of ma.matchAll(/import\s+(?:type\s+)?(\*\s+as\s+\w+|\{[^}]*\}|\w+)\s+from\s+['"](?:node:)?fs(?:\/promises)?['"]/g)) {
+        const ten = m[1]!.startsWith('{') ? m[1]!.slice(1, -1).split(',').map((x) => x.trim()).filter(Boolean) : [m[1]!];
+        nhapFs[tuongDoi(p)] = [...(nhapFs[tuongDoi(p)] ?? []), ...ten].sort();
+      }
+      // Không nạp hệ tệp bằng đường vòng.
+      expect(/\brequire\s*\(|import\s*\(\s*['"](?:node:)?(fs|child_process)/.test(ma), tuongDoi(p)).toBe(false);
+    }
+    // Danh sách ghi cứng có chủ ý: thêm một chỗ đụng hệ tệp thì phải rà rồi mới thêm vào đây.
+    expect(nhapFs).toEqual({
+      'src/api/app.ts': ['existsSync'],
+      'src/api/server.ts': ['existsSync'],
+      // mkdirSync: thư mục chứa tệp CSDL. realpathSync (17.11 điểm 20): chỉ đọc, phân giải liên kết tượng trưng của THU_MUC_TEP.
+      'src/models/duong-dan.ts': ['existsSync', 'mkdirSync', 'readFileSync', 'realpathSync'],
+      'src/models/migration.ts': ['readdirSync'],
+      'src/services/danh-muc-service.ts': ['readFile'], // tệp danh mục gốc, đường dẫn cố định
+      'src/services/tep-service.ts': ['mkdir', 'open', 'readdir', 'rename', 'rm'],
+    });
+  });
+
+  it('kho tệp PDF: MỌI lệnh mở, ghi, đổi tên, xóa đều nhận đường dẫn dựng từ mã lưu ngẫu nhiên đã kiểm hoặc từ thư mục tạm; tên người dùng đặt không đi vào đường dẫn', () => {
+    const kho = boChuThich(doc(path.join(GOC, 'src/services/tep-service.ts')));
+    const dong = kho.split('\n').map((d) => d.trim());
+    // Từng lệnh đụng hệ tệp, ghi cứng nguyên văn: đổi một lệnh là phải rà lại rồi mới sửa danh sách này.
+    expect(dong.filter((d) => /\b(open|rename|rm|mkdir|readdir)\(/.test(d) && !d.startsWith('import '))).toEqual([
+      "const tep = await open(tam, 'wx', 0o600).catch((e: unknown) => {",
+      'for (const ma of cacMaLuu) await rm(duongDan(ma), { force: true }).catch(() => undefined);',
+      'await mkdir(thuMucTam, { recursive: true });',
+      'await mkdir(path.dirname(dich), { recursive: true });',
+      'await rename(tam, dich);',
+      'await rm(tam, { force: true }).catch(() => undefined);',
+      "const tep = await open(duongDan(t.maLuu), 'r').catch((e: unknown) => {",
+      'readdir(thuMuc).catch((e: unknown) => {',
+      'for (const t of tam) await rm(path.join(thuMucTam, t), { force: true }).catch(() => undefined);',
+    ]);
+    // Nơi duy nhất dựng đường dẫn tệp chính thức: kiểm mã lưu trước, rồi mới ghép.
+    expect(kho).toMatch(/function duongDan\(maLuu: string\): string \{\s*if \(!\/\^\[0-9a-f\]\{32\}\$\/\.test\(maLuu\)\) throw new Error\([^)]*\);\s*return path\.join\(goc, maLuu\.slice\(0, 2\), `\$\{maLuu\}\.pdf`\);\s*\}/);
+    // Mã lưu và tên tệp tạm sinh ngẫu nhiên trên máy chủ.
+    expect(kho).toContain("const tam = path.join(thuMucTam, `${randomBytes(16).toString('hex')}.tai`);");
+    expect(kho).toContain("const daKiem: TepDaKiem = { maLuu: randomBytes(16).toString('hex'), ...(await ghiTam(vao.luong, tam)) };");
+    expect(kho).toContain('const dich = duongDan(daKiem.maLuu);');
+    expect(kho).toContain("const thuMucTam = path.join(goc, 'tam');");
+    expect(kho).toContain('const goc = cauHinh.THU_MUC_TEP;');
+    // Mọi lệnh ghép đường dẫn: không dòng nào có tên tệp người dùng gửi (tenTep, tenGoc) hay dữ liệu của yêu cầu.
+    const ghep = dong.filter((d) => /\bpath\.(join|resolve|dirname|basename|normalize)\(/.test(d));
+    expect(ghep).toHaveLength(6);
+    for (const d of ghep) expect(/tenTep|tenGoc|\bvao\b|\bnguoi\b|req\b/.test(d), d).toBe(false);
+    // Tệp tạm khi dọn lúc khởi động: chỉ tên có đuôi .tai nằm ngay trong thư mục tạm (readdir không trả tên có dấu gạch chéo).
+    expect(kho).toContain("const tam = (await lietKe(thuMucTam)).filter((t) => t.endsWith('.tai'));");
+    // Tên người dùng đặt chỉ đi vào đúng một chỗ: cột tenGoc, sau khi làm sạch.
+    expect(dong.filter((d) => d.includes('tenTep'))).toEqual([
+      'tenTep: string;',
+      'data: { ...daKiem, tenGoc: lamSachTenGoc(vao.tenTep), donViId: nguoi.donViId, taiLenBoiId: nguoi.taiKhoanId, taoLuc: bayGio() },',
+    ]);
   });
 
   it('mã máy chủ không lấy giờ trực tiếp (Date.now, new Date()) ngoài src/core/thoi-gian.ts: đồng hồ thay được khi kiểm thử', () => {

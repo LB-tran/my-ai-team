@@ -2,7 +2,9 @@
    Trên điện thoại mỗi dòng thành một khối có nhãn đứng trước giá trị (data-nhan). */
 
 /* Khung bảng: bảng rộng hơn khung (chuỗi dài không dấu cách trên máy tính) thì cuộn ngang trong khung, trang không tràn (GIAO-DIEN.md mục 9.1). */
-.bang-wrap { width: 100%; min-width: 0; overflow-x: auto; }
+.bang-wrap { width: 100%; min-width: 0; overflow-x: auto; scroll-padding-inline: 12px; }
+/* Khung bảng là điểm dừng Tab (role region, GIAO-DIEN.md mục 14): viền 3px như các điểm dừng khác. */
+.bang-wrap:focus-visible { outline: 3px solid var(--chu); outline-offset: 2px; }
 
 /* Ô đánh dấu chọn dòng: viền tiêu điểm 3px quanh chính ô (GIAO-DIEN.md mục 19, điểm 18). */
 .bang-du-lieu .o-chon input[type="checkbox"]:focus-visible { outline: 3px solid var(--chu); outline-offset: 2px; }
@@ -125,6 +127,10 @@
 
 /* Điện thoại: bảng thành khối, nhãn đứng trước giá trị. */
 @media (max-width: 720px) {
+  /* Dạng khối: chuỗi dài ngắt giữa chữ khi cần (D3-02); liên kết trong ô co theo ô. */
+  .bang-du-lieu td,
+  .bang-du-lieu th { overflow-wrap: anywhere; }
+  .bang-du-lieu .lien-ket-dong { max-width: 100%; overflow-wrap: anywhere; }
   .bang-du-lieu,
   .bang-du-lieu tbody,
   .bang-du-lieu tr,

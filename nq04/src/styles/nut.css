@@ -79,6 +79,8 @@
 
 /* Liên kết trong dòng chữ thường (GIAO-DIEN.md mục 8.4): gạch chân, không khung. */
 .lien-ket-dong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
