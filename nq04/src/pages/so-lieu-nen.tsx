@@ -22,6 +22,7 @@ import {
   ThongBao,
   TieuDeTrang,
 } from '@/components/ui';
+import { ChoBanNhap } from '@/components/chung/cho-ban-nhap';
 import { dongViec, gioNgay, ngayVN } from '@/components/viec/hien-viec';
 import { LoiGhi, loiTheoO } from '@/components/viec/loi-ghi';
 import type { Ngay, SoLieuNen, ViecCuaDonVi } from '@/core/kieu';
@@ -165,146 +166,148 @@ function NoiDung({ d, taiLai }: { d: SoLieuNen; taiLai: () => void }) {
 
   return (
     <>
-      <DongKyHan ky={tenKy(d.ky)} han={`Hạn nộp ${hienNgay(d.ky.hanNop)}${homNay ? `, ${conLai(homNay, d.ky.hanNop)}` : ''}`} />
-      <p>
-        <NhanTrangBaoCao trang={d.trangThai ?? 'NHAP'} daKhoa={d.daKhoa} />
-        <DauHieuViec nopSauHan={d.nopSauHan} />
-      </p>
-      {d.guiLuc && <p>Gửi lúc {gioNgay(d.guiLuc)}.</p>}
-      {d.yKienTraLai && (
-        <ThongBao loai="loi" nhan="Phòng 2 trả lại">
-          {d.traLaiLuc ? `Ngày ${gioNgay(d.traLaiLuc)}. ` : ''}
-          {d.yKienTraLai}
-        </ThongBao>
-      )}
-      {d.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(d.huyXacNhan.luc)} lyDo={d.huyXacNhan.lyDo} />}
-      {nhap.gioKhoiPhuc && (
-        <DongKhoiPhucNhap
-          gioLuu={nhap.gioKhoiPhuc}
-          onBo={() => {
-            nhap.xoa();
-            setSua(null);
-            setLoiO({});
-          }}
-        />
-      )}
+      <ChoBanNhap nhap={nhap}>
+        <DongKyHan ky={tenKy(d.ky)} han={`Hạn nộp ${hienNgay(d.ky.hanNop)}${homNay ? `, ${conLai(homNay, d.ky.hanNop)}` : ''}`} />
+        <p>
+          <NhanTrangBaoCao trang={d.trangThai ?? 'NHAP'} daKhoa={d.daKhoa} />
+          <DauHieuViec nopSauHan={d.nopSauHan} />
+        </p>
+        {d.guiLuc && <p>Gửi lúc {gioNgay(d.guiLuc)}.</p>}
+        {d.yKienTraLai && (
+          <ThongBao loai="loi" nhan="Phòng 2 trả lại">
+            {d.traLaiLuc ? `Ngày ${gioNgay(d.traLaiLuc)}. ` : ''}
+            {d.yKienTraLai}
+          </ThongBao>
+        )}
+        {d.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(d.huyXacNhan.luc)} lyDo={d.huyXacNhan.lyDo} />}
+        {nhap.gioKhoiPhuc && (
+          <DongKhoiPhucNhap
+            gioLuu={nhap.gioKhoiPhuc}
+            onBo={() => {
+              nhap.xoa();
+              setSua(null);
+              setLoiO({});
+            }}
+          />
+        )}
 
-      <section className="khoi" aria-labelledby="phan-1">
-        <h2 id="phan-1">Phần 1. Việc có thời hạn trong năm {d.ky.nam}</h2>
-        <p>Bấm vào một việc để cập nhật. Mỗi việc gửi xác nhận riêng.</p>
-        <DanhSachViec
-          nhom={[{ tieu: 'Việc trong năm', viec: d.viecNam2026.map(dongViec) }]}
-          onChon={(ma) => {
-            const v = d.viecNam2026.find((x) => x.nhiemVu.ma === ma);
-            if (v) void navigate(`/viec-cua-don-vi/${v.nhiemVu.id}`);
-          }}
-          rongChu="Đơn vị không có việc nào trong phần này."
-        />
-      </section>
-
-      <Phan2 phan2={d.phan2} coLienKet />
-
-      {d.nhapSo && (
-        <section className="khoi" aria-labelledby="phan-3">
-          <h2 id="phan-3">Phần 3. Hai số đến {hienNgay(d.ky.denNgay)}</h2>
-          {d.duocSua ? (
-            <>
-              <p>Ô để trống nghĩa là chưa có số liệu. Không còn khoản nào, đơn nào thì nhập 0.</p>
-              <OChu
-                id="nen-tien"
-                nhan="Số tiền còn phải thu hồi (triệu đồng)"
-                goiY="Ví dụ: 1.234,5"
-                inputMode="decimal"
-                value={bieu.tien}
-                loi={loiO.conPhaiThuHoiNghin}
-                onChange={(e) => doi({ tien: e.target.value })}
-              />
-              <OChu
-                id="nen-don"
-                nhan="Số đơn còn tồn (đơn)"
-                goiY="Ví dụ: 12"
-                inputMode="numeric"
-                value={bieu.don}
-                loi={loiO.donTon}
-                onChange={(e) => doi({ don: e.target.value })}
-              />
-              {nhap.gioLuu && <DongLuuNhap gioLuu={nhap.gioLuu} />}
-            </>
-          ) : (
-            <KhoiThongTin
-              dong={[
-                {
-                  nhan: 'Số tiền còn phải thu hồi (triệu đồng)',
-                  giaTri: d.conPhaiThuHoiNghin === null ? 'Chưa có số liệu' : banDau.tien,
-                },
-                { nhan: 'Số đơn còn tồn', giaTri: d.donTon === null ? 'Chưa có số liệu' : banDau.don },
-              ]}
-            />
-          )}
+        <section className="khoi" aria-labelledby="phan-1">
+          <h2 id="phan-1">Phần 1. Việc có thời hạn trong năm {d.ky.nam}</h2>
+          <p>Bấm vào một việc để cập nhật. Mỗi việc gửi xác nhận riêng.</p>
+          <DanhSachViec
+            nhom={[{ tieu: 'Việc trong năm', viec: d.viecNam2026.map(dongViec) }]}
+            onChon={(ma) => {
+              const v = d.viecNam2026.find((x) => x.nhiemVu.ma === ma);
+              if (v) void navigate(`/viec-cua-don-vi/${v.nhiemVu.id}`);
+            }}
+            rongChu="Đơn vị không có việc nào trong phần này."
+          />
         </section>
-      )}
 
-      {thongBao && (
-        <div ref={oXong} tabIndex={-1}>
-          <ThongBao loai="dat">{thongBao}</ThongBao>
-        </div>
-      )}
-      <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
+        <Phan2 phan2={d.phan2} coLienKet />
 
-      {d.duocSua && (
-        <>
-          <KiemTraGui
-            loi={d.thieu.map((t) => ({
-              noiDung: t.thongBao,
-              lien:
-                t.ma === 'THIEU_SO_TIEN'
-                  ? { nhan: 'Đi tới ô số tiền', href: '#nen-tien' }
-                  : t.ma === 'THIEU_DON_TON'
-                    ? { nhan: 'Đi tới ô số đơn', href: '#nen-don' }
-                    : t.ma.startsWith('CHUA_KHAI_')
-                      ? { nhan: 'Đi tới phần 2', href: '#phan-2' }
-                      : { nhan: 'Đi tới phần 1', href: '#phan-1' },
-            }))}
-            canh={thayDoi ? [{ noiDung: "Có nội dung chưa lưu. Bấm 'Lưu nháp' để kiểm tra lại." }] : []}
-            dat={d.thieu.length === 0 ? [{ noiDung: 'Đã đủ điều kiện gửi.' }] : []}
-          />
-          <DaiGuiDinh
-            tomTat={d.thieu.length > 0 ? `${d.thieu.length} mục còn thiếu` : 'Đủ điều kiện gửi'}
-            nutLuu={
-              d.nhapSo ? (
-                <Nut dangXuLy={ghi.dangGui} onClick={luu}>
-                  Lưu nháp
+        {d.nhapSo && (
+          <section className="khoi" aria-labelledby="phan-3">
+            <h2 id="phan-3">Phần 3. Hai số đến {hienNgay(d.ky.denNgay)}</h2>
+            {d.duocSua ? (
+              <>
+                <p>Ô để trống nghĩa là chưa có số liệu. Không còn khoản nào, đơn nào thì nhập 0.</p>
+                <OChu
+                  id="nen-tien"
+                  nhan="Số tiền còn phải thu hồi (triệu đồng)"
+                  goiY="Ví dụ: 1.234,5"
+                  inputMode="decimal"
+                  value={bieu.tien}
+                  loi={loiO.conPhaiThuHoiNghin}
+                  onChange={(e) => doi({ tien: e.target.value })}
+                />
+                <OChu
+                  id="nen-don"
+                  nhan="Số đơn còn tồn (đơn)"
+                  goiY="Ví dụ: 12"
+                  inputMode="numeric"
+                  value={bieu.don}
+                  loi={loiO.donTon}
+                  onChange={(e) => doi({ don: e.target.value })}
+                />
+                {nhap.gioLuu && <DongLuuNhap gioLuu={nhap.gioLuu} />}
+              </>
+            ) : (
+              <KhoiThongTin
+                dong={[
+                  {
+                    nhan: 'Số tiền còn phải thu hồi (triệu đồng)',
+                    giaTri: d.conPhaiThuHoiNghin === null ? 'Chưa có số liệu' : banDau.tien,
+                  },
+                  { nhan: 'Số đơn còn tồn', giaTri: d.donTon === null ? 'Chưa có số liệu' : banDau.don },
+                ]}
+              />
+            )}
+          </section>
+        )}
+
+        {thongBao && (
+          <div ref={oXong} tabIndex={-1}>
+            <ThongBao loai="dat">{thongBao}</ThongBao>
+          </div>
+        )}
+        <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
+
+        {d.duocSua && (
+          <>
+            <KiemTraGui
+              loi={d.thieu.map((t) => ({
+                noiDung: t.thongBao,
+                lien:
+                  t.ma === 'THIEU_SO_TIEN'
+                    ? { nhan: 'Đi tới ô số tiền', href: '#nen-tien' }
+                    : t.ma === 'THIEU_DON_TON'
+                      ? { nhan: 'Đi tới ô số đơn', href: '#nen-don' }
+                      : t.ma.startsWith('CHUA_KHAI_')
+                        ? { nhan: 'Đi tới phần 2', href: '#phan-2' }
+                        : { nhan: 'Đi tới phần 1', href: '#phan-1' },
+              }))}
+              canh={thayDoi ? [{ noiDung: "Có nội dung chưa lưu. Bấm 'Lưu nháp' để kiểm tra lại." }] : []}
+              dat={d.thieu.length === 0 ? [{ noiDung: 'Đã đủ điều kiện gửi.' }] : []}
+            />
+            <DaiGuiDinh
+              tomTat={d.thieu.length > 0 ? `${d.thieu.length} mục còn thiếu` : 'Đủ điều kiện gửi'}
+              nutLuu={
+                d.nhapSo ? (
+                  <Nut dangXuLy={ghi.dangGui} onClick={luu}>
+                    Lưu nháp
+                  </Nut>
+                ) : undefined
+              }
+              nutGui={
+                <Nut
+                  bien="chinh"
+                  dangXuLy={ghi.dangGui}
+                  khoa={d.thieu.length > 0}
+                  lyDoKhoa={d.thieu.length > 0 ? 'Còn mục chưa đạt' : undefined}
+                  onClick={() => {
+                    if (!d.nhapSo || docHaiSo()) setHoi(true);
+                  }}
+                >
+                  Gửi số liệu nền
                 </Nut>
-              ) : undefined
-            }
-            nutGui={
-              <Nut
-                bien="chinh"
-                dangXuLy={ghi.dangGui}
-                khoa={d.thieu.length > 0}
-                lyDoKhoa={d.thieu.length > 0 ? 'Còn mục chưa đạt' : undefined}
-                onClick={() => {
-                  if (!d.nhapSo || docHaiSo()) setHoi(true);
-                }}
-              >
-                Gửi số liệu nền
-              </Nut>
-            }
-          />
-        </>
-      )}
-      <HopXacNhan
-        mo={hoi}
-        tieu="Gửi số liệu nền?"
-        nhanNutNguyHiem="Gửi số liệu nền"
-        bienXacNhan="chinh"
-        onHuy={() => setHoi(false)}
-        onXacNhan={gui}
-      >
-        {d.nhapSo
-          ? 'Sau khi gửi, không sửa được hai số cho tới khi Phòng 2 trả lại.'
-          : 'Sau khi gửi, không sửa được phần đã khai cho tới khi Phòng 2 trả lại.'}
-      </HopXacNhan>
+              }
+            />
+          </>
+        )}
+        <HopXacNhan
+          mo={hoi}
+          tieu="Gửi số liệu nền?"
+          nhanNutNguyHiem="Gửi số liệu nền"
+          bienXacNhan="chinh"
+          onHuy={() => setHoi(false)}
+          onXacNhan={gui}
+        >
+          {d.nhapSo
+            ? 'Sau khi gửi, không sửa được hai số cho tới khi Phòng 2 trả lại.'
+            : 'Sau khi gửi, không sửa được phần đã khai cho tới khi Phòng 2 trả lại.'}
+        </HopXacNhan>
+      </ChoBanNhap>
     </>
   );
 }

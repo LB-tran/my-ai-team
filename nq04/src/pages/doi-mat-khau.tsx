@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
 import { usePhien, useToi } from '@app/lib/phien';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { KhungUngDung } from '@/components/khung/khung-ung-dung';
 import { NutDangXuat } from '@/components/khung/nut-dang-xuat';
 import { KhungDangNhap, Nut, OMatKhau, ThongBao } from '@/components/ui';
@@ -124,7 +125,7 @@ function BieuMau({ batBuoc }: { batBuoc: boolean }) {
         loi={errors.nhapLai?.message}
         {...register('nhapLai')}
       />
-      {loi !== null && <ThongBao loai="loi">{thongDiepLoi(loi)}</ThongBao>}
+      <BaoLoi loi={loi} />
       {xong && <ThongBao loai="dat">Đã đổi mật khẩu.</ThongBao>}
       <Nut bien="chinh" type="submit" dangXuLy={dangGui}>
         {dangGui ? 'Đang lưu...' : 'Đổi mật khẩu'}

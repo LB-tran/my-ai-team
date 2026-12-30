@@ -1,0 +1,460 @@
+# Cách A: Máy chủ ảo miễn phí trên Oracle Cloud
+
+**Viết ngày 30/12/2026.** Bản nháp. **Chưa ai thử các bước này trên máy thật.** Phần phía nhà cung cấp (Oracle, DuckDNS) là ghi theo kinh nghiệm, chưa đối chiếu được trên trang của họ. Phần cài trên máy Ubuntu là theo tệp cài thật của phần mềm (bản sao mã đợt 7), nhưng chưa chạy trên máy Ubuntu thật. Khi làm, nếu màn hình khác với hướng dẫn, hãy dừng lại và hỏi.
+
+> Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm.
+
+> **CẢNH BÁO: Cách A chỉ dùng dữ liệu mẫu.**
+> Máy này đặt ở nước ngoài, không phải nơi đặt số liệu thật của cơ quan Đảng.
+> Không nhập số liệu thật. Không tải tài liệu thật, tệp PDF thật lên máy này.
+> Số liệu thật chỉ nhập sau khi có ý kiến của bộ phận CNTT Tỉnh ủy.
+
+---
+
+## Trước khi bắt đầu
+
+Chuẩn bị sẵn:
+
+- Một máy tính chạy Windows 10 hoặc 11.
+- Một địa chỉ thư điện tử và một số điện thoại dùng được (để nhận mã xác nhận).
+- Một thẻ ngân hàng quốc tế (Visa hoặc Mastercard). Trang đăng ký có thể yêu cầu thẻ này để xác minh (chưa xác minh).
+- Một cuốn sổ hoặc tệp ghi chú **riêng, cất ở chỗ an toàn**, để ghi các thông tin làm trong hướng dẫn này: tên đăng nhập, IP của máy, tên miền. **Không ghi mật khẩu vào tệp chung hay gửi qua thư điện tử.**
+- Khoảng một ngày làm việc, chia ra nhiều buổi được.
+- Gói phần mềm NQ 04 do đội kỹ thuật gửi, là một tệp nén `.tar.gz`. Tên tạm là `nq04-dot-7.tar.gz`. **Tên thật có thể khác: lấy đúng tên trong gói được giao.**
+
+Ghi sẵn các giá trị sẽ dùng (thay bằng giá trị của anh):
+
+| Thông tin | Giá trị của anh |
+|---|---|
+| Tên máy ảo | `<ten-may-cua-anh>` (ví dụ `nq04-thu`) |
+| Địa chỉ IP công cộng của máy | `<ip-cua-may>` |
+| Tên miền DuckDNS | `<ten-cua-anh>.duckdns.org` |
+| Tệp khóa SSH (khóa đăng nhập máy) | `<duong-dan-khoa-cua-anh>` |
+
+---
+
+## Phần 1. Phía nhà cung cấp (Oracle Cloud)
+
+### Bước 1. Đăng ký tài khoản miễn phí
+
+1. Mở trình duyệt, vào trang Oracle Cloud Free Tier (tìm bằng từ khóa "Oracle Cloud Free Tier"). Bấm nút đăng ký. Nút này thường có chữ "Start for free" (chưa xác minh).
+2. Điền tên, địa chỉ thư điện tử, số điện thoại và tạo mật khẩu cho tài khoản Oracle. **Ghi mật khẩu vào sổ riêng, không lưu trên máy dùng chung.**
+3. Chọn **vùng chính** (home region), tức là nơi đặt tài khoản. Chọn vùng gần nhất trong danh sách. **Vùng này thường không đổi được sau khi đăng ký** (chưa xác minh).
+4. Nhập thẻ quốc tế để xác minh. Trước khi nhập, **đọc kỹ dòng chữ bên cạnh ô thẻ**: xem có khoản tiền tạm giữ để xác minh không, và khi chuyển sang tài khoản trả phí thì có tự trừ tiền không (chưa xác minh).
+5. Nếu không đồng ý với điều kiện thẻ, **dừng lại** và hỏi lãnh đạo Ban trước khi làm tiếp.
+6. Làm theo hướng dẫn xác minh qua thư điện tử và điện thoại. Khi thấy trang chủ của bảng điều khiển (console), bước này xong.
+
+### Bước 2. Tạo máy ảo Ubuntu 24.04
+
+1. Trong bảng điều khiển, mở menu (biểu tượng ba gạch ngang) rồi vào **Compute**, chọn **Instances** (chưa xác minh đường dẫn menu).
+2. Bấm **Create instance**.
+3. Ô **Name**: gõ tên máy, ví dụ `nq04-thu`.
+4. Mục **Image**: bấm **Change image**. Chọn **Canonical Ubuntu**, phiên bản **24.04**. Nếu trong danh sách không có 24.04 thì **dừng lại** và báo đội kỹ thuật (chưa xác minh có bản này trong danh sách miễn phí).
+5. Mục **Shape**: bấm **Change shape**. Chọn **VM.Standard.E2.1.Micro**, là kiểu máy có ghi "Always Free" (chưa xác minh). Nếu không chọn được vì hết chỗ, thử lại sau hoặc chọn vùng khác. Không chọn kiểu máy trả phí.
+6. Mục **Networking**: để mặc định là tạo mạng ảo mới. Đảm bảo có chọn **Assign a public IPv4 address** (gán địa chỉ IP công cộng) (chưa xác minh tên mục).
+7. Mục **SSH keys** (khóa đăng nhập): chọn **Generate a key pair for me** (tự tạo cặp khóa). Bấm **Save private key** để tải tệp khóa về máy. Tệp có đuôi `.key`.
+   - Đổi tên tệp thành `nq04-khoa.key` và chép vào thư mục `C:\Users\<ten-cua-anh>\.ssh\`.
+   - **Tệp khóa này là chìa khóa vào máy. Mất khóa là không vào được máy.** Không gửi qua thư điện tử, không để ở thư mục chia sẻ.
+8. Bấm **Create**. Chờ trạng thái đổi thành **Running** (chạy). Thường mất vài phút (chưa xác minh).
+9. Trên trang chi tiết của máy, tìm dòng **Public IP address** (địa chỉ IP công cộng). Chép địa chỉ đó vào sổ. Ví dụ địa chỉ minh họa `203.0.113.10`. Địa chỉ của anh sẽ khác.
+
+### Bước 3. Mở cổng 80 và 443
+
+Cổng 80 và 443 là cổng cho trình duyệt vào trang web qua HTTP và HTTPS. Phải mở ở **hai nơi**:
+
+**Nơi thứ nhất: mạng ảo của Oracle (anh làm bằng tay).**
+
+1. Trong bảng điều khiển, vào **Networking**, chọn **Virtual Cloud Networks**. Chọn mạng ảo vừa tạo.
+2. Chọn **Subnet** (mạng con), rồi chọn **Security List** mặc định (tên thường là "Default Security List").
+3. Bấm **Add Ingress Rules** (thêm quy tắc vào chiều đi vào).
+4. Điền:
+   - **Source CIDR**: `0.0.0.0/0` (cho phép từ mọi địa chỉ Internet).
+   - **Destination port range**: `80`.
+5. Bấm **Add Ingress Rules** lần nữa, lặp lại với cổng `443`.
+6. Kiểm: quy tắc cho cổng 22 (SSH) đã có sẵn. Không xóa quy tắc đó.
+
+Tên ô và tên nút có thể khác trên trang thật (chưa xác minh). Nếu không tìm thấy, dừng và báo đội kỹ thuật.
+
+**Nơi thứ hai: tường lửa trong máy Ubuntu (tệp cài làm giúp).**
+
+Tệp cài tự xử lý tường lửa trong máy ở bước "Tường lửa" (Phần 2). Cách làm:
+
+- Nếu tường lửa `ufw` đang bật: tệp cài chạy lệnh mở cổng 80 và 443.
+- Nếu `iptables` có luật chặn: tệp cài thêm luật cho cổng 80 và 443. Nếu máy có `netfilter-persistent` thì luật được lưu lại. Nếu không có, tệp cài in `CHÚ Ý: máy không có netfilter-persistent, luật mở cổng sẽ mất khi khởi động lại máy. Báo người hỗ trợ.`
+- Nếu tường lửa không chặn, tệp cài in `Tường lửa của máy không chặn, không cần mở cổng.`
+
+Dù tường lửa trong máy thế nào, tệp cài luôn in câu này. Anh vẫn phải làm thật ở Nơi thứ nhất:
+
+`Nhớ mở cổng 80 và 443 ở cả trang quản lý của nhà cung cấp máy chủ.`
+
+### Bước 4. Lấy tên miền miễn phí DuckDNS
+
+Tên miền DuckDNS là một tên như `<ten-cua-anh>.duckdns.org`, trỏ về địa chỉ IP của máy. Nhờ có tên này, Caddy mới xin được chứng chỉ HTTPS.
+
+1. Mở trình duyệt, vào trang **duckdns.org** (chưa xác minh đường dẫn).
+2. Bấm đăng nhập. Trang cho đăng nhập bằng một tài khoản có sẵn (chưa xác minh tài khoản nào được hỗ trợ). Dùng tài khoản đã có, không cần tạo mới.
+3. Trong ô **sub domain** (tên miền con), gõ tên ngắn, chỉ dùng chữ thường không dấu, số và dấu gạch ngang. Ví dụ `nq04-thu-<ten-cua-anh>`. Tên phải chưa có ai đặt. Bấm nút thêm tên (chưa xác minh tên nút).
+4. Trong ô **current ip** (địa chỉ hiện tại), gõ địa chỉ IP công cộng của máy ở Bước 2. Bấm **update ip** (cập nhật) (chưa xác minh tên nút).
+5. **Kiểm tên miền đã trỏ đúng chưa.** Mở cửa sổ Command Prompt (Dấu nhắc lệnh) trên Windows, gõ:
+
+   ```
+   nslookup <ten-cua-anh>.duckdns.org
+   ```
+
+   Kết quả phải hiện đúng địa chỉ IP của máy. Nếu chưa đúng, đợi vài phút rồi thử lại. (Lệnh này chưa thử trong bản nháp.)
+
+Ghi chú: nếu địa chỉ IP của máy đổi, tên miền phải được cập nhật lại. Chưa xác minh DuckDNS có tự cập nhật hay không.
+
+### Bước 5. Vào máy bằng SSH từ Windows
+
+SSH là cách gõ lệnh từ xa vào máy Ubuntu. Windows 10 và 11 thường có sẵn công cụ này.
+
+**5.1. Kiểm công cụ `ssh` và `scp`**
+
+1. Mở **Cài đặt** (Settings), vào **Hệ thống** (System), chọn **Tính năng tùy chọn** (Optional features).
+2. Tìm **OpenSSH Client** trong danh sách đã cài. Nếu có, bỏ qua mục 5.2.
+3. Nếu chưa có: bấm **Thêm tính năng tùy chọn** (Add an optional feature), tìm **OpenSSH Client**, rồi cài.
+4. Cách khác, mở PowerShell **với quyền quản trị** (chuột phải vào biểu tượng PowerShell, chọn "Chạy với quyền quản trị"), gõ:
+
+   ```
+   Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
+   ```
+
+5. Kiểm: mở Command Prompt, gõ `ssh -V`. Nếu hiện số phiên bản là được.
+
+(Các bước này lấy từ tóm tắt tài liệu và chưa thử trên máy Windows thật. Trang chính thức của Microsoft chưa đối chiếu được trong bản nháp.)
+
+**5.2. Vào máy**
+
+Trong Command Prompt, gõ (thay đường dẫn và địa chỉ của anh):
+
+```
+ssh -i "C:\Users\<ten-cua-anh>\.ssh\nq04-khoa.key" ubuntu@<ip-cua-may>
+```
+
+- Lần đầu, máy hỏi "Are you sure you want to continue connecting". Gõ `yes` rồi bấm Enter.
+- Tên đăng nhập `ubuntu` là tên mặc định của ảnh Ubuntu trên Oracle (chưa xác minh).
+- Khi thấy dấu nhắc kiểu `ubuntu@nq04-thu:~$`, anh đã vào được máy.
+- Thoát khỏi máy: gõ `exit` rồi Enter.
+
+**Nếu báo "UNPROTECTED PRIVATE KEY FILE" hoặc "Permissions are too open":** Windows không cho dùng khóa khi quyền đọc quá rộng. Chạy lệnh sau trong Command Prompt (chưa thử):
+
+```
+icacls "C:\Users\<ten-cua-anh>\.ssh\nq04-khoa.key" /inheritance:r /grant:r "%USERNAME%:R"
+```
+
+**Nếu không vào được:** kiểm lại địa chỉ IP, kiểm tệp khóa đúng đường dẫn, kiểm quy tắc cổng 22 trong Security List (Bước 3).
+
+### Bước 6. Chép gói phần mềm lên máy
+
+Chép bằng lệnh `scp` từ cửa sổ PowerShell hoặc Command Prompt, đứng trong thư mục chứa tệp gói:
+
+```
+scp -i "C:\Users\<ten-cua-anh>\.ssh\nq04-khoa.key" .\nq04-dot-7.tar.gz ubuntu@<ip-cua-may>:~/
+```
+
+Lệnh này chưa thử. Thay `nq04-dot-7.tar.gz` bằng tên thật của tệp gói.
+
+Sau khi chép xong, vào máy bằng SSH (Bước 5.2) rồi giải nén trong thư mục nhà của `ubuntu`:
+
+```
+cd ~
+tar -xzf nq04-dot-7.tar.gz
+ls
+```
+
+Màn hình hiện tên một thư mục (thường là `nq04`), hoặc các thư mục `scripts`, `src`, `package.json` nằm ngay trong thư mục nhà `~`. Ghi lại tên thư mục đó để dùng ở Phần 2. (Chưa thử với gói thật.)
+
+---
+
+## Phần 2. Cài trên máy Ubuntu
+
+Cài đặt chạy bằng một tệp duy nhất. Tệp này tự làm hết: cài Node.js, tạo người dùng chạy phần mềm, dựng phần mềm, hỏi tên miền và mật khẩu quản trị, cài dịch vụ, cài Caddy, mở cổng trong máy.
+
+**Lưu ý:** tệp chỉ chạy trên **Ubuntu 24.04**, máy kiến trúc `amd64` hoặc `arm64`. Máy khác, tệp sẽ dừng và báo rõ.
+
+### 2.1. Chạy tệp cài
+
+1. Đứng trong thư mục gốc của gói, tức là thư mục có chứa `scripts`, `src`, `package.json`. Nếu gói giải nén ra thư mục `nq04`, gõ `cd nq04` trước.
+2. Chạy:
+
+   ```
+   sudo bash scripts/may-chu/cai-may-chu.sh
+   ```
+
+3. Nếu máy hỏi mật khẩu của tài khoản `ubuntu` (do lệnh `sudo`), gõ mật khẩu rồi bấm Enter. Khi gõ không hiện chữ. Nếu máy không hỏi thì bỏ qua. Trên ảnh Oracle, việc có hỏi hay không chưa xác minh.
+4. Nếu máy báo `Cần chạy bằng sudo: sudo bash ...`, chạy lại đúng lệnh có `sudo` ở bước 2.
+
+Các dòng màn hình sẽ lần lượt hiện theo từng mục, có dạng `== Tên bước ==`, theo thứ tự: `Chuẩn bị máy`, `Cài Node.js 22`, `Tạo người dùng chạy phần mềm`, `Chép mã phần mềm vào /opt/nq04`, `Cài thư viện và dựng phần mềm`, `Thư mục dữ liệu và cấu hình`, `Cơ sở dữ liệu và tài khoản quản trị`, `Cài dịch vụ tự chạy`, `Cài Caddy (lớp HTTPS)`, `Tường lửa`.
+
+Các dòng đáng chú ý:
+
+- Nếu máy dưới 2 GB bộ nhớ: `Máy có dưới 2 GB bộ nhớ: tạo vùng nhớ tráo 2 GB.`
+- Khi tải Node.js: `Đang tải Node.js 22 từ nodejs.org ...`, rồi `Đã cài Node.js ... và kiểm mã băm.`
+- Khi cài thư viện: `Đang cài thư viện (có thể mất vài phút) ...`, rồi `Đang dựng giao diện và máy chủ ...`. Đây là phần lâu nhất. **Đừng đóng cửa sổ.**
+
+### 2.2. Nhập tên miền
+
+Máy hỏi (trong câu dưới, `nq04.vi-du.vn` là tên ví dụ; thay bằng tên miền của anh, và trên màn hình thật phần ví dụ có thể khác):
+
+`Tên miền trỏ về máy chủ này (ví dụ nq04.vi-du.vn):`
+
+Gõ tên miền DuckDNS của anh, không có `https://` và không có dấu `/` ở cuối, ví dụ `<ten-cua-anh>.duckdns.org`. Chỉ gõ tên, không có khoảng trắng hoặc dấu tiếng Việt. Nếu sai, máy báo:
+
+`Tên miền chưa đúng. Chỉ gõ tên, không có khoảng trắng, dấu tiếng Việt hay đường dẫn phía sau.`
+
+Máy hỏi lại cho đến khi đúng.
+
+Nếu đã có tệp cấu hình từ lần chạy trước, máy không hỏi nữa mà báo `Đã có tệp cấu hình, giữ nguyên (tên miền: ...)`. Tệp cấu hình được giữ nguyên.
+
+Với máy mới, máy ghi tệp `/opt/nq04/.env` có các dòng chính: bật chế độ Internet (`CHAY_TREN_INTERNET=1`), tên miền vừa gõ (`ALLOWED_HOSTS`), `TRUST_PROXY=1`, `HOST=127.0.0.1` và `PORT=3004`. Màn hình báo `Đã ghi tệp cấu hình /opt/nq04/.env`. Tệp này chỉ người quản trị máy đọc được.
+
+### 2.3. Đặt mật khẩu quản trị
+
+Đến bước "Cơ sở dữ liệu và tài khoản quản trị", máy hiện:
+
+`Đặt mật khẩu cho tài khoản quantri: tối thiểu 10 ký tự. Khi gõ sẽ không hiện chữ.`
+
+1. Tại dòng `Mật khẩu:`, gõ mật khẩu rồi bấm Enter. **Khi gõ không hiện chữ hay dấu sao. Đây là bình thường.**
+2. Tại dòng `Gõ lại mật khẩu:`, gõ lại đúng mật khẩu đó rồi bấm Enter.
+
+Nếu hai lần gõ khác nhau, máy báo `Hai lần gõ không giống nhau. Làm lại.` và hỏi lại từ đầu.
+
+**Ghi mật khẩu quantri vào sổ riêng.** Không gửi qua thư điện tử, không chụp ảnh lưu trên máy.
+
+**Chưa thử trên máy thật:** lệnh cài đã được thử với bàn phím giả trên một người dùng không phải root, nhưng chưa thử qua `sudo` từ một phiên SSH thật. **Nếu không thấy máy hỏi mật khẩu quantri**, dừng lại và chạy đúng lệnh này để đặt mật khẩu:
+
+```
+sudo bash /opt/nq04/scripts/may-chu/lenh.sh dat-lai-quan-tri
+```
+
+### 2.4. Kết thúc cài đặt
+
+Khi cài xong, màn hình hiện:
+
+```
+CÀI ĐẶT XONG.
+Mở https://<ten-cua-anh>.duckdns.org trên trình duyệt và đăng nhập tài khoản quantri.
+Lần đầu có thể phải chờ vài phút để máy chủ lấy chứng chỉ. Không mở được: kiểm tên miền đã trỏ đúng về máy này và cổng 80, 443 đã mở.
+```
+
+Nếu có lỗi, máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` và dòng `Chụp lại màn hình này và gửi người hỗ trợ. Xử lý xong thì chạy lại đúng lệnh cũ.` Xử lý lỗi theo bảng "Khi gặp trục trặc" cuối trang.
+
+Nếu bước "Cài dịch vụ tự chạy" không chạy được phần mềm, máy in: `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`. Gõ đúng lệnh đó để xem lý do.
+
+Nếu máy đã có tệp Caddy cũ, tệp cài giữ bản cũ thành `/etc/caddy/Caddyfile.truoc-nq04` và in `Đã giữ tệp Caddyfile cũ thành ...`.
+
+**Thời gian chạy:** chưa đo. Tệp cài tải Node.js và thư viện từ Internet nên có thể mất nhiều phút (chưa thử).
+
+### 2.5. Kiểm dịch vụ
+
+Gõ các lệnh sau để kiểm (chưa thử):
+
+```
+sudo systemctl status nq04
+sudo journalctl -u nq04 -n 50
+```
+
+Dòng `Active: active (running)` nghĩa là phần mềm đang chạy. Nếu không, xem dòng báo lỗi trong nhật ký.
+
+---
+
+## Phần 3. Nạp dữ liệu mẫu và mở thử
+
+> **Nhắc lại: chỉ dùng dữ liệu mẫu.**
+
+### 3.1. Nạp dữ liệu mẫu
+
+Gõ đúng lệnh sau (chưa thử):
+
+```
+sudo bash /opt/nq04/scripts/may-chu/lenh.sh du-lieu-mau
+```
+
+Máy in:
+
+- `Đã tạo N đơn vị mẫu, M tài khoản mẫu. Đã có sẵn: ...`
+- Nếu đã nạp rồi: `Không tạo tài khoản thử mới. Cần mật khẩu thì quản trị dùng chức năng đặt lại mật khẩu.`
+- Khi nạp mới, máy in bảng tài khoản kèm mật khẩu tạm, dưới dòng `CÁC TÀI KHOẢN THỬ. Ghi lại ngay: mật khẩu chỉ hiện MỘT lần.`, và cuối cùng `Đăng nhập lần đầu phải đổi mật khẩu.`
+
+**Ghi lại mật khẩu tạm ngay** vào sổ riêng. Không chụp ảnh lưu. Vì máy này nằm trên Internet, **đổi mật khẩu các tài khoản mẫu ngay**, hoặc chỉ phát cho người thử đã được hướng dẫn.
+
+Sau khi lệnh chạy xong, máy có thể in thêm dòng `Trên máy chủ: nếu phía trên bảo thêm dòng NGAY_GIA_LAP ...`. Đó là phần dành cho thử báo cáo quý bằng ngày giả. Chỉ làm theo dòng đó khi anh cần thử báo cáo quý. Làm theo thì sửa tệp `/opt/nq04/.env` rồi chạy `sudo systemctl restart nq04`. Chưa thử.
+
+### 3.2. Mở thử bằng điện thoại
+
+1. Trên điện thoại, mở trình duyệt, vào `https://<ten-cua-anh>.duckdns.org`.
+2. Lần đầu có thể chờ vài chục giây để Caddy xin chứng chỉ (chưa thử).
+3. Trình duyệt hiện trang **Đăng nhập**, có biểu tượng ổ khóa và địa chỉ bắt đầu bằng `https://`.
+4. Đăng nhập bằng tài khoản thử đã ghi. Lần đầu, hệ thống yêu cầu đổi mật khẩu.
+5. Đầu trang phải có dòng **"Số liệu minh họa."**. Dòng này nhắc đây là dữ liệu thử.
+
+Nếu trang không mở, xem mục "Khi gặp trục trặc" cuối trang.
+
+---
+
+## Phần 4. Cập nhật phần mềm
+
+Dùng khi có bản mới. **Không chạy trong thư mục `/opt/nq04`.** Giải nén bản mới vào thư mục riêng, rồi chạy tệp cập nhật trong thư mục đó.
+
+1. Chép gói bản mới lên máy (như Bước 6), giải nén trong thư mục nhà `~` vào một thư mục khác với `/opt/nq04`, ví dụ `~/nq04-moi`.
+2. Đứng trong thư mục đó, chạy:
+
+   ```
+   sudo bash scripts/may-chu/cap-nhat-may-chu.sh
+   ```
+
+   Nếu chạy trong `/opt/nq04`, máy báo `Đang chạy từ chính thư mục cài. Giải nén bản mới vào thư mục khác rồi chạy tệp này trong đó.` và dừng.
+
+Tệp cập nhật làm lần lượt:
+
+1. Kiểm Node.js. Dựng bản mới ở `/opt/nq04.moi` trong khi phần mềm vẫn chạy bản cũ.
+2. Dừng phần mềm.
+3. Sao lưu dữ liệu. Bản sao này có nhãn `Chạy lệnh trên máy chủ`.
+4. Thay thư mục mã: bản cũ được giữ ở `/opt/nq04.truoc-<ngày-giờ>`. Dữ liệu (`du-lieu`, `sao-luu`, `.env`) được chuyển sang, không chép đè.
+5. Cập nhật cơ sở dữ liệu.
+6. Chạy lại phần mềm.
+
+Khi xong, máy báo:
+
+```
+CẬP NHẬT XONG. Phần mềm đã chạy lại.
+Bản cũ giữ ở /opt/nq04.truoc-<ngày-giờ> (chỉ giữ 2 bản gần nhất). Tệp Caddyfile giữ nguyên như cũ.
+```
+
+Tệp giữ tối đa 2 bản cũ gần nhất. Nếu máy báo `CHÚ Ý: ... còn dữ liệu hoặc tệp cấu hình nên không xóa. Báo người hỗ trợ.`, báo người hỗ trợ.
+
+### Nếu cập nhật bị lỗi giữa chừng
+
+Màn hình sẽ báo lỗi ở bước nào, rồi một trong các câu sau:
+
+- `Chưa đổi gì. Phần mềm vẫn chạy bản cũ.`: không cần làm gì thêm.
+- `Chưa thay mã, chưa đổi dữ liệu. Đã cho phần mềm chạy lại bản cũ.`: không cần làm gì thêm.
+- `Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu. Đã cho phần mềm chạy lại bản cũ.`: không cần làm gì thêm.
+- `KHÔNG tự trả lại được. Phần mềm đang DỪNG. Đừng xóa thư mục nào trong: ...`: **không xóa thư mục nào**, báo người hỗ trợ ngay.
+- `Mã bản mới đã ở /opt/nq04, cơ sở dữ liệu có thể đã đổi nên KHÔNG tự lùi. Bản cũ còn nguyên ở ...`: máy in khối **CÁCH LÙI VỀ BẢN CŨ** ngay bên dưới. Dòng `lúc ...` trong khối cho biết giờ bản sao lưu được tạo. Làm theo đúng thứ tự từng dòng màn hình in ra. **Trước khi chạy dòng phục hồi cơ sở dữ liệu, báo người hỗ trợ.**
+
+Khối lùi có dạng (đường dẫn và giờ thật sẽ khác theo màn hình của anh):
+
+```
+CÁCH LÙI VỀ BẢN CŨ (chạy lần lượt từng dòng):
+  sudo systemctl stop nq04
+  sudo mv /opt/nq04 /opt/nq04.hong
+  sudo mv /opt/nq04.truoc-<ngày-giờ> /opt/nq04
+  sudo mv /opt/nq04.hong/du-lieu /opt/nq04.hong/sao-luu /opt/nq04.hong/.env /opt/nq04/
+Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc <giờ trên màn hình>):
+  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi <tên bản trên màn hình>
+  sudo systemctl start nq04
+```
+
+Cách phục hồi bản sao lưu chi tiết ở Phần 5.3.
+
+---
+
+## Phần 5. Sao lưu và chép bản sao về máy Ban
+
+Sao lưu là việc bắt buộc trước khi tắt máy. Nếu không chép bản sao về, mọi thứ trên máy sẽ mất khi xóa máy.
+
+### 5.1. Chạy sao lưu trên máy
+
+```
+sudo bash /opt/nq04/scripts/may-chu/lenh.sh sao-luu
+```
+
+Lệnh này chưa thử. Máy in `Đang sao lưu. Kho tệp PDF lớn thì có thể mất vài phút ...`, rồi khi xong:
+
+```
+ĐÃ SAO LƯU XONG.
+  Thời điểm: ...
+  Tên bản: nq04-...db
+  Cỡ dữ liệu: ...
+  Tệp PDF mới chép thêm: ...
+```
+
+Nếu có dòng `CHÚ Ý: ...` về tệp PDF, ghi lại số và báo người hỗ trợ. Số liệu vẫn được sao lưu đủ.
+
+Thư mục sao lưu mặc định là `/opt/nq04/sao-luu`. Thư mục này thuộc người dùng `nq04`, người dùng `ubuntu` **không đọc được trực tiếp**. Vì vậy phải chép ra một thư mục tạm trước:
+
+```
+sudo cp -a /opt/nq04/sao-luu ~/sao-luu-tam
+sudo chown -R ubuntu:ubuntu ~/sao-luu-tam
+```
+
+(Chưa thử. Nếu lệnh báo lỗi, báo người hỗ trợ.)
+
+### 5.2. Chép về máy Ban
+
+Chạy trên Windows, trong PowerShell (chưa thử):
+
+```
+scp -i "C:\Users\<ten-cua-anh>\.ssh\nq04-khoa.key" -r ubuntu@<ip-cua-may>:~/sao-luu-tam ".\nq04-sao-luu-tu-A"
+```
+
+Sau khi chép xong, **mở thử** một bản trong thư mục vừa chép, kiểm tên tệp và dung lượng có hợp lý không.
+
+Rồi xóa bản tạm trên máy ảo:
+
+```
+rm -rf ~/sao-luu-tam
+```
+
+Bản sao chứa toàn bộ số liệu thử và mật khẩu đã băm. Cất như tài liệu nội bộ: không gửi qua thư điện tử, không để ở thư mục chia sẻ.
+
+### 5.3. Phục hồi (chỉ khi người hỗ trợ hướng dẫn, hoặc khi khối lùi ở Phần 4 yêu cầu)
+
+Phục hồi đưa dữ liệu về đúng thời điểm của một bản sao lưu. Mọi số liệu nhập sau thời điểm đó sẽ mất. Trước khi làm, hỏi lãnh đạo Ban để chắc đúng bản cần dùng.
+
+```
+sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi
+```
+
+Lệnh này tự tắt phần mềm trước và tự bật lại sau. Máy in và hỏi theo thứ tự:
+
+1. `Các bản sao lưu đang có (mới nhất đứng đầu):`, rồi danh sách có số thứ tự. Gõ số của bản cần dùng, rồi Enter. Để trống rồi Enter để thôi: máy báo `Đã thôi. Không thay đổi gì.`
+2. Máy in bảng "BẢN SẮP PHỤC HỒI" và "DỮ LIỆU HIỆN CÓ". Đọc kỹ. Nếu bản sắp phục hồi ít hơn hẳn dữ liệu hiện có, dừng và hỏi người phụ trách.
+3. Máy in `CHÚ Ý: mọi số liệu nhập sau thời điểm của bản sao lưu sẽ không còn trong hệ thống.` Gõ đúng `PHUC HOI` (chữ in hoa) rồi Enter. Gõ khác, máy báo `Không gõ đúng PHUC HOI. Không thay đổi gì.` và không làm gì cả.
+4. Chờ. Không tắt máy, không đóng cửa sổ.
+5. Khi xong, máy báo `ĐÃ PHỤC HỒI bản chụp lúc ...`, rồi số tệp PDF chép lại và số tệp còn thiếu. Nếu số tệp còn thiếu khác 0, chép lại số đó và báo người hỗ trợ.
+
+**Nếu phục hồi hỏng giữa chừng**, máy in `Phục hồi hỏng giữa chừng nên phần mềm ĐANG TẮT. Đừng bật. Chụp màn hình này và gửi người hỗ trợ.` **Không bật phần mềm lại** cho đến khi người hỗ trợ dặn. Nếu máy chỉ báo chưa thay gì (ví dụ `Đã thôi` hoặc `Không gõ đúng PHUC HOI`) và phần mềm trước đó đang chạy, lệnh đã tự bật lại. Chưa thử trên máy thật.
+
+---
+
+## Theo dõi sau khi đưa lên
+
+- **Nhật ký:** trang Quản trị, mục Nhật ký, có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước máy chủ chuyển địa chỉ thật của người dùng. Caddy 2.6.2 (bản của Ubuntu 24.04, đúng bản tệp cài dùng) đã được thử trong máy thử: nhật ký ghi đúng địa chỉ nguồn, và `X-Forwarded-For` do người ngoài tự gửi bị bỏ qua. Trên máy chủ thật vẫn nên kiểm lại bằng điện thoại: sau khi đăng nhập từ điện thoại dùng dữ liệu di động, xem cột này có ghi địa chỉ khác `127.0.0.1` không.
+- **Lượt đăng nhập bị chặn vì quá nhanh** (thông báo `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.`) không vào nhật ký.
+- **Giới hạn mặc định** (`.env.example` là nguồn đúng): số yêu cầu mỗi địa chỉ mạng trong 5 phút là 3000; số lần đăng nhập sai mỗi địa chỉ trong 15 phút là 100; số tệp tải lên cùng lúc cả hệ thống là 20. Người quản trị có thể đổi các giá trị này trong `.env`. Không tắt chúng ở bản chạy thật.
+- **Kiểm sau khi đưa lên, xuất tệp:** đăng nhập bằng tài khoản Thẩm định (Phòng 2) hoặc Lãnh đạo, xuất một tệp Excel và một tệp Word. Mở được là đạt. Đã thử trong máy thử với Caddy 2.6.2; trên máy thật chưa thử.
+
+---
+
+## Điều cần biết (rủi ro)
+
+- **Máy có thể bị thu hồi.** Nhà cung cấp có thể thu hồi máy miễn phí được xem là nhàn rỗi trong một thời gian dài (chưa xác minh chi tiết; xem `nguon.md`). Đừng để máy chạy mãi sau khi thử xong.
+- **Máy miễn phí có thể hết chỗ** ở một số vùng. Nếu không tạo được máy, thử lại sau hoặc đổi vùng (chưa xác minh).
+- **Giao diện trang có thể đã đổi.** Tên nút và đường dẫn ghi trong hướng dẫn có thể khác. Đọc kỹ và dừng khi không khớp.
+- **Dữ liệu nằm ở nước ngoài.** Chỉ dùng cho dữ liệu mẫu.
+- **Mật khẩu tạm và tài khoản mẫu.** Đổi ngay hoặc chỉ phát cho người thử.
+
+---
+
+## Khi gặp trục trặc
+
+| Thấy gì | Làm gì |
+|---|---|
+| Không tạo được máy, báo hết chỗ | Thử lại sau vài giờ hoặc vài ngày; hoặc báo đội kỹ thuật |
+| Không vào được máy bằng SSH | Kiểm địa chỉ IP, đường dẫn tệp khóa, quy tắc cổng 22 |
+| `Cần chạy bằng sudo` hoặc `Tệp cài này chỉ dùng cho Ubuntu 24.04` | Chạy đúng lệnh có `sudo`, trên đúng Ubuntu 24.04 |
+| `Tên miền chưa đúng. Chỉ gõ tên...` | Gõ lại tên miền, không có `https://`, không có khoảng trắng |
+| `Không thấy mã phần mềm ở ...` | Giải nén cả gói, rồi chạy tệp cài nằm trong thư mục đã giải nén |
+| Không thấy máy hỏi mật khẩu quantri | Chạy `sudo bash /opt/nq04/scripts/may-chu/lenh.sh dat-lai-quan-tri` (Phần 2.3) |
+| `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50` | Chạy lệnh đó, chụp màn hình gửi người hỗ trợ |
+| `LỖI ở bước: ...` | Chụp màn hình, gửi người hỗ trợ; xử lý xong thì chạy lại đúng lệnh cũ |
+| `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Chờ đúng số phút màn hình báo, rồi thử lại |
+| Trình duyệt không mở được tên miền | Kiểm `nslookup`, kiểm cổng 80 và 443 ở cả hai nơi (Bước 3) |
+| Trình duyệt báo không an toàn hoặc không có ổ khóa | Chờ vài phút rồi thử lại; nếu vẫn lỗi, báo đội kỹ thuật |
+
+---
+
+*Hướng dẫn này chưa được thử trên máy thật từ đầu đến cuối. Các bước chưa thử đã đánh dấu trong văn bản.*

@@ -12,10 +12,10 @@ import { TrangKhongCoQuyenPage } from '@/pages/trang-loi';
 import { KhungUngDung } from './khung-ung-dung';
 
 export function ManHinhCho() {
-  const { trangThai, loi, taiLai } = usePhien();
+  const { trangThai, loi, loiGioiHan, taiLai } = usePhien();
   return (
     <main className="trang">
-      {trangThai === 'loi' ? <TrangLoiTai thongDiep={loi ?? ''} onThuLai={taiLai} /> : <DangTai />}
+      {trangThai === 'loi' ? <TrangLoiTai thongDiep={loi ?? ''} gioiHan={loiGioiHan} onThuLai={taiLai} /> : <DangTai />}
     </main>
   );
 }

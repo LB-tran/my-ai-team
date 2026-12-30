@@ -1,12 +1,13 @@
 /* Lỗi của một lệnh ghi. Dữ liệu đã đổi nơi khác (409 CONFLICT) thì cho tải lại, không tự ghi đè. */
-import { ApiError, thongDiepLoi } from '@app/lib/api-client';
-import { Nut, ThongBao } from '@/components/ui';
+import { ApiError } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
+import { Nut } from '@/components/ui';
 
 export function LoiGhi({ loi, onTaiLai }: { loi: unknown; onTaiLai: () => void }) {
   if (loi === null || loi === undefined) return null;
   return (
     <>
-      <ThongBao loai="loi">{thongDiepLoi(loi)}</ThongBao>
+      <BaoLoi loi={loi} />
       {loi instanceof ApiError && loi.code === 'CONFLICT' && <Nut onClick={onTaiLai}>Tải lại dữ liệu</Nut>}
     </>
   );

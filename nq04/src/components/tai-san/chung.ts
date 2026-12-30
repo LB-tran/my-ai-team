@@ -1,5 +1,5 @@
 /* Phần dùng chung của các trang dự án, nhà đất (ARCHITECTURE.md mục 19). */
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
 import { gioNgay } from '@/components/viec/hien-viec';
 import type { DemTaiSan, LichSuTaiSan, LoaiTaiSan, TinhTrangKhai, TaiSanTomTat } from '@/core/kieu';
 import { hienNgay } from '@/core/ngay';
@@ -31,8 +31,8 @@ export function bonSo(dem: DemTaiSan, chuaKhai: boolean) {
 export const chuaKhai = (t: TinhTrangKhai): boolean => t === 'CHUA_KHAI';
 export const laLoai = (s: string | null): s is LoaiTaiSan => s === 'NHA_DAT' || s === 'DU_AN';
 
-/** Tải một tệp qua lớp gọi chung (tệp minh chứng, tệp mẫu, tệp xuất). Lỗi trả về dạng câu để hiện trên trang. */
-export function taiTepTaiSan(duongDan: string, tenMacDinh: string, baoLoi: (cau: string | null) => void): void {
+/** Tải một tệp qua lớp gọi chung (tệp minh chứng, tệp mẫu, tệp xuất). Lỗi trả về nguyên để trang chọn cách báo. */
+export function taiTepTaiSan(duongDan: string, tenMacDinh: string, baoLoi: (loi: unknown) => void): void {
   baoLoi(null);
-  api.taiVe(duongDan, tenMacDinh).catch((e: unknown) => baoLoi(thongDiepLoi(e)));
+  api.taiVe(duongDan, tenMacDinh).catch(baoLoi);
 }

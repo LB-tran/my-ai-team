@@ -1,11 +1,14 @@
-/* Bản nháp tự lưu (ARCHITECTURE.md mục 17.3.10): ngừng gõ 20 giây thì gửi một lần, không gửi theo chu kỳ. */
+/* Bản nháp tự lưu (ARCHITECTURE.md mục 17.3.10): ngừng gõ 20 giây thì gửi một lần, không gửi theo chu kỳ.
+   Chưa đọc được bản nháp đang có trên máy chủ thì không ghi gì lên đó, và biểu bị khóa (`chuaDoc`). */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, choTheoMayChu } from '@app/lib/api-client';
+import { api, ApiError, choTheoMayChu } from '@app/lib/api-client';
 import { boNhoBanNhap, dangKyLuuNgay, ghiNhoBanNhap, ghiNhoLuuLoi } from '@app/lib/ban-nhap-da-luu';
 import { dinhDangGio, dinhDangNgayGio } from '@app/lib/dinh-dang';
 import type { BanNhap } from '@/core/kieu';
 
 const CHO_NGUNG_GO = 20_000;
+/** Đường truyền treo thì sau ngần này coi như đọc hỏng, để người dùng còn bấm thử lại. */
+const CHO_DOC_TOI_DA = 15_000;
 // Lỗi của bản nháp không được làm gián đoạn trang, kể cả 401: thao tác chính sẽ xử lý phiên.
 const IM_LANG = { boQuaXuLyChung: true } as const;
 
@@ -22,6 +25,9 @@ interface TuyChon<T> {
 export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiPhuc, guiLuc }: TuyChon<T>) {
   const [gioLuu, setGioLuu] = useState<string | null>(null);
   const [gioKhoiPhuc, setGioKhoiPhuc] = useState<string | null>(null);
+  const [ketQuaDoc, setKetQuaDoc] = useState<{ khoa: string; loi: unknown } | null>(null);
+  /** Khóa đã đọc được (có hoặc không có bản nháp). */
+  const daDoc = useRef<string | null>(null);
   const duong = `/ban-nhap/${encodeURIComponent(khoa)}`;
   const chuoi = bat && noiDung ? JSON.stringify(noiDung) : null;
 
@@ -41,6 +47,7 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
   const gui = useCallback(
     (s: string) => {
       chuaGui.current = null;
+      if (daDoc.current !== khoa) return;
       hang.current = hang.current.then(async () => {
         try {
           const b = await api.put<BanNhap>(duong, { duLieu: JSON.parse(s) as unknown }, IM_LANG);
@@ -87,15 +94,22 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
   }, [khoa]);
 
   // Mở biểu: có bản nháp thì điền lại, trừ khi người dùng đã kịp gõ.
-  const daDoc = useRef(false);
+  // Chỉ 404 NOT_FOUND là máy chủ trả lời rõ "không có bản nháp"; mọi lỗi khác đều là chưa đọc được.
+  const [lanDoc, setLanDoc] = useState(0);
   useEffect(() => {
-    if (!bat || daDoc.current) return;
+    if (!bat || daDoc.current === khoa) return;
     let conDung = true;
+    const bo = new AbortController();
+    const quaGio = setTimeout(() => bo.abort(), CHO_DOC_TOI_DA);
+    const docDuoc = () => {
+      daDoc.current = khoa;
+      setKetQuaDoc({ khoa, loi: null });
+    };
     api
-      .get<BanNhap>(duong, IM_LANG)
+      .get<BanNhap>(duong, { ...IM_LANG, signal: bo.signal })
       .then((b) => {
         if (!conDung) return;
-        daDoc.current = true;
+        docDuoc();
         coTrenMayChu.current = true;
         if (guiLuc && b.capNhatLuc <= guiLuc) return xoa();
         ghiNhoBanNhap(khoa);
@@ -103,13 +117,26 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
         moi.current.khoiPhuc(b.duLieu);
         setGioKhoiPhuc(dinhDangNgayGio(b.capNhatLuc).split(' ').reverse().join(' '));
       })
-      .catch(() => {
-        /* 404: chưa có bản nháp */
-      });
+      .catch((e: unknown) => {
+        if (!conDung) return;
+        if (e instanceof ApiError && e.status === 404 && e.code === 'NOT_FOUND') docDuoc();
+        else setKetQuaDoc({ khoa, loi: e });
+      })
+      .finally(() => clearTimeout(quaGio));
     return () => {
       conDung = false;
+      clearTimeout(quaGio);
+      bo.abort();
     };
-  }, [bat, duong, khoa, guiLuc, xoa]);
+  }, [bat, duong, khoa, guiLuc, xoa, lanDoc]);
+
+  const thuDocLai = useCallback(() => {
+    setKetQuaDoc(null);
+    setLanDoc((n) => n + 1);
+  }, []);
+  const ketQua = ketQuaDoc?.khoa === khoa ? ketQuaDoc : null;
+  /** Biểu đang sửa được mà chưa biết trên máy chủ có bản nháp nào. */
+  const chuaDoc = bat && (ketQua === null || ketQua.loi !== null);
 
   useEffect(() => {
     clearTimeout(hen.current);
@@ -145,5 +172,5 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     [gui],
   );
 
-  return { gioLuu, gioKhoiPhuc, xoa, quen, luuNgay };
+  return { gioLuu, gioKhoiPhuc, xoa, quen, luuNgay, chuaDoc, loiDoc: ketQua?.loi ?? null, thuDocLai };
 }

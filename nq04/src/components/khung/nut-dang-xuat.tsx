@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { thongDiepLoi } from '@app/lib/api-client';
 import { usePhien } from '@app/lib/phien';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { HopXacNhan, Nut, ThongBao } from '@/components/ui';
 import { useGui } from '@/hooks/use-gui';
 
@@ -27,7 +28,7 @@ export function NutDangXuat({ kieu = 'khoi-nguoi' }: { kieu?: 'khoi-nguoi' | 'nu
           {chu}
         </button>
       )}
-      {loi !== null && <ThongBao loai="loi">Chưa đăng xuất được. {thongDiepLoi(loi)}</ThongBao>}
+      <BaoLoi loi={loi} truoc="Chưa đăng xuất được. " />
       <HopXacNhan
         mo={hoi}
         tieu="Đăng xuất khi chưa ghi lại mật khẩu?"

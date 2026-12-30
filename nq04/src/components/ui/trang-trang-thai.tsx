@@ -27,12 +27,14 @@ export function DongRong({ noiDung = "Chưa có dòng nào" }: { noiDung?: strin
   return <p className="bang-rong">{noiDung}</p>;
 }
 
-export function TrangLoiTai({ thongDiep, onThuLai }: { thongDiep: string; onThuLai: () => void }) {
+/* Lỗi tải (GIAO-DIEN.md mục 23 đợt 7): nút "Thử lại" là nút phụ 44 px.
+   gioiHan: máy chủ giới hạn (429). Khi đó tiêu đề là "Chờ một lát.", khung là cảnh báo (không phải lỗi), vùng báo là status. */
+export function TrangLoiTai({ thongDiep, onThuLai, gioiHan = false }: { thongDiep: string; onThuLai: () => void; gioiHan?: boolean }) {
   return (
-    <div className="trang-trang-thai" role="alert">
-      <h2 className="trang-trang-thai__tieu">Không tải được dữ liệu.</h2>
+    <div className={gioiHan ? "trang-trang-thai trang-trang-thai--cho" : "trang-trang-thai"} role={gioiHan ? "status" : "alert"}>
+      <h2 className="trang-trang-thai__tieu">{gioiHan ? "Chờ một lát." : "Không tải được dữ liệu."}</h2>
       <p className="trang-trang-thai__noi-dung">{thongDiep}</p>
-      <Nut bien="chinh" onClick={onThuLai}>
+      <Nut bien="phu" onClick={onThuLai}>
         Thử lại
       </Nut>
     </div>

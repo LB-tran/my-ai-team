@@ -5,11 +5,14 @@ import { useState } from "react";
 import {
   BangDanhMuc,
   BangTungDonVi,
+  BangNhiemVu,
   KhoiNhomDanhMuc,
   KhoiAnhHuong,
   KhoiGoXacNhan,
   ThongBaoCoNguoiSua,
   ThongBaoTuChoiDonVi,
+  ThongBaoGioiHan,
+  TrangLoiTai,
   BieuViecQuanTri,
   BieuOSoLieuQuanTri,
   BieuNguongCanhBao,
@@ -158,6 +161,8 @@ export function Dot6Mau() {
           onXacNhan={() => undefined}
         />
         <ThongBaoCoNguoiSua />
+        <ThongBaoGioiHan cau="Thao tác quá nhanh. Chờ khoảng 1 phút rồi thử lại." onThuLai={() => undefined} />
+        <TrangLoiTai gioiHan thongDiep="Thao tác quá nhanh. Chờ khoảng 1 phút rồi thử lại." onThuLai={() => undefined} />
       </section>
 
       <section className="khoi" aria-labelledby="dot6-bieu">
@@ -225,6 +230,13 @@ export function Dot6Mau() {
         <ThongBaoTuChoiDonVi />
       </section>
 
+      <section className="khoi" aria-labelledby="dot6-nv-thu-gon">
+        <h2 id="dot6-nv-thu-gon">Nhiệm vụ (khối thu gọn)</h2>
+        <BangNhiemVu
+          thuGon
+          nhom={[{ ma: "CHUNG", ten: "Việc chung", viec: [{ ma: "CHUNG-01", noiDung: "a".repeat(130), thoiHan: "Mỗi quý", canNop: "Bản PDF" }, { ma: "CHUNG-02", noiDung: "Việc thường", thoiHan: "Mỗi năm" }] }]}
+        />
+      </section>
       {[12, 13, 16, 18, 24].map((n) => {
         const cot = Array.from({ length: n }, (_, i) => `S${String(i + 1).padStart(2, "0")}`);
         return (

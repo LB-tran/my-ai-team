@@ -1,0 +1,180 @@
+# Cách C: Đặt hệ thống trên hạ tầng Văn phòng Tỉnh ủy
+
+**Viết ngày 30/12/2026.** Bản nháp theo thiết kế, **sẽ soát lại khi mã xong.** Các biến cấu hình, giới hạn và số liệu trong trang này là theo bản thiết kế đợt 7, chưa đối chiếu với mã đã viết.
+
+> Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm.
+
+Tên miền: do bộ phận CNTT Văn phòng Tỉnh ủy cấp và quyết định. Trong hướng dẫn này, `nq04.vi-du.vn` chỉ là **tên ví dụ**; thay bằng tên miền thật của Ban.
+
+---
+
+## Phần 1. Dành cho lãnh đạo Ban
+
+**Một trang, đọc để quyết định.**
+
+**Việc cần xin:**
+
+1. Một máy chủ (có thể là máy ảo) trong hạ tầng Văn phòng Tỉnh ủy, chạy Ubuntu 24.04. Nếu CNTT chọn hệ điều hành khác, đội kỹ thuật phải viết lại phần cài đặt.
+2. Một tên miền con do CNTT cấp (tên ví dụ trong hướng dẫn: `nq04.vi-du.vn`).
+3. Chứng chỉ HTTPS hợp lệ cho tên đó. CNTT cấp chứng chỉ, hoặc đặt sau một lớp chuyển tiếp đã có sẵn của CNTT.
+4. **Ý kiến bằng văn bản của bộ phận CNTT** đồng ý đưa hệ thống lên mạng, và đồng ý đưa số liệu thật vào. Không có ý kiến này thì không nhập số liệu thật.
+
+**Ai làm gì:**
+
+| Ai | Làm gì |
+|---|---|
+| Ban (Phòng 2 đầu mối) | Trả lời các câu hỏi về nghiệp vụ; chỉ định người quản trị và người trực; quyết định dữ liệu nào được đưa vào |
+| CNTT Văn phòng Tỉnh ủy | Cấp máy, tên miền, HTTPS; cấu hình tường lửa và lớp chuyển tiếp; sao lưu ra ngoài máy; giám sát |
+| Đội kỹ thuật | Cung cấp gói phần mềm, tệp cài, hướng dẫn; hỗ trợ lần cài đầu; sửa lỗi |
+
+**Điều kiện trước khi nhập số thật:** làm đủ các mục trong `truoc-khi-chay-chinh-thuc.md`.
+
+**Thời gian:** chưa đoán được, tùy thủ tục nội bộ.
+
+**Điều cần quyết định sớm:** ai là người trực khi hệ thống hỏng, và ai được phép sao lưu, cất giữ bản sao.
+
+---
+
+## Phần 2. Dành cho cán bộ CNTT
+
+### 2.1. Yêu cầu máy chủ
+
+| Mục | Yêu cầu |
+|---|---|
+| Hệ điều hành | Ubuntu 24.04 (kiến trúc `amd64` hoặc `arm64`). Máy khác: dừng, cần bàn lại |
+| Bộ nhớ | Tối thiểu 2 GB RAM. Dưới 2 GB, tệp cài sẽ tạo vùng nhớ tráo 2 GB |
+| Ổ đĩa | Đủ cho kho tệp PDF (giới hạn mặc định 40 GB, cấu hình ở `TEP_TONG_GB`), cơ sở dữ liệu, và bản sao lưu (nên có ổ riêng) |
+| Phần mềm nền | Node.js 22; Caddy (hoặc lớp HTTPS tương đương) |
+| Cổng | 443 cho HTTPS từ người dùng; 80 để chuyển hướng sang HTTPS (nếu có); cổng `3004` của phần mềm chỉ nghe nội bộ (`127.0.0.1`) |
+| Tải về khi cài | Node.js từ nodejs.org; Caddy từ kho gói Ubuntu. **Nếu máy không ra được Internet, phải bàn trước** (xem 2.9) |
+
+### 2.2. Sơ đồ
+
+```
+Người dùng (Internet hoặc mạng riêng)
+        │ HTTPS, cổng 443
+        ▼
+Lớp HTTPS đứng trước  (Caddy hoặc lớp của CNTT)
+        │ HTTP, nội bộ
+        ▼
+127.0.0.1:3004  →  phần mềm NQ 04 (Node.js 22)
+        │
+        ├── cơ sở dữ liệu SQLite  (du-lieu/)
+        ├── kho tệp PDF           (du-lieu/tep, hoặc THU_MUC_TEP)
+        └── thư mục sao lưu       (THU_MUC_SAO_LUU)
+```
+
+### 2.3. Yêu cầu với lớp HTTPS đứng trước
+
+Lớp này phải:
+
+1. **Giữ nguyên header `Host`** (tên miền người dùng gõ), để phần mềm kiểm tên miền được phép.
+2. **Ghi đè** header `X-Forwarded-For` bằng địa chỉ mạng thật của người dùng. **Không được nối thêm** vào giá trị người dùng tự gửi lên, vì người ngoài có thể giả mạo.
+3. Đặt `X-Forwarded-Proto: https`.
+4. Chỉ có **một** lớp như vậy đứng trước phần mềm (đặt `TRUST_PROXY=1`). Nếu có nhiều lớp, phải bàn lại.
+5. Cho thân yêu cầu tới **25 MB** (tải tệp PDF tối đa 20 MB, cộng phần dư).
+6. Cho yêu cầu chờ tới **15 phút** (đường truyền chậm ở xã vẫn tải được tệp 20 MB).
+7. **Không lưu đệm** (buffer) tệp tải lên.
+8. Nén phản hồi được (zstd hoặc gzip).
+9. Không ghi nhật ký truy cập có chứa cookie.
+10. Từ chối mọi yêu cầu có `Host` không phải tên miền đã cấu hình.
+
+Nếu CNTT đặt một lớp chuyển tiếp hoặc tường lửa ứng dụng (WAF) phía trước, **phải hỏi** nó có chuyển địa chỉ mạng thật của người dùng vào `X-Forwarded-For` không. Nếu không chuyển, giới hạn đăng nhập theo địa chỉ mạng sẽ gộp mọi người vào một (xem 2.8).
+
+Nên gửi `X-Forwarded-For` để nhật ký và giới hạn theo địa chỉ mạng chạy đúng. Không gửi được thì đặt `API_GIOI_HAN_IP=0` và `LOGIN_SAI_GIOI_HAN_IP=0` (đánh đổi: không còn giới hạn theo địa chỉ mạng; xem 2.8). Ở chế độ Internet, `TRUST_PROXY` không được để `0`, vì phần mềm từ chối chạy.
+
+### 2.4. Biến cấu hình
+
+Theo thiết kế đợt 7. Sẽ soát lại khi mã xong.
+
+| Biến | Giá trị khuyến nghị | Ý nghĩa |
+|---|---|---|
+| `CHAY_TREN_INTERNET` | `1` | Bật chế độ Internet. Khi bật, phần mềm từ chối chạy nếu thiếu cấu hình, và báo rõ thiếu gì |
+| `ALLOWED_HOSTS` | `nq04.vi-du.vn` (tên ví dụ; thay bằng tên miền thật) | Bắt buộc khi bật. Không ghi cổng |
+| `TRUST_PROXY` | `1` | Số lớp chuyển tiếp đứng trước. Ở chế độ Internet, để `0` thì phần mềm từ chối chạy |
+| `COOKIE_SECURE` | `true` | Khi bật chế độ Internet, không được `false` |
+| `HOST` | `127.0.0.1` | Không nghe từ ngoài. Khi bật chế độ Internet mặc định là `127.0.0.1` |
+| `API_GIOI_HAN_IP` | `3000` (mặc định) | Số yêu cầu tối đa mỗi địa chỉ mạng trong 5 phút. Để rộng, vì nhiều đơn vị có thể dùng chung một địa chỉ. 0 là tắt |
+| `API_GIOI_HAN_TAI_KHOAN` | `600` (mặc định) | Số yêu cầu tối đa mỗi tài khoản trong 5 phút. 0 là tắt |
+| `LOGIN_SAI_GIOI_HAN_IP` | `100` (mặc định) | Số lần đăng nhập **sai** tối đa mỗi địa chỉ mạng trong 15 phút (lần đúng không tính). Mức 100 khoảng 20 tài khoản mỗi 15 phút. 0 là tắt |
+| `TEP_TAI_CUNG_LUC` | `20` (mặc định, từ 1 đến 200) | Số tệp PDF tải lên cùng lúc cả hệ thống. Mỗi tài khoản vẫn chỉ một lượt. Lúc cao điểm thư mục tạm có thể chiếm tới 20 × 20 MB = 400 MB đĩa; đặt 200 thì tới 4 GB |
+| `THU_MUC_TEP` | `./du-lieu/tep` | Nơi lưu tệp PDF. Không đặt trong thư mục mã hoặc thư mục công khai |
+| `THU_MUC_SAO_LUU` | đường dẫn ổ khác | Nơi lưu bản sao lưu. Không trùng hoặc nằm trong thư mục tệp PDF |
+| `SAO_LUU_TU_DONG_GIO` | `1` | Giờ sao lưu tự động (giờ UTC+7 của phần mềm) |
+| `SAO_LUU_GIU_SO_BAN` | `30` | Số bản cơ sở dữ liệu giữ lại |
+
+Ghi chú:
+
+- Giá trị `0` của giới hạn nghĩa là tắt giới hạn đó. **Không nên tắt ở bản chạy thật.**
+- **Mức giới hạn có cần đổi không.** Một người làm việc bình thường không chạm 600 lượt mỗi 5 phút (`API_GIOI_HAN_TAI_KHOAN`, mặc định 600). Giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút) cần để ý nếu nhiều đơn vị ra Internet chung một địa chỉ, nhất là những ngày gần hạn nộp. Khi đó người quản máy nâng mức này trong `.env`. Trang Sao lưu đang chờ gọi khoảng 20 lượt mỗi phút, nằm trong giới hạn theo tài khoản. Số đo này do nhóm giao diện làm, chưa đo trên máy chủ thật.
+- `NGAY_GIA_LAP` **không đặt** ở bản chính. Biến này chỉ dùng cho bản thử có dữ liệu mẫu.
+- Phần mềm tính ngày theo UTC+7 cố định, không phụ thuộc giờ của máy. Máy chủ có đặt múi giờ UTC vẫn cho kết quả đúng (chưa kiểm hết, xem 2.10).
+
+### 2.5. Sao lưu
+
+- Phần mềm tự sao lưu mỗi ngày. Bản sao gồm cơ sở dữ liệu và kho tệp PDF. Bản sao **chứa toàn bộ số liệu và mật khẩu đã băm**.
+- Nếu quá 2 ngày không có bản nào, trang Quản trị hiện cảnh báo.
+- **Đề nghị:** CNTT chép thư mục sao lưu sang một máy khác hoặc ổ khác mỗi đêm, và giữ bản đó trong vùng có kiểm soát.
+- Lệnh hằng ngày trên máy chủ, một cách gọi duy nhất: `sudo bash /opt/nq04/scripts/may-chu/lenh.sh <việc>`, với `<việc>` là `sao-luu`, `phuc-hoi` (gõ thêm được tên bản), `dat-lai-quan-tri`, `du-lieu-mau`. `phuc-hoi` tự tắt rồi bật lại phần mềm. Nếu hỏng sau khi đã bắt đầu thay dữ liệu, phần mềm để tắt và lệnh in câu yêu cầu gửi người hỗ trợ. (Chưa thử trên máy Ubuntu thật.)
+- Thời gian tối đa một yêu cầu của máy chủ là 17 phút, để đường truyền chậm vẫn tải được tệp 20 MB; lượt tải không gửi thêm dữ liệu trong 30 giây thì bị ngắt.
+- Cách phục hồi: theo `docs/huong-dan/sao-luu-phuc-hoi.md`. Phục hồi đòi dừng dịch vụ trước.
+
+### 2.6. Nhật ký
+
+- Nhật ký ghi các thao tác quan trọng: đăng nhập, cấp và khóa tài khoản, nhập số liệu, đổi cấu hình danh mục, sao lưu, phục hồi.
+- Trang Quản trị → Nhật ký có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước chuyển địa chỉ thật của người dùng; nếu không, mọi người ghi cùng một địa chỉ. Nếu thấy một địa chỉ dò mật khẩu, CNTT có thể chặn địa chỉ đó ở tường lửa.
+- Lượt đăng nhập bị chặn vì quá nhanh (429) không vào nhật ký.
+- **Phần mềm không có chức năng xóa hoặc sửa nhật ký.** Người có quyền ghi tệp cơ sở dữ liệu trên máy vẫn có thể can thiệp. Máy chủ cần nằm nơi chỉ người có trách nhiệm tiếp cận được.
+
+### 2.7. Cập nhật
+
+- Tệp `scripts/may-chu/cap-nhat-may-chu.sh` đã có trong bản sao mã đợt 7. Cách chạy: giải nén bản mới vào thư mục riêng (không chạy trong `/opt/nq04`), rồi chạy `sudo bash scripts/may-chu/cap-nhat-may-chu.sh` trong thư mục đó.
+- Các bước: dựng bản mới ở `/opt/nq04.moi` trong khi phần mềm vẫn chạy; dừng dịch vụ; sao lưu; thay cả thư mục mã (dữ liệu `du-lieu`, `sao-luu`, `.env` được chuyển sang, không chép đè); giữ bản cũ ở `/opt/nq04.truoc-<ngày-giờ>` (tối đa 2 bản); cập nhật cơ sở dữ liệu; chạy lại dịch vụ và kiểm trang trạng thái.
+- Nếu lỗi giữa chừng, tệp in khối lùi về bản cũ tương ứng với từng bước. Từ bước đổi cơ sở dữ liệu trở đi, **không tự lùi**, phải phục hồi từ bản sao lưu.
+- **Chưa thử trên máy Ubuntu thật.** Chưa qua kiểm bảo mật.
+
+### 2.8. Tóm tắt bảo mật và các đánh đổi đang giữ
+
+| Vấn đề | Cách xử lý | Đánh đổi |
+|---|---|---|
+| Dò mật khẩu | Sai 5 lần khóa tài khoản 15 phút (giữ quy tắc cũ). Thêm giới hạn 100 lần sai mỗi địa chỉ mạng mỗi 15 phút (mặc định) | Thông báo tạm khóa cho biết tên đăng nhập có tồn tại. Tên đăng nhập suy ra được từ tên đơn vị, nên không lộ thêm gì |
+| Dội yêu cầu | Giới hạn theo địa chỉ mạng và theo tài khoản | Không chặn được tấn công dội lớn; cần lớp chắn của nhà mạng hoặc CNTT |
+| Mã xác nhận hình ảnh | Không có | Không có dịch vụ ngoài; tự làm thì không an toàn hơn |
+| Tệp PDF độc hại | Chỉ nhận PDF (kiểm chữ ký tệp), tối đa 20 MB, không hiện công khai, tải về luôn ở dạng tệp đính kèm | **Phần mềm không quét vi-rút.** CNTT nên đặt phần mềm diệt vi-rút quét thư mục tệp PDF |
+| Máy tìm kiếm | Header `X-Robots-Tag: noindex`, trang `/robots.txt` chặn, thẻ `meta` noindex trong trang | Chỉ là khuyến nghị; máy tìm kiếm có thể không tuân theo |
+| Trang công khai | Chỉ `/api/he-thong/trang-thai` và trang đăng nhập | Trang trạng thái chỉ trả thông tin trang đăng nhập cần |
+| Lộ thông tin khi lỗi | Phản hồi lỗi không lộ đường dẫn máy chủ, phiên bản | Đang kiểm |
+| Tải tệp đồng thời | Mỗi tài khoản một lượt tải cùng lúc; cả hệ thống tối đa `TEP_TAI_CUNG_LUC` lượt (mặc định 20). Không gửi thêm dữ liệu 30 giây thì ngắt | Lượt thứ hai của cùng tài khoản nhận 429 |
+
+### 2.9. Khi máy chủ không ra được Internet
+
+Đây là **việc phải bàn, chưa làm**. Tệp cài hiện cần:
+
+- tải Node.js từ nodejs.org (có thể cho phép qua proxy của CNTT);
+- tải Caddy từ kho gói Ubuntu;
+- tải thư viện từ kho npm (chạy `npm ci`).
+
+Nếu máy không ra được các địa chỉ này, cần một kho gói nội bộ hoặc một gói cài không cần mạng. **Gói cài không cần mạng chưa được làm.** Báo đội kỹ thuật trước khi cài.
+
+### 2.10. Những điều chưa kiểm được
+
+- Máy chủ thật, tên miền thật và chứng chỉ thật.
+- Mạng và lớp chuyển tiếp của Văn phòng Tỉnh ủy.
+- Tốc độ đường truyền ở xã.
+- Tấn công dội yêu cầu cỡ lớn.
+- Nhiều đơn vị truy cập cùng lúc qua một địa chỉ mạng (sẽ có test tự động, chưa có kết quả).
+- Đo dung lượng danh sách đơn vị ở mức trần sau khi nén (sẽ đo ở bước kiểm).
+
+### 2.11. Câu hỏi cần CNTT trả lời
+
+Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
+
+### 2.12. Dữ liệu mẫu và kiểm sau khi đưa lên
+
+- **Bản chính không chạy lệnh nạp dữ liệu mẫu** (`du-lieu-mau`) và **không đặt `NGAY_GIA_LAP`**. Nếu trang nào còn hiện dòng "Số liệu minh họa.", đó chưa phải bản chính.
+- Lệnh `du-lieu-mau` chỉ được chạy ở bản thử. Mã có một câu từ chối khi máy đã có đơn vị thật: `Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.` Câu này không cứu được máy mới cài còn trống: vì vậy chỉ chạy lệnh đó ở bản thử, không chạy trên máy chính.
+- **Kiểm xuất tệp:** đăng nhập bằng tài khoản Thẩm định (Phòng 2) hoặc Lãnh đạo, xuất một tệp Excel và một tệp Word. Mở được là đạt. Chưa thử trên máy thật.
+
+---
+
+*Bản nháp theo thiết kế đợt 7. Sẽ soát lại khi mã và tệp cài xong.*

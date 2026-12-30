@@ -151,3 +151,22 @@
    tên đầy đủ có ở thuộc tính title của span (khung-trang.tsx). Tên thường không đổi. Không đẩy nút "Đăng xuất" ra ngoài. */
 .nguoi { max-width: 100%; }
 .nguoi__ten { min-width: 0; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
+
+/* Lượt 7 (đợt 7, INFO-114, INFO-115, INFO-116). */
+/* INFO-114: khung bảng trong khối nhóm thu gọn là chiều rộng tự tính (lề 12px), không thò ra khỏi viền khối. */
+.bang-nhiem-vu__nhom--thu-gon > .bang-wrap { width: auto; }
+/* INFO-116: dưới 720px khung bảng bị ẩn (danh sách thẻ nằm ngoài khung), nên không là điểm dừng Tab. */
+@media (max-width: 719px) { .bang-tong-khung { display: none; } }
+/* INFO-115: in: chuỗi liền trong tên và chữ ngắt được trong ô, bảng vẫn trong trang; ô số không ngắt. */
+@media print {
+  .bang-du-lieu th, .bang-du-lieu td, .bang-tong-ban th, .bang-tong-ban td { overflow-wrap: anywhere; }
+  .bang-du-lieu .o-so, .bang-tong-ban .o-tong, .bang-tong-ban td { overflow-wrap: normal; }
+  .bang-tong-ban th[scope="row"], .bang-du-lieu th[scope="row"] { overflow-wrap: anywhere; }
+}
+/* Khung bảng là phần tử nhận tiêu điểm nên chính nó là khung cuộn (INFO-116). */
+.bang-tong-khung { overflow-x: auto; scroll-padding-inline: 12px; }
+/* Đợt 7: câu chờ của máy chủ (ThongBaoGioiHan): nút Thử lại xuống hàng riêng, cao 44 px. */
+.thong-bao__hanh { display: block; margin-top: 8px; }
+/* Đợt 7: trang chờ vì giới hạn (429): khung cảnh báo vàng, không đỏ. */
+.trang-trang-thai--cho { border-color: var(--canh); }
+.trang-trang-thai--cho .trang-trang-thai__tieu { color: var(--canh); }

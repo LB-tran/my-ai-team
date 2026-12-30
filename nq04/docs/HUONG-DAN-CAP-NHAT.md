@@ -1,6 +1,74 @@
 # Hướng dẫn cập nhật phần mềm (Windows)
 
-Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có năm phần: cập nhật từ bản đợt 5 lên bản đợt 6 (Phần 5, dùng cho bản hiện tại), cập nhật từ bản đợt 4 lên bản đợt 5 (Phần 4), cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có sáu phần: cập nhật từ bản đợt 6 lên bản đợt 7 (Phần 6, dùng cho bản hiện tại), cập nhật từ bản đợt 5 lên bản đợt 6 (Phần 5), cập nhật từ bản đợt 4 lên bản đợt 5 (Phần 4), cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+
+---
+
+## Phần 6. Cập nhật từ bản đợt 6 lên bản đợt 7
+
+Bản đợt 7 **không đổi cơ sở dữ liệu**: không có bước cập nhật cấu trúc mới. Không tệp nào của bản đợt 6 bị xóa hay đổi tên, nên cách làm là chép đè như các đợt trước, trừ các thư mục dữ liệu. Các biến cấu hình mới đều có giá trị mặc định. Máy trong mạng nội bộ **không phải sửa `.env`**.
+
+Bản đợt 7 có thêm hai tệp `tu-khoi-dong.bat` và `go-tu-khoi-dong.bat`. Hai tệp này chỉ dùng khi đưa hệ thống lên Internet (xem `docs/dua-len-internet/B-may-cua-ban-qua-duong-ham.md`). Máy trong mạng nội bộ không cần dùng.
+
+**Lưu ý trước khi bắt đầu:**
+
+- Làm đúng thứ tự. Bước 2 là bản sao lưu để quay về nếu có sự cố.
+- Bước 4 (chạy `cai-dat.bat`) vẫn cần **mạng Internet**.
+- Thư mục `sao-luu` (nếu có trong `C:\nq04`) không xóa và không chép đè.
+
+### Bước 1. Dừng hệ thống
+
+Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi cho cửa sổ đóng hẳn.
+
+### Bước 2. Sao lưu toàn bộ dữ liệu
+
+1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-7-dd-mm-yyyy`.
+2. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục `du-lieu` như trong `C:\nq04`. Nếu thiếu, dừng lại, không làm tiếp.
+3. Chép thêm cả thư mục `C:\nq04` (bản đợt 6, gồm cả chương trình) sang nơi khác, đặt tên `nq04-truoc-dot-7`, để có thể quay về bản đợt 6 nguyên vẹn.
+
+### Bước 3. Chép bản mới đè lên bản cũ
+
+1. Lấy bản mới của phần mềm từ người phát triển.
+2. Chép bản mới vào `C:\nq04`, đè lên các tệp cũ.
+3. **Giữ nguyên** thư mục **`du-lieu`**, tệp **`.env`** và thư mục **`sao-luu`** (nếu có) trong `C:\nq04`. Không chép đè các thứ này.
+4. Nếu Windows hỏi "Có muốn thay thế thư mục `du-lieu`?" hoặc "sao-luu", chọn **Bỏ qua** (không thay thế).
+
+### Bước 4. Chạy cài đặt
+
+1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
+2. Khi cập nhật từ bản đợt 6, cửa sổ in ra đúng các dòng sau, theo thứ tự này:
+
+> Cơ sở dữ liệu đã ở bản mới nhất.
+>
+> Tài khoản quantri đã có, giữ nguyên.
+>
+> Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri
+
+Dòng `Cơ sở dữ liệu đã ở bản mới nhất.` nghĩa là không có gì phải đổi trong dữ liệu. Dòng `Tài khoản quantri đã có, giữ nguyên.` nghĩa là tài khoản quản trị không bị đổi, không phải đặt lại mật khẩu `quantri`.
+
+3. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
+
+Nếu cài đặt dừng và báo lỗi, làm theo mục "Sự cố khi cập nhật (đợt 6)" của Phần 5. **Không xóa thư mục `du-lieu`** trong mọi trường hợp.
+
+### Bước 5. Mở hệ thống và kiểm tra
+
+1. Bấm đúp **chay.bat**. Nếu cửa sổ báo `Cơ sở dữ liệu chưa được cập nhật cho bản mới`, đóng cửa sổ, làm lại Bước 4, rồi mở lại.
+2. Mở trình duyệt, vào `http://localhost:3004` (bản thử: `http://localhost:3005`).
+3. Đăng nhập `quantri`, vào **Quản trị** → **Sao lưu**. Bảng **Các bản sao lưu** vẫn có các bản cũ.
+4. Đăng nhập một tài khoản đơn vị và một tài khoản Phòng 2 (ở bản thử là `xa_mau01` và `canbo_mau1`; ở bản chính dùng tài khoản thật của Ban). Mỗi tài khoản mở được các trang của mình như trước khi cập nhật.
+
+### Quay về bản đợt 6
+
+Dùng khi bản đợt 7 có sự cố không tự xử lý được và cần chạy lại bản đợt 6. Làm như mục **Quay về bản đợt 5** của Phần 5, với các bước sau:
+
+1. Đóng **chay.bat**, đợi cửa sổ đóng hẳn.
+2. Trong `C:\`, đổi tên thư mục `C:\nq04` thành `nq04-loi`. **Không xóa.**
+3. Chép nguyên thư mục bản đợt 6 đã giữ ở Bước 2 (`nq04-truoc-dot-7`) vào `C:\` rồi đổi tên thành `nq04`. Chép cả thư mục, **không chép đè** lên thư mục đang có. Nếu không có thư mục `nq04-truoc-dot-7`, dừng và báo người hỗ trợ trước khi làm tiếp.
+4. Trong `C:\nq04` vừa chép, đổi tên thư mục `du-lieu` thành `du-lieu-loi`.
+5. Chép thư mục `du-lieu` đã làm ở Bước 2 vào `C:\nq04`, rồi đổi tên thành `du-lieu`. Mở thư mục vừa chép và kiểm tra có đủ nội dung như ở Bước 2.
+6. Bấm đúp **chay.bat**. Đăng nhập tài khoản Phòng 2 và mở **Tổng quan**: số đơn vị đã xác nhận và số việc chung phải giống như trước khi cập nhật.
+
+Nếu vẫn không mở được sau khi làm lại, dừng và báo người hỗ trợ.
 
 ---
 

@@ -3,7 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { LoiGhi, loiTheoO } from '@/components/viec/loi-ghi';
 import {
   BieuMotMucTaiSan,
@@ -17,6 +18,7 @@ import {
   OVietTiep,
   ThongBao,
 } from '@/components/ui';
+import { ChoBanNhap } from '@/components/chung/cho-ban-nhap';
 import { khoaNhapTaiSan, khoaNhapTaiSanMoi } from '@/core/ban-nhap';
 import type { DiaBan, DonViTomTat, KetQuaLuuTaiSan, LoaiTaiSan, PhuongAnXuLy, TaiSanChiTiet } from '@/core/kieu';
 import { docNgay } from '@/core/ngay';
@@ -251,7 +253,7 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
         </>
       ) : (
         <>
-          {diaBan.isError && <ThongBao loai="loi">Không tải được danh sách xã, phường. {thongDiepLoi(diaBan.error)}</ThongBao>}
+          <BaoLoi loi={diaBan.error} truoc="Không tải được danh sách xã, phường. " />
           {diaBan.isPending && <p role="status">Đang tải danh sách xã, phường...</p>}
           {diaBan.data && (
             <ChonDiaBan
@@ -273,80 +275,82 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
 
   return (
     <section className="khoi" aria-label="Nội dung mục">
-      {nhap.gioKhoiPhuc && (
-        <DongKhoiPhucNhap
-          gioLuu={nhap.gioKhoiPhuc}
-          onBo={() => {
+      <ChoBanNhap nhap={nhap}>
+        {nhap.gioKhoiPhuc && (
+          <DongKhoiPhucNhap
+            gioLuu={nhap.gioKhoiPhuc}
+            onBo={() => {
+              nhap.xoa();
+              setSua(null);
+              setCham(new Set());
+            }}
+          />
+        )}
+        {onDoiLoai && (
+          <OChon nhan="Loại" value={loai} onChange={(e) => {
             nhap.xoa();
-            setSua(null);
-            setCham(new Set());
+            onDoiLoai(e.target.value as LoaiTaiSan, { ...bieu, diaBanIds: [] });
+          }}>
+            <option value="NHA_DAT">Nhà, đất dôi dư</option>
+            <option value="DU_AN">Dự án, công trình tồn đọng</option>
+          </OChon>
+        )}
+        <BieuMotMucTaiSan
+          loaiMuc={loai}
+          ten={bieu.ten}
+          onDoiTen={(v) => doi('ten', v)}
+          diaBan={oDiaBan}
+          donViPhaiXuLy={donVi.ten}
+          hienTrang={bieu.hienTrang}
+          onDoiHienTrang={(v) => doi('hienTrang', v)}
+          phuongAn={bieu.phuongAn}
+          onDoiPhuongAn={(v) => doi('phuongAn', v as PhuongAnXuLy)}
+          phuongAnKhac={bieu.phuongAnKhac}
+          onDoiPhuongAnKhac={(v) => doi('phuongAnKhac', v)}
+          hanXuLy={bieu.hanXuLy}
+          onDoiHanXuLy={(v) => doi('hanXuLy', v)}
+          ngayXuLyXong={bieu.ngayXuLyXong}
+          onDoiNgayXuLyXong={(v) => doi('ngayXuLyXong', v)}
+          minhChung={minhChung}
+          loi={{
+            ten: hien('ten'),
+            hienTrang: hien('hienTrang'),
+            phuongAnKhac: hien('phuongAnKhac'),
+            hanXuLy: hien('hanXuLy'),
+            ngayXuLyXong: hien('ngayXuLyXong'),
+            minhChung:
+              thieuMinhChung && (daThuLuu || cham.has('ngayXuLyXong'))
+                ? `${CAU_XONG_THIEU_MINH_CHUNG}${muc ? '' : ' Lưu mục khi chưa ghi ngày xử lý xong, thêm minh chứng, rồi ghi ngày.'}`
+                : undefined,
           }}
+          onLuu={luu}
+          onBoMuc={
+            onBo
+              ? () => {
+                  setLyDo('');
+                  setLoiLyDo(null);
+                  onBatDau?.();
+                  setHoiBo(true);
+                }
+              : undefined
+          }
         />
-      )}
-      {onDoiLoai && (
-        <OChon nhan="Loại" value={loai} onChange={(e) => {
-          nhap.xoa();
-          onDoiLoai(e.target.value as LoaiTaiSan, { ...bieu, diaBanIds: [] });
-        }}>
-          <option value="NHA_DAT">Nhà, đất dôi dư</option>
-          <option value="DU_AN">Dự án, công trình tồn đọng</option>
-        </OChon>
-      )}
-      <BieuMotMucTaiSan
-        loaiMuc={loai}
-        ten={bieu.ten}
-        onDoiTen={(v) => doi('ten', v)}
-        diaBan={oDiaBan}
-        donViPhaiXuLy={donVi.ten}
-        hienTrang={bieu.hienTrang}
-        onDoiHienTrang={(v) => doi('hienTrang', v)}
-        phuongAn={bieu.phuongAn}
-        onDoiPhuongAn={(v) => doi('phuongAn', v as PhuongAnXuLy)}
-        phuongAnKhac={bieu.phuongAnKhac}
-        onDoiPhuongAnKhac={(v) => doi('phuongAnKhac', v)}
-        hanXuLy={bieu.hanXuLy}
-        onDoiHanXuLy={(v) => doi('hanXuLy', v)}
-        ngayXuLyXong={bieu.ngayXuLyXong}
-        onDoiNgayXuLyXong={(v) => doi('ngayXuLyXong', v)}
-        minhChung={minhChung}
-        loi={{
-          ten: hien('ten'),
-          hienTrang: hien('hienTrang'),
-          phuongAnKhac: hien('phuongAnKhac'),
-          hanXuLy: hien('hanXuLy'),
-          ngayXuLyXong: hien('ngayXuLyXong'),
-          minhChung:
-            thieuMinhChung && (daThuLuu || cham.has('ngayXuLyXong'))
-              ? `${CAU_XONG_THIEU_MINH_CHUNG}${muc ? '' : ' Lưu mục khi chưa ghi ngày xử lý xong, thêm minh chứng, rồi ghi ngày.'}`
-              : undefined,
-        }}
-        onLuu={luu}
-        onBoMuc={
-          onBo
-            ? () => {
-                setLyDo('');
-                setLoiLyDo(null);
-                onBatDau?.();
-                setHoiBo(true);
-              }
-            : undefined
-        }
-      />
-      {ghi.dangGui && <p role="status">Đang lưu...</p>}
-      {nhap.gioLuu && thayDoi && <DongLuuNhap gioLuu={nhap.gioLuu} />}
-      <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
-      {muc && <LichSuTaiSan tienTo={`muc-${muc.id}`} dong={dongLichSu(muc.lichSu)} />}
-      <HopXacNhan mo={hoiBo} tieu="Bỏ mục này?" nhanNutNguyHiem="Bỏ mục này" onHuy={() => setHoiBo(false)} onXacNhan={boMuc}>
-        <p>Mục bị ẩn khỏi danh sách và không được tính. Khôi phục được.</p>
-        <OVietTiep
-          nhan="Lý do bỏ (bắt buộc)"
-          toiDa={LY_DO_TOI_DA}
-          value={lyDo}
-          loi={loiLyDo ?? undefined}
-          onChange={(e) => setLyDo(e.target.value)}
-        />
-        <LoiNhacMat gon />
-      </HopXacNhan>
+        {ghi.dangGui && <p role="status">Đang lưu...</p>}
+        {nhap.gioLuu && thayDoi && <DongLuuNhap gioLuu={nhap.gioLuu} />}
+        <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
+        {muc && <LichSuTaiSan tienTo={`muc-${muc.id}`} dong={dongLichSu(muc.lichSu)} />}
+        <HopXacNhan mo={hoiBo} tieu="Bỏ mục này?" nhanNutNguyHiem="Bỏ mục này" onHuy={() => setHoiBo(false)} onXacNhan={boMuc}>
+          <p>Mục bị ẩn khỏi danh sách và không được tính. Khôi phục được.</p>
+          <OVietTiep
+            nhan="Lý do bỏ (bắt buộc)"
+            toiDa={LY_DO_TOI_DA}
+            value={lyDo}
+            loi={loiLyDo ?? undefined}
+            onChange={(e) => setLyDo(e.target.value)}
+          />
+          <LoiNhacMat gon />
+        </HopXacNhan>
+      </ChoBanNhap>
     </section>
   );
 }

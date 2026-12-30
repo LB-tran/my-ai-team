@@ -744,6 +744,10 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 59. Đợt 6 lượt 4, in bảng từng đơn vị: 12 đến 24 ô in trên khổ 800 px không cắt cột của trang; với 24 ô các ô hẹp, cần rà bằng giấy thật. Đạt có ghi nhận.
 60. Đợt 6 lượt 5, bảng từng đơn vị khi cuộn ngang (768 và 1024 px, 13 và 18 ô, có dòng không có số): ô tiêu đề "Đơn vị" và cột tên đứng yên ở mép trái; chữ "Chưa nộp báo cáo" / "Báo cáo đang bị trả lại" của dòng không có số đứng yên ngay sau cột tên (160 px), nên còn đọc được khi cuộn; đường kẻ ngang và vạch cột tên vẽ bằng bóng trong, không đứt. Đạt trên bản mẫu. Chưa đo trên trang thật.
 61. Đợt 6 lượt 6 (D8-03, tên người dùng ở thanh trên cùng): tên liền 120, 150, 170, 190, 200 ký tự không làm trang tràn ở 320 đến 1920 px; tên đầy đủ có ở thuộc tính title (ngắt tối đa hai dòng, cắt bằng dấu ba chấm); nút "Đăng xuất" vẫn 44 px. Tên thường ("Xã Mẫu 01") không đổi chiều cao thanh (154 px ở 320 px, như trước). Đạt trên bản mẫu (xem mục 23 lượt 6). Chưa đo trên trang thật; chưa đo mục thanh mục dạng điện thoại và tiêu đề hồ sơ với tên dài.
+62. Đợt 7, câu báo khi máy chủ giới hạn (429) ở trang đăng nhập (375 px): câu của máy chủ hiện đủ, không tràn. Chưa đạt về thành phần và màu: hiện trong `ThongBao` loại "loi" (nhãn "Lỗi", đỏ, `role="alert"`). Đề nghị frontend dùng `ThongBaoGioiHan` (loại cảnh báo vàng, nhãn "Chờ một lát", `role="status"`).
+63. Đợt 7, trang Tổng quan khi bị giới hạn (375, 768, 1280 px): hiện `TrangLoiTai` với tiêu đề "Không tải được dữ liệu.", câu của máy chủ và nút "Thử lại". Không tràn ngang. Chưa đạt: tiêu đề và khung màu lỗi. Đề nghị frontend truyền `gioiHan` (tiêu đề "Chờ một lát.", khung vàng, `role="status"`) khi lỗi là 429. Nút "Thử lại" trong thành phần nay là nút phụ 44 px (theo bảng lỗi tải, mục 23 đợt 7); trước là nút chính.
+64. Đợt 7, mẫu chờ (`ThongBaoGioiHan`, `TrangLoiTai gioiHan`): vùng báo là `status`, nút "Thử lại" 44 px, không có chữ dưới 16 px, tương phản tiêu đề 8,96:1; không tràn ở 375 và 1280 px. Đạt trên bản mẫu.
+65. Đợt 7, chưa đo: lưu nháp ở biểu báo cáo quý khi bị giới hạn; nút tải tệp khi lượt thứ hai bị từ chối; tiêu điểm sau 429 ở sao lưu và sau 409 ở ngưỡng (INFO-117, phần của frontend); trang thật đầy đủ.
 
 **Cập nhật đợt 5 (rà trên trang thật, mục 22):** các mục đã chốt: 2 (số lấy từ trang thật: đạt ở sáu trang), 5 (không dấu chấm than trong nhãn "Cao bất thường"; vạch đứng thay thế), 8 (vùng bấm: chiều cao 44px đạt ở sáu trang; chiều rộng số một chữ số còn mở, xem mục 22), 9 (kiểu in: nội dung khối thu gọn được in; thanh mục chính không in). Mục 13 và 14 đã đo; xem mục 22.
 
@@ -1114,3 +1118,13 @@ Chưa làm và điều còn ngờ:
   - Chiều cao thanh trên cùng: tên thường ở 320 px 154 px (như trước); tên dài tối đa 242 px (hai dòng).
   - Nút "Đăng xuất" 44 px ở mọi trường hợp.
 - Chưa đo: trang thật; mục thanh mục dạng điện thoại (nút "Mục") và tiêu đề hồ sơ đơn vị với tên dài (không đổi CSS của các chỗ này).
+
+**Đợt 7 — câu chờ khi máy chủ giới hạn (429):**
+- Thành phần: `ThongBaoGioiHan({ cau, onThuLai?, khoaThuLai?, dangThuLai? })` (cảnh báo vàng, nhãn "Chờ một lát", `role="status"`, nút "Thử lại" 44 px có lý do khóa); `TrangLoiTai({ gioiHan? })` (tiêu đề "Chờ một lát.", khung vàng, `role="status"`; mặc định vẫn là lỗi tải, `role="alert"`).
+- Đặt ở đâu: trên nút hoặc biểu đang gửi, trong khung thông báo của trang; khung trang thay thế cả nội dung khi dữ liệu trang không tải được (`TrangLoiTai gioiHan`).
+- Nút "Thử lại": nút phụ 44 px, bấm lại gọi lại lệnh; khi chưa tới lúc máy chủ cho phép thì khóa (`khoaThuLai`) và ghi lý do bằng chữ.
+- INFO-116 (đã sửa lượt 7): khung bảng từng đơn vị không còn là điểm dừng Tab dưới 720 px (khung nằm trong `.bang-tong-khung`, ẩn bằng CSS); trên 720 px khung cuộn bằng phím mũi tên.
+- INFO-114 (đã sửa): khung bảng trong khối nhóm thu gọn có chiều rộng tự tính, không thò ra khỏi viền (0 px ở 768, 1024, 1280).
+- INFO-115 (đã sửa, bản in): chuỗi liền 130 ký tự trong tên dòng không làm tràn trang in ở 1000 px; chữ ngắt được trong ô; ô số không ngắt.
+- INFO-117 (phần của thành phần, đã sửa): nút "Sửa", "Ẩn", "Hiện lại" của dòng danh mục có tên đọc kèm mã ("Ẩn CHUNG-03").
+

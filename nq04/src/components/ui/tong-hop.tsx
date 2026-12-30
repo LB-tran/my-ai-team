@@ -352,8 +352,10 @@ function OSoTungDonVi({ o, renderLienKet }: { o: OTungDonVi; renderLienKet?: Ren
 export function BangTungDonVi({ cot, cotDayDu, dong, cong, nhanCong = "Cộng", renderLienKet, renderTen, ghiChuCong, ghiChu }: BangTungDonViProps) {
   const nhan = (i: number) => cotDayDu?.[i] ?? cot[i] ?? "";
   return (
-    <div className="bang-tong-hop-wrap" role="region" aria-label="Bảng từng đơn vị" tabIndex={0}>
-      {/* Bảng cho màn hình từ 720px; điện thoại dùng danh sách thu gọn bên dưới (cùng dữ liệu). Khung cuộn ngang được bằng bàn phím. */}
+    <div className="bang-tong-hop-wrap">
+      {/* Khung bảng (từ 720px) tách khỏi danh sách thu gọn của điện thoại: dưới 720px khung bị ẩn bằng CSS
+          nên không là điểm dừng Tab (INFO-116). Khung cuộn ngang được bằng bàn phím. */}
+      <div className="bang-tong-khung" role="region" aria-label="Bảng từng đơn vị" tabIndex={0}>
       <table className="bang-tong-hop bang-tong-ban">
         <caption>Bảng từng đơn vị</caption>
         <thead>
@@ -402,6 +404,7 @@ export function BangTungDonVi({ cot, cotDayDu, dong, cong, nhanCong = "Cộng", 
           </tr>
         </tfoot>
       </table>
+      </div>
       <div className="bang-tong-dt">
         <p className="bang-tong-dt__ten-bang">Bảng từng đơn vị</p>
         {dong.map((d) => (

@@ -1,6 +1,7 @@
 /* Minh chứng của một việc: xem, tải về; đơn vị thêm, xóa, tải PDF khi việc còn sửa được (mục 17.3.4, 17.3.7). */
 import { useRef, useState } from 'react';
-import { api, ApiError, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError, biGioiHan, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { chuDungLuong } from '@/components/chung/dung-luong';
 import { loiTepPdf, maHoaTenPdf } from '@/components/chung/tep-pdf';
 import {
@@ -13,6 +14,7 @@ import {
   ONgay,
   OVietTiep,
   ThongBao,
+  ThongBaoGioiHan,
 } from '@/components/ui';
 import type { Ngay, ViecChiTiet } from '@/core/kieu';
 import { docNgay, hienNgay } from '@/core/ngay';
@@ -44,13 +46,13 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
   const goc = `/viec-cua-toi/${nv.id}`;
   const ghi = useGui();
   const [loiO, setLoiO] = useState<Record<string, string>>({});
-  const [loiTaiVe, setLoiTaiVe] = useState<string | null>(null);
+  const [loiTaiVe, setLoiTaiVe] = useState<unknown>(null);
   const [xoaId, setXoaId] = useState<number | null>(null);
   // dongId: đang gắn vào dòng văn bản đã ghi; null: đang tải tệp làm minh chứng mới.
   const [dangTai, setDangTai] = useState<{ dongId: string | null; ten: string; dungLuong: string; phanTram: number } | null>(
     null,
   );
-  const [loiTai, setLoiTai] = useState<{ dongId: string | null; cau: string; xungDot: boolean } | null>(null);
+  const [loiTai, setLoiTai] = useState<{ dongId: string | null; cau: string; xungDot: boolean; cho?: boolean } | null>(null);
   const huyTai = useRef<AbortController | null>(null);
 
   // Sau thao tác, nút vừa bấm có thể biến mất: giữ tiêu điểm trong phần minh chứng. Không giành tiêu điểm lúc mở việc.
@@ -83,7 +85,7 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
   }
 
   function chonTep(tep: File, dongId: string | null) {
-    const baoLoi = (cau: string, xungDot = false) => setLoiTai({ dongId, cau, xungDot });
+    const baoLoi = (cau: string, xungDot = false, cho = false) => setLoiTai({ dongId, cau, xungDot, cho });
     setLoiTai(null);
     setDaDung(true);
     const sai = loiTepPdf(tep);
@@ -103,14 +105,14 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
       .then(ghiXong)
       .catch((e: unknown) => {
         if (e instanceof DOMException) return;
-        baoLoi(thongDiepLoi(e), e instanceof ApiError && e.code === 'CONFLICT');
+        baoLoi(thongDiepLoi(e), e instanceof ApiError && e.code === 'CONFLICT', biGioiHan(e));
       })
       .finally(() => setDangTai(null));
   }
 
   function taiVe(tepId: number, tenGoc: string) {
     setLoiTaiVe(null);
-    api.taiVe(`/tep/${tepId}`, tenGoc).catch((e: unknown) => setLoiTaiVe(thongDiepLoi(e)));
+    api.taiVe(`/tep/${tepId}`, tenGoc).catch((e: unknown) => setLoiTaiVe(e));
   }
 
   function xoaMinhChung() {
@@ -151,9 +153,10 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
         }}
         onXoa={(id) => setXoaId(Number(id))}
       />
-      {loiTai && loiTai.dongId !== null && <ThongBao loai="loi">{loiTai.cau}</ThongBao>}
+      {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
+      {loiTai && !loiTai.cho && loiTai.dongId !== null && <ThongBao loai="loi">{loiTai.cau}</ThongBao>}
       {loiTai?.xungDot && <Nut onClick={onTaiLai}>Tải lại dữ liệu</Nut>}
-      {loiTaiVe && <ThongBao loai="loi">{loiTaiVe}</ThongBao>}
+      <BaoLoi loi={loiTaiVe} />
       <LoiGhi loi={ghi.loi} onTaiLai={onTaiLai} />
 
       {!chiXem && (
@@ -207,7 +210,7 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
               tenTep={dangTai?.ten}
               dungLuong={dangTai?.dungLuong}
               tienTrinh={dangTai?.phanTram}
-              loi={loiTai?.dongId === null ? loiTai.cau : undefined}
+              loi={loiTai?.dongId === null && !loiTai.cho ? loiTai.cau : undefined}
               onChon={(tep) => chonTep(tep, null)}
               onHuy={() => huyTai.current?.abort()}
             />

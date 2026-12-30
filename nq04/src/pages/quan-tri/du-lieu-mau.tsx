@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, thongDiepLoi } from '@app/lib/api-client';
 import { dinhDangSo } from '@app/lib/dinh-dang';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';
 import { HopXacNhan, KhoiThongTin, Nut, ThongBao, TieuDeTrang } from '@/components/ui';
@@ -40,7 +41,7 @@ export function DuLieuMauPage() {
       <TieuDeTrang tieu="Dữ liệu mẫu" />
       <ThanhQuanTri />
       {ketQua && <ThongBao loai="dat">{ketQua}</ThongBao>}
-      {loi !== null && <ThongBao loai="loi">{thongDiepLoi(loi)}</ThongBao>}
+      <BaoLoi loi={loi} />
       <section className="khoi" aria-labelledby="tinh-trang">
         <h2 id="tinh-trang">Tình trạng dữ liệu mẫu</h2>
         <TaiDuLieu q={q}>

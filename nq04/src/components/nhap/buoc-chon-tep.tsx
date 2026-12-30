@@ -1,6 +1,7 @@
 /* Bước 1: chọn tệp Excel, kiểm đuôi và kích thước, gửi tệp thô để xem trước. */
 import { useState } from 'react';
 import { api, thongDiepLoi } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { LoiNhacMat, Nut, NutChonTep, ThongBao } from '@/components/ui';
 import type { XemTruoc } from '@/core/kieu';
 import { useGui } from '@/hooks/use-gui';
@@ -47,7 +48,7 @@ export function BuocChonTep({ onXong }: { onXong: (x: XemTruoc) => void }) {
         }}
       />
       <LoiNhacMat />
-      {loi !== null && <ThongBao loai="loi">{thongDiepLoi(loi)}</ThongBao>}
+      <BaoLoi loi={loi} />
       <Nut
         bien="chinh"
         onClick={gui}

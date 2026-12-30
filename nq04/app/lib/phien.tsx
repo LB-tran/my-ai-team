@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import type { PhienThongTin, Toi } from '@/core/kieu';
 import type { QuyenHan } from '@/core/permissions';
 import { quenBanNhapDaLuu } from './ban-nhap-da-luu';
-import { api, ApiError, datCsrfToken, datXuLyChung, thongDiepLoi } from './api-client';
+import { api, ApiError, biGioiHan, datCsrfToken, datXuLyChung, thongDiepLoi } from './api-client';
 
 /** Vì sao đang ở trạng thái chưa đăng nhập. */
 export type LyDoRa = 'chua-dang-nhap' | 'chu-dong' | 'het-phien' | 'mat-phien';
@@ -18,6 +18,8 @@ interface TrangThaiPhien {
   trangThai: 'dang-tai' | 'da-dang-nhap' | 'chua' | 'loi';
   toi: Toi | null;
   loi: string | null;
+  /** `loi` là câu máy chủ bảo chờ (429). */
+  loiGioiHan?: boolean;
   lyDoRa: LyDoRa;
   /** Thời gian không thao tác của phiên vừa kết thúc, để ghi đúng số phút vào câu báo. */
   phutNhanRoiCu?: number;
@@ -79,7 +81,7 @@ export function PhienProvider({ children }: { children: ReactNode }) {
       apDung(await api.get<PhienThongTin>('/auth/me', { boQuaXuLyChung: true }));
     } catch (loi) {
       if (loi instanceof ApiError && loi.status === 401) xoaPhien('chua-dang-nhap');
-      else setS({ trangThai: 'loi', toi: null, loi: thongDiepLoi(loi), lyDoRa: 'chua-dang-nhap' });
+      else setS({ trangThai: 'loi', toi: null, loi: thongDiepLoi(loi), loiGioiHan: biGioiHan(loi), lyDoRa: 'chua-dang-nhap' });
     }
   }, [apDung, xoaPhien]);
 

@@ -1,9 +1,9 @@
 /* Tệp báo cáo đã ký số: tải lên có phần trăm và nút hủy, thay, xóa, tải về (ARCHITECTURE.md mục 18.5). */
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError, biGioiHan, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
 import { chuDungLuong } from '@/components/chung/dung-luong';
 import { loiTepPdf, maHoaTenPdf } from '@/components/chung/tep-pdf';
-import { HopXacNhan, KhoiTepBaoCao, Nut } from '@/components/ui';
+import { HopXacNhan, KhoiTepBaoCao, Nut, ThongBaoGioiHan } from '@/components/ui';
 import type { BaoCaoQuy } from '@/core/kieu';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
@@ -21,7 +21,7 @@ interface Props {
 export function TepBaoCao({ d, ban, onCapNhat, onDangTai, onTaiLai, onKyKhoa }: Props) {
   const goc = `/bao-cao-quy/cua-toi/${d.ky.id}/tep`;
   const [dangTai, setDangTai] = useState<{ ten: string; dungLuong: string; phanTram: number } | null>(null);
-  const [loi, setLoi] = useState<{ cau: string; xungDot: boolean } | null>(null);
+  const [loi, setLoi] = useState<{ cau: string; xungDot: boolean; cho?: boolean } | null>(null);
   const [hoiXoa, setHoiXoa] = useState(false);
   const [lan, setLan] = useState(0);
   const huy = useRef<AbortController | null>(null);
@@ -32,7 +32,7 @@ export function TepBaoCao({ d, ban, onCapNhat, onDangTai, onTaiLai, onKyKhoa }: 
   useEffect(() => () => huy.current?.abort(), []);
 
   function baoLoi(e: unknown) {
-    setLoi({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === 'CONFLICT' });
+    setLoi({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === 'CONFLICT', cho: biGioiHan(e) });
     if (e instanceof ApiError && e.code === 'KY_KHONG_MO') onKyKhoa();
   }
 
@@ -84,13 +84,14 @@ export function TepBaoCao({ d, ban, onCapNhat, onDangTai, onTaiLai, onKyKhoa }: 
 
   return (
     <div ref={vung} tabIndex={-1}>
+      {loi?.cho && <ThongBaoGioiHan cau={loi.cau} />}
       <KhoiTepBaoCao
         idTep="tep-bao-cao"
         tenTep={dangTai ? dangTai.ten : d.tep?.tenGoc}
         dungLuong={dangTai ? dangTai.dungLuong : d.tep ? chuDungLuong(d.tep.kichThuoc) : undefined}
         dangTaiLen={dangTai !== null}
         tienTrinh={dangTai?.phanTram}
-        loi={loi?.cau}
+        loi={loi?.cho ? undefined : loi?.cau}
         onChon={chon}
         onHuy={() => huy.current?.abort()}
         onTaiVe={taiVe}

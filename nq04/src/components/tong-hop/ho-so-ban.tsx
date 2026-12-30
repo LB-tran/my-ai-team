@@ -3,7 +3,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { bonSo, chuaKhai, GOC_BAN } from '@/components/tai-san/chung';
 import { NhanViec } from '@/components/viec/hien-viec';
 import { chuDungLuong } from '@/components/chung/dung-luong';
@@ -15,7 +16,6 @@ import {
   DieuHuongDonVi,
   Nut,
   OChon,
-  ThongBao,
 } from '@/components/ui';
 import type { HangSoLieuHoSo, HoSoDonVi } from '@/core/kieu';
 import { hienNgay } from '@/core/ngay';
@@ -35,10 +35,10 @@ export function useHoSo(donViId: number) {
 type TruyVan = UseQueryResult<HoSoDonVi>;
 
 export function KeHoachVaTep({ d }: { d: HoSoDonVi }) {
-  const [loi, setLoi] = useState<string | null>(null);
+  const [loi, setLoi] = useState<unknown>(null);
   const tai = (id: number, ten: string) => {
     setLoi(null);
-    api.taiVe(`/tep/${id}`, ten).catch((e: unknown) => setLoi(thongDiepLoi(e)));
+    api.taiVe(`/tep/${id}`, ten).catch((e: unknown) => setLoi(e));
   };
   const coTep = d.cacQuy.filter((q) => q.tep);
   return (
@@ -77,7 +77,7 @@ export function KeHoachVaTep({ d }: { d: HoSoDonVi }) {
             <Nut onClick={() => tai(q.tep!.id, q.tep!.tenGoc)}>Tải tệp {tenKy(q.ky)}</Nut>
           </p>
         ))}
-        {loi && <ThongBao loai="loi">{loi}</ThongBao>}
+        <BaoLoi loi={loi} />
       </div>
     </section>
   );

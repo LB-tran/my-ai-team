@@ -2,7 +2,18 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 6**. Đợt 6 đã qua kiểm toán nội bộ của nhóm làm phần mềm (xem dòng đầu tệp `AUDIT.md`). Bản này **chưa được thử trên máy Windows thật** và **chưa phải bản chạy chính thức**.
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 6**. Đợt 6 đã qua kiểm toán nội bộ của nhóm làm phần mềm (xem dòng đầu tệp `AUDIT.md`). **Đợt 7 đang làm, chưa kiểm toán.** Bản này **chưa được thử trên máy Windows thật** và **chưa phải bản chạy chính thức**.
+
+## Đợt 7 có gì
+
+- **Chế độ Internet** (`CHAY_TREN_INTERNET=1`, mặc định tắt): khi bật, phần mềm từ chối chạy nếu cấu hình thiếu và nói rõ thiếu gì. Trong mạng nội bộ không cần bật.
+- **Giới hạn số lần gọi:** theo địa chỉ mạng, theo tài khoản, và đăng nhập sai theo địa chỉ mạng. Vượt mức thì trả câu báo "Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại."
+- **Tải tệp PDF:** mỗi tài khoản một lượt tải cùng lúc, có thời hạn cho một lượt, và giới hạn số lượt cả hệ thống.
+- **Không cho máy tìm kiếm ghi nhận** hệ thống: trang có thẻ `noindex`, `robots.txt` chặn, mọi phản hồi có `X-Robots-Tag`.
+- **Tệp cài cho máy chủ Ubuntu 24.04** (`scripts/may-chu/`): cài, cập nhật, lệnh hằng ngày (sao lưu, phục hồi, đặt lại quản trị, dữ liệu mẫu), dịch vụ tự chạy và lớp HTTPS Caddy.
+- **Tự mở trên Windows** khi đăng nhập Windows (`tu-khoi-dong.bat`, `go-tu-khoi-dong.bat`). Dùng khi đưa lên Internet.
+- **Ba cách đặt máy** để đưa lên Internet, trong [docs/dua-len-internet/00-chon-cach-nao.md](docs/dua-len-internet/00-chon-cach-nao.md). Cách A (máy ảo Ubuntu miễn phí) và cách B (máy Windows của Ban qua đường hầm) chỉ dùng dữ liệu mẫu. Cách C (hạ tầng Văn phòng Tỉnh ủy) cần ý kiến của bộ phận công nghệ thông tin.
+- Đợt 7 không đổi cấu trúc cơ sở dữ liệu. Các biến `.env` mới đều có giá trị mặc định.
 
 ## Đợt 6 có gì
 
@@ -76,12 +87,13 @@ Nhật ký các thao tác quan trọng. Phần mềm không có chức năng xó
 Các tài liệu nằm trong thư mục `docs`:
 
 - [Hướng dẫn cài đặt và chạy hệ thống](docs/HUONG-DAN-CAI-DAT.md): dành cho người cài và người quản trị. Có cách sao lưu và cách dùng bản thử.
-- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 5 lên bản đợt 6, từ bản đợt 4 lên bản đợt 5, từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
+- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 6 lên bản đợt 7, từ bản đợt 5 lên bản đợt 6, từ bản đợt 4 lên bản đợt 5, từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
 - [Hướng dẫn tự thử bản dùng thử, đợt 1](docs/HUONG-DAN-DUNG-THU-DOT-1.md): bảng kiểm các điều kiện nghiệm thu của đợt 1.
 - [Hướng dẫn tự thử bản dùng thử, đợt 2](docs/HUONG-DAN-DUNG-THU-DOT-2.md): mười ba bài thử với dữ liệu mẫu, có bảng ghi kết quả. Đã đổi sang ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 3: báo cáo quý](docs/HUONG-DAN-DUNG-THU-DOT-3.md): mười bốn bài thử về báo cáo quý, dùng ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 4: dự án, nhà đất](docs/HUONG-DAN-DUNG-THU-DOT-4.md): mười bài thử về danh mục dự án, nhà đất, dùng ngày giả lập 15/07/2027.
 - [Hướng dẫn sử dụng theo từng quyền](docs/huong-dan/): năm bản cho Đơn vị (`don-vi.md`), Thẩm định Phòng 2 (`phong-2.md`), Lãnh đạo (`lanh-dao.md`), Quản trị (`quan-tri.md`), và sao lưu, phục hồi (`sao-luu-phuc-hoi.md`). Trang **Hướng dẫn** trong hệ thống hiện đúng bản của quyền đang đăng nhập.
+- [Đưa hệ thống lên Internet](docs/dua-len-internet/00-chon-cach-nao.md): ba cách đặt máy, cách làm, câu hỏi gửi bộ phận công nghệ thông tin, danh sách kiểm trước khi chạy chính thức. Thư mục `docs/dua-len-internet/`.
 - [Hướng dẫn tự thử bản dùng thử, đợt 6: ô và việc mới, sửa đơn vị, ngưỡng, sao lưu và phục hồi](docs/HUONG-DAN-DUNG-THU-DOT-6.md): mười hai bài thử, dùng ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 5: số liệu tổng hợp](docs/HUONG-DAN-DUNG-THU-DOT-5.md): mười bài thử về tổng quan, số liệu, bảng từng đơn vị, hồ sơ Ban, xuất Excel và Word, quyền truy cập, dùng ngày giả lập 15/07/2027.
 
@@ -95,6 +107,8 @@ Các tài liệu nằm trong thư mục `docs`:
 | `dat-lai-quan-tri.bat` | Đặt lại mật khẩu tài khoản quản trị khi quên mật khẩu |
 | `sao-luu.bat` | Sao lưu dữ liệu bằng tay trên máy chủ; có thể chạy khi hệ thống đang mở |
 | `phuc-hoi.bat` | Phục hồi dữ liệu từ một bản sao lưu. Phải đóng `chay.bat` trước |
+| `tu-khoi-dong.bat` | Tự mở `chay.bat` khi đăng nhập Windows. Chỉ dùng khi đưa lên Internet |
+| `go-tu-khoi-dong.bat` | Tắt việc tự mở ở trên |
 
 ## Ai phụ trách
 

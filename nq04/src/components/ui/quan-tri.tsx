@@ -87,13 +87,13 @@ export function BangDanhMuc({ tieu, cot, dong, rong = "Chưa có dòng nào." }:
               </td>
               <td data-nhan="Thao tác">
                 <div className="bang-danh-muc__hanh">
-                  {d.onSua && <Nut onClick={d.onSua}>Sửa</Nut>}
+                  {d.onSua && <Nut onClick={d.onSua} aria-label={`Sửa ${d.ma}`}>Sửa</Nut>}
                   {d.khongAnDuoc ? (
                     <span className="bang-danh-muc__khong-an">Không ẩn được. {d.khongAnDuoc}</span>
                   ) : d.anTuLuc ? (
-                    d.onHien && <Nut onClick={d.onHien}>Hiện lại</Nut>
+                    d.onHien && <Nut onClick={d.onHien} aria-label={`Hiện lại ${d.ma}`}>Hiện lại</Nut>
                   ) : (
-                    d.onAn && <Nut onClick={d.onAn}>Ẩn</Nut>
+                    d.onAn && <Nut onClick={d.onAn} aria-label={`Ẩn ${d.ma}`}>Ẩn</Nut>
                   )}
                 </div>
               </td>
@@ -712,5 +712,35 @@ export function BieuDonViQuanTri({
       </OChon>
       <p className="bieu-quan-tri__ghi">Tên đăng nhập của tài khoản đơn vị không đổi theo tên mới.</p>
     </fieldset>
+  );
+}
+
+/* ---------- Đợt 7: câu báo chờ khi máy chủ giới hạn (429) ---------- */
+
+/* Dùng chung cho mọi nơi máy chủ bảo chờ: đăng nhập, lưu nháp, tải tệp, sao lưu, tổng quan.
+   Loại cảnh báo (vàng), nhãn "Chờ một lát", câu của máy chủ giữ nguyên. Nút "Thử lại" 44 px, khóa tới lúc được phép.
+   Vùng báo là role status (đọc lịch sự, không cướp tiêu điểm). Tiêu điểm không tự nhảy; người dùng bấm Tab tới nút. */
+export function ThongBaoGioiHan({
+  cau,
+  onThuLai,
+  khoaThuLai = false,
+  dangThuLai = false,
+}: {
+  cau: string;
+  onThuLai?: () => void;
+  khoaThuLai?: boolean;
+  dangThuLai?: boolean;
+}) {
+  return (
+    <ThongBao loai="canh" nhan="Chờ một lát">
+      {cau}
+      {onThuLai && (
+        <span className="thong-bao__hanh">
+          <Nut onClick={onThuLai} khoa={khoaThuLai} lyDoKhoa="Chờ hết thời gian máy chủ yêu cầu rồi thử lại." dangXuLy={dangThuLai}>
+            Thử lại
+          </Nut>
+        </span>
+      )}
+    </ThongBao>
   );
 }

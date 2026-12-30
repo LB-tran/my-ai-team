@@ -170,6 +170,12 @@ Các nhãn sau hiện trên trang. Đọc theo nghĩa dưới đây.
 - "Khóa" hoặc kỳ "Đã khóa": kỳ đã đóng. Không ai sửa được số. Cần mở lại kỳ thì báo Quản trị.
 - "Số cao bất thường" và "Tăng, giảm mạnh so với quý trước": gợi ý để xem lại. Xem mục "Cảnh báo" ở trên.
 
+## Khi thấy câu báo chờ
+
+| Câu máy báo | Nghĩa là | Làm gì |
+|---|---|---|
+| `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Trong một lúc, hệ thống nhận quá nhiều thao tác từ máy này. | Chờ đúng số phút máy báo (N), rồi thử lại. Không cần làm gì khác. |
+
 ## Điều cần nhớ
 
 - Phòng 2 không sửa số liệu của đơn vị. Muốn đơn vị sửa, hãy trả lại kèm ý kiến.

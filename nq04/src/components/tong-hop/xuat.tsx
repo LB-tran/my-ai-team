@@ -1,7 +1,8 @@
 /* Khối "Xuất báo cáo" (mục 20.6, 20.7): chọn một quý hoặc cả năm. */
 import { useState } from 'react';
-import { api, thongDiepLoi } from '@app/lib/api-client';
-import { KhoiXuatBaoCao, Nut, ThongBao } from '@/components/ui';
+import { api } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
+import { KhoiXuatBaoCao, Nut } from '@/components/ui';
 import type { KyBaoCao } from '@/core/kieu';
 import { tenKy } from '@/core/nhan';
 
@@ -16,7 +17,7 @@ export function XuatBaoCao({ cacKy, ky }: { cacKy: KyBaoCao[]; ky: KyBaoCao | nu
   // Số dương là mã kỳ quý; số âm là "cả năm".
   const [chon, setChon] = useState<number | null>(null);
   const [dang, setDang] = useState(false);
-  const [loi, setLoi] = useState<string | null>(null);
+  const [loi, setLoi] = useState<unknown>(null);
 
   const luaChon = [
     ...cacKy.map((k) => ({ id: k.id, nhan: tenKy(k) })),
@@ -31,7 +32,7 @@ export function XuatBaoCao({ cacKy, ky }: { cacKy: KyBaoCao[]; ky: KyBaoCao | nu
     setLoi(null);
     // Đường dẫn là hằng ở trên cộng mã kỳ hoặc năm dạng số.
     void api.taiVe(`${duong}${thamSo}`, ten)
-      .catch((e: unknown) => setLoi(thongDiepLoi(e)))
+      .catch((e: unknown) => setLoi(e))
       .finally(() => setDang(false));
   }
 
@@ -48,7 +49,7 @@ export function XuatBaoCao({ cacKy, ky }: { cacKy: KyBaoCao[]; ky: KyBaoCao | nu
         </section>
       )}
       {dang && <p role="status">Đang xuất tệp. Xin chờ.</p>}
-      {loi && <ThongBao loai="loi">{loi}</ThongBao>}
+      <BaoLoi loi={loi} />
     </>
   );
 }

@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
-import { ApiError, thongDiepLoi } from '@app/lib/api-client';
+import { ApiError, biGioiHan, thongDiepLoi } from '@app/lib/api-client';
 import { duongDanAnToan } from '@app/lib/chuyen-huong';
 import type { TrangThaiToiDangNhap } from '@app/lib/chuyen-huong';
 import { usePhien } from '@app/lib/phien';
 import { ManHinhCho } from '@/components/khung/cong-vao';
-import { KhungDangNhap, Nut, OChu, OMatKhau, ThongBao } from '@/components/ui';
+import { KhungDangNhap, Nut, OChu, OMatKhau, ThongBao, ThongBaoGioiHan } from '@/components/ui';
 import { useGui } from '@/hooks/use-gui';
 import { useTrang } from '@/hooks/use-trang';
 import { useCoDuLieuMau, useNgayGiaLap } from '@/hooks/use-trang-thai-he-thong';
@@ -29,7 +29,7 @@ function cauLoi(loi: unknown): string {
 }
 
 export function DangNhapPage() {
-  const { trangThai, toi, loi: loiPhien, dangNhap, taiLai } = usePhien();
+  const { trangThai, toi, loi: loiPhien, loiGioiHan, dangNhap, taiLai } = usePhien();
   const state = useLocation().state as TrangThaiToiDangNhap | null;
   const coDuLieuMau = useCoDuLieuMau();
   const { dangGui, loi, chay } = useGui();
@@ -48,14 +48,17 @@ export function DangNhapPage() {
   return (
     <BieuMauDangNhap coDuLieuMau={coDuLieuMau}>
       {state?.thongBao && <ThongBao loai="luu-y">{state.thongBao}</ThongBao>}
-      {trangThai === 'loi' && (
-        <ThongBao loai="loi">
-          {loiPhien ?? 'Chưa kết nối được máy chủ.'}{' '}
-          <button type="button" className="nut" onClick={taiLai}>
-            Thử lại
-          </button>
-        </ThongBao>
-      )}
+      {trangThai === 'loi' &&
+        (loiGioiHan ? (
+          <ThongBaoGioiHan cau={loiPhien ?? ''} onThuLai={taiLai} />
+        ) : (
+          <ThongBao loai="loi">
+            {loiPhien ?? 'Chưa kết nối được máy chủ.'}{' '}
+            <button type="button" className="nut" onClick={taiLai}>
+              Thử lại
+            </button>
+          </ThongBao>
+        ))}
       <form
         className="truong"
         noValidate
@@ -71,7 +74,7 @@ export function DangNhapPage() {
           {...register('tenDangNhap')}
         />
         <OMatKhau nhan="Mật khẩu" loi={errors.matKhau?.message} {...register('matKhau')} />
-        {loi !== null && <ThongBao loai="loi">{cauLoi(loi)}</ThongBao>}
+        {loi !== null && (biGioiHan(loi) ? <ThongBaoGioiHan cau={cauLoi(loi)} /> : <ThongBao loai="loi">{cauLoi(loi)}</ThongBao>)}
         <Nut bien="chinh" type="submit" dangXuLy={dangGui}>
           {dangGui ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </Nut>

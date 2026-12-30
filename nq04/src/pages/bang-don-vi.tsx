@@ -39,7 +39,7 @@ export function BangDonViPage() {
   const loc = CAC_LOC_BANG_DON_VI.find((l) => l === tham.get('loc'));
   const timTrenDiaChi = (tham.get('tim') ?? '').slice(0, 100);
   const [tim, setTim] = useState(timTrenDiaChi);
-  const tre = useTre(tim.trim(), 350);
+  const tre = useTre(tim.trim(), 600);
   useEffect(() => {
     if (tre !== timTrenDiaChi) dat({ tim: tre || undefined });
     // Chỉ chạy khi người dùng ngừng gõ.

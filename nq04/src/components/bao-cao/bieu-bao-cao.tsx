@@ -25,6 +25,7 @@ import { gioNgay, ngayVN } from '@/components/viec/hien-viec';
 import { LoiGhi, loiTheoO } from '@/components/viec/loi-ghi';
 import { NGUOI_LAP_TOI_DA, SDT_TOI_DA, SO_BAO_CAO_TOI_DA } from '@/core/bao-cao';
 import type { BaoCaoQuy, KetQuaKiemTra, ChuaGuiDuocVi, MucKiemTra } from '@/core/kieu';
+import { ChoBanNhap } from '@/components/chung/cho-ban-nhap';
 import { useBanNhap } from '@/hooks/use-ban-nhap';
 import { useChanRoiTrang } from '@/hooks/use-chan-roi-trang';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
@@ -235,209 +236,211 @@ export function BieuBaoCao({ d, khoaTruyVan, onTaiLai, onDaGui, onKyKhoa }: Prop
 
   return (
     <>
-      {d.yKienTraLai && (
-        <ThongBao loai="loi" nhan="Phòng 2 trả lại">
-          {d.traLaiLuc ? `Ngày ${gioNgay(d.traLaiLuc)}. ` : ''}
-          {d.yKienTraLai}
-        </ThongBao>
-      )}
-      {d.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(d.huyXacNhan.luc)} lyDo={d.huyXacNhan.lyDo} />}
-      {nhap.gioKhoiPhuc && (
-        <DongKhoiPhucNhap
-          gioLuu={nhap.gioKhoiPhuc}
-          onBo={() => {
-            nhap.xoa();
-            setSua(null);
-            setLoiMayChu({});
-            setCanhGui(null);
-          }}
-        />
-      )}
-
-      {d.soLieu.length > 0 && (
-        <>
-          <section className="khoi" aria-labelledby="phan-so">
-            <h2 id="phan-so">Số liệu trong quý</h2>
-            {d.soLieu.map(({ chiTieu: c, quyTruoc }) => {
-              const o = bieu.so[c.ma]!;
-              return (
-                <OSoBaoCao
-                  key={c.ma}
-                  id={`so-${c.ma}`}
-                  ma={c.ma}
-                  ten={c.ten}
-                  donViTinh={c.donViTinh}
-                  canCu={c.canCu}
-                  aiBao={c.aiBao}
-                  kieu={c.kieu}
-                  giaTri={o.giaTri}
-                  onDoiGiaTri={(v) => doiO(c.ma, { giaTri: v })}
-                  chuaCoSoLieu={o.chua}
-                  onDoiChuaCoSoLieu={(chua) => doiO(c.ma, { chua })}
-                  lyDoTrong={o.lyDo}
-                  onDoiLyDoTrong={(lyDo) => doiO(c.ma, { lyDo })}
-                  quyTruoc={quyTruoc === null ? null : hienGiaTriO(c.kieu, quyTruoc)}
-                  loi={loiLyDo(c.ma) ?? loiTaiO(c.ma, o.giaTri.trim() !== '' || o.lyDo !== '')}
-                  canh={canhTaiO(c.ma)}
-                />
-              );
-            })}
-          </section>
-          <KhoiSoTuTinh muc={mucTuTinh(kiem.soTuTinh)} />
-        </>
-      )}
-
-      {d.ketQuaViec.length > 0 ? (
-        <KhoiKetQuaViec
-          viec={d.ketQuaViec.map(({ nhiemVu: n }) => {
-            const id = String(n.id);
-            return {
-              ma: n.ma,
-              ten: n.tenRutGon ?? n.noiDung,
-              noiDung: bieu.viec[id] ?? '',
-              onDoi: (v: string) => doi({ viec: { ...bieu.viec, [id]: v } }),
-              loi: doc.saiDang[`ketQuaViec.${id}`] ?? loiMayChu[`ketQuaViec.${id}`],
-            };
-          })}
-        />
-      ) : (
-        <KhoiBaoCao id="ket-qua-viec" tieu="Kết quả việc thường xuyên">
-          <p>Đơn vị không có việc thường xuyên trong quý này.</p>
-        </KhoiBaoCao>
-      )}
-
-      <KhoiBaoCao id="phan-kho-khan" tieu="Khó khăn, vướng mắc">
-        <OVietMuc12
-          nhan="Khó khăn, vướng mắc"
-          toiDa={1000}
-          value={bieu.khoKhan}
-          loi={doc.saiDang.khoKhan ?? loiMayChu.khoKhan}
-          onChange={(e) => doi({ khoKhan: e.target.value })}
-        />
-      </KhoiBaoCao>
-      <KhoiBaoCao id="phan-de-xuat" tieu="Đề xuất, kiến nghị">
-        <OVietMuc12
-          nhan="Đề xuất, kiến nghị"
-          toiDa={1000}
-          value={bieu.deXuat}
-          loi={doc.saiDang.deXuat ?? loiMayChu.deXuat}
-          onChange={(e) => doi({ deXuat: e.target.value })}
-        />
-      </KhoiBaoCao>
-
-      <KhoiBaoCao id="phan-so-bc" tieu="Số báo cáo và ngày ký">
-        <OChu
-          id="bc-so"
-          nhan="Số báo cáo"
-          goiY="Ghi đủ ký hiệu, ví dụ: 31-BC/ĐU."
-          maxLength={SO_BAO_CAO_TOI_DA}
-          value={bieu.soBaoCao}
-          loi={loiTaiO('soBaoCao', bieu.soBaoCao.trim() !== '')}
-          onChange={(e) => doi({ soBaoCao: e.target.value })}
-        />
-        <ONgay
-          id="bc-ngay"
-          nhan="Ngày ký"
-          value={bieu.ngayKy}
-          loi={loiTaiO('ngayKy', bieu.ngayKy.trim() !== '')}
-          canh={canhTaiO('ngayKy')}
-          onChange={(e) => doi({ ngayKy: e.target.value })}
-        />
-      </KhoiBaoCao>
-
-      <KhoiBaoCao id="phan-nguoi-lap" tieu="Người lập">
-        <OChu
-          id="bc-ho-ten"
-          nhan="Họ tên người lập"
-          maxLength={NGUOI_LAP_TOI_DA}
-          value={bieu.nguoiLapHoTen}
-          loi={loiTaiO('nguoiLapHoTen', bieu.nguoiLapHoTen.trim() !== '')}
-          onChange={(e) => doi({ nguoiLapHoTen: e.target.value })}
-        />
-        <OChu
-          id="bc-sdt"
-          nhan="Số điện thoại"
-          type="tel"
-          maxLength={SDT_TOI_DA}
-          value={bieu.nguoiLapSdt}
-          loi={loiTaiO('nguoiLapSdt', bieu.nguoiLapSdt.trim() !== '')}
-          onChange={(e) => doi({ nguoiLapSdt: e.target.value })}
-        />
-      </KhoiBaoCao>
-
-      <KhoiBaoCao id="phan-tep" tieu="Tệp báo cáo đã ký số">
-        <TepBaoCao
-          d={d}
-          ban={ghi.dangGui}
-          onCapNhat={capNhat}
-          onDangTai={setDangTaiTep}
-          onTaiLai={taiLaiHet}
-          onKyKhoa={() => void kyBiKhoa()}
-        />
-      </KhoiBaoCao>
-
-      <div onClick={bamLienKet}>
-        <KiemTraGui
-          loi={kiem.loi.map(theoLien)}
-          canh={kiem.canhBao.map(theoLien)}
-          chuaGui={chuaGui.map((x) => ({ noiDung: x.thongBao }))}
-          dat={dat}
-          coNoiDungChuaLuu={thayDoi}
-        />
-      </div>
-
-      {nhap.gioLuu && <DongLuuNhap gioLuu={nhap.gioLuu} />}
-      {thongBao && (
-        <div ref={oXong} tabIndex={-1}>
-          <ThongBao loai="dat">{thongBao}</ThongBao>
-        </div>
-      )}
-      {canhGui && <ThongBao loai="loi">{canhGui}</ThongBao>}
-      <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
-
-      <DaiGuiDinh
-        tomTat={`${kiem.loi.length} lỗi · ${kiem.canhBao.length} cảnh báo${chuaGui.length > 0 ? ' · chưa gửi được' : ''}`}
-        nutLuu={
-          <Nut dangXuLy={ghi.dangGui} khoa={dangTaiTep} onClick={luu}>
-            Lưu nháp
-          </Nut>
-        }
-        nutGui={
-          <Nut
-            bien="chinh"
-            dangXuLy={ghi.dangGui}
-            khoa={lyDoKhoa !== undefined}
-            lyDoKhoa={lyDoKhoa}
-            onClick={() => {
+      <ChoBanNhap nhap={nhap}>
+        {d.yKienTraLai && (
+          <ThongBao loai="loi" nhan="Phòng 2 trả lại">
+            {d.traLaiLuc ? `Ngày ${gioNgay(d.traLaiLuc)}. ` : ''}
+            {d.yKienTraLai}
+          </ThongBao>
+        )}
+        {d.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(d.huyXacNhan.luc)} lyDo={d.huyXacNhan.lyDo} />}
+        {nhap.gioKhoiPhuc && (
+          <DongKhoiPhucNhap
+            gioLuu={nhap.gioKhoiPhuc}
+            onBo={() => {
+              nhap.xoa();
+              setSua(null);
+              setLoiMayChu({});
               setCanhGui(null);
-              setThongBao(null);
-              setHoi(true);
             }}
-          >
-            Gửi Phòng 2 xác nhận
-          </Nut>
-        }
-      />
-      <HopXacNhan
-        mo={hoi}
-        tieu="Gửi Phòng 2 xác nhận?"
-        nhanNutNguyHiem="Gửi Phòng 2 xác nhận"
-        bienXacNhan="chinh"
-        onHuy={() => setHoi(false)}
-        onXacNhan={gui}
-      >
-        Sau khi gửi, không sửa được báo cáo cho tới khi Phòng 2 trả lại.
-        {kiem.canhBao.length > 0 ? ` Báo cáo có ${kiem.canhBao.length} cảnh báo, vẫn gửi được.` : ''}
-      </HopXacNhan>
-      <HopXacNhan
-        mo={chan.state === 'blocked'}
-        tieu="Đang tải tệp lên. Rời trang?"
-        nhanNutNguyHiem="Rời trang"
-        onHuy={() => chan.reset?.()}
-        onXacNhan={() => chan.proceed?.()}
-      >
-        Rời trang thì lượt tải tệp bị hủy.
-      </HopXacNhan>
+          />
+        )}
+
+        {d.soLieu.length > 0 && (
+          <>
+            <section className="khoi" aria-labelledby="phan-so">
+              <h2 id="phan-so">Số liệu trong quý</h2>
+              {d.soLieu.map(({ chiTieu: c, quyTruoc }) => {
+                const o = bieu.so[c.ma]!;
+                return (
+                  <OSoBaoCao
+                    key={c.ma}
+                    id={`so-${c.ma}`}
+                    ma={c.ma}
+                    ten={c.ten}
+                    donViTinh={c.donViTinh}
+                    canCu={c.canCu}
+                    aiBao={c.aiBao}
+                    kieu={c.kieu}
+                    giaTri={o.giaTri}
+                    onDoiGiaTri={(v) => doiO(c.ma, { giaTri: v })}
+                    chuaCoSoLieu={o.chua}
+                    onDoiChuaCoSoLieu={(chua) => doiO(c.ma, { chua })}
+                    lyDoTrong={o.lyDo}
+                    onDoiLyDoTrong={(lyDo) => doiO(c.ma, { lyDo })}
+                    quyTruoc={quyTruoc === null ? null : hienGiaTriO(c.kieu, quyTruoc)}
+                    loi={loiLyDo(c.ma) ?? loiTaiO(c.ma, o.giaTri.trim() !== '' || o.lyDo !== '')}
+                    canh={canhTaiO(c.ma)}
+                  />
+                );
+              })}
+            </section>
+            <KhoiSoTuTinh muc={mucTuTinh(kiem.soTuTinh)} />
+          </>
+        )}
+
+        {d.ketQuaViec.length > 0 ? (
+          <KhoiKetQuaViec
+            viec={d.ketQuaViec.map(({ nhiemVu: n }) => {
+              const id = String(n.id);
+              return {
+                ma: n.ma,
+                ten: n.tenRutGon ?? n.noiDung,
+                noiDung: bieu.viec[id] ?? '',
+                onDoi: (v: string) => doi({ viec: { ...bieu.viec, [id]: v } }),
+                loi: doc.saiDang[`ketQuaViec.${id}`] ?? loiMayChu[`ketQuaViec.${id}`],
+              };
+            })}
+          />
+        ) : (
+          <KhoiBaoCao id="ket-qua-viec" tieu="Kết quả việc thường xuyên">
+            <p>Đơn vị không có việc thường xuyên trong quý này.</p>
+          </KhoiBaoCao>
+        )}
+
+        <KhoiBaoCao id="phan-kho-khan" tieu="Khó khăn, vướng mắc">
+          <OVietMuc12
+            nhan="Khó khăn, vướng mắc"
+            toiDa={1000}
+            value={bieu.khoKhan}
+            loi={doc.saiDang.khoKhan ?? loiMayChu.khoKhan}
+            onChange={(e) => doi({ khoKhan: e.target.value })}
+          />
+        </KhoiBaoCao>
+        <KhoiBaoCao id="phan-de-xuat" tieu="Đề xuất, kiến nghị">
+          <OVietMuc12
+            nhan="Đề xuất, kiến nghị"
+            toiDa={1000}
+            value={bieu.deXuat}
+            loi={doc.saiDang.deXuat ?? loiMayChu.deXuat}
+            onChange={(e) => doi({ deXuat: e.target.value })}
+          />
+        </KhoiBaoCao>
+
+        <KhoiBaoCao id="phan-so-bc" tieu="Số báo cáo và ngày ký">
+          <OChu
+            id="bc-so"
+            nhan="Số báo cáo"
+            goiY="Ghi đủ ký hiệu, ví dụ: 31-BC/ĐU."
+            maxLength={SO_BAO_CAO_TOI_DA}
+            value={bieu.soBaoCao}
+            loi={loiTaiO('soBaoCao', bieu.soBaoCao.trim() !== '')}
+            onChange={(e) => doi({ soBaoCao: e.target.value })}
+          />
+          <ONgay
+            id="bc-ngay"
+            nhan="Ngày ký"
+            value={bieu.ngayKy}
+            loi={loiTaiO('ngayKy', bieu.ngayKy.trim() !== '')}
+            canh={canhTaiO('ngayKy')}
+            onChange={(e) => doi({ ngayKy: e.target.value })}
+          />
+        </KhoiBaoCao>
+
+        <KhoiBaoCao id="phan-nguoi-lap" tieu="Người lập">
+          <OChu
+            id="bc-ho-ten"
+            nhan="Họ tên người lập"
+            maxLength={NGUOI_LAP_TOI_DA}
+            value={bieu.nguoiLapHoTen}
+            loi={loiTaiO('nguoiLapHoTen', bieu.nguoiLapHoTen.trim() !== '')}
+            onChange={(e) => doi({ nguoiLapHoTen: e.target.value })}
+          />
+          <OChu
+            id="bc-sdt"
+            nhan="Số điện thoại"
+            type="tel"
+            maxLength={SDT_TOI_DA}
+            value={bieu.nguoiLapSdt}
+            loi={loiTaiO('nguoiLapSdt', bieu.nguoiLapSdt.trim() !== '')}
+            onChange={(e) => doi({ nguoiLapSdt: e.target.value })}
+          />
+        </KhoiBaoCao>
+
+        <KhoiBaoCao id="phan-tep" tieu="Tệp báo cáo đã ký số">
+          <TepBaoCao
+            d={d}
+            ban={ghi.dangGui}
+            onCapNhat={capNhat}
+            onDangTai={setDangTaiTep}
+            onTaiLai={taiLaiHet}
+            onKyKhoa={() => void kyBiKhoa()}
+          />
+        </KhoiBaoCao>
+
+        <div onClick={bamLienKet}>
+          <KiemTraGui
+            loi={kiem.loi.map(theoLien)}
+            canh={kiem.canhBao.map(theoLien)}
+            chuaGui={chuaGui.map((x) => ({ noiDung: x.thongBao }))}
+            dat={dat}
+            coNoiDungChuaLuu={thayDoi}
+          />
+        </div>
+
+        {nhap.gioLuu && <DongLuuNhap gioLuu={nhap.gioLuu} />}
+        {thongBao && (
+          <div ref={oXong} tabIndex={-1}>
+            <ThongBao loai="dat">{thongBao}</ThongBao>
+          </div>
+        )}
+        {canhGui && <ThongBao loai="loi">{canhGui}</ThongBao>}
+        <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
+
+        <DaiGuiDinh
+          tomTat={`${kiem.loi.length} lỗi · ${kiem.canhBao.length} cảnh báo${chuaGui.length > 0 ? ' · chưa gửi được' : ''}`}
+          nutLuu={
+            <Nut dangXuLy={ghi.dangGui} khoa={dangTaiTep} onClick={luu}>
+              Lưu nháp
+            </Nut>
+          }
+          nutGui={
+            <Nut
+              bien="chinh"
+              dangXuLy={ghi.dangGui}
+              khoa={lyDoKhoa !== undefined}
+              lyDoKhoa={lyDoKhoa}
+              onClick={() => {
+                setCanhGui(null);
+                setThongBao(null);
+                setHoi(true);
+              }}
+            >
+              Gửi Phòng 2 xác nhận
+            </Nut>
+          }
+        />
+        <HopXacNhan
+          mo={hoi}
+          tieu="Gửi Phòng 2 xác nhận?"
+          nhanNutNguyHiem="Gửi Phòng 2 xác nhận"
+          bienXacNhan="chinh"
+          onHuy={() => setHoi(false)}
+          onXacNhan={gui}
+        >
+          Sau khi gửi, không sửa được báo cáo cho tới khi Phòng 2 trả lại.
+          {kiem.canhBao.length > 0 ? ` Báo cáo có ${kiem.canhBao.length} cảnh báo, vẫn gửi được.` : ''}
+        </HopXacNhan>
+        <HopXacNhan
+          mo={chan.state === 'blocked'}
+          tieu="Đang tải tệp lên. Rời trang?"
+          nhanNutNguyHiem="Rời trang"
+          onHuy={() => chan.reset?.()}
+          onXacNhan={() => chan.proceed?.()}
+        >
+          Rời trang thì lượt tải tệp bị hủy.
+        </HopXacNhan>
+      </ChoBanNhap>
     </>
   );
 }

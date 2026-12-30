@@ -2,7 +2,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { bonSo, GOC_BAN, ngayHoacTrong, taiTepTaiSan, tenDiaBan } from '@/components/tai-san/chung';
 import {
@@ -174,7 +175,7 @@ function DanhSach({
     // Chỉ chạy khi người dùng ngừng gõ.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tre]);
-  const [loiXuat, setLoiXuat] = useState<string | null>(null);
+  const [loiXuat, setLoiXuat] = useState<unknown>(null);
   const ds = useQuery({
     queryKey: ['tai-san-ban', 'trang', loc, xemTheo, trang],
     // Phản hồi là {data, nhom, meta} ở tầng ngoài cùng nên đọc cả phong bì.
@@ -227,12 +228,10 @@ function DanhSach({
         {chon('trangThaiMuc', 'Mục đang tính / Đã bỏ / Đã gộp', [['da-bo', 'Đã bỏ'], ['da-gop', 'Đã gộp']], 'Mục đang tính')}
       </BoLoc>
       {(diaBan.isError || donVi.isError) && (
-        <ThongBao loai="loi">
-          Không tải được danh sách để lọc. {thongDiepLoi(diaBan.error ?? donVi.error)}
-        </ThongBao>
+        <BaoLoi loi={diaBan.error ?? donVi.error} truoc="Không tải được danh sách để lọc. " />
       )}
       <Nut onClick={xuat}>Xuất Excel</Nut>
-      {loiXuat && <ThongBao loai="loi">{loiXuat}</ThongBao>}
+      <BaoLoi loi={loiXuat} />
       <TaiDuLieu q={ds}>
         {(t) =>
           t.data.length === 0 ? (

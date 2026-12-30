@@ -28,6 +28,9 @@ export class ApiError extends Error {
 /** Khi máy chủ không nói rõ phải chờ bao lâu. */
 const CHO_MAC_DINH_MS = 60_000;
 
+/** Máy chủ từ chối vì gọi quá nhiều hay đang bận (429): không phải lỗi, chờ rồi làm lại. */
+export const biGioiHan = (loi: unknown): boolean => loi instanceof ApiError && loi.status === 429;
+
 /** Bị máy chủ giới hạn (429) thì còn phải chờ bao lâu trước khi tự gọi lại; 0 khi không phải lỗi đó. */
 export function choTheoMayChu(loi: unknown): number {
   return loi instanceof ApiError && loi.status === 429 ? (loi.choMs ?? CHO_MAC_DINH_MS) : 0;

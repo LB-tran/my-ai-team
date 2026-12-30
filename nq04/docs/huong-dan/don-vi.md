@@ -183,6 +183,18 @@ Không nhập và không tải lên bất kỳ tài liệu hay thông tin nào t
 
 Trang nào có ô nhập hoặc nút tải tệp đều có câu nhắc: "Không được nhập hoặc tải lên: tài liệu mật, tên người vi phạm, nội dung vụ án, thông tin người tố cáo." Nếu cần báo về một vụ việc, hỏi Phòng 2 cách ghi cho đúng quy định trước khi nhập.
 
+## Khi thấy câu báo chờ
+
+Đôi khi máy báo một câu bảo chờ. Đó không phải lỗi, và số liệu của anh vẫn an toàn. Làm theo bảng:
+
+| Câu máy báo | Nghĩa là | Làm gì |
+|---|---|---|
+| `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Trong một lúc, hệ thống nhận quá nhiều thao tác từ máy này. | Chờ đúng số phút máy báo (N), rồi thử lại. |
+| `Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp.` | Tệp trước của tài khoản này vẫn đang tải. | Chờ tệp đó xong, rồi tải tệp sau. |
+| `Hệ thống đang nhận nhiều tệp cùng lúc. Chờ ít phút rồi tải lại.` | Nhiều đơn vị đang tải tệp cùng lúc. | Chờ vài phút, rồi tải lại. |
+| `Đường truyền ngừng quá 30 giây nên đã hủy lượt tải. Kiểm tra mạng rồi tải lại.` | Mạng chậm hoặc bị ngắt giữa chừng. | Kiểm tra mạng, rồi tải lại tệp đó. |
+| `Tải tệp quá 15 phút chưa xong nên đã hủy. Kiểm tra mạng rồi tải lại.` | Tệp lớn so với tốc độ mạng hiện tại. | Thử lại lúc mạng tốt hơn. Tệp PDF không quá 20 MB. |
+
 ## Cần giúp thì báo ai
 
 Nếu gặp lỗi, không tìm cách vượt qua. Ghi lại điều đang làm và câu máy báo, rồi báo cho:

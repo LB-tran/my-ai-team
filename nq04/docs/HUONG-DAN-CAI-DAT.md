@@ -416,3 +416,11 @@ Nếu không còn ai đăng nhập được quản trị:
 - **Danh mục 79 nhiệm vụ** được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.
 - **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md), [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md) và [Hướng dẫn tự thử đợt 3: báo cáo quý](HUONG-DAN-DUNG-THU-DOT-3.md) và [Hướng dẫn tự thử đợt 4: dự án, nhà đất](HUONG-DAN-DUNG-THU-DOT-4.md).
 - **Các phần việc còn lại** (kết quả từng quý, báo cáo quý, dự án và nhà đất, tổng hợp, biểu đồ, xuất Word và Excel, quản trị danh mục) sẽ có ở các đợt sau.
+
+---
+
+## Phần 12. Đưa hệ thống lên Internet (không cần cho máy trong cơ quan)
+
+Các bước trong hướng dẫn này là để cài trên **máy chỉ dùng trong mạng nội bộ**. Nếu cài trên máy trong mạng nội bộ của cơ quan, **không cần bật gì thêm**: chế độ Internet mặc định là tắt, và mọi biến mới trong `.env` đều có giá trị mặc định.
+
+Khi muốn người ngoài cơ quan vào được hệ thống, phải làm theo thư mục [docs/dua-len-internet](dua-len-internet/00-chon-cach-nao.md). Thư mục đó có ba cách đặt máy, bảng câu hỏi gửi bộ phận công nghệ thông tin Tỉnh ủy và danh sách kiểm trước khi chạy chính thức. Chưa đưa số liệu thật lên Internet trước khi có ý kiến của bộ phận công nghệ thông tin.

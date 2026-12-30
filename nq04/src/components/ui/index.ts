@@ -87,5 +87,5 @@ export { SoLienKet, SoBam, ThanhTienDo, BieuDoCotQuy, DaiLoaiDonVi, BangSoTongHo
 export type { MaNhomDem, ThanhTienDoProps, BieuDoCotQuyProps, DaiLoaiDonViProps, BangSoTongHopProps, BangTungDonViProps, KhoiDanhSachDonViProps } from "./tong-hop";
 
 /* Đợt 6: quản trị danh mục, ngưỡng, sao lưu, hướng dẫn (ARCHITECTURE.md mục 21). Trình bày thuần. */
-export { BangDanhMuc, KhoiNhomDanhMuc, KhoiAnhHuong, KhoiGoXacNhan, ThongBaoCoNguoiSua, CAU_TU_CHOI_DON_VI, ThongBaoTuChoiDonVi, BieuViecQuanTri, BieuOSoLieuQuanTri, BieuNguongCanhBao, DaiCanhBaoSaoLuu, TinhTrangSaoLuu, HuongDanTrang, KhoiViecKhongConApDung, DaiChiXemViec, BieuDonViQuanTri } from "./quan-tri";
+export { BangDanhMuc, KhoiNhomDanhMuc, KhoiAnhHuong, KhoiGoXacNhan, ThongBaoCoNguoiSua, CAU_TU_CHOI_DON_VI, ThongBaoTuChoiDonVi, BieuViecQuanTri, BieuOSoLieuQuanTri, BieuNguongCanhBao, DaiCanhBaoSaoLuu, TinhTrangSaoLuu, HuongDanTrang, KhoiViecKhongConApDung, DaiChiXemViec, BieuDonViQuanTri, ThongBaoGioiHan } from "./quan-tri";
 export type { DongDanhMuc, BangDanhMucProps, ChuKyViec, GiaTriViec, BieuViecQuanTriProps, GiaTriOSo, BieuOSoLieuQuanTriProps, NguongMuc, BanSaoLuu, BieuDonViQuanTriProps } from "./quan-tri";

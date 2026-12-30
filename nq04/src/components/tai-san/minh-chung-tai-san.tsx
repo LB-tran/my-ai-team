@@ -1,7 +1,8 @@
 /* Minh chứng của một mục dự án, nhà đất: xem, tải; đơn vị thêm, xóa khi mục còn sửa được (mục 19.3.4). */
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { api, ApiError, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError, biGioiHan, taiTepLen, thongDiepLoi } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { chuDungLuong } from '@/components/chung/dung-luong';
 import { loiTepPdf, maHoaTenPdf } from '@/components/chung/tep-pdf';
 import { LoiGhi, loiTheoO } from '@/components/viec/loi-ghi';
@@ -15,6 +16,7 @@ import {
   ONgay,
   OVietTiep,
   ThongBao,
+  ThongBaoGioiHan,
 } from '@/components/ui';
 import type { MinhChung, TaiSanChiTiet } from '@/core/kieu';
 import { docNgay, hienNgay } from '@/core/ngay';
@@ -44,10 +46,10 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
   const ghi = useGui();
   const [vanBan, setVanBan] = useState(TRONG);
   const [loiO, setLoiO] = useState<Record<string, string>>({});
-  const [loiTaiVe, setLoiTaiVe] = useState<string | null>(null);
+  const [loiTaiVe, setLoiTaiVe] = useState<unknown>(null);
   const [xoaId, setXoaId] = useState<number | null>(null);
   const [dangTai, setDangTai] = useState<{ ten: string; dungLuong: string; phanTram: number } | null>(null);
-  const [loiTai, setLoiTai] = useState<{ cau: string; xungDot: boolean } | null>(null);
+  const [loiTai, setLoiTai] = useState<{ cau: string; xungDot: boolean; cho?: boolean } | null>(null);
   const huyTai = useRef<AbortController | null>(null);
   const [daDung, setDaDung] = useState(false);
   const oMinhChung = useGiuTieuDiem<HTMLDivElement>(daDung ? `${minhChung.length}:${dangTai?.ten ?? ''}` : null);
@@ -94,7 +96,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
       .then((m) => sua!.onCapNhat(m))
       .catch((e: unknown) => {
         if (e instanceof DOMException) return;
-        setLoiTai({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === 'CONFLICT' });
+        setLoiTai({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === 'CONFLICT', cho: biGioiHan(e) });
       })
       .finally(() => setDangTai(null));
   }
@@ -128,7 +130,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
         }}
         onXoa={sua ? (id) => setXoaId(Number(id)) : undefined}
       />
-      {loiTaiVe && <ThongBao loai="loi">{loiTaiVe}</ThongBao>}
+      <BaoLoi loi={loiTaiVe} />
       {sua && (
         <>
           {loiTai?.xungDot && <Nut onClick={sua.onTaiLai}>Tải lại dữ liệu</Nut>}
@@ -178,13 +180,14 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
                   Đánh dấu "Gửi theo đường văn bản mật"
                 </Nut>
               )}
+              {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
               <KhoiTepPdf
                 idTep="ts-tep-pdf"
                 dangTaiLen={dangTai !== null}
                 tenTep={dangTai?.ten}
                 dungLuong={dangTai?.dungLuong}
                 tienTrinh={dangTai?.phanTram}
-                loi={loiTai?.cau}
+                loi={loiTai?.cho ? undefined : loiTai?.cau}
                 onChon={chonTep}
                 onHuy={() => huyTai.current?.abort()}
               />

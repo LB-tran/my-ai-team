@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, thongDiepLoi } from '@app/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@app/lib/dinh-dang';
 import { useToi } from '@app/lib/phien';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { NhanTaiKhoan } from '@/components/chung/nhan-tai-khoan';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';
@@ -172,7 +173,7 @@ export function TaiKhoanQuanTriPage() {
 
       <div ref={vungKetQua} tabIndex={-1} className="truong">
         {thongBao && <ThongBao loai="dat">{thongBao}</ThongBao>}
-        {loi !== null && <ThongBao loai="loi">{thongDiepLoi(loi)}</ThongBao>}
+        <BaoLoi loi={loi} />
         {matKhau && (
           <>
             <MatKhauTam

@@ -2,7 +2,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { maHoaTenTep } from '@/components/nhap/ten-tep';
 import { GOC_DON_VI, taiTepTaiSan } from '@/components/tai-san/chung';
 import { BangXemTruocTaiSan, BuocNhap, LoiNhacMat, Nut, NutChonTep, ThongBao, TieuDeTrang } from '@/components/ui';
@@ -34,7 +35,7 @@ export function TaiSanNhapExcelPage() {
   const queryClient = useQueryClient();
   const [s, setS] = useState<Buoc>({ loai: 'chon' });
   const [tep, setTep] = useState<File | null>(null);
-  const [loiMau, setLoiMau] = useState<string | null>(null);
+  const [loiMau, setLoiMau] = useState<unknown>(null);
   const gui = useGui();
   const loiTep = tep ? loiChonTep(tep) : null;
   const oXong = useGiuTieuDiem<HTMLDivElement>(s.loai === 'xong' ? s.daThem : null);
@@ -90,7 +91,7 @@ export function TaiSanNhapExcelPage() {
             <h2 id="buoc-mau">1. Tải tệp mẫu</h2>
             <p>Ghi mỗi mục một dòng trong tệp mẫu. Mục đã xử lý xong không nhập được qua Excel: cập nhật từng mục sau.</p>
             <Nut onClick={() => taiTepTaiSan('/tai-san-cua-toi/tep-mau', 'mau-du-an-nha-dat.xlsx', setLoiMau)}>Tải tệp mẫu</Nut>
-            {loiMau && <ThongBao loai="loi">{loiMau}</ThongBao>}
+            <BaoLoi loi={loiMau} />
           </section>
           <section className="khoi" aria-labelledby="buoc-chon">
             <h2 id="buoc-chon">2. Chọn tệp đã ghi</h2>
@@ -107,7 +108,7 @@ export function TaiSanNhapExcelPage() {
               }}
             />
             <LoiNhacMat />
-            {gui.loi !== null && <ThongBao loai="loi">{thongDiepLoi(gui.loi)}</ThongBao>}
+            <BaoLoi loi={gui.loi} />
             <Nut bien="chinh" onClick={xemTruoc} disabled={!tep || loiTep !== null} dangXuLy={gui.dangGui}>
               {gui.dangGui ? 'Đang đọc tệp...' : 'Xem trước'}
             </Nut>
@@ -149,7 +150,7 @@ export function TaiSanNhapExcelPage() {
             dangThem={gui.dangGui}
             onThem={() => thucHien(s.xem)}
           />
-          {gui.loi !== null && <ThongBao loai="loi">{thongDiepLoi(gui.loi)}</ThongBao>}
+          <BaoLoi loi={gui.loi} />
           <Nut disabled={gui.dangGui} onClick={() => chonLai(s.xem)}>
             Hủy, chọn tệp khác
           </Nut>

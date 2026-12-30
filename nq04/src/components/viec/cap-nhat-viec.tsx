@@ -19,6 +19,7 @@ import type { Ngay, ViecChiTiet } from '@/core/kieu';
 import { docNgay, hienNgay, ngayHaiChuSoTrongChu } from '@/core/ngay';
 import { TEN_DE_NGHI_VIEC, TEN_TINH_TRANG_VIEC } from '@/core/nhan';
 import { CAU_THIEU_BAN_KE_HOACH, duBanKeHoach, kiemDoanVan, kiemGuiHoanThanh, kiemLuuTinhTrang } from '@/core/viec';
+import { ChoBanNhap } from '@/components/chung/cho-ban-nhap';
 import { useBanNhap } from '@/hooks/use-ban-nhap';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
@@ -219,137 +220,139 @@ export function CapNhatViec({ viec, homNay, onCapNhat, onTaiLai }: Props) {
 
   return (
     <>
-      {nhap.gioKhoiPhuc && <DongKhoiPhucNhap gioLuu={nhap.gioKhoiPhuc} onBo={boNhap} />}
-      {viec.khongConApDung && <DaiChiXemViec />}
-      {viec.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(viec.huyXacNhan.luc)} lyDo={viec.huyXacNhan.lyDo} />}
-      <KhoiCapNhatViec
-        ma={nv.ma}
-        noiDung={nv.noiDung}
-        hanGoc={nv.hanNgay ? hienNgay(nv.hanNgay) : ngayHaiChuSoTrongChu(nv.thoiHanGhi)}
-        canNop={nv.canNop}
-        tinhTrang={bieu.chon}
-        onDoiTinhTrang={(chon) => {
-          doi({ chon });
-          setLoiO({});
-          ghi.xoaLoi();
-        }}
-        chiXem={!sua}
-        chuTinhTrang={
-          viec.tinhTrang === 'CHO_XAC_NHAN' && viec.deNghi
-            ? `${TEN_TINH_TRANG_VIEC[viec.tinhTrang]} (đề nghị: ${TEN_DE_NGHI_VIEC[viec.deNghi]})`
-            : TEN_TINH_TRANG_VIEC[viec.tinhTrang]
-        }
-        yKienPhong2={
-          viec.yKienTraLai
-            ? { ngay: viec.traLaiLuc ? gioNgay(viec.traLaiLuc) : '', noiDung: viec.yKienTraLai }
-            : undefined
-        }
-      >
-        {(bieu.chon === 'CHUA_LAM' || bieu.chon === 'DANG_LAM') && (
-          <>
-            {viec.daQuaHan && (
-              <>
-                <ONgay
-                  nhan="Ngày dự kiến hoàn thành (bắt buộc)"
-                  value={bieu.ngayDuKien}
-                  loi={loiO.ngayDuKien}
-                  onChange={(e) => doi({ ngayDuKien: e.target.value })}
-                />
-                              <OVietTiep
-                  nhan="Lý do chậm (bắt buộc)"
-                  value={bieu.lyDoCham}
-                  loi={loiO.lyDoCham}
-                  onChange={(e) => doi({ lyDoCham: e.target.value })}
-                />
-                <LoiNhacMat gon />
-              </>
-            )}
-            <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={luu}>
-              Lưu
-            </Nut>
-          </>
+      <ChoBanNhap nhap={nhap}>
+        {nhap.gioKhoiPhuc && <DongKhoiPhucNhap gioLuu={nhap.gioKhoiPhuc} onBo={boNhap} />}
+        {viec.khongConApDung && <DaiChiXemViec />}
+        {viec.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(viec.huyXacNhan.luc)} lyDo={viec.huyXacNhan.lyDo} />}
+        <KhoiCapNhatViec
+          ma={nv.ma}
+          noiDung={nv.noiDung}
+          hanGoc={nv.hanNgay ? hienNgay(nv.hanNgay) : ngayHaiChuSoTrongChu(nv.thoiHanGhi)}
+          canNop={nv.canNop}
+          tinhTrang={bieu.chon}
+          onDoiTinhTrang={(chon) => {
+            doi({ chon });
+            setLoiO({});
+            ghi.xoaLoi();
+          }}
+          chiXem={!sua}
+          chuTinhTrang={
+            viec.tinhTrang === 'CHO_XAC_NHAN' && viec.deNghi
+              ? `${TEN_TINH_TRANG_VIEC[viec.tinhTrang]} (đề nghị: ${TEN_DE_NGHI_VIEC[viec.deNghi]})`
+              : TEN_TINH_TRANG_VIEC[viec.tinhTrang]
+          }
+          yKienPhong2={
+            viec.yKienTraLai
+              ? { ngay: viec.traLaiLuc ? gioNgay(viec.traLaiLuc) : '', noiDung: viec.yKienTraLai }
+              : undefined
+          }
+        >
+          {(bieu.chon === 'CHUA_LAM' || bieu.chon === 'DANG_LAM') && (
+            <>
+              {viec.daQuaHan && (
+                <>
+                  <ONgay
+                    nhan="Ngày dự kiến hoàn thành (bắt buộc)"
+                    value={bieu.ngayDuKien}
+                    loi={loiO.ngayDuKien}
+                    onChange={(e) => doi({ ngayDuKien: e.target.value })}
+                  />
+                                <OVietTiep
+                    nhan="Lý do chậm (bắt buộc)"
+                    value={bieu.lyDoCham}
+                    loi={loiO.lyDoCham}
+                    onChange={(e) => doi({ lyDoCham: e.target.value })}
+                  />
+                  <LoiNhacMat gon />
+                </>
+              )}
+              <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={luu}>
+                Lưu
+              </Nut>
+            </>
+          )}
+          {bieu.chon === 'HOAN_THANH' && (
+            <>
+              <ONgay
+                nhan="Ngày xong thực tế"
+                value={bieu.ngayXong}
+                loi={loiO.ngayXongThucTe}
+                onChange={(e) => doi({ ngayXong: e.target.value })}
+              />
+              {(xongChamHan || loiO.lyDoCham) && (
+                <>
+                  <OVietTiep
+                    nhan="Lý do chậm (bắt buộc)"
+                    value={bieu.lyDoCham}
+                    loi={loiO.lyDoCham}
+                    onChange={(e) => doi({ lyDoCham: e.target.value })}
+                  />
+                  <LoiNhacMat gon />
+                </>
+              )}
+              {minhChung}
+              {viec.minhChung.length === 0 && !nv.batBuocBanPdf && (
+                <ThongBao loai="canh">
+                  Chưa có minh chứng. Vẫn gửi được, nhưng Phòng 2 chưa xác nhận hoàn thành được.
+                </ThongBao>
+              )}
+              {thieuBanKeHoach && chanGui === 0 && (
+                <ThongBao loai="canh">Chưa có bản PDF kế hoạch hoặc dấu gửi theo đường văn bản mật.</ThongBao>
+              )}
+              {thieuBanKeHoach && chanGui > 0 && (
+                <div ref={oChan} tabIndex={-1}>
+                  <ThongBao loai="loi">{CAU_THIEU_BAN_KE_HOACH}</ThongBao>
+                </div>
+              )}
+              <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={hoiGuiHoanThanh}>
+                Gửi Phòng 2 xác nhận
+              </Nut>
+            </>
+          )}
+          {bieu.chon === 'KHONG_PHAT_SINH' && (
+            <>
+              <OVietTiep
+                nhan="Lý do không phát sinh (bắt buộc)"
+                value={bieu.lyDoKps}
+                loi={loiO.lyDoKhongPhatSinh}
+                onChange={(e) => doi({ lyDoKps: e.target.value })}
+              />
+              <LoiNhacMat gon />
+              <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={hoiGuiKhongPhatSinh}>
+                Gửi Phòng 2 xác nhận
+              </Nut>
+            </>
+          )}
+        </KhoiCapNhatViec>
+
+        {nhap.gioLuu && <DongLuuNhap gioLuu={nhap.gioLuu} />}
+        {thongBao && (
+          <div ref={oXong} tabIndex={-1}>
+            <ThongBao loai="dat">{thongBao}</ThongBao>
+          </div>
         )}
-        {bieu.chon === 'HOAN_THANH' && (
-          <>
-            <ONgay
-              nhan="Ngày xong thực tế"
-              value={bieu.ngayXong}
-              loi={loiO.ngayXongThucTe}
-              onChange={(e) => doi({ ngayXong: e.target.value })}
-            />
-            {(xongChamHan || loiO.lyDoCham) && (
-              <>
-                <OVietTiep
-                  nhan="Lý do chậm (bắt buộc)"
-                  value={bieu.lyDoCham}
-                  loi={loiO.lyDoCham}
-                  onChange={(e) => doi({ lyDoCham: e.target.value })}
-                />
-                <LoiNhacMat gon />
-              </>
-            )}
+        <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
+
+        {!trongKhoi && (
+          <section className="khoi">
+            {!sua && viec.ngayXongThucTe && <p>Ngày xong thực tế: {hienNgay(viec.ngayXongThucTe)}</p>}
+            {!sua && viec.lyDoCham && <p>Lý do chậm: {viec.lyDoCham}</p>}
+            {!sua && viec.lyDoKhongPhatSinh && <p>Lý do không phát sinh: {viec.lyDoKhongPhatSinh}</p>}
             {minhChung}
-            {viec.minhChung.length === 0 && !nv.batBuocBanPdf && (
-              <ThongBao loai="canh">
-                Chưa có minh chứng. Vẫn gửi được, nhưng Phòng 2 chưa xác nhận hoàn thành được.
-              </ThongBao>
-            )}
-            {thieuBanKeHoach && chanGui === 0 && (
-              <ThongBao loai="canh">Chưa có bản PDF kế hoạch hoặc dấu gửi theo đường văn bản mật.</ThongBao>
-            )}
-            {thieuBanKeHoach && chanGui > 0 && (
-              <div ref={oChan} tabIndex={-1}>
-                <ThongBao loai="loi">{CAU_THIEU_BAN_KE_HOACH}</ThongBao>
-              </div>
-            )}
-            <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={hoiGuiHoanThanh}>
-              Gửi Phòng 2 xác nhận
-            </Nut>
-          </>
+          </section>
         )}
-        {bieu.chon === 'KHONG_PHAT_SINH' && (
-          <>
-            <OVietTiep
-              nhan="Lý do không phát sinh (bắt buộc)"
-              value={bieu.lyDoKps}
-              loi={loiO.lyDoKhongPhatSinh}
-              onChange={(e) => doi({ lyDoKps: e.target.value })}
-            />
-            <LoiNhacMat gon />
-            <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={hoiGuiKhongPhatSinh}>
-              Gửi Phòng 2 xác nhận
-            </Nut>
-          </>
-        )}
-      </KhoiCapNhatViec>
 
-      {nhap.gioLuu && <DongLuuNhap gioLuu={nhap.gioLuu} />}
-      {thongBao && (
-        <div ref={oXong} tabIndex={-1}>
-          <ThongBao loai="dat">{thongBao}</ThongBao>
-        </div>
-      )}
-      <LoiGhi loi={ghi.loi} onTaiLai={taiLaiHet} />
-
-      {!trongKhoi && (
-        <section className="khoi">
-          {!sua && viec.ngayXongThucTe && <p>Ngày xong thực tế: {hienNgay(viec.ngayXongThucTe)}</p>}
-          {!sua && viec.lyDoCham && <p>Lý do chậm: {viec.lyDoCham}</p>}
-          {!sua && viec.lyDoKhongPhatSinh && <p>Lý do không phát sinh: {viec.lyDoKhongPhatSinh}</p>}
-          {minhChung}
-        </section>
-      )}
-
-      <HopXacNhan
-        mo={hoiGui !== null}
-        tieu="Gửi Phòng 2 xác nhận?"
-        nhanNutNguyHiem="Gửi"
-        bienXacNhan="chinh"
-        onHuy={() => setHoiGui(null)}
-        onXacNhan={guiXacNhan}
-      >
-        Sau khi gửi, đơn vị chỉ xem được việc này, không sửa và không rút lại được. Phòng 2 trả lại thì mới sửa tiếp.
-      </HopXacNhan>
+        <HopXacNhan
+          mo={hoiGui !== null}
+          tieu="Gửi Phòng 2 xác nhận?"
+          nhanNutNguyHiem="Gửi"
+          bienXacNhan="chinh"
+          onHuy={() => setHoiGui(null)}
+          onXacNhan={guiXacNhan}
+        >
+          Sau khi gửi, đơn vị chỉ xem được việc này, không sửa và không rút lại được. Phòng 2 trả lại thì mới sửa tiếp.
+        </HopXacNhan>
+      </ChoBanNhap>
     </>
   );
 }

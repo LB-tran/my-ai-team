@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
 import { dinhDangSo } from '@app/lib/dinh-dang';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';
 import { BangXemTruoc } from '@/components/nhap/bang-xem-truoc';
 import { BuocChonTep } from '@/components/nhap/buoc-chon-tep';
@@ -110,11 +111,7 @@ export function NhapDanhSachPage() {
           <h2 id="xem-truoc">Xem trước</h2>
           <p>Chưa có tài khoản nào được tạo.</p>
           <BangXemTruoc key={s.xem.id} xem={s.xem} />
-          {tao.loi !== null && (
-            <ThongBao loai="loi">
-              {thongDiepLoi(tao.loi)} Kiểm tra trang "Tài khoản" trước khi làm lại.
-            </ThongBao>
-          )}
+          <BaoLoi loi={tao.loi} sau=' Kiểm tra trang "Tài khoản" trước khi làm lại.' />
           {tao.dangGui && (
             <ThongBao loai="luu-y">Đang tạo tài khoản. Có thể mất tới một phút, không đóng trang.</ThongBao>
           )}

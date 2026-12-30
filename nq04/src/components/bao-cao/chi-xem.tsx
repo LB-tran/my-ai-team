@@ -1,7 +1,8 @@
 /* Báo cáo quý chỉ xem: dùng cho đơn vị (đã gửi, đã xác nhận, kỳ khóa) và người của Ban (ARCHITECTURE.md 18.6). */
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
+import { BaoLoi } from '@/components/chung/bao-loi';
 import { chuDungLuong } from '@/components/chung/dung-luong';
 import { DongHuyXacNhan, KhoiBaoCaoChiXem, KhoiSoTuTinh, KhoiThongTin, NhanTrangThai, ThongBao } from '@/components/ui';
 import type { DauHieuBaoCaoMa } from '@/components/ui';
@@ -11,7 +12,7 @@ import { hienNgay } from '@/core/ngay';
 import { hienGiaTriO, mucTuTinh } from './bieu';
 
 export function ChiXemBaoCao({ d, laBan = false, children }: { d: BaoCaoQuy; laBan?: boolean; children?: ReactNode }) {
-  const [loiTai, setLoiTai] = useState<string | null>(null);
+  const [loiTai, setLoiTai] = useState<unknown>(null);
   const dauHieu = d.kiemTra.canhBao.flatMap((c): DauHieuBaoCaoMa[] => (c.ma === 'W1' || c.ma === 'W2' || c.ma === 'W4' ? [c.ma] : []));
   const tep = d.tep;
 
@@ -35,7 +36,7 @@ export function ChiXemBaoCao({ d, laBan = false, children }: { d: BaoCaoQuy; laB
           tep
             ? () => {
                 setLoiTai(null);
-                api.taiVe(`/tep/${tep.id}`, tep.tenGoc).catch((e: unknown) => setLoiTai(thongDiepLoi(e)));
+                api.taiVe(`/tep/${tep.id}`, tep.tenGoc).catch((e: unknown) => setLoiTai(e));
               }
             : undefined
         }
@@ -47,7 +48,7 @@ export function ChiXemBaoCao({ d, laBan = false, children }: { d: BaoCaoQuy; laB
             {laBan && d.xacNhanBoiTen ? `, ${d.xacNhanBoiTen}` : ''}.
           </p>
         )}
-        {loiTai && <ThongBao loai="loi">{loiTai}</ThongBao>}
+        <BaoLoi loi={loiTai} />
       </KhoiBaoCaoChiXem>
 
       {d.soLieu.length > 0 && (
