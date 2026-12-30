@@ -149,5 +149,5 @@
 
 /* Lượt 6 (D8-03, tên người dùng): tên dài liền không dấu cách co theo thanh, ngắt chuỗi, tối đa hai dòng (cắt bằng dấu ba chấm);
    tên đầy đủ có ở thuộc tính title của span (khung-trang.tsx). Tên thường không đổi. Không đẩy nút "Đăng xuất" ra ngoài. */
-.nguoi { min-width: 0; max-width: 100%; }
+.nguoi { max-width: 100%; }
 .nguoi__ten { min-width: 0; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }

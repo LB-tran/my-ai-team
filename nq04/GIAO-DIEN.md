@@ -743,6 +743,7 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 58. Đợt 6 lượt 4, D8-03 (trang nhiệm vụ với chuỗi liền không dấu cách): 60, 100, 130, 540 ký tự ở 768, 1024, 1280, 1440 px: không tràn trang. Đạt trên bản mẫu (khối nhóm có lưới co). Soát các trang Quản trị nhiệm vụ, biểu số liệu, việc của đơn vị, báo cáo quý: cùng khung `.bang-tong-hop-wrap` hoặc `.bang-wrap`, đạt theo quy tắc; chưa đo từng trang thật.
 59. Đợt 6 lượt 4, in bảng từng đơn vị: 12 đến 24 ô in trên khổ 800 px không cắt cột của trang; với 24 ô các ô hẹp, cần rà bằng giấy thật. Đạt có ghi nhận.
 60. Đợt 6 lượt 5, bảng từng đơn vị khi cuộn ngang (768 và 1024 px, 13 và 18 ô, có dòng không có số): ô tiêu đề "Đơn vị" và cột tên đứng yên ở mép trái; chữ "Chưa nộp báo cáo" / "Báo cáo đang bị trả lại" của dòng không có số đứng yên ngay sau cột tên (160 px), nên còn đọc được khi cuộn; đường kẻ ngang và vạch cột tên vẽ bằng bóng trong, không đứt. Đạt trên bản mẫu. Chưa đo trên trang thật.
+61. Đợt 6 lượt 6 (D8-03, tên người dùng ở thanh trên cùng): tên liền 120, 150, 170, 190, 200 ký tự không làm trang tràn ở 320 đến 1920 px; tên đầy đủ có ở thuộc tính title (ngắt tối đa hai dòng, cắt bằng dấu ba chấm); nút "Đăng xuất" vẫn 44 px. Tên thường ("Xã Mẫu 01") không đổi chiều cao thanh (154 px ở 320 px, như trước). Đạt trên bản mẫu (xem mục 23 lượt 6). Chưa đo trên trang thật; chưa đo mục thanh mục dạng điện thoại và tiêu đề hồ sơ với tên dài.
 
 **Cập nhật đợt 5 (rà trên trang thật, mục 22):** các mục đã chốt: 2 (số lấy từ trang thật: đạt ở sáu trang), 5 (không dấu chấm than trong nhãn "Cao bất thường"; vạch đứng thay thế), 8 (vùng bấm: chiều cao 44px đạt ở sáu trang; chiều rộng số một chữ số còn mở, xem mục 22), 9 (kiểu in: nội dung khối thu gọn được in; thanh mục chính không in). Mục 13 và 14 đã đo; xem mục 22.
 
@@ -1101,3 +1102,15 @@ Chưa làm và điều còn ngờ:
 - Lượt 5: ô chữ của dòng không có số là `span.bang-tong-hop__khong-so-chu` trong `td.bang-tong-hop__khong-so` (sticky, lề 160 px); ô tiêu đề đầu và cột tên sticky, nền đặc; đường kẻ bằng bóng trong.
 - Hai bài test `D8-03` và `D8-04` (`it.fails`) nay đạt điều kiện CSS; `security-qa` đổi sang `it`.
 - Chưa đo trên trang thật ở đợt này (cần dựng bản sao có ô S13 từ Quý II).
+
+**Lượt 6 (đợt 6) — tên người dùng ở thanh trên cùng (D8-03, việc nhỏ cuối):**
+- Nguyên nhân: `span.nguoi__ten` là mục flex có `min-width: auto`, chuỗi liền không dấu cách đẩy `div.nguoi`, `div.menu-chinh` và `header.thanh` rộng ra.
+- Sửa: `.nguoi` có `max-width: 100%`; `.nguoi__ten` co được, ngắt chuỗi liền (`overflow-wrap: anywhere`), tối đa hai dòng (`line-clamp`, cắt bằng dấu ba chấm); `KhungTrang` thêm `title={hoTen}` trên `span.nguoi__ten` để đọc được tên đầy đủ khi rê chuột; trình đọc màn hình đọc đủ tên vì cắt chỉ là hiển thị.
+- Đo (bản mẫu, tên đặt bằng chuỗi liền; "trước" là mô phỏng bằng cách bỏ quy tắc mới, khớp số của kiểm toán):
+  - 1024 px: 120 ký tự trước tràn 9 px, sau không tràn; 150 trước tràn 257, sau không; 190 trước tràn 587, sau không; 200 trước tràn 670, sau không.
+  - 1280 px: 120 trước không, sau không; 150 trước tràn 9, sau không; 190 trước tràn 339, sau không; 200 trước tràn 422, sau không.
+  - 1440 px: 150 trước không, 170 trước tràn 16, 190 trước tràn 181, 200 trước tràn 263; sau không ở mọi trường hợp.
+  - 320, 768, 1920 px: không tràn ở mọi trường hợp (trước và sau).
+  - Chiều cao thanh trên cùng: tên thường ở 320 px 154 px (như trước); tên dài tối đa 242 px (hai dòng).
+  - Nút "Đăng xuất" 44 px ở mọi trường hợp.
+- Chưa đo: trang thật; mục thanh mục dạng điện thoại (nút "Mục") và tiêu đề hồ sơ đơn vị với tên dài (không đổi CSS của các chỗ này).
