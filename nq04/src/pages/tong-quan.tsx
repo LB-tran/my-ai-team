@@ -16,7 +16,7 @@ import type { TongQuan } from '@/core/kieu';
 import { tenKy } from '@/core/nhan';
 import { useTrang } from '@/hooks/use-trang';
 
-/** Trang dài: hàng "Đi tới" nhảy đến từng khối, tiêu điểm đi theo. */
+/** Trang dài: hàng "Đi tới phần" nhảy đến từng khối, tiêu điểm đi theo. */
 function CacKhoi({ d }: { d: TongQuan }) {
   const khoi = [
     { id: 'khoi-tinh-hinh', nhan: 'Tình hình báo cáo', noiDung: <TinhHinhBaoCao d={d} /> },
@@ -28,8 +28,8 @@ function CacKhoi({ d }: { d: TongQuan }) {
   ];
   return (
     <>
-      <nav className="di-toi" aria-label="Đi tới">
-        <span className="di-toi__nhan">Đi tới:</span>
+      <nav className="di-toi" aria-label="Đi tới phần">
+        <span className="di-toi__nhan">Đi tới phần:</span>
         {khoi.map((k) => (
           <a key={k.id} className="di-toi__muc" href={`#${k.id}`}>
             {k.nhan}

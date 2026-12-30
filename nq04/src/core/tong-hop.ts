@@ -63,7 +63,9 @@ import type { NhomDem } from './viec';
 export const SO_DON_VI_TOI_THIEU_MUC_GIUA = 3;
 export const KHOA_TOI_DA = 100;
 export const CAU_CHUA_CO_SO_SANH = 'Chưa có số để so sánh';
-export const CAU_KHAC_SO_DON_VI = 'Hai quý tính trên số đơn vị khác nhau nên chỉ để tham khảo.';
+/** Hai mảnh của câu khi hai quý tính trên số đơn vị khác nhau. */
+export const CAU_CHUA_SO_SANH_DUOC = 'Chưa so sánh được';
+export const CAU_CHENH_TAM_TINH = 'Chênh lệch tạm tính';
 export const TEN_DONG_CONG = 'Cộng (báo cáo đã xác nhận)';
 
 // ---------- Ảnh chụp ----------
@@ -134,20 +136,27 @@ export function hienThuong(tu: number, mau: number): string {
   return hienSo(Math.floor(phanMuoi / 10)) + (phanMuoi % 10 === 0 ? '' : `,${phanMuoi % 10}`);
 }
 
-/** Câu so với quý trước (mục 20.2.5). */
+/**
+ * Câu so với quý trước (mục 20.2.5, 20.14 điểm 4). `soDonVi`: số đơn vị đã xác nhận mà mỗi quý tính trên đó. Hai số này khác
+ * nhau thì chênh lệch không phải tăng, giảm thật, nên nói điều đó trước và không ghi số lần.
+ */
 export function cauSoSanh(
-  nay: number | null,
+  nay: { giaTri: number | null; tenKy: string },
   truoc: { giaTri: number | null; tenKy: string } | null,
   kieu: KieuChiTieu,
-  khacSoDonVi: boolean,
+  soDonVi: { nay: number; truoc: number },
 ): string {
-  if (nay === null || truoc === null || truoc.giaTri === null) return CAU_CHUA_CO_SO_SANH;
-  const t = truoc.giaTri;
+  if (nay.giaTri === null || truoc === null || truoc.giaTri === null) return CAU_CHUA_CO_SO_SANH;
+  const [n, t] = [nay.giaTri, truoc.giaTri];
+  const chenh = hienTheoKieu(Math.abs(n - t), kieu);
+  if (soDonVi.nay !== soDonVi.truoc) {
+    const tren = `${nay.tenKy} tính trên ${hienSo(soDonVi.nay)} đơn vị, ${truoc.tenKy} tính trên ${hienSo(soDonVi.truoc)} đơn vị`;
+    return `${CAU_CHUA_SO_SANH_DUOC}: ${tren}. ${CAU_CHENH_TAM_TINH}: ${n === t ? 'không đổi' : `${n > t ? 'tăng' : 'giảm'} ${chenh}`}.`;
+  }
   const voi = `so với ${truoc.tenKy}`;
-  let cau = `Không đổi ${voi}`;
-  if (nay > t) cau = `Tăng ${hienTheoKieu(nay - t, kieu)} ${voi}${t > 0 && nay >= 2 * t ? `, tăng gấp ${hienThuong(nay, t)} lần` : ''}`;
-  if (nay < t) cau = `Giảm ${hienTheoKieu(t - nay, kieu)} ${voi}${nay > 0 && t >= 2 * nay ? `, giảm ${hienThuong(t, nay)} lần` : ''}`;
-  return khacSoDonVi ? `${cau}. ${CAU_KHAC_SO_DON_VI}` : cau;
+  if (n > t) return `Tăng ${chenh} ${voi}${t > 0 && n >= 2 * t ? `, tăng gấp ${hienThuong(n, t)} lần` : ''}`;
+  if (n < t) return `Giảm ${chenh} ${voi}${n > 0 && t >= 2 * n ? `, giảm ${hienThuong(t, n)} lần` : ''}`;
+  return `Không đổi ${voi}`;
 }
 
 /** "còn 5 ngày", "đã quá hạn nộp 5 ngày". */
@@ -774,10 +783,10 @@ export function taoBoTinh(anh: AnhChup) {
           };
         }),
         cauSoSanh: cauSoSanh(
-          tongCua(ky).giaTri,
+          { giaTri: tongCua(ky).giaTri, tenKy: tenKyTrongCau(ky) },
           truoc && { giaTri: tongCua(truoc).giaTri, tenKy: tenKyTrongCau(truoc) },
           c.kieu,
-          truoc !== null && soXacNhan(truoc).giaTri !== soXacNhan(ky).giaTri,
+          { nay: soXacNhan(ky).giaTri ?? 0, truoc: (truoc && soXacNhan(truoc).giaTri) ?? 0 },
         ),
         toanTinh: thongKeO(ky, c.ma, 'TAT_CA'),
         theoLoai: CAC_LOAI_DON_VI.map((loai) => thongKeO(ky, c.ma, loai)),

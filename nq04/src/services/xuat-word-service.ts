@@ -20,7 +20,7 @@ import {
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { CAC_LOAI_DON_VI } from '@/core/kieu';
-import type { KieuChiTieu, PhamViLoai } from '@/core/kieu';
+import type { KieuChiTieu, MaSoTuTinh, PhamViLoai } from '@/core/kieu';
 import { tenKyTrongCau } from '@/core/ky';
 import { hienNgay } from '@/core/ngay';
 import { TEN_LOAI_DON_VI, TEN_LOAI_TAI_SAN, TEN_NHOM_VIEC, TEN_PHAM_VI_LOAI } from '@/core/nhan';
@@ -148,6 +148,29 @@ function soLieuChung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
         ...tuTinh,
       ],
     },
+    ...(pv.ky ? [] : tyLeTungQuy(bo, pv)),
+  ];
+}
+
+/** Đặc tả không nêu cách tính tỷ lệ cho cả năm nên bản cả năm ghi tỷ lệ của từng quý (mục 20.14 điểm 1). */
+function tyLeTungQuy(bo: BoTinh, pv: PhamViXuat): Khoi[] {
+  const dong = pv.cacKy.flatMap((ky): string[][] => {
+    const dau = bo.dau(ky, true);
+    if (dau.soDonViDaXacNhan === 0) return [];
+    const tuTinh = bo.soTuTinh(ky);
+    const o = (ma: MaSoTuTinh): string => {
+      const { tyLe, tamTinh } = tuTinh.find((s) => s.ma === ma)!.toanTinh;
+      // Đã có báo cáo được xác nhận mà vẫn không có phân số: mọi đơn vị đó đều thiếu số để tính.
+      return tyLe.tyLe === null ? 'Chưa tính được' : chuTyLe(tyLe.tyLe) + (tamTinh ? ' (tạm tính)' : '');
+    };
+    return [[ky.ten, `${dau.soDonViDaXacNhan}/${dau.tongSoDonVi}`, o('TY_LE_THU_HOI'), o('TY_LE_DON')]];
+  });
+  return [
+    { loai: 'doan', chu: 'Tỷ lệ theo từng quý', dam: true },
+    { loai: 'doan', chu: 'Cả năm không có tỷ lệ chung; dưới đây là tỷ lệ của từng quý.' },
+    dong.length === 0
+      ? { loai: 'doan', chu: CHUA_CO }
+      : { loai: 'bang', cot: ['Quý', 'Số đơn vị đã xác nhận', 'Tỷ lệ thu hồi', 'Tỷ lệ giải quyết đơn'], rong: chiaDeu(25, 3), cotSo: 1, dong },
   ];
 }
 

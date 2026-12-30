@@ -728,6 +728,8 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 43. Biểu đồ theo quý: quý chưa có số không vẽ cột và hiện "–"; trên điện thoại là thanh ngang có số và nhãn; câu so sánh có đủ chữ của máy chủ?
 44. Không có chữ "hạng", "top", "cao nhất", "thấp nhất" trên trang tổng hợp và trong tệp xuất; không có nút sắp theo số?
 
+**Cập nhật đợt 5 (rà trên trang thật, mục 22):** các mục đã chốt: 2 (số lấy từ trang thật: đạt ở sáu trang), 5 (không dấu chấm than trong nhãn "Cao bất thường"; vạch đứng thay thế), 8 (vùng bấm: chiều cao 44px đạt ở sáu trang; chiều rộng số một chữ số còn mở, xem mục 22), 9 (kiểu in: nội dung khối thu gọn được in; thanh mục chính không in). Mục 13 và 14 đã đo; xem mục 22.
+
 ## 20. Mẫu cho các loại trang chưa có trong bản mẫu
 
 Toàn bộ mục này là đề xuất (bản mẫu chưa có các trang này). Chỉ dùng biến màu, phông và khoảng cách đã có ở mục 3 đến mục 5. Không có cặp màu mới nào trong mục này; nếu thêm màu mới phải tính tương phản trước khi dùng.
@@ -985,3 +987,31 @@ Nhãn xã dài (INFO-81): nhãn xã có nút "Gỡ" bo 22px, tên xuống dòng 
 - Mọi giá trị px ghi là "đang dùng" đều có trong `giao-dien.css`; khoảng giữa ô số 14px và viền tiêu điểm `--chu` đã đối chiếu với bản mẫu.
 - Tỷ lệ tính theo WCAG: `#231710` trên `#F2C14E` 10,41:1; `#F4E9D8` trên `#4A2E1C` 10,30:1; `#F4E9D8` trên `#4A3327` 9,75:1; `#D08C3C` trên `#F2C14E` 1,67:1 (không dùng); `#33231A` trên `#4A2E1C` 1,22:1 (mục 9.3).
 - Không có chữ cấm, không có địa chỉ đường dẫn nội bộ, không có nháy cong.
+
+**Rà cuối đợt 5 trên trang thật (đã làm):** bản dựng của Leader, máy chủ thử ở cổng 3108 trên bản sao tạm có bộ mẫu, tài khoản thẩm định mẫu, ngày giả lập 15/07/2027. Trang: `/tong-quan`, `/so-lieu`, `/bang-don-vi`, `/kho-khan-de-xuat`, `/tong-hop/danh-sach` (mở bằng một con số), `/don-vi/10`. Chiều rộng: 320, 375, 768, 1024, 1280, 1440 px.
+- Tràn ngang: không trang nào, ở mọi chiều rộng.
+- Chữ nhỏ (dưới 16 px): không có, ở mọi trang và chiều rộng.
+- Vùng bấm cao dưới 44 px: không có (sau khi áp `min-height: 44px` cho mọi `.so-bam`, sửa ở đợt này).
+- Vùng bấm rộng dưới 44 px: còn 243 (Tổng quan), 38 (Số liệu), 13 (Bảng đơn vị); gần như toàn là số một chữ số (rộng 17 đến 25 px, cao 44 px). Chưa sửa: ép rộng 44 px sẽ đổi bố cục bảng. Quyết định cho Leader (xem danh sách dưới).
+- Tương phản chữ (tính bằng máy trên màu thực, từng cặp chữ và nền khối): thấp nhất 5,37:1 (Tổng quan, Số liệu, Đơn vị), 5,76:1 (Bảng đơn vị). Không có cặp dưới 4,5:1.
+- Tương phản đồ họa (thanh tiến độ, vòng, cột, vạch, meter, so với nền khối): đoạn "Không phát sinh" (`--duong`) 1,69:1 (dưới 3:1; chữ kèm theo ở chú giải nên không phải tín hiệu duy nhất); đoạn khác 4,18:1 trở lên; cột biểu đồ 5,37:1; meter 5,37:1; vạch của bảng 4,18 đến 5,37:1.
+- Tiêu điểm bàn phím: mọi điểm dừng Tab có viền tiêu điểm (trang Tổng quan 23 điểm, Bảng đơn vị 47, Số liệu 36, Đơn vị 21). Thứ tự theo thứ tự đọc.
+- Kiểu in (giả lập `print`, 800 px): nền trắng, chữ đen, không tràn ngang. Khối thu gọn (`details`) đóng trên màn hình nay được in đầy đủ nội dung (CSS `::details-content`; trình duyệt không hỗ trợ thì in như đang mở). Thanh mục chính không in. Dòng "Số liệu minh họa" có ở mọi trang.
+- Chữ: không dấu chấm than (đã bỏ trong "Cao bất thường"); không có thuật ngữ kỹ thuật; viết hoa chỉ ở mã (CHUNG-03) và viết tắt (HĐND, UBND).
+- Chú giải vòng ở 375 px: số cùng hàng với nhãn ("Đã gửi, chờ xác nhận: 6").
+- Chưa đo: in trên giấy thật; tương phản đồ họa của `meter` theo từng trình duyệt; trang Tổng quan có khối "Việc giao riêng" ở 375 px (đo chiều cao trang qua đợt trước); bàn phím qua bảng hàng dài (chỉ kiểm 90 lần Tab đầu).
+
+**Việc cho frontend (không sửa tệp của frontend):**
+- Nối `gonTrenDienThoai`, `tomTat`, `tomTatCong`, `nhanCong` của `BangSoTongHop` và `nhanTuDauNam` của `BangSoLieuCacQuy` nếu muốn dùng khối thu gọn (trang hiện chưa dùng).
+- Chú giải "Ý nghĩa các cột" và "Tên đầy đủ các cột" đã thu gọn (dùng `gon`); trang có thể bỏ tiêu đề riêng.
+
+**Quyết định cho Leader:**
+- Số một chữ số (17 đến 25 px rộng): ép min-width 44 px để đạt 44 × 44 (WCAG 2.5.5), hay giữ 44 px chiều cao. Đề nghị: ép 44 px ở điện thoại (dưới 720 px) và giữ ở màn hình rộng.
+- Đoạn "Không phát sinh" (1,69:1): đổi màu thành token sáng hơn (ví dụ `--chu-phu`) hoặc thêm họa tiết; đề nghị đổi màu, vì đoạn này cần tách khỏi nền.
+
+**Quyết định của Leader sau rà cuối đợt 5 (đã làm):**
+- Vùng bấm của số một chữ số: dưới 720 px mọi `.so-bam` rộng tối thiểu 44 px, chữ số căn phải (`justify-content: flex-end`); cao 44 px như trước. Từ 720 px giữ như cũ (cao 44 px, rộng theo chữ) để bảng 12 cột không giãn. Đo trên bản mẫu tĩnh: ở 320 px và 375 px, 34 số bấm đều 44 × 44 px, không tràn ngang, không ô nào tràn; ở 768 px và 1280 px số bấm rộng 17 px như trước, cao 44 px.
+- Đoạn "Không phát sinh": giữ màu tô `--duong`, thêm viền 1 px bằng `--chu-phu` (`stroke`, không làm đổi bề rộng đoạn); ô chú giải có viền trong (`inset` 1 px) cùng màu. Tỷ lệ tương phản đo bằng công thức WCAG: viền so với đường ray `--chim` 6,44:1; viền so với nền khối `--khoi` 7,51:1; tô đoạn so với đường ray 1,45:1 (đoạn vẫn có viền và chữ kèm theo ở chú giải). In đen trắng: độ sáng tương đối của đoạn 0,068, của "Chưa có số liệu" (`--chua`) 0,418, tỷ lệ 3,97:1; hai đoạn khác nhau khi in đen trắng, nên không thêm họa tiết gạch chéo.
+- Việc cần frontend: không có.
+
+**Tiêu đề bảng trên điện thoại (đã làm):** dưới 720 px, bảng thật có `caption` bị ẩn khi có bản thu gọn, nên bản thu gọn có tiêu đề riêng: `BangSoTongHop` với `gonTrenDienThoai` hiện `tieu` trong `p.bang-so-dt__tieu`; `BangTungDonVi` hiện "Bảng từng đơn vị" trong `p.bang-tong-dt__ten-bang`. Từ 720 px tiêu đề ẩn và caption hiện (không hiện hai lần). `BangSoLieuCacQuy` và bảng trong `KhoiDanhSachDonVi` giữ `caption` hiển thị trên điện thoại nên không cần tiêu đề riêng. Đo trên bản mẫu tĩnh: ở 320 px và 375 px tiêu đề hiện, caption của bảng gọn ẩn, không tràn ngang; ở 720 px và 1280 px ngược lại. Khoảng cách 16 px dưới mỗi khối gọn để hai bảng liền nhau tách nhóm rõ. Không đổi tên thuộc tính.

@@ -286,3 +286,36 @@ nav.di-toi { min-height: 0; color: var(--chu-phu); text-decoration: none; text-u
 .thanh-tien-do__chu-giai li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
 .thanh-tien-do__chu-giai li { flex-wrap: nowrap; }
 .thanh-tien-do__chu-giai li > .thanh-tien-do__o, .thanh-tien-do__chu-giai li > .so-bam, .thanh-tien-do__chu-giai li > a, .thanh-tien-do__chu-giai li > .so-chua, .thanh-tien-do__chu-giai li > .so-tinh { flex-shrink: 0; }
+
+/* Rà cuối đợt 5: dòng cộng của bảng số tổng hợp trên điện thoại là khối đóng sẵn; chú giải vòng giữ nhãn với số. */
+.bang-so-dt__cong > summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 10px 36px 10px 12px; list-style: none; cursor: pointer; font: 400 16px/1.4 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bang-so-dt__cong > summary::-webkit-details-marker { display: none; }
+.bang-so-dt__cong > summary::after { content: "+"; position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); font: 700 20px/1 var(--sans); color: var(--chu); }
+.bang-so-dt__cong[open] > summary::after { content: "\2212"; }
+.bang-so-dt__cong > summary:focus-visible { outline: 3px solid var(--nhan); outline-offset: 2px; }
+.vong-tinh-hinh__chu-giai li { display: flex; flex-wrap: nowrap; align-items: center; column-gap: 6px; min-width: 0; }
+.vong-tinh-hinh__chu-giai li > .vong-tinh-hinh__o, .vong-tinh-hinh__chu-giai li > .so-bam, .vong-tinh-hinh__chu-giai li > .so-tinh, .vong-tinh-hinh__chu-giai li > .so-chua { flex-shrink: 0; }
+.vong-tinh-hinh__nhan { min-width: 0; overflow-wrap: anywhere; }
+/* Rà cuối đợt 5: mọi số bấm được (.so-bam) có vùng bấm cao 44px, kể cả số trong đoạn câu ngoài khối biểu đồ. */
+.so-bam { display: inline-flex; align-items: center; min-height: 44px; }
+/* In: khối thu gọn vẫn in nội dung (số liệu không mất trên giấy). Trình duyệt hỗ trợ ::details-content; trình duyệt khác in như đang mở. */
+@media print {
+  details::details-content { content-visibility: visible; display: block; }
+  nav[aria-label="Mục chính"] { display: none !important; }
+}
+/* Ô cao bất thường: nhãn "Cao bất thường" có vạch đứng bên trái (không dùng dấu chấm than, mục 5). */
+.o-tong__cao { display: block; padding-inline-start: 6px; border-inline-start: 3px solid currentColor; font: 700 16px/1.3 var(--sans); }
+
+/* Quyết định của Leader (rà đợt 5, GIAO-DIEN.md mục 22). 1) Dưới 720px số bấm được rộng tối thiểu 44px, chữ số căn phải.
+   Từ 720px giữ như trước (cao 44px, rộng theo chữ) để bảng 12 cột không giãn. */
+@media (max-width: 719px) {
+  .so-bam { min-width: 44px; justify-content: flex-end; }
+}
+/* 2) Đoạn "Không phát sinh" giữ màu nền, thêm viền 1px bằng --chu-phu (không đổi bề rộng đoạn); ô chú giải cùng kiểu. */
+.thanh-tien-do__doan--khong-phat-sinh { stroke: var(--chu-phu); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.thanh-tien-do__o--khong-phat-sinh { box-shadow: inset 0 0 0 1px var(--chu-phu); }
+
+/* Tiêu đề trên bản điện thoại khi bảng thật bị ẩn (caption không hiện dưới 720px): tiêu đề của bảng, không lặp khi từ 720px. */
+.bang-so-dt__tieu, .bang-tong-dt__ten-bang { margin: 0; padding: 0; font: 600 16px/1.4 var(--sans); color: var(--chu); }
+.bang-so-dt { margin-block-end: 16px; }
+.bang-tong-dt { margin-block-end: 16px; }

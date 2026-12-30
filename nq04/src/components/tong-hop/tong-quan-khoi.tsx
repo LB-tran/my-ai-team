@@ -14,6 +14,9 @@ const COT_NOP = [
   'Số đơn vị',
 ];
 
+const tomTatTinhHinh = (h: TinhHinhKy['dong'][number]): string =>
+  `${chuSo(h.tong.giaTri)} đơn vị, ${chuSo(h.chuaNop.giaTri)} ${TEN_TINH_TRANG_NOP.CHUA_NOP.toLowerCase()}`;
+
 function BangTinhHinh({ tieu, d }: { tieu: string; d: TinhHinhKy }) {
   const lienKet = useLienKetSo();
   const cacO = (h: TinhHinhKy['dong'][number]) => [h.daXacNhan, h.daGui, h.traLai, h.chuaNop, h.nopSauHan, h.tong].map((s) => o(s));
@@ -28,10 +31,11 @@ function BangTinhHinh({ tieu, d }: { tieu: string; d: TinhHinhKy }) {
         .filter((h) => h !== tat)
         .map((h) => ({
           nhan: TEN_PHAM_VI_LOAI[h.loai],
-          tomTat: `${chuSo(h.tong.giaTri)} đơn vị, ${chuSo(h.chuaNop.giaTri)} ${TEN_TINH_TRANG_NOP.CHUA_NOP.toLowerCase()}`,
+          tomTat: tomTatTinhHinh(h),
           o: cacO(h),
         }))}
       cong={tat && cacO(tat)}
+      tomTatCong={tat && tomTatTinhHinh(tat)}
     />
   );
 }
@@ -172,7 +176,8 @@ export function ViecGiaoRieng({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
   // Số của danh mục không do đơn vị tạo nên: không bấm được.
   const danhMuc = (n: number) => ({ chu: String(n) });
-  const boTrong = { chu: null, nhanRong: '–' };
+  // Chữ "–" ghi thẳng: ô trống ở dòng cộng sẽ bị hiểu là "Chưa có số liệu".
+  const boTrong = { chu: '–' };
   // Tên và thứ tự các cột tình trạng theo máy chủ.
   const cotTinhTrang = d.viecRieng[0]?.tinhTrang ?? [];
   const cong = d.viecRiengCong;
@@ -186,35 +191,32 @@ export function ViecGiaoRieng({ d }: { d: TongQuan }) {
           renderLienKet={lienKet}
           cot={['Đơn vị', 'Số việc', 'Có thời hạn', 'Mỗi quý', 'Mỗi năm', ...cotTinhTrang.map((t) => t.ten)]}
           gonTrenDienThoai
-          dong={[
-            ...d.viecRieng.map((n) => ({
-              nhan: `${n.nhom.muc}. ${n.nhom.ten}`,
-              tomTat: tomTatNhom(n),
-              o: [
-                o(n.soDonVi),
-                danhMuc(n.soViec),
-                danhMuc(n.coThoiHan),
-                danhMuc(n.moiQuy),
-                danhMuc(n.moiNam),
-                ...cotTinhTrang.map((c) => {
-                  const t = n.tinhTrang.find((x) => x.ma === c.ma);
-                  return t ? o(t.so) : boTrong;
-                }),
-              ],
-            })),
-            {
-              nhan: 'Cộng theo danh mục',
-              tomTat: `${cong.soViec} việc, ${cong.coThoiHan} có thời hạn`,
-              o: [
-                boTrong,
-                danhMuc(cong.soViec),
-                danhMuc(cong.coThoiHan),
-                danhMuc(cong.moiQuy),
-                danhMuc(cong.moiNam),
-                ...cotTinhTrang.map(() => boTrong),
-              ],
-            },
+          dong={d.viecRieng.map((n) => ({
+            nhan: `${n.nhom.muc}. ${n.nhom.ten}`,
+            tomTat: tomTatNhom(n),
+            o: [
+              o(n.soDonVi),
+              danhMuc(n.soViec),
+              danhMuc(n.coThoiHan),
+              danhMuc(n.moiQuy),
+              danhMuc(n.moiNam),
+              ...cotTinhTrang.map((c) => {
+                const t = n.tinhTrang.find((x) => x.ma === c.ma);
+                return t ? o(t.so) : boTrong;
+              }),
+            ],
+          }))}
+          // Các cột tình trạng không cộng theo danh mục.
+          cong={[
+            boTrong,
+            danhMuc(cong.soViec),
+            danhMuc(cong.coThoiHan),
+            danhMuc(cong.moiQuy),
+            danhMuc(cong.moiNam),
+            ...cotTinhTrang.map(() => boTrong),
           ]}
+          nhanCong="Cộng theo danh mục"
+          tomTatCong={`${cong.soViec} việc, ${cong.coThoiHan} có thời hạn`}
         />
       </div>
     </section>

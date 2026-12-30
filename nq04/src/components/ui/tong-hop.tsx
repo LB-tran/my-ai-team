@@ -203,12 +203,14 @@ export interface BangSoTongHopProps {
   cong?: { chu: string | null; khoa?: string | null }[];
   /* Nhãn dòng cộng do người gọi truyền; mặc định "Cộng". */
   nhanCong?: string;
+  /* Câu tóm tắt của dòng cộng trên điện thoại (khối đóng sẵn); không truyền thì chỉ có nhãn. */
+  tomTatCong?: string;
   /* Dưới 720px: mỗi dòng là một khối đóng sẵn (summary: nhãn và tomTat), mở ra thấy các cặp nhãn, số. Không đặt liên kết trong summary. */
   gonTrenDienThoai?: boolean;
   renderLienKet?: RenderLienKet;
 }
 
-export function BangSoTongHop({ tieu, cot, dong, cong, nhanCong = "Cộng", gonTrenDienThoai = false, renderLienKet }: BangSoTongHopProps) {
+export function BangSoTongHop({ tieu, cot, dong, cong, nhanCong = "Cộng", tomTatCong, gonTrenDienThoai = false, renderLienKet }: BangSoTongHopProps) {
   return (
     <div className="bang-tong-hop-wrap">
       <table className={ghepLop("bang-tong-hop bang-so-tong-hop", gonTrenDienThoai && "bang-tong-ban")}>
@@ -250,6 +252,7 @@ export function BangSoTongHop({ tieu, cot, dong, cong, nhanCong = "Cộng", gonT
       </table>
       {gonTrenDienThoai && (
         <div className="bang-so-dt">
+          <p className="bang-so-dt__tieu">{tieu}</p>
           {dong.map((d) => (
             <details className="bang-so-dt__dv" key={d.nhan}>
               <summary>
@@ -269,8 +272,11 @@ export function BangSoTongHop({ tieu, cot, dong, cong, nhanCong = "Cộng", gonT
             </details>
           ))}
           {cong && (
-            <div className="bang-so-dt__cong">
-              <p className="bang-so-dt__tieu">{nhanCong}</p>
+            <details className="bang-so-dt__cong">
+              <summary>
+                <span className="bang-so-dt__nhan">{nhanCong}</span>
+                {tomTatCong && <span className="bang-so-dt__tom">{tomTatCong}</span>}
+              </summary>
               <dl className="bang-so-dt__cap">
                 {cong.map((c, i) => (
                   <div key={i}>
@@ -281,7 +287,7 @@ export function BangSoTongHop({ tieu, cot, dong, cong, nhanCong = "Cộng", gonT
                   </div>
                 ))}
               </dl>
-            </div>
+            </details>
           )}
         </div>
       )}
@@ -375,7 +381,7 @@ export function BangTungDonVi({ cot, cotDayDu, dong, cong, nhanCong = "Cộng", 
                 d.o.map((o, i) => (
                   <td key={i} className={ghepLop("o-tong", `o-tong--${o.muc}`, o.cao && "o-tong--cao")}>
                     <OSoTungDonVi o={o} renderLienKet={renderLienKet} />
-                    {o.cao && <span className="o-tong__cao">! Cao bất thường</span>}
+                    {o.cao && <span className="o-tong__cao">Cao bất thường</span>}
                   </td>
                 ))
               )}
@@ -397,13 +403,14 @@ export function BangTungDonVi({ cot, cotDayDu, dong, cong, nhanCong = "Cộng", 
         </tfoot>
       </table>
       <div className="bang-tong-dt">
+        <p className="bang-tong-dt__ten-bang">Bảng từng đơn vị</p>
         {dong.map((d) => (
           <details className="bang-tong-dt__dv" key={d.id}>
             <summary>
               <span className="bang-tong-dt__ten">{d.ten}</span>
               <span className="bang-tong-dt__loai">{d.loai}</span>
               <span className="bang-tong-dt__tinh">{d.tinhTrang}</span>
-              {d.o.some((o) => o.cao) && <span className="o-tong__cao">! Cao bất thường</span>}
+              {d.o.some((o) => o.cao) && <span className="o-tong__cao">Cao bất thường</span>}
             </summary>
             <div className="bang-tong-dt__noi">
               {renderTen && <p className="bang-tong-dt__lien">{renderTen(d.id, d.ten)}</p>}
@@ -416,7 +423,7 @@ export function BangTungDonVi({ cot, cotDayDu, dong, cong, nhanCong = "Cộng", 
                       <dt>{nhan(i)}</dt>
                       <dd>
                         <OSoTungDonVi o={o} renderLienKet={renderLienKet} />
-                        {o.cao && <span className="o-tong__cao">! Cao bất thường</span>}
+                        {o.cao && <span className="o-tong__cao">Cao bất thường</span>}
                       </dd>
                     </div>
                   ))}
@@ -641,7 +648,8 @@ export function VongTinhHinhBaoCao({
         {doan.map((d) => (
           <li key={d.ma}>
             <span className={`vong-tinh-hinh__o vong-tinh-hinh__o--${lopMa(d.ma)}`} aria-hidden="true" />
-            {d.nhan}: <SoLienKet chu={String(d.so)} khoa={d.khoa} renderLienKet={renderLienKet} />
+            <span className="vong-tinh-hinh__nhan">{d.nhan}:{"\u00A0\u2060"}</span>
+            <SoLienKet chu={String(d.so)} khoa={d.khoa} renderLienKet={renderLienKet} />
           </li>
         ))}
       </ul>
