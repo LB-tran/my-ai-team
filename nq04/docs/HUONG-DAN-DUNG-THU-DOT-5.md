@@ -40,6 +40,8 @@ Số dưới đây có ngay sau khi nạp dữ liệu mẫu mới, kỳ quý II/
 | Báo cáo quý II, toàn tỉnh (23 đơn vị): đã xác nhận / đã gửi / trả lại / chưa nộp | 1 / 6 / 1 / 15 |
 | Số liệu tổng hợp quý II: tính trên | 1 / 22 đơn vị |
 | Số liệu tổng hợp quý I: tính trên | 8 / 22 đơn vị |
+| Sau Bài 4 (xác nhận Xã Mẫu 02): báo cáo quý II, toàn tỉnh: đã xác nhận / đã gửi / trả lại / chưa nộp | 2 / 5 / 1 / 15 |
+| Sau Bài 4: số liệu tổng hợp quý II tính trên | 2 / 22 đơn vị |
 
 ---
 
@@ -51,11 +53,11 @@ Số dưới đây có ngay sau khi nạp dữ liệu mẫu mới, kỳ quý II/
 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
-| 1 | Đọc phần chọn kỳ | Kỳ **Quý II/2027**, có hạn nộp **10/07/2027**. Kỳ **Quý I/2027** chọn được, không sửa được. Dòng **Số liệu tổng hợp đang tính trên 1/23 đơn vị đã xác nhận.** (trang này đếm trên 23 đơn vị) |
+| 1 | Đọc phần chọn kỳ | Kỳ **Quý II/2027**. Kỳ **Quý I/2027** chọn được, không sửa được. Dòng **Số liệu tổng hợp đang tính trên 1/23 đơn vị đã xác nhận.** (trang này đếm trên 23 đơn vị; trước Bài 4) |
 | 2 | Đọc bảng tình hình báo cáo theo loại đơn vị | Dòng **Xã, phường**: 12 đơn vị, 1 đã xác nhận, 4 đã gửi, 0 trả lại, 7 chưa nộp, 1 nộp sau hạn. Dòng **Sở, ngành**: 5, 0, 1, 1, 3, 0. Dòng **Cơ quan có việc riêng**: 6, 0, 1, 0, 5, 0. Dòng **Cộng**: 23, 1, 6, 1, 15, 1 |
-| 3 | Đọc khối **Việc cần xử lý trước** | **Đơn vị có việc quá hạn: 14. Đơn vị thiếu bản kế hoạch: 1. Đơn vị có việc chờ xác nhận: 7. Đơn vị có báo cáo quý chờ xác nhận: 6.** Dòng **Đơn vị chưa nộp báo cáo quý: 15**, ghi **Trong Quý II/2027: đã quá hạn nộp 5 ngày**. **Đơn vị chưa được xác nhận số liệu nền: 15 (Số liệu nền đến 31/12/2026). Đơn vị nêu khó khăn hoặc đề xuất: 5. Đơn vị có mục dự án, nhà đất quá hạn xử lý: 2** |
-| 4 | Đọc khối **Thanh tiến độ 10 việc chung** | Chỉ 4 việc có hạn có số: **CHUNG-01, CHUNG-02, CHUNG-03, CHUNG-05**. CHUNG-01: 22 đơn vị phải làm: 8 hoàn thành, 0 đang làm còn hạn, 1 quá hạn, 10 chưa có số liệu, 1 thiếu bản kế hoạch, 2 chờ xác nhận, 0 không phát sinh. CHUNG-02: 4, 0, 5, 10, 0, 2, 1. CHUNG-03: 3, 0, 5, 12, 0, 2, 0. CHUNG-05: 2, 0, 6, 11, 0, 1, 2. Sáu việc mỗi quý (CHUNG-04, 06 đến 10) hiện **Đã báo cáo** và **Chưa báo cáo hoặc báo cáo chưa được xác nhận**. CHUNG-04: **Đã báo cáo 1**, **Chưa báo cáo hoặc báo cáo chưa được xác nhận 21**, dòng "Đã báo cáo 1/1 đơn vị đã xác nhận báo cáo; 22 đơn vị có việc này." CHUNG-06 đến CHUNG-10: 0 đã báo cáo |
-| 5 | Đọc khối **Việc giao riêng** (bảng **Việc giao riêng theo nhóm**) | Mỗi nhóm một dòng. Dòng **Cộng theo danh mục**: 69 việc, 23 có thời hạn, 47 mỗi quý, 3 mỗi năm. Ví dụ dòng **IV.3. Đảng ủy UBND tỉnh**: 1 đơn vị, 10 việc, 4 có thời hạn, 8 mỗi quý, 1 mỗi năm, 1 hoàn thành, 1 quá hạn, 2 chờ xác nhận |
+| 3 | Đọc khối **Việc cần xử lý trước** | **Đơn vị có việc quá hạn: 14. Đơn vị thiếu bản kế hoạch: 1. Đơn vị có việc chờ xác nhận: 7. Đơn vị có báo cáo quý chờ xác nhận: 6.** Dòng **Đơn vị chưa nộp báo cáo quý: 15**, ghi **Trong Quý II/2027: đã quá hạn nộp 5 ngày**. **Đơn vị chưa được xác nhận số liệu nền: 15 (Số liệu nền đến 31/12/2026). Đơn vị nêu khó khăn hoặc đề xuất: 5. Đơn vị có mục dự án, nhà đất quá hạn xử lý: 2** Ghi chú dưới dòng quá hạn: "Tính đến hôm nay. Chưa gồm đơn vị chưa khai gì về việc đã qua thời hạn; các việc đó nằm ở nhóm \"Chưa có số liệu\"." |
+| 4 | Đọc khối **Việc chung** (tiêu đề có chữ **10 việc chung**) | Chỉ 4 việc có hạn có số: **CHUNG-01, CHUNG-02, CHUNG-03, CHUNG-05**. CHUNG-01: 22 đơn vị phải làm: 8 hoàn thành, 0 đang làm còn hạn, 1 quá hạn, 10 chưa có số liệu, 1 thiếu bản kế hoạch, 2 chờ xác nhận, 0 không phát sinh. CHUNG-02: 4, 0, 5, 10, 0, 2, 1. CHUNG-03: 3, 0, 5, 12, 0, 2, 0. CHUNG-05: 2, 0, 6, 11, 0, 1, 2. Sáu việc mỗi quý (CHUNG-04, 06 đến 10) hiện **Đã báo cáo** và **Chưa báo cáo hoặc báo cáo chưa được xác nhận**. CHUNG-04: **Đã báo cáo 1**, **Chưa báo cáo hoặc báo cáo chưa được xác nhận 21**, dòng "Đã báo cáo 1/1 đơn vị đã xác nhận báo cáo; 22 đơn vị có việc này." CHUNG-06 đến CHUNG-10: 0 đã báo cáo |
+| 5 | Đọc khối **Việc giao riêng** (bảng **Việc giao riêng theo nhóm**) | Mỗi nhóm một dòng. Dòng **Cộng theo danh mục**: 69 việc, 23 có thời hạn, 47 mỗi quý, 3 mỗi năm. Ví dụ dòng **IV.3. Đảng ủy UBND tỉnh**: 1 đơn vị, 10 việc, 4 có thời hạn, 8 mỗi quý, 1 mỗi năm, 1 hoàn thành, 1 quá hạn, 2 chờ xác nhận Các số ở bốn cột **Số việc**, **Có thời hạn**, **Mỗi quý**, **Mỗi năm** bấm được và mở trang **Danh mục nhiệm vụ**. |
 | 6 | Đọc khối **Dự án, nhà đất** | Bảng **Số mục phải xử lý**: nhà, đất dôi dư 8 (4 chưa có phương án, 3 đã có, 1 đã xử lý xong, 1 quá hạn); dự án, công trình tồn đọng 15 (5, 7, 3, 1 quá hạn). Bảng **Số đơn vị theo tình trạng khai**: nhà, đất 8 đã khai, 6 không có, 9 chưa khai |
 
 Ghi chú: Tổng quan đếm báo cáo trên **23 đơn vị**, vì đó là số đơn vị phải nộp báo cáo quý. Phần số liệu ở Bài 2 đếm trên **22 đơn vị**, vì đó là số đơn vị phải nhập 12 số chung (Cơ quan Mẫu D không phải nhập số). Đây là hai mẫu số có chủ ý, không phải lỗi. Trang Số liệu và Bảng từng đơn vị có câu **Chỉ tính các đơn vị phải nhập 12 số chung.**
@@ -70,7 +72,7 @@ Vẫn đăng nhập `canbo_mau1`. Trên thanh mục bấm **Số liệu**.
 | 2 | Chọn một chỉ tiêu, ví dụ **S01** | Ở đầu chỉ tiêu: **Quý I/2027 18**, **Quý II/2027 2**, **Quý III/2027 –**, **Quý IV/2027 –**. Dòng **Số đơn vị đã xác nhận của từng quý**: 8 và 1 |
 | 3 | Đọc câu so với quý trước | "Chưa so sánh được: quý II/2027 tính trên 1 đơn vị, quý I/2027 tính trên 8 đơn vị. Chênh lệch tạm tính: giảm 16." Câu không có phần trăm và không so hai quý khi số đơn vị khác nhau |
 | 4 | Đọc hàng theo loại đơn vị | **Xã, phường**: quý II có số. **Sở, ngành** và **Cơ quan có việc riêng**: quý II ghi **Chưa có số liệu** |
-| 5 | Xem số riêng của Công an: đăng nhập `canbo_mau1`, vào **Hồ sơ đơn vị**, mở **Cơ quan Mẫu B** | Có dòng **Công an** trong phần số riêng. Trang **Số liệu** không có chỉ tiêu CA1 trong danh sách chọn chỉ tiêu (số riêng hiện ở hồ sơ đơn vị và trong tệp Excel) |
+| 5 | Mở hồ sơ **Cơ quan Mẫu B** bằng `canbo_mau1` (**Hồ sơ đơn vị**, rồi **Cơ quan Mẫu B**) | Phần số riêng có hai dòng mã **CA1** và **CA2**. Chữ **Công an** nằm ở khối thông tin đơn vị. Trang **Số liệu** không có CA1 trong danh sách chọn chỉ tiêu |
 | 6 | Đọc khối **Số hệ thống tự tính** (kỳ quý II) | Cột **Tất cả đơn vị**: còn phải thu hồi đầu quý **125,5** triệu, cuối quý **124,5** triệu, tỷ lệ thu hồi **4,6%**; đơn tồn đầu quý **4**. Cột **Sở, ngành** và **Cơ quan có việc riêng**: "Chưa có số liệu" |
 | 7 | Đọc dòng chú thích dưới tiêu đề | **Chỉ tính các đơn vị phải nhập 12 số chung.** |
 
@@ -85,9 +87,9 @@ Vẫn đăng nhập `canbo_mau1`. Trên trang **Số liệu** bấm nút sang **
 | 1 | Đọc đầu bảng | Mỗi đơn vị một dòng, sắp theo loại đơn vị rồi theo tên. **Không có nút sắp xếp theo số.** Dòng **Cộng (báo cáo đã xác nhận)** ở dưới cùng |
 | 2 | Đọc một dòng đơn vị đã gửi, ví dụ **Xã Mẫu 02** | Các ô số hiện, cạnh tình trạng **Đã gửi, chờ xác nhận** |
 | 2a | Đọc dòng **Xã Mẫu 07** ở kỳ quý II | Ô S12 ghi **30** và có chữ **Cao bất thường** |
-| 3 | Đọc dòng **Phường Mẫu 01** | Không có số, cột tình trạng ghi **Chưa nộp báo cáo** |
+| 3 | Đọc dòng **Phường Mẫu 01** | Không có số; cột tình trạng ghi **Chưa nộp**. Chữ **Chưa nộp báo cáo** nằm ở ô gộp của 12 số |
 | 4 | Ở ô **Loại đơn vị** chọn **Sở, ngành**, rồi ở ô lọc thứ ba chọn **Chưa nộp báo cáo** | Có ba dòng Sở chưa nộp |
-| 5 | Gõ **co quan mau b** (không dấu) vào ô tìm | Một dòng: **Cơ quan Mẫu B** |
+| 5 | Đưa hai ô lọc về **Tất cả đơn vị** và **Mọi đơn vị**, rồi gõ **co quan mau b** (không dấu) vào ô tìm | Một dòng: **Cơ quan Mẫu B**. Nếu để nguyên bộ lọc thì máy báo **Không có đơn vị nào.** |
 | 6 | Đọc chữ dưới bảng | "1 đơn vị không phải nhập 12 số chung." |
 
 Ghi chú: dòng **Cộng** luôn tính trên cả loại đang chọn, không đổi theo ô tìm hay bộ lọc.
@@ -140,18 +142,18 @@ Ghi chú: danh sách này gồm báo cáo đã gửi và đã xác nhận, mỗi
 | 1 | Đọc khối | Bốn nút: **Bảng số liệu từng đơn vị (Excel)**, **Danh mục nhiệm vụ (Excel)**, **Danh mục dự án, nhà đất (Excel)**, **Dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy (Word)** |
 | 2 | Bấm **Bảng số liệu từng đơn vị (Excel)** | Máy tải tệp **so-lieu-tung-don-vi-quy-2-2027.xlsx** |
 | 3 | Mở tệp, đọc dòng đầu | **SỐ LIỆU MINH HỌA, KHÔNG DÙNG ĐỂ BÁO CÁO** |
-| 4 | Bấm **Dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy (Word)** | Máy tải tệp **du-thao-bao-cao-quy-2-2027.docx**. Mở tệp: có chữ **DỰ THẢO**; mục 1 ghi **Báo cáo quý II/2027 ... tính trên 1/23 đơn vị đã xác nhận**; mục 2 ghi số liệu **tính trên 1/22 đơn vị đã xác nhận**; bảng loại đơn vị khớp Tổng quan |
+| 4 | Bấm **Dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy (Word)** | Máy tải tệp **du-thao-bao-cao-quy-2-2027.docx**. Mở tệp: có chữ **DỰ THẢO**; mục 1 ghi **Báo cáo quý II/2027 ... tính trên 2/23 đơn vị đã xác nhận (sau Bài 4)**; mục 2 ghi số liệu **tính trên 1/22 đơn vị đã xác nhận**; bảng loại đơn vị khớp Tổng quan |
 | 5 | Chọn **Cả năm 2027** rồi bấm **Bảng số liệu từng đơn vị (Excel)** | Máy tải **so-lieu-tung-don-vi-nam-2027.xlsx** |
-| 6 | Vẫn **Cả năm 2027**, bấm **Dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy (Word)** | Máy tải **du-thao-bao-cao-nam-2027.docx**. Cuối tệp có bảng **Tỷ lệ theo từng quý**, dưới tiêu đề có câu: Cả năm không có tỷ lệ chung; dưới đây là tỷ lệ của từng quý |
+| 6 | Vẫn **Cả năm 2027**, bấm **Dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy (Word)** | Máy tải **du-thao-bao-cao-nam-2027.docx**. Trong tệp có bảng **Tỷ lệ theo từng quý**, nằm ở cuối mục 2 (Kết quả 10 nhóm việc chung), ngay trước mục 3 (Việc giao riêng). Dưới tiêu đề có câu: Cả năm không có tỷ lệ chung; dưới đây là tỷ lệ của từng quý |
 
-Ghi chú: tên tệp do máy chủ đặt, máy sẽ dùng tên đó. Dòng **Cộng (báo cáo đã xác nhận)** trong bảng quý II ghi: 2, 0, 1, 0, 0, 1, 5, 6, 4, 0, 3, 1, giống trang **Số liệu**. Tệp có hai mẫu số, và đây là đúng: **23** là số đơn vị phải nộp báo cáo quý; **22** là số đơn vị phải nhập 12 số chung (xem Bài 1). Tệp Word ghi cả hai: báo cáo quý tính trên 1/23 đơn vị, số liệu tính trên 1/22 đơn vị. Tệp Excel quý II ghi 1/22 vì đó là bảng số liệu. Bản Word cả năm ghi 8/23 cho báo cáo và 8/22 cho số liệu.
+Ghi chú: tên tệp do máy chủ đặt, máy sẽ dùng tên đó. Dòng **Cộng (báo cáo đã xác nhận)** trong bảng quý II (sau Bài 4) ghi: 5, 1, 2, 0, 0, 1, 7, 6, 6, 1, 3, 3, giống trang **Số liệu**. Tệp có hai mẫu số, và đây là đúng: **23** là số đơn vị phải nộp báo cáo quý; **22** là số đơn vị phải nhập 12 số chung (xem Bài 1). Tệp Word ghi cả hai: mục 1 (báo cáo quý) tính trên 2/23 đơn vị, mục 2 (số liệu) tính trên 2/22 đơn vị, sau Bài 4. Tệp Excel quý II ghi 1/22 vì đó là bảng số liệu. Bản Word cả năm ghi 8/23 cho báo cáo và 8/22 cho số liệu.
 
 ### Bài 8. Quyền truy cập
 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
 | 1 | Đăng nhập `lanhdao_mau1`, đọc thanh mục | Không có mục **Chờ xác nhận**. Có **Tổng quan** và **Số liệu** |
-| 2 | Vẫn `lanhdao_mau1`, mở một báo cáo quý đã gửi và bấm **Xác nhận** | Máy không xác nhận được và báo lỗi (mã 403) |
+| 2 | Vẫn `lanhdao_mau1`, mở **Hồ sơ đơn vị**, rồi **Xã Mẫu 01**, rồi **Mở báo cáo** của quý II | Không có nút **Xác nhận** và không có nút **Trả lại**. Lãnh đạo chỉ xem |
 | 3 | Đăng nhập `xa_mau01`, đọc thanh mục | Không có mục **Số liệu** |
 | 4 | Đăng nhập `xa_mau01`, gõ `/tong-quan` trên thanh địa chỉ | Trang **Không có quyền** |
 | 5 | Đăng nhập `quantri`, gõ `/so-lieu` trên thanh địa chỉ | Trang **Không có quyền**. Quản trị không xem được số liệu |
@@ -173,9 +175,9 @@ Ghi chú: tên tệp do máy chủ đặt, máy sẽ dùng tên đó. Dòng **C�
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
 | 1 | Mở **Tổng quan**, kéo xuống khối **Tình hình báo cáo** | Không có thanh cuộn ngang. Có chữ **Đi tới phần:**. Khối có các dòng thu gọn, mỗi dòng là một tóm tắt: **Xã, phường 12 đơn vị, 7 chưa nộp**; **Sở, ngành 5 đơn vị, 3 chưa nộp**; **Cơ quan có việc riêng 6 đơn vị, 5 chưa nộp**; **Cộng 23 đơn vị, 15 chưa nộp** |
-| 2 | Bấm dòng **Xã, phường 12 đơn vị, 7 chưa nộp** | Dòng mở ra các cặp nhãn và số: **Đã xác nhận 1**, **Đã gửi, chờ xác nhận 4**, **Trả lại 0**, **Chưa nộp 7**, **Nộp sau hạn 1**, **Số đơn vị 12** |
+| 2 | Bấm dòng **Xã, phường 12 đơn vị, 7 chưa nộp** | Dòng mở ra các cặp nhãn và số: **Đã xác nhận 2**, **Đã gửi, chờ xác nhận 3**, **Trả lại 0**, **Chưa nộp 7**, **Nộp sau hạn 1**, **Số đơn vị 12** (số sau Bài 4) |
 | 3 | Bấm số **7** ở dòng **Chưa nộp** | Mở danh sách **Đơn vị chưa nộp · Báo cáo quý II/2027 · Xã, phường (7 đơn vị)**, có **Xã Mẫu 04** |
-| 4 | Ở **Bảng từng đơn vị**, bấm dòng **Xã Mẫu 02** | Dòng mở ra và hiện **Đã gửi, chờ xác nhận** cùng các số của đơn vị |
+| 4 | Ở **Bảng từng đơn vị**, bấm dòng **Xã Mẫu 02** | Dòng mở ra và hiện **Đã xác nhận** cùng các số của đơn vị (sau Bài 4) |
 | 5 | Mở **Bảng từng đơn vị** (từ **Số liệu**) | Không có thanh cuộn ngang. Mỗi đơn vị là một dòng thu gọn |
 
 Ghi chú: trên màn hình 375 px, trang không tràn ngang; các dòng tóm tắt bấm mở được, và bấm một số sẽ mở danh sách đơn vị.
@@ -194,7 +196,7 @@ Ghi chú: trên màn hình 375 px, trang không tràn ngang; các dòng tóm t�
 
 Các điểm dưới đây nhóm làm đã chọn cách làm và đưa vào phần mềm. Anh chị xem có cần đổi không.
 
-1. Tổng quan đếm trên 23 đơn vị phải nộp báo cáo. Trang Số liệu và Bảng từng đơn vị đếm trên 22 đơn vị phải nhập 12 số chung. Vì vậy hai nơi ghi 1/23 và 1/22.
+1. Tổng quan đếm trên 23 đơn vị phải nộp báo cáo. Trang Số liệu và Bảng từng đơn vị đếm trên 22 đơn vị phải nhập 12 số chung. Vì vậy hai nơi ghi 1/23 và 1/22 trước Bài 4, và 2/23 và 2/22 sau Bài 4.
 2. Ô chưa có đơn vị nào được xác nhận có số thì ghi **Chưa có số liệu**, không ghi 0.
 3. Chỉ báo cáo đã xác nhận được cộng vào số tổng. Báo cáo đã gửi, đã trả lại không vào số tổng.
 4. Ở **Bảng từng đơn vị**, ô số được tô đậm nhạt theo ba mức, chia theo một phần ba và hai phần ba của số lớn nhất trong cùng loại đơn vị; ô cao bất thường không tính vào mức. Cột toàn số nhỏ (số lớn nhất dưới 4) thì không tô.
@@ -214,6 +216,8 @@ Các điểm dưới đây nhóm làm đã chọn cách làm và đưa vào ph�
 18. Bản Word và Excel cả năm không có tỷ lệ thu hồi và tỷ lệ giải quyết đơn chung cho cả năm. Bản Word cả năm có bảng tỷ lệ của từng quý. Số còn phải thu hồi và đơn còn tồn của cả năm lấy số cuối của quý gần nhất, không cộng dồn.
 19. Mục khó khăn, đề xuất trong bản Word chỉ lấy từ báo cáo đã xác nhận. Trang Khó khăn, đề xuất thì hiện của mọi báo cáo đã gửi và đã xác nhận, có ghi tình trạng.
 20. Đơn vị xem hồ sơ của mình nhưng không xem được số tổng hợp toàn tỉnh và không thấy cảnh báo về số của đơn vị khác.
+21. Đơn vị chưa khai gì về việc đã qua thời hạn không được tính là "Quá hạn". Việc đó nằm ở nhóm **Chưa có số liệu**. Vì vậy số đơn vị có việc quá hạn (14) không gồm các đơn vị đó.
+22. Ô số tự tính ghi **Chưa tính được** khi đã có đơn vị được xác nhận nhưng thiếu số liệu nền nên không tính được. Ghi **Chưa có số liệu** khi chưa có báo cáo nào được xác nhận.
 
 ## Phần E. Kết quả thử
 

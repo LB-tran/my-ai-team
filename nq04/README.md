@@ -2,7 +2,25 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 4** (dự án, nhà đất).
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 5** (tổng quan, số liệu tổng hợp, bảng từng đơn vị, xuất báo cáo).
+
+## Đợt 5 có gì
+
+- Trang **Tổng quan** (Phòng 2 và Lãnh đạo): tình hình báo cáo quý theo loại đơn vị, việc cần xử lý trước, mười việc chung, việc giao riêng (một bảng, mỗi nhóm một dòng), dự án và nhà đất.
+- Trang **Số liệu** (có biểu đồ theo quý, theo loại đơn vị, và sáu số tự tính): chọn một chỉ tiêu, xem số theo quý.
+- Trang **Bảng từng đơn vị**: mỗi đơn vị một dòng, lọc theo loại và theo dấu hiệu, tìm tên không dấu; trên điện thoại mỗi đơn vị là một dòng thu gọn.
+- Trang **Khó khăn, đề xuất**: danh sách theo kỳ và loại đơn vị.
+- **Hồ sơ đơn vị** của Ban: số liệu các quý, cột "Từ đầu năm", "Mức giữa đơn vị cùng loại", liên kết sang danh sách dự án, nhà đất.
+- Xuất Excel (số liệu từng đơn vị, danh mục nhiệm vụ, dự án và nhà đất) và Word (dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy), theo quý hoặc cả năm.
+- Số liệu chỉ tính trên báo cáo đã xác nhận. Không có chỗ nào xếp hạng đơn vị.
+
+## Đợt 5 chưa có gì
+
+Các phần này sẽ làm ở các đợt sau:
+
+- Quản trị danh mục từ giao diện, chỉnh ngưỡng cảnh báo, sao lưu và phục hồi tự động, hướng dẫn sử dụng (đợt 6).
+- Mẫu thể thức của Ban cho bản Word (bản hiện tại là dự thảo, có chữ DỰ THẢO).
+- Chạy chính thức: cần ý kiến của bộ phận công nghệ thông tin Tỉnh ủy trước khi đưa vào dùng chính thức.
 
 ## Đợt 4 có gì
 
@@ -28,13 +46,6 @@ Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 4** (
 
 Nhật ký các thao tác quan trọng. Phần mềm không có chức năng xóa hay sửa nhật ký. Người có quyền ghi tệp cơ sở dữ liệu trên máy chủ vẫn có thể can thiệp, nên máy chủ cần được đặt ở nơi chỉ người có trách nhiệm mới tiếp cận được.
 
-## Đợt 4 chưa có gì
-
-Các phần này sẽ làm ở các đợt sau:
-
-- Tổng hợp, biểu đồ, xuất Excel và Word (đợt 5).
-- Quản trị danh mục từ giao diện, sao lưu và phục hồi tự động (đợt 6).
-
 ## Cần gì để chạy
 
 - Máy tính chạy Windows (64-bit).
@@ -46,11 +57,12 @@ Các phần này sẽ làm ở các đợt sau:
 Các tài liệu nằm trong thư mục `docs`:
 
 - [Hướng dẫn cài đặt và chạy hệ thống](docs/HUONG-DAN-CAI-DAT.md): dành cho người cài và người quản trị. Có cách sao lưu và cách dùng bản thử.
-- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
+- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 4 lên bản đợt 5, từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
 - [Hướng dẫn tự thử bản dùng thử, đợt 1](docs/HUONG-DAN-DUNG-THU-DOT-1.md): bảng kiểm các điều kiện nghiệm thu của đợt 1.
 - [Hướng dẫn tự thử bản dùng thử, đợt 2](docs/HUONG-DAN-DUNG-THU-DOT-2.md): mười ba bài thử với dữ liệu mẫu, có bảng ghi kết quả. Đã đổi sang ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 3: báo cáo quý](docs/HUONG-DAN-DUNG-THU-DOT-3.md): mười bốn bài thử về báo cáo quý, dùng ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 4: dự án, nhà đất](docs/HUONG-DAN-DUNG-THU-DOT-4.md): mười bài thử về danh mục dự án, nhà đất, dùng ngày giả lập 15/07/2027.
+- [Hướng dẫn tự thử bản dùng thử, đợt 5: số liệu tổng hợp](docs/HUONG-DAN-DUNG-THU-DOT-5.md): mười bài thử về tổng quan, số liệu, bảng từng đơn vị, hồ sơ Ban, xuất Excel và Word, quyền truy cập, dùng ngày giả lập 15/07/2027.
 
 ## Các tệp chạy trên Windows
 

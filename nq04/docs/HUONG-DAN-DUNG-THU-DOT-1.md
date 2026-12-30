@@ -107,7 +107,7 @@ Nhãn trạng thái trên trang **Tài khoản**: **Bình thường**, **Chưa �
 |---|---|---|---|
 | 1 | Đăng nhập `quantri`, vào **Tài khoản**, bấm **Cấp tài khoản của Ban** | Hiện phần **Cấp tài khoản của Ban** | ☐ |
 | 2 | Điền một tên đăng nhập mới (ví dụ `thu_thamdinh`), họ tên, chọn **Quyền** là **Thẩm định**, bấm **Cấp tài khoản** | Hiện **Mật khẩu tạm** của tài khoản vừa tạo. Có dòng **Lưu ý: Mật khẩu tạm chỉ hiện một lần** | ☐ |
-| 3 | Bấm **Đã ghi lại, ẩn mật khẩu**. Đăng xuất, đăng nhập bằng tài khoản vừa tạo | Hiện trang **Đổi mật khẩu** (lần đầu). Sau khi đổi, vào trang **Tổng quan** với dòng **Trang Tổng quan sẽ có ở đợt 5.** | ☐ |
+| 3 | Bấm **Đã ghi lại, ẩn mật khẩu**. Đăng xuất, đăng nhập bằng tài khoản vừa tạo | Hiện trang **Đổi mật khẩu** (lần đầu). Sau khi đổi, vào trang **Tổng quan**. Phòng 2 và Lãnh đạo thấy trang này có số liệu tổng hợp (bản đợt 5 trở lên); đơn vị và quản trị không vào được | ☐ |
 | 4 | Thử gõ `/quan-tri` | Hiện **Không có quyền** | ☐ |
 
 ### B6. Nhật ký ghi lại thao tác và không sửa, xóa được
