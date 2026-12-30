@@ -170,7 +170,7 @@ function NoiDung({
       )}
       {m.coTheTrung.length === 0 && m.coTheTrungChuaDoHet && (
         <ThongBao loai="luu-y">
-          Danh mục rất lớn nên máy mới dò được một phần. Danh sách trên đây có thể chưa đủ.
+          Danh mục rất lớn nên máy mới dò được một phần và chưa thấy mục nào có thể trùng.
         </ThongBao>
       )}
       {m.giuRiengVoi.length > 0 && (

@@ -20,8 +20,7 @@ import {
 import type { HangSoLieuHoSo, HoSoDonVi } from '@/core/kieu';
 import { hienNgay } from '@/core/ngay';
 import { tenKy, TEN_LOAI_TAI_SAN, TEN_TINH_TRANG_KHAI, TEN_TRANG_THAI_BAO_CAO } from '@/core/nhan';
-import { hienSoTuTinh } from '@/components/bao-cao/bieu';
-import { chuSo, useThamSo } from './chung';
+import { chuSo, phanTram, useThamSo } from './chung';
 
 export function useHoSo(donViId: number) {
   const { tham } = useThamSo();
@@ -43,44 +42,50 @@ export function KeHoachVaTep({ d }: { d: HoSoDonVi }) {
   };
   const coTep = d.cacQuy.filter((q) => q.tep);
   return (
-    <section className="khoi chong-khoi" aria-labelledby="ke-hoach">
+    <section className="khoi" aria-labelledby="ke-hoach">
       <h2 id="ke-hoach">Kế hoạch và tệp báo cáo</h2>
-      {d.keHoach ? (
-        <>
-          <p>
-            {d.keHoach.viec.nhiemVu.tenRutGon ?? d.keHoach.viec.nhiemVu.noiDung}: <NhanViec v={d.keHoach.viec} />
+      <div className="chong-khoi">
+        {d.keHoach ? (
+          <>
+            <p>
+              {d.keHoach.viec.nhiemVu.tenRutGon ?? d.keHoach.viec.nhiemVu.noiDung}: <NhanViec v={d.keHoach.viec} />
+            </p>
+            <DanhSachMinhChung
+              chiXem
+              dong={d.keHoach.minhChung.map((m) => ({
+                id: String(m.id),
+                loai: m.loai,
+                soVanBan: m.soVanBan ?? undefined,
+                ngayVanBan: m.ngayVanBan ? hienNgay(m.ngayVanBan) : undefined,
+                trichYeu: m.trichYeu ?? undefined,
+                tenTep: m.tep?.tenGoc,
+                dungLuong: m.tep ? chuDungLuong(m.tep.kichThuoc) : undefined,
+              }))}
+              onTai={(id) => {
+                const tep = d.keHoach?.minhChung.find((m) => String(m.id) === id)?.tep;
+                if (tep) tai(tep.id, tep.tenGoc);
+              }}
+            />
+          </>
+        ) : (
+          <p>Đơn vị không có việc ban hành kế hoạch.</p>
+        )}
+        <h3>Tệp báo cáo quý{d.nam ? ` năm ${d.nam}` : ''}</h3>
+        {coTep.length === 0 && <p className="bang-rong">Chưa có tệp báo cáo nào.</p>}
+        {coTep.map((q) => (
+          <p key={q.ky.id}>
+            <Nut onClick={() => tai(q.tep!.id, q.tep!.tenGoc)}>Tải tệp {tenKy(q.ky)}</Nut>
           </p>
-          <DanhSachMinhChung
-            chiXem
-            dong={d.keHoach.minhChung.map((m) => ({
-              id: String(m.id),
-              loai: m.loai,
-              soVanBan: m.soVanBan ?? undefined,
-              ngayVanBan: m.ngayVanBan ? hienNgay(m.ngayVanBan) : undefined,
-              trichYeu: m.trichYeu ?? undefined,
-              tenTep: m.tep?.tenGoc,
-              dungLuong: m.tep ? chuDungLuong(m.tep.kichThuoc) : undefined,
-            }))}
-            onTai={(id) => {
-              const tep = d.keHoach?.minhChung.find((m) => String(m.id) === id)?.tep;
-              if (tep) tai(tep.id, tep.tenGoc);
-            }}
-          />
-        </>
-      ) : (
-        <p>Đơn vị không có việc ban hành kế hoạch.</p>
-      )}
-      <h3>Tệp báo cáo quý{d.nam ? ` năm ${d.nam}` : ''}</h3>
-      {coTep.length === 0 && <p className="bang-rong">Chưa có tệp báo cáo nào.</p>}
-      {coTep.map((q) => (
-        <p key={q.ky.id}>
-          <Nut onClick={() => tai(q.tep!.id, q.tep!.tenGoc)}>Tải tệp {tenKy(q.ky)}</Nut>
-        </p>
-      ))}
-      {loi && <ThongBao loai="loi">{loi}</ThongBao>}
+        ))}
+        {loi && <ThongBao loai="loi">{loi}</ThongBao>}
+      </div>
     </section>
   );
 }
+
+/** Số tự tính có thể âm. */
+const chuCoDau = (n: number | null, kieu: string): string | null =>
+  n === null ? null : (n < 0 ? '\u2212' : '') + chuSo(Math.abs(n), kieu);
 
 /** Mức giữa có thể lẻ nửa đơn vị. */
 const chuMucGiua = (n: number | null, kieu: string): string | null =>
@@ -98,95 +103,134 @@ export function SoLieuCacQuy({ q }: { q: TruyVan }) {
       cac: h.cac.map((v) => chuSo(v, h.chiTieu.kieu)),
       tuDauNam: chuSo(h.tuDauNam, h.chiTieu.kieu),
       mucGiua: chuMucGiua(h.mucGiua, h.chiTieu.kieu),
-      tinhDen: h.tuDauNam === null ? null : d.soLieu?.tinhDen,
     }));
+  const nhanTuDauNam = d.soLieu?.tinhDen ? `Từ đầu năm (tính đến ${d.soLieu.tinhDen})` : 'Từ đầu năm';
   const GHI_CHU = 'Mức giữa tính trên các đơn vị cùng loại đã có báo cáo được xác nhận trong năm; chỉ để tham khảo.';
   return (
-    <section className="khoi chong-khoi" aria-labelledby="so-lieu-quy">
+    <section className="khoi" aria-labelledby="so-lieu-quy">
       <h2 id="so-lieu-quy">Số liệu các quý</h2>
-      {d.cacNam.length > 0 && (
-        <OChon nhan="Năm" value={d.nam ?? ''} onChange={(e) => dat({ nam: e.target.value })}>
-          {d.cacNam.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </OChon>
-      )}
-      {d.nam === null ? (
-        <p>Chưa có kỳ báo cáo quý nào.</p>
-      ) : !d.soLieu ? (
-        <p>Đơn vị này không phải nhập số liệu.</p>
-      ) : (
-        <>
-          <BangSoLieuCacQuy quy={nhanQuy} hang={hang(d.soLieu.chung)} ghiChu={GHI_CHU} />
-          {d.soLieu.rieng.length > 0 && (
-            <>
-              <h3>Số riêng của đơn vị</h3>
-              <BangSoLieuCacQuy quy={nhanQuy} hang={hang(d.soLieu.rieng)} />
-            </>
-          )}
-          <h3>Số hệ thống tự tính</h3>
-          <BangSoLieuCacQuy
-            quy={nhanQuy}
-            hang={d.soLieu.tuTinh.map((h) => ({
-              nhan: h.kieu === 'TIEN' ? `${h.ten} (triệu đồng)` : h.ten,
-              cac: h.cac.map((s) => {
-                if (!s) return null;
-                const chu = hienSoTuTinh(s);
-                return chu && s.tamTinhVi.length > 0 ? `${chu} (tạm tính)` : chu;
-              }),
-              tuDauNam: chuSo(h.tuDauNam, h.kieu),
-              mucGiua: chuMucGiua(h.mucGiua, h.kieu),
-            }))}
-          />
-        </>
-      )}
+      <div className="chong-khoi">
+        {d.cacNam.length > 0 && (
+          <OChon nhan="Năm" value={d.nam ?? ''} onChange={(e) => dat({ nam: e.target.value })}>
+            {d.cacNam.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </OChon>
+        )}
+        {d.nam === null ? (
+          <p>Chưa có kỳ báo cáo quý nào.</p>
+        ) : !d.soLieu ? (
+          <p>Đơn vị này không phải nhập số liệu.</p>
+        ) : (
+          <>
+            <BangSoLieuCacQuy nhanTuDauNam={nhanTuDauNam} quy={nhanQuy} hang={hang(d.soLieu.chung)} ghiChu={GHI_CHU} />
+            {d.soLieu.rieng.length > 0 && (
+              <>
+                <h3>Số riêng của đơn vị</h3>
+                <BangSoLieuCacQuy nhanTuDauNam={nhanTuDauNam} quy={nhanQuy} hang={hang(d.soLieu.rieng)} />
+              </>
+            )}
+            <h3>Số hệ thống tự tính</h3>
+            <BangSoLieuCacQuy
+              nhanTuDauNam={nhanTuDauNam}
+              quy={nhanQuy}
+              hang={d.soLieu.tuTinh.map((h) => ({
+                nhan: h.kieu === 'TIEN' ? `${h.ten} (triệu đồng)` : h.ten,
+                cac: h.cac.map((s) => {
+                  if (!s) return null;
+                  if (s.chuaTinhDuocVi !== null) return 'Chưa tính được';
+                  // Đơn vị đã ghi ở tên hàng. Tỷ lệ không có giaTri mà có tử số, mẫu số.
+                  const chu = s.kieu === 'TY_LE' ? (s.tyLe && phanTram(s.tyLe)) : chuCoDau(s.giaTri, s.kieu);
+                  return chu && s.tamTinhVi.length > 0 ? `${chu} (tạm tính)` : chu;
+                }),
+                tuDauNam: chuCoDau(h.tuDauNam, h.kieu),
+                mucGiua: chuMucGiua(h.mucGiua, h.kieu),
+              }))}
+            />
+            <LyDoTuTinh d={d} />
+          </>
+        )}
+      </div>
     </section>
+  );
+}
+
+/** Ô "tạm tính" hay "Chưa tính được": lý do nằm ở báo cáo quý, mở ngay trên trang này. */
+function LyDoTuTinh({ d }: { d: HoSoDonVi }) {
+  const { tham } = useThamSo();
+  const canXem = d.cacQuy.filter((q, i) =>
+    d.soLieu?.tuTinh.some((h) => {
+      const s = h.cac[i];
+      return s && (s.chuaTinhDuocVi !== null || s.tamTinhVi.length > 0);
+    }),
+  );
+  if (canXem.length === 0) return null;
+  const toi = (kyId: number) => {
+    const p = new URLSearchParams(tham);
+    p.set('baoCao', String(kyId));
+    return `?${p}`;
+  };
+  return (
+    <div>
+      <p>Lý do xem ở báo cáo quý của đơn vị.</p>
+      {canXem.map((q) => (
+        <p key={q.ky.id}>
+          <Link className="lien-ket-dong" to={toi(q.ky.id)} replace state={{ toiBaoCao: true }}>
+            Xem báo cáo {tenKy(q.ky)}
+          </Link>
+        </p>
+      ))}
+    </div>
   );
 }
 
 export function ViecThuongXuyen({ d }: { d: HoSoDonVi }) {
   if (d.viecThuongXuyen.length === 0 || d.cacQuy.length === 0) return null;
   return (
-    <section className="khoi chong-khoi" aria-labelledby="viec-thuong-xuyen">
+    <section className="khoi" aria-labelledby="viec-thuong-xuyen">
       <h2 id="viec-thuong-xuyen">Việc mỗi quý, mỗi năm</h2>
-      <BangSoTongHop
-        tieu={`Tình hình báo cáo từng việc, năm ${d.nam}`}
-        cot={d.cacQuy.map((x) => tenKy(x.ky))}
-        dong={d.viecThuongXuyen.map((v) => ({
-          nhan: `${v.nhiemVu.ma}. ${v.nhiemVu.tenRutGon ?? v.nhiemVu.noiDung}`,
-          o: v.cac.map((c) => ({ chu: c === null ? null : c ? 'Đã báo cáo' : 'Chưa báo cáo', nhanRong: '–' })),
-        }))}
-      />
+      <div className="chong-khoi">
+        <BangSoTongHop
+          tieu={`Tình hình báo cáo từng việc, năm ${d.nam}`}
+          cot={d.cacQuy.map((x) => tenKy(x.ky))}
+          dong={d.viecThuongXuyen.map((v) => ({
+            nhan: `${v.nhiemVu.ma}. ${v.nhiemVu.tenRutGon ?? v.nhiemVu.noiDung}`,
+            o: v.cac.map((c) => ({ chu: c === null ? null : c ? 'Đã báo cáo' : 'Chưa báo cáo', nhanRong: '–' })),
+          }))}
+        />
+      </div>
     </section>
   );
 }
 
 export function TaiSanCuaHoSo({ d }: { d: HoSoDonVi }) {
   return (
-    <section className="khoi chong-khoi" aria-labelledby="tai-san-don-vi">
+    <section className="khoi" aria-labelledby="tai-san-don-vi">
       <h2 id="tai-san-don-vi">Dự án, nhà đất</h2>
-      {d.taiSan.map((t) => {
-        const so = bonSo(t.dem, chuaKhai(t.tinhTrangKhai));
-        return (
-          <div key={t.loai}>
-            <BonSoTaiSan
-              tieu={TEN_LOAI_TAI_SAN[t.loai]}
-              tong={so.tong}
-              chuaCoPhuongAn={so.chuaCoPhuongAn}
-              daCoPhuongAn={so.daCoPhuongAn}
-              xongXuLy={so.xongXuLy}
-            />
-            <p>
-              {TEN_TINH_TRANG_KHAI[t.tinhTrangKhai]}.{t.dem.quaHan > 0 && ` Quá hạn xử lý: ${t.dem.quaHan} mục.`}{' '}
-              <Link className="lien-ket-dong" to={`${GOC_BAN}?loai=${t.loai}&donViId=${d.donVi.id}`}>
-                Xem các mục: {TEN_LOAI_TAI_SAN[t.loai].toLowerCase()}
-              </Link>
-            </p>
-          </div>
-        );
-      })}
+      <div className="chong-khoi">
+        {d.taiSan.map((t) => {
+          const so = bonSo(t.dem, chuaKhai(t.tinhTrangKhai));
+          return (
+            <div key={t.loai}>
+              <BonSoTaiSan
+                tieu={TEN_LOAI_TAI_SAN[t.loai]}
+                tong={so.tong}
+                chuaCoPhuongAn={so.chuaCoPhuongAn}
+                daCoPhuongAn={so.daCoPhuongAn}
+                xongXuLy={so.xongXuLy}
+              />
+              <p>
+                {TEN_TINH_TRANG_KHAI[t.tinhTrangKhai]}.{t.dem.quaHan > 0 && ` Quá hạn xử lý: ${t.dem.quaHan} mục.`}{' '}
+                <Link className="lien-ket-dong" to={`${GOC_BAN}?loai=${t.loai}&donViId=${d.donVi.id}`}>
+                  Xem các mục: {TEN_LOAI_TAI_SAN[t.loai].toLowerCase()}
+                </Link>
+              </p>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

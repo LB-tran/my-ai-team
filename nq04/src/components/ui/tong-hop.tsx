@@ -6,12 +6,12 @@
 
    Thành phần và props chính:
    - SoLienKet(chu, khoa?, renderLienKet?, nhanRong?): số một ô; chu null hiện nhanRong ("–" mặc định).
-   - ThanhTienDo(tieu, kieu?: "NHIEU" | "HAI_DOAN" | "NHAC_QUY_IV", nhom[{ma, nhan, so, khoa?}], tong?, nhanPhai?{chu, khoa?}, cau?, renderLienKet?).
+   - ThanhTienDo(tieu?, nhanPhu?, kieu?: "NHIEU" | "HAI_DOAN" | "NHAC_QUY_IV", nhom[{ma, nhan, so, khoa?}], tong?, nhanPhai?{chu, khoa?}, cau?, renderLienKet?). Bỏ tieu thì thanh nằm dưới tiêu đề của thanh trước.
    - BieuDoCotQuy(quy[{nhan, gia, chu, khoa?}], cauSoSanh?, renderLienKet?).
    - DaiLoaiDonVi(loai[{ten, gia, chu, khoa?, dongPhu?}], renderLienKet?).
    - BangSoTongHop(tieu, cot[], dong[{nhan, o[{chu, khoa?, nhanRong?}]}], cong?, renderLienKet?): bảng đếm (9.1, 9.2).
-   - BangTungDonVi(cot[], dong[{id, ten, loai, o[{chu, muc, cao, khoa?}], tinhTrang}], cong[{chu, khoa?}], renderLienKet?, renderTen?, ghiChuCong?, ghiChu?).
-   - ChuThichDamNhat().
+   - BangTungDonVi(cot[], cotDayDu?[], dong[{id, ten, loai, o[{chu, muc, cao, khoa?}], tinhTrang, khongSo?}], cong[{chu, khoa?}], nhanCong?, renderLienKet?, renderTen?, ghiChuCong?, ghiChu?). Điện thoại dùng danh sách thu gọn.
+   - ChuThichDamNhat({gon?}).
    - KhoiDanhSachDonVi(tieu, con?, cot?[], cong?, dong[{id, ten, loai, phan?: (string|null)[] | string, tenLienKet?, lienKetPhu?}], rong?, quayLai?).
    - KhoiKhoKhanDeXuat(dong[{id, ten, loai, tinhTrang, khoKhan, deXuat, tenLienKet?}]).
    - VongTinhHinhBaoCao(doan[{ma, nhan, so, khoa?}], giua, renderLienKet?): vòng kiểu mặt trống, bốn đoạn.
@@ -54,7 +54,10 @@ function lopMa(ma: string): string {
 }
 
 export interface ThanhTienDoProps {
-  tieu: string;
+  /* Bỏ trống (undefined) khi thanh này nằm dưới tiêu đề của thanh trước, ví dụ việc vừa có thời hạn vừa mỗi quý. */
+  tieu?: string;
+  /* Nhãn nhỏ phía trên thanh khi không có tiêu đề riêng, ví dụ "Việc có thời hạn" hoặc "Việc mỗi quý". */
+  nhanPhu?: string;
   kieu?: "NHIEU" | "HAI_DOAN" | "NHAC_QUY_IV";
   nhom: { ma: string; nhan: string; so: number | null; khoa?: string | null }[];
   tong?: number;
@@ -63,11 +66,13 @@ export interface ThanhTienDoProps {
   renderLienKet?: RenderLienKet;
 }
 
-export function ThanhTienDo({ tieu, kieu = "NHIEU", nhom, tong, nhanPhai, cau, renderLienKet }: ThanhTienDoProps) {
+export function ThanhTienDo({ tieu, nhanPhu, kieu = "NHIEU", nhom, tong, nhanPhai, cau, renderLienKet }: ThanhTienDoProps) {
+  const coTieu = tieu !== undefined;
   if (kieu === "NHAC_QUY_IV") {
     return (
       <figure className="thanh-tien-do">
-        <figcaption className="thanh-tien-do__tieu">{tieu}</figcaption>
+        {coTieu && <figcaption className="thanh-tien-do__tieu">{tieu}</figcaption>}
+        {!coTieu && nhanPhu && <p className="thanh-tien-do__nhan-phu">{nhanPhu}</p>}
         <p className="thanh-tien-do__nhac">Nhắc ở quý IV.</p>
       </figure>
     );
@@ -75,17 +80,27 @@ export function ThanhTienDo({ tieu, kieu = "NHIEU", nhom, tong, nhanPhai, cau, r
   const tongSo = nhom.reduce((s, n) => s + (n.so ?? 0), 0) || 1;
   let x = 0;
   return (
-    <figure className="thanh-tien-do">
-      <figcaption className="thanh-tien-do__tieu">
-        {tieu}
-        {tong !== undefined && <>: {soVi(tong)} việc</>}
-        {nhanPhai && (
-          <span className="thanh-tien-do__phai">
-            {" "}
-            <SoLienKet chu={nhanPhai.chu} khoa={nhanPhai.khoa} renderLienKet={renderLienKet} />
-          </span>
-        )}
-      </figcaption>
+    <figure className={ghepLop("thanh-tien-do", !coTieu && "thanh-tien-do--tiep")}>
+      {coTieu ? (
+        <figcaption className="thanh-tien-do__tieu">
+          {tieu}
+          {tong !== undefined && <>: {soVi(tong)} việc</>}
+          {nhanPhai && (
+            <span className="thanh-tien-do__phai">
+              {" "}
+              <SoLienKet chu={nhanPhai.chu} khoa={nhanPhai.khoa} renderLienKet={renderLienKet} />
+            </span>
+          )}
+        </figcaption>
+      ) : (
+        (nhanPhu || tong !== undefined) && (
+          <p className="thanh-tien-do__nhan-phu">
+            {nhanPhu}
+            {tong !== undefined && <>{nhanPhu ? ": " : ""}{soVi(tong)} việc</>}
+          </p>
+        )
+      )}
+      {coTieu && nhanPhu && <p className="thanh-tien-do__nhan-phu">{nhanPhu}</p>}
       <svg className="thanh-tien-do__hinh" viewBox="0 0 1000 16" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {nhom.map((n) => {
           if (n.so === null || n.so === 0) return null;
@@ -99,7 +114,7 @@ export function ThanhTienDo({ tieu, kieu = "NHIEU", nhom, tong, nhanPhai, cau, r
         {nhom.map((n) => (
           <li key={n.ma}>
             <span className={`thanh-tien-do__o thanh-tien-do__o--${lopMa(n.ma)}`} aria-hidden="true" />
-            {n.nhan}:{" "}
+            {n.nhan}:{"\u00A0\u2060"}
             <SoLienKet chu={n.so === null ? null : soVi(n.so)} khoa={n.khoa} renderLienKet={renderLienKet} nhanRong="Chưa có số liệu" />
           </li>
         ))}
@@ -119,27 +134,25 @@ const CAO_COT = 120;
 
 export function BieuDoCotQuy({ quy, cauSoSanh, renderLienKet }: BieuDoCotQuyProps) {
   const max = Math.max(1, ...quy.map((q) => q.gia ?? 0));
-  const rong = 1000 / Math.max(1, quy.length);
   return (
     <figure className="bieu-do-cot">
       <div className="bieu-do-cot__doc">
-        <svg className="bieu-do-cot__hinh" viewBox={`0 0 1000 ${CAO_COT}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          {quy.map((q, i) => {
-            if (q.gia === null) return null;
-            const h = Math.round((q.gia / max) * (CAO_COT - 4));
-            return <rect key={q.nhan} className="bieu-do-cot__cot" x={i * rong + rong * 0.2} y={CAO_COT - h} width={rong * 0.6} height={h} />;
-          })}
-        </svg>
-        <div className="bieu-do-cot__hang">
-          {quy.map((q) => (
+        {quy.map((q) => {
+          /* Mỗi quý là một cột cùng cấu trúc (hình, số, nhãn) nên chân cột và nhãn luôn thẳng hàng. */
+          const h = q.gia === null ? 0 : Math.round((q.gia / max) * (CAO_COT - 4));
+          return (
             <div className="bieu-do-cot__o" key={q.nhan}>
+              <svg className="bieu-do-cot__hinh" viewBox={`0 0 64 ${CAO_COT}`} aria-hidden="true" focusable="false">
+                {h > 0 && <rect className="bieu-do-cot__cot" x="10" y={CAO_COT - h} width="44" height={h} />}
+                <rect className="bieu-do-cot__chan" x="0" y={CAO_COT - 1} width="64" height="1" />
+              </svg>
               <span className="bieu-do-cot__so">
                 <SoLienKet chu={q.chu} khoa={q.khoa} renderLienKet={renderLienKet} nhanRong="–" />
               </span>
               <span className="bieu-do-cot__nhan">{q.nhan}</span>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
       <div className="bieu-do-cot__ngang">
         {quy.map((q) => (
@@ -185,15 +198,20 @@ export function DaiLoaiDonVi({ loai, renderLienKet }: DaiLoaiDonViProps) {
 export interface BangSoTongHopProps {
   tieu: string;
   cot: string[];
-  dong: { nhan: string; o: { chu: string | null; khoa?: string | null; nhanRong?: string }[] }[];
+  /* tomTat: câu tóm tắt của dòng trên điện thoại khi gonTrenDienThoai (ví dụ "12 đơn vị, 7 chưa nộp"). */
+  dong: { nhan: string; tomTat?: string; o: { chu: string | null; khoa?: string | null; nhanRong?: string }[] }[];
   cong?: { chu: string | null; khoa?: string | null }[];
+  /* Nhãn dòng cộng do người gọi truyền; mặc định "Cộng". */
+  nhanCong?: string;
+  /* Dưới 720px: mỗi dòng là một khối đóng sẵn (summary: nhãn và tomTat), mở ra thấy các cặp nhãn, số. Không đặt liên kết trong summary. */
+  gonTrenDienThoai?: boolean;
   renderLienKet?: RenderLienKet;
 }
 
-export function BangSoTongHop({ tieu, cot, dong, cong, renderLienKet }: BangSoTongHopProps) {
+export function BangSoTongHop({ tieu, cot, dong, cong, nhanCong = "Cộng", gonTrenDienThoai = false, renderLienKet }: BangSoTongHopProps) {
   return (
     <div className="bang-tong-hop-wrap">
-      <table className="bang-tong-hop bang-so-tong-hop">
+      <table className={ghepLop("bang-tong-hop bang-so-tong-hop", gonTrenDienThoai && "bang-tong-ban")}>
         <caption>{tieu}</caption>
         <thead>
           <tr>
@@ -220,16 +238,53 @@ export function BangSoTongHop({ tieu, cot, dong, cong, renderLienKet }: BangSoTo
         {cong && (
           <tfoot>
             <tr>
-              <th scope="row">Cộng (báo cáo đã xác nhận)</th>
+              <th scope="row">{nhanCong}</th>
               {cong.map((c, i) => (
                 <td key={i} data-nhan={cot[i] ?? ""}>
-                  <SoLienKet chu={c.chu} khoa={c.khoa} renderLienKet={renderLienKet} />
+                  <SoLienKet chu={c.chu} khoa={c.khoa} renderLienKet={renderLienKet} nhanRong="Chưa có số liệu" />
                 </td>
               ))}
             </tr>
           </tfoot>
         )}
       </table>
+      {gonTrenDienThoai && (
+        <div className="bang-so-dt">
+          {dong.map((d) => (
+            <details className="bang-so-dt__dv" key={d.nhan}>
+              <summary>
+                <span className="bang-so-dt__nhan">{d.nhan}</span>
+                {d.tomTat && <span className="bang-so-dt__tom">{d.tomTat}</span>}
+              </summary>
+              <dl className="bang-so-dt__cap">
+                {d.o.map((o, i) => (
+                  <div key={i}>
+                    <dt>{cot[i] ?? ""}</dt>
+                    <dd>
+                      <SoLienKet chu={o.chu} khoa={o.khoa} renderLienKet={renderLienKet} nhanRong={o.nhanRong} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ))}
+          {cong && (
+            <div className="bang-so-dt__cong">
+              <p className="bang-so-dt__tieu">{nhanCong}</p>
+              <dl className="bang-so-dt__cap">
+                {cong.map((c, i) => (
+                  <div key={i}>
+                    <dt>{cot[i] ?? ""}</dt>
+                    <dd>
+                      <SoLienKet chu={c.chu} khoa={c.khoa} renderLienKet={renderLienKet} nhanRong="Chưa có số liệu" />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -246,20 +301,54 @@ function Vach({ muc }: { muc: 0 | 1 | 2 | 3 }) {
   );
 }
 
+export type OTungDonVi = { chu: string | null; muc: 0 | 1 | 2 | 3; cao: boolean; khoa?: string | null };
+
 export interface BangTungDonViProps {
   cot: string[];
-  dong: { id: number; ten: string; loai: string; o: { chu: string | null; muc: 0 | 1 | 2 | 3; cao: boolean; khoa?: string | null }[]; tinhTrang: string }[];
+  /* Tên đầy đủ của từng cột, ví dụ "S01. Cuộc kiểm tra, giám sát": nhãn trên điện thoại. Mặc định là cot. */
+  cotDayDu?: string[];
+  dong: {
+    id: number;
+    ten: string;
+    loai: string;
+    o: OTungDonVi[];
+    tinhTrang: string;
+    /* Chưa nộp hoặc đang bị trả lại: không có số, các ô gộp thành một chữ (ví dụ "Chưa nộp báo cáo"). Khi có, o bị bỏ qua. */
+    khongSo?: string;
+  }[];
   cong: { chu: string | null; khoa?: string | null }[];
+  /* Nhãn dòng cộng do người gọi truyền; mặc định "Cộng". */
+  nhanCong?: string;
   renderLienKet?: RenderLienKet;
   renderTen?: (id: number, ten: string) => ReactNode;
   ghiChuCong?: string;
   ghiChu?: string;
 }
 
-export function BangTungDonVi({ cot, dong, cong, renderLienKet, renderTen, ghiChuCong, ghiChu }: BangTungDonViProps) {
+function OSoTungDonVi({ o, renderLienKet }: { o: OTungDonVi; renderLienKet?: RenderLienKet }) {
+  if (o.chu === null) {
+    return (
+      <span className="so-chua">
+        –<span className="sr-only"> Chưa có số liệu</span>
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="o-tong__so">
+        <SoLienKet chu={o.chu} khoa={o.khoa} renderLienKet={renderLienKet} />
+      </span>
+      <Vach muc={o.muc} />
+    </>
+  );
+}
+
+export function BangTungDonVi({ cot, cotDayDu, dong, cong, nhanCong = "Cộng", renderLienKet, renderTen, ghiChuCong, ghiChu }: BangTungDonViProps) {
+  const nhan = (i: number) => cotDayDu?.[i] ?? cot[i] ?? "";
   return (
     <div className="bang-tong-hop-wrap">
-      <table className="bang-tong-hop">
+      {/* Bảng cho màn hình từ 720px; điện thoại dùng danh sách thu gọn bên dưới (cùng dữ liệu). */}
+      <table className="bang-tong-hop bang-tong-ban">
         <caption>Bảng từng đơn vị</caption>
         <thead>
           <tr>
@@ -276,55 +365,93 @@ export function BangTungDonVi({ cot, dong, cong, renderLienKet, renderTen, ghiCh
         <tbody>
           {dong.map((d) => (
             <tr key={d.id}>
-              <th scope="row" data-nhan="Đơn vị">
-                {renderTen ? renderTen(d.id, d.ten) : d.ten}
-              </th>
-              <td data-nhan="Loại">{d.loai}</td>
-              {d.o.map((o, i) => (
-                <td key={i} data-nhan={cot[i] ?? ""} className={ghepLop("o-tong", `o-tong--${o.muc}`, o.cao && "o-tong--cao")}>
-                  {o.chu === null ? (
-                    <span className="so-chua">
-                      – <span className="so-chua-chu">Chưa có số liệu</span>
-                    </span>
-                  ) : (
-                    <>
-                      <span className="o-tong__so">
-                        <SoLienKet chu={o.chu} khoa={o.khoa} renderLienKet={renderLienKet} />
-                      </span>
-                      <Vach muc={o.muc} />
-                    </>
-                  )}
-                  {o.cao && <span className="o-tong__cao">! Cao bất thường</span>}
+              <th scope="row">{renderTen ? renderTen(d.id, d.ten) : d.ten}</th>
+              <td>{d.loai}</td>
+              {d.khongSo ? (
+                <td colSpan={cot.length} className="bang-tong-hop__khong-so">
+                  {d.khongSo}
                 </td>
-              ))}
-              <td data-nhan="Tình trạng báo cáo">{d.tinhTrang}</td>
+              ) : (
+                d.o.map((o, i) => (
+                  <td key={i} className={ghepLop("o-tong", `o-tong--${o.muc}`, o.cao && "o-tong--cao")}>
+                    <OSoTungDonVi o={o} renderLienKet={renderLienKet} />
+                    {o.cao && <span className="o-tong__cao">! Cao bất thường</span>}
+                  </td>
+                ))
+              )}
+              <td>{d.tinhTrang}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" data-nhan="">
-              Cộng (báo cáo đã xác nhận)
-            </th>
-            <td data-nhan="Loại" />
+            <th scope="row">{nhanCong}</th>
+            <td />
             {cong.map((c, i) => (
-              <td key={i} data-nhan={cot[i] ?? ""} className="o-tong-cong">
-                <SoLienKet chu={c.chu} khoa={c.khoa} renderLienKet={renderLienKet} />
+              <td key={i} className="o-tong-cong">
+                <SoLienKet chu={c.chu} khoa={c.khoa} renderLienKet={renderLienKet} nhanRong="Chưa có số liệu" />
               </td>
             ))}
-            <td data-nhan="Tình trạng báo cáo" />
+            <td />
           </tr>
         </tfoot>
       </table>
+      <div className="bang-tong-dt">
+        {dong.map((d) => (
+          <details className="bang-tong-dt__dv" key={d.id}>
+            <summary>
+              <span className="bang-tong-dt__ten">{d.ten}</span>
+              <span className="bang-tong-dt__loai">{d.loai}</span>
+              <span className="bang-tong-dt__tinh">{d.tinhTrang}</span>
+              {d.o.some((o) => o.cao) && <span className="o-tong__cao">! Cao bất thường</span>}
+            </summary>
+            <div className="bang-tong-dt__noi">
+              {renderTen && <p className="bang-tong-dt__lien">{renderTen(d.id, d.ten)}</p>}
+              {d.khongSo ? (
+                <p className="bang-tong-hop__khong-so">{d.khongSo}</p>
+              ) : (
+                <dl className="bang-tong-dt__so">
+                  {d.o.map((o, i) => (
+                    <div key={i} className={ghepLop("bang-tong-dt__o", `o-tong--${o.muc}`, o.cao && "o-tong--cao")}>
+                      <dt>{nhan(i)}</dt>
+                      <dd>
+                        <OSoTungDonVi o={o} renderLienKet={renderLienKet} />
+                        {o.cao && <span className="o-tong__cao">! Cao bất thường</span>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          </details>
+        ))}
+        <div className="bang-tong-dt__cong">
+          <p className="bang-tong-dt__tieu">{nhanCong}</p>
+          <dl className="bang-tong-dt__so">
+            {cong.map((c, i) => (
+              <div key={i} className="bang-tong-dt__o">
+                <dt>{nhan(i)}</dt>
+                <dd>
+                  <SoLienKet chu={c.chu} khoa={c.khoa} renderLienKet={renderLienKet} nhanRong="Chưa có số liệu" />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
       {ghiChuCong && <p className="bang-tong-hop__ghi">{ghiChuCong}</p>}
       {ghiChu && <p className="bang-tong-hop__ghi">{ghiChu}</p>}
     </div>
   );
 }
 
-export function ChuThichDamNhat() {
-  return (
+/* gon: đặt trong khối thu gọn "Ý nghĩa các cột" (mặc định đóng, mọi màn hình). */
+export function ChuThichDamNhat({ gon = false }: { gon?: boolean }) {
+  const danh = (
     <ul className="chu-thich-dam-nhat">
+      <li>
+        <span className="so-chua chu-thich-o">–</span> "–": chưa có số liệu.
+      </li>
       <li>
         <span className="o-tong o-tong--0 chu-thich-o">0</span> Không tô: số là 0, hoặc số lớn nhất của cột dưới 4.
       </li>
@@ -347,6 +474,13 @@ export function ChuThichDamNhat() {
         Ba vạch: trên 2/3 số lớn nhất. Ô cao bất thường không tính vào cột và có chữ "Cao bất thường".
       </li>
     </ul>
+  );
+  if (!gon) return danh;
+  return (
+    <details className="chu-thich-gon">
+      <summary>Ý nghĩa các cột</summary>
+      {danh}
+    </details>
   );
 }
 
@@ -472,13 +606,13 @@ export function VongTinhHinhBaoCao({
   renderLienKet?: RenderLienKet;
 }) {
   const tong = doan.reduce((s, d) => s + d.so, 0) || 1;
-  const chu = 2 * Math.PI * 60;
+  /* Bán kính nét 86, độ dày 18: lòng vòng rộng khoảng 64% chiều rộng, đủ cho "192/192". */
   let dauDoan = 0;
   return (
     <figure className="vong-tinh-hinh">
       <div className="vong-tinh-hinh__vung">
         <svg className="vong-tinh-hinh__hinh" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
-          <circle className="vong-tinh-hinh__ray" cx="120" cy="120" r="60" fill="none" strokeWidth="16" />
+          <circle className="vong-tinh-hinh__ray" cx="120" cy="120" r="86" fill="none" strokeWidth="18" />
           {doan.map((d) => {
             if (d.so === 0) return null;
             const doDai = d.so / tong;
@@ -488,9 +622,9 @@ export function VongTinhHinhBaoCao({
                 className={`vong-tinh-hinh__doan vong-tinh-hinh__doan--${lopMa(d.ma)}`}
                 cx="120"
                 cy="120"
-                r="60"
+                r="86"
                 fill="none"
-                strokeWidth="16"
+                strokeWidth="18"
                 pathLength={20}
                 strokeDasharray={`${doDai * 20} 20`}
                 strokeDashoffset={-dauDoan * 20}
@@ -500,7 +634,6 @@ export function VongTinhHinhBaoCao({
             dauDoan += doDai;
             return el;
           })}
-          <circle cx="120" cy="120" r={chu / (2 * Math.PI) - 8} fill="none" />
         </svg>
         <p className="vong-tinh-hinh__giua">{giua}</p>
       </div>
@@ -588,10 +721,13 @@ export function BangSoLieuCacQuy({
   quy,
   hang,
   ghiChu,
+  nhanTuDauNam = "Từ đầu năm",
 }: {
   quy: string[];
   hang: { nhan: string; cac: (string | null)[]; tuDauNam: string | null; mucGiua: string | null; tinhDen?: string | null }[];
   ghiChu?: string;
+  /* Nhãn cột "Từ đầu năm" (tiêu đề và data-nhan); mặc định "Từ đầu năm". */
+  nhanTuDauNam?: string;
 }) {
   return (
     <div className="bang-tong-hop-wrap">
@@ -599,20 +735,20 @@ export function BangSoLieuCacQuy({
         <caption>Số liệu các quý</caption>
         <thead>
           <tr>
-            <th scope="col">Ô số</th>
+            <th scope="col">Số liệu</th>
             {quy.map((q) => (
               <th scope="col" key={q}>
                 {q}
               </th>
             ))}
-            <th scope="col">Từ đầu năm</th>
+            <th scope="col">{nhanTuDauNam}</th>
             <th scope="col">Mức giữa đơn vị cùng loại</th>
           </tr>
         </thead>
         <tbody>
           {hang.map((h) => (
             <tr key={h.nhan}>
-              <th scope="row" data-nhan="Ô số">
+              <th scope="row" data-nhan="Số liệu">
                 {h.nhan}
               </th>
               {h.cac.map((c, i) => (
@@ -620,7 +756,7 @@ export function BangSoLieuCacQuy({
                   {c === null ? <span className="so-chua">–</span> : c}
                 </td>
               ))}
-              <td data-nhan="Từ đầu năm">
+              <td data-nhan={nhanTuDauNam}>
                 {h.tuDauNam ?? <span className="so-chua">–</span>}
                 {h.tinhDen && <span className="bang-tong-hop__ghi"> tính đến {h.tinhDen}</span>}
               </td>

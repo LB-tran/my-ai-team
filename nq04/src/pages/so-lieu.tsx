@@ -3,9 +3,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
-import { chuSo, o, phanTram, useLienKetSo, useThamSo } from '@/components/tong-hop/chung';
+import { chuSo, o, PhamViNhapSo, phanTram, useLienKetSo, useThamSo } from '@/components/tong-hop/chung';
 import { XuatBaoCao } from '@/components/tong-hop/xuat';
-import { BangSoTongHop, BieuDoCotQuy, CauSoLieuTongHop, ChonKyTongHop, DaiLoaiDonVi, OChon } from '@/components/ui';
+import { BangSoTongHop, BieuDoCotQuy, ChonKyTongHop, DaiLoaiDonVi, OChon } from '@/components/ui';
 import type { OTuTinhTongHop, SoLieuTongHop, SoTuTinhTongHop } from '@/core/kieu';
 import { tenKy, TEN_PHAM_VI_LOAI } from '@/core/nhan';
 
@@ -31,7 +31,7 @@ export function SoLieuPage() {
                 kyChon={d.ky.id}
                 onDoi={(id) => dat({ kyId: String(id) })}
               />
-              <CauSoLieuTongHop da={d.soDonViDaXacNhan} tong={d.tongSoDonVi} />
+              <PhamViNhapSo da={d.soDonViDaXacNhan} tong={d.tongSoDonVi} soO={d.cacChiTieu.length} />
             </>
           ) : (
             <p>Chưa có kỳ báo cáo quý nào.</p>
@@ -56,72 +56,79 @@ function NoiDung({ d }: { d: SoLieuTongHop }) {
   const n = d.noiDung;
   if (!n || !d.ky) return null;
   const kieu = d.chiTieu.kieu;
-  const cacLoai = [...n.theoLoai, n.toanTinh];
   return (
     <>
-      <section className="khoi chong-khoi" aria-labelledby="bieu-do-quy">
+      <section className="khoi" aria-labelledby="bieu-do-quy">
         <h2 id="bieu-do-quy">
           {d.chiTieu.ten} ({d.chiTieu.donViTinh}) theo quý
         </h2>
-        <BieuDoCotQuy
-          renderLienKet={lienKet}
-          quy={n.cotQuy.map((c) => ({ nhan: c.ten, gia: c.so.giaTri, ...o(c.so, kieu) }))}
-          cauSoSanh={n.cauSoSanh}
-        />
-        <BangSoTongHop
-          tieu="Số đơn vị đã xác nhận của từng quý"
-          renderLienKet={lienKet}
-          cot={n.cotQuy.map((c) => c.ten)}
-          dong={[{ nhan: 'Đơn vị', o: n.cotQuy.map((c) => o(c.soDonViDaXacNhan)) }]}
-        />
+        <div className="chong-khoi">
+          <BieuDoCotQuy
+            renderLienKet={lienKet}
+            quy={n.cotQuy.map((c) => ({ nhan: c.ten, gia: c.so.giaTri, ...o(c.so, kieu) }))}
+            cauSoSanh={n.cauSoSanh}
+          />
+          <BangSoTongHop
+            tieu="Số đơn vị đã xác nhận của từng quý"
+            renderLienKet={lienKet}
+            cot={n.cotQuy.map((c) => c.ten)}
+            dong={[{ nhan: 'Đơn vị', o: n.cotQuy.map((c) => o(c.soDonViDaXacNhan)) }]}
+          />
+        </div>
       </section>
-      <section className="khoi chong-khoi" aria-labelledby="theo-loai">
+      <section className="khoi" aria-labelledby="theo-loai">
         <h2 id="theo-loai">
           {tenKy(d.ky)} theo loại đơn vị
         </h2>
-        <DaiLoaiDonVi
-          renderLienKet={lienKet}
-          loai={n.theoLoai.map((l) => ({ ten: TEN_PHAM_VI_LOAI[l.loai], gia: l.so.giaTri, ...o(l.so, kieu) }))}
-        />
-        <BangSoTongHop
-          tieu={`${d.chiTieu.ten} (${d.chiTieu.donViTinh})`}
-          renderLienKet={lienKet}
-          cot={['Tổng số', 'Đơn vị có số', 'Đơn vị chưa có số liệu']}
-          dong={cacLoai.map((l) => ({
-            nhan: TEN_PHAM_VI_LOAI[l.loai],
-            o: [{ ...o(l.so, kieu), nhanRong: 'Chưa có số liệu' }, o(l.coSo), o(l.chuaCoSo)],
-          }))}
-        />
-        <p>
-          <Link className="lien-ket-dong" to={`/bang-don-vi?kyId=${d.ky.id}`}>
-            Xem bảng từng đơn vị
-          </Link>
-        </p>
+        <div className="chong-khoi">
+          <DaiLoaiDonVi
+            renderLienKet={lienKet}
+            loai={n.theoLoai.map((l) => ({ ten: TEN_PHAM_VI_LOAI[l.loai], gia: l.so.giaTri, ...o(l.so, kieu) }))}
+          />
+          <BangSoTongHop
+            tieu={`${d.chiTieu.ten} (${d.chiTieu.donViTinh})`}
+            renderLienKet={lienKet}
+            cot={['Tổng số', 'Đơn vị có số', 'Đơn vị chưa có số liệu']}
+            dong={n.theoLoai.map((l) => ({
+              nhan: TEN_PHAM_VI_LOAI[l.loai],
+              o: [{ ...o(l.so, kieu), nhanRong: 'Chưa có số liệu' }, o(l.coSo), o(l.chuaCoSo)],
+            }))}
+            cong={[o(n.toanTinh.so, kieu), o(n.toanTinh.coSo), o(n.toanTinh.chuaCoSo)]}
+            nhanCong="Cộng (báo cáo đã xác nhận)"
+          />
+          <p>
+            <Link className="lien-ket-dong" to={`/bang-don-vi?kyId=${d.ky.id}`}>
+              Xem bảng từng đơn vị
+            </Link>
+          </p>
+        </div>
       </section>
       <SoTuTinhKhoi ds={n.soTuTinh} />
-      <section className="khoi chong-khoi" aria-labelledby="ca-nam">
+      <section className="khoi" aria-labelledby="ca-nam">
         <h2 id="ca-nam">Cả năm {n.caNam.nam}</h2>
-        <p>{n.caNam.tinhDen ? `Tính đến ${n.caNam.tinhDen}.` : 'Chưa có báo cáo được xác nhận trong năm.'}</p>
-        <BangSoTongHop
-          tieu={`${d.chiTieu.ten} (${d.chiTieu.donViTinh}), từ đầu năm`}
-          renderLienKet={lienKet}
-          cot={[...n.caNam.theoLoai.map((l) => TEN_PHAM_VI_LOAI[l.loai]), TEN_PHAM_VI_LOAI.TAT_CA]}
-          dong={[
-            {
-              nhan: 'Từ đầu năm',
-              o: [...n.caNam.theoLoai.map((l) => l.so), n.caNam.toanTinh].map((s) => ({ ...o(s, kieu), nhanRong: 'Chưa có số liệu' })),
-            },
-          ]}
-        />
-        <BangSoTongHop
-          tieu="Số còn lại ở quý gần nhất đã xác nhận, không cộng dồn"
-          renderLienKet={lienKet}
-          cot={[TEN_PHAM_VI_LOAI.TAT_CA]}
-          dong={[
-            { nhan: 'Còn phải thu hồi (triệu đồng)', o: [{ ...o(n.caNam.conPhaiThuHoi, 'TIEN'), nhanRong: 'Chưa có số liệu' }] },
-            { nhan: 'Đơn còn tồn', o: [{ ...o(n.caNam.donTon), nhanRong: 'Chưa có số liệu' }] },
-          ]}
-        />
+        <div className="chong-khoi">
+          <p>{n.caNam.tinhDen ? `Tính đến ${n.caNam.tinhDen}.` : 'Chưa có báo cáo được xác nhận trong năm.'}</p>
+          <BangSoTongHop
+            tieu={`${d.chiTieu.ten} (${d.chiTieu.donViTinh}), từ đầu năm`}
+            renderLienKet={lienKet}
+            cot={[...n.caNam.theoLoai.map((l) => TEN_PHAM_VI_LOAI[l.loai]), TEN_PHAM_VI_LOAI.TAT_CA]}
+            dong={[
+              {
+                nhan: 'Từ đầu năm',
+                o: [...n.caNam.theoLoai.map((l) => l.so), n.caNam.toanTinh].map((s) => ({ ...o(s, kieu), nhanRong: 'Chưa có số liệu' })),
+              },
+            ]}
+          />
+          <BangSoTongHop
+            tieu="Số còn lại ở quý gần nhất đã xác nhận, không cộng dồn"
+            renderLienKet={lienKet}
+            cot={[TEN_PHAM_VI_LOAI.TAT_CA]}
+            dong={[
+              { nhan: 'Còn phải thu hồi (triệu đồng)', o: [{ ...o(n.caNam.conPhaiThuHoi, 'TIEN'), nhanRong: 'Chưa có số liệu' }] },
+              { nhan: 'Đơn còn tồn', o: [{ ...o(n.caNam.donTon), nhanRong: 'Chưa có số liệu' }] },
+            ]}
+          />
+        </div>
       </section>
     </>
   );
@@ -145,20 +152,22 @@ function SoTuTinhKhoi({ ds }: { ds: SoTuTinhTongHop[] }) {
   const nhan = (s: SoTuTinhTongHop) => (s.kieu === 'TIEN' ? `${s.ten} (triệu đồng)` : s.ten);
   const cot = [...(ds[0]?.theoLoai.map((l) => TEN_PHAM_VI_LOAI[l.loai]) ?? []), TEN_PHAM_VI_LOAI.TAT_CA];
   return (
-    <section className="khoi chong-khoi" aria-labelledby="tu-tinh">
+    <section className="khoi" aria-labelledby="tu-tinh">
       <h2 id="tu-tinh">Số hệ thống tự tính</h2>
-      <BangSoTongHop
-        tieu="Theo loại đơn vị"
-        renderLienKet={lienKet}
-        cot={cot}
-        dong={ds.map((s) => ({ nhan: nhan(s), o: [...s.theoLoai, s.toanTinh].map((x) => oTuTinh(s.kieu, x)) }))}
-      />
-      <BangSoTongHop
-        tieu="Số đơn vị tính được (cả tỉnh)"
-        renderLienKet={lienKet}
-        cot={['Tính được', 'Chưa tính được, không nằm trong tổng']}
-        dong={ds.map((s) => ({ nhan: s.ten, o: [o(s.toanTinh.daTinh), o(s.toanTinh.chuaTinhDuoc)] }))}
-      />
+      <div className="chong-khoi">
+        <BangSoTongHop
+          tieu="Theo loại đơn vị"
+          renderLienKet={lienKet}
+          cot={cot}
+          dong={ds.map((s) => ({ nhan: nhan(s), o: [...s.theoLoai, s.toanTinh].map((x) => oTuTinh(s.kieu, x)) }))}
+        />
+        <BangSoTongHop
+          tieu="Số đơn vị tính được (cả tỉnh)"
+          renderLienKet={lienKet}
+          cot={['Tính được', 'Chưa tính được, không nằm trong tổng']}
+          dong={ds.map((s) => ({ nhan: s.ten, o: [o(s.toanTinh.daTinh), o(s.toanTinh.chuaTinhDuoc)] }))}
+        />
+      </div>
     </section>
   );
 }

@@ -3,18 +3,17 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
-import { chuSo, lienKetDonVi, o, So, useLienKetSo, useThamSo } from '@/components/tong-hop/chung';
+import { chuSo, lienKetDonVi, o, PhamViNhapSo, So, useLienKetSo, useThamSo } from '@/components/tong-hop/chung';
 import {
   BangTungDonVi,
   BoLoc,
-  CauSoLieuTongHop,
   ChonKyTongHop,
   ChuThichDamNhat,
   OChon,
   OTimKiem,
 } from '@/components/ui';
 import { CAC_LOAI_DON_VI, CAC_LOC_BANG_DON_VI } from '@/core/kieu';
-import type { BangDonVi, LocBangDonVi } from '@/core/kieu';
+import type { BangDonVi, ChiTieu, LocBangDonVi, TinhTrangNop } from '@/core/kieu';
 import { tenKy, TEN_LOAI_DON_VI, TEN_TINH_TRANG_NOP } from '@/core/nhan';
 import { useTre } from '@/hooks/use-tre';
 
@@ -23,6 +22,14 @@ const TEN_LOC: Record<LocBangDonVi, string> = {
   CHUA_CO_SO_LIEU: 'Còn ô chưa có số liệu',
   CHUA_NOP: 'Chưa nộp báo cáo',
 };
+
+/** Đơn vị không có số để hiện: các ô gộp thành một câu. */
+const KHONG_SO: Partial<Record<TinhTrangNop, string>> = {
+  CHUA_NOP: 'Chưa nộp báo cáo',
+  TRA_LAI: 'Báo cáo đang bị trả lại',
+};
+
+const tenCot = (c: ChiTieu): string => `${c.ma}. ${c.ten} (${c.donViTinh})`;
 
 export function BangDonViPage() {
   const { tham, dat, soNguyen } = useThamSo();
@@ -86,23 +93,23 @@ export function BangDonViPage() {
             <p>Chưa có kỳ báo cáo quý nào.</p>
           ) : (
             <>
-              <CauSoLieuTongHop da={d.soDonViDaXacNhan} tong={d.tongSoDonVi} />
+              <PhamViNhapSo da={d.soDonViDaXacNhan} tong={d.tongSoDonVi} soO={d.cot.length} />
               {dangLoc && <p>Đang lọc. Dòng cộng là của cả tập theo loại đang chọn, không chỉ các dòng đang hiện.</p>}
               {d.dong.length === 0 && <p className="bang-rong">Không có đơn vị nào.</p>}
-              <section aria-labelledby="y-nghia-cot">
-                <h2 id="y-nghia-cot">Ý nghĩa các cột</h2>
+              <ChuThichDamNhat gon />
+              <details className="chu-thich-gon">
+                <summary>Tên đầy đủ các cột</summary>
                 <ul>
                   {d.cot.map((c) => (
-                    <li key={c.ma}>
-                      {c.ma}: {c.ten} ({c.donViTinh})
-                    </li>
+                    <li key={c.ma}>{tenCot(c)}</li>
                   ))}
                 </ul>
-              </section>
-              <ChuThichDamNhat />
+              </details>
               <BangTungDonVi
-                // Tiêu đề cột là mã ô để 12 cột vừa màn hình; tên đầy đủ ở danh sách ngay trên bảng.
+                // Màn hình rộng: tiêu đề cột là mã ô cho vừa bảng. Điện thoại: tên đầy đủ.
                 cot={d.cot.map((c) => c.ma)}
+                cotDayDu={d.cot.map(tenCot)}
+                nhanCong="Cộng (báo cáo đã xác nhận)"
                 renderLienKet={lienKet}
                 renderTen={lienKetDonVi}
                 dong={d.dong.map((h) => ({
@@ -110,13 +117,16 @@ export function BangDonViPage() {
                   ten: h.donVi.ten,
                   loai: TEN_LOAI_DON_VI[h.donVi.loai],
                   tinhTrang: TEN_TINH_TRANG_NOP[h.tinhTrang] + (h.nopSauHan ? ', nộp sau hạn' : ''),
-                  o: h.o.map((x, i) => ({ chu: chuSo(x.giaTri, d.cot[i]?.kieu), muc: x.muc, cao: x.caoBatThuong })),
+                  khongSo: KHONG_SO[h.tinhTrang],
+                  o: KHONG_SO[h.tinhTrang]
+                    ? []
+                    : h.o.map((x, i) => ({ chu: chuSo(x.giaTri, d.cot[i]?.kieu), muc: x.muc, cao: x.caoBatThuong })),
                 }))}
                 cong={d.cong.map((s, i) => o(s, d.cot[i]?.kieu))}
                 ghiChuCong={`Dòng cộng chỉ tính báo cáo đã xác nhận: ${d.soDonViDaXacNhan}/${d.tongSoDonVi} đơn vị.`}
               />
               <p>
-                <So so={d.khongNhapSo} /> đơn vị không phải nhập 12 số chung.
+                <So so={d.khongNhapSo} /> đơn vị không phải nhập {d.cot.length} số chung.
               </p>
             </>
           )

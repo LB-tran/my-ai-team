@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { BangSoTongHop, KhoiViecCanXuLyTruoc, ThanhTienDo, VongTinhHinhBaoCao } from '@/components/ui';
 import type { MaViecCanXuLy, TinhHinhKy, TongQuan, ViecChungTongHop } from '@/core/kieu';
 import { tenKy, TEN_LOAI_TAI_SAN, TEN_PHAM_VI_LOAI, TEN_TINH_TRANG_KHAI, TEN_TINH_TRANG_NOP } from '@/core/nhan';
-import { o, So, useLienKetSo } from './chung';
+import { chuSo, o, So, useLienKetSo } from './chung';
 
 const COT_NOP = [
   TEN_TINH_TRANG_NOP.DA_XAC_NHAN,
@@ -16,15 +16,22 @@ const COT_NOP = [
 
 function BangTinhHinh({ tieu, d }: { tieu: string; d: TinhHinhKy }) {
   const lienKet = useLienKetSo();
+  const cacO = (h: TinhHinhKy['dong'][number]) => [h.daXacNhan, h.daGui, h.traLai, h.chuaNop, h.nopSauHan, h.tong].map((s) => o(s));
+  const tat = d.dong.find((h) => h.loai === 'TAT_CA');
   return (
     <BangSoTongHop
       tieu={tieu}
       renderLienKet={lienKet}
       cot={COT_NOP}
-      dong={d.dong.map((h) => ({
-        nhan: TEN_PHAM_VI_LOAI[h.loai],
-        o: [h.daXacNhan, h.daGui, h.traLai, h.chuaNop, h.nopSauHan, h.tong].map((s) => o(s)),
-      }))}
+      gonTrenDienThoai
+      dong={d.dong
+        .filter((h) => h !== tat)
+        .map((h) => ({
+          nhan: TEN_PHAM_VI_LOAI[h.loai],
+          tomTat: `${chuSo(h.tong.giaTri)} đơn vị, ${chuSo(h.chuaNop.giaTri)} ${TEN_TINH_TRANG_NOP.CHUA_NOP.toLowerCase()}`,
+          o: cacO(h),
+        }))}
+      cong={tat && cacO(tat)}
     />
   );
 }
@@ -33,26 +40,28 @@ export function TinhHinhBaoCao({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
   const tat = d.baoCao?.dong.find((h) => h.loai === 'TAT_CA');
   return (
-    <section className="khoi chong-khoi" aria-labelledby="tinh-hinh">
+    <section className="khoi" aria-labelledby="tinh-hinh">
       <h2 id="tinh-hinh">Tình hình báo cáo</h2>
-      {d.baoCao && tat && (
-        <>
-          <VongTinhHinhBaoCao
-            giua={`${tat.daXacNhan.giaTri ?? 0}/${tat.tong.giaTri ?? 0}`}
-            renderLienKet={lienKet}
-            doan={(
-              [
-                ['DA_XAC_NHAN', tat.daXacNhan],
-                ['DA_GUI', tat.daGui],
-                ['TRA_LAI', tat.traLai],
-                ['CHUA_NOP', tat.chuaNop],
-              ] as const
-            ).map(([ma, s]) => ({ ma, nhan: TEN_TINH_TRANG_NOP[ma], so: s.giaTri ?? 0, khoa: s.khoa }))}
-          />
-          <BangTinhHinh tieu={`Báo cáo ${tenKy(d.baoCao.ky)} theo loại đơn vị`} d={d.baoCao} />
-        </>
-      )}
-      {d.soLieuNen && <BangTinhHinh tieu={tenKy(d.soLieuNen.ky)} d={d.soLieuNen} />}
+      <div className="chong-khoi">
+        {d.baoCao && tat && (
+          <>
+            <VongTinhHinhBaoCao
+              giua={`${tat.daXacNhan.giaTri ?? 0}/${tat.tong.giaTri ?? 0}`}
+              renderLienKet={lienKet}
+              doan={(
+                [
+                  ['DA_XAC_NHAN', tat.daXacNhan],
+                  ['DA_GUI', tat.daGui],
+                  ['TRA_LAI', tat.traLai],
+                  ['CHUA_NOP', tat.chuaNop],
+                ] as const
+              ).map(([ma, s]) => ({ ma, nhan: TEN_TINH_TRANG_NOP[ma], so: s.giaTri ?? 0, khoa: s.khoa }))}
+            />
+            <BangTinhHinh tieu={`Báo cáo ${tenKy(d.baoCao.ky)} theo loại đơn vị`} d={d.baoCao} />
+          </>
+        )}
+        {d.soLieuNen && <BangTinhHinh tieu={tenKy(d.soLieuNen.ky)} d={d.soLieuNen} />}
+      </div>
     </section>
   );
 }
@@ -61,17 +70,26 @@ function ViecChung({ v, coKy }: { v: ViecChungTongHop; coKy: boolean }) {
   const lienKet = useLienKetSo();
   const ten = `${v.nhiemVu.ma}. ${v.nhiemVu.tenRutGon ?? v.nhiemVu.noiDung}`;
   const t = v.thuongXuyen;
+  // Vừa có thời hạn vừa lặp lại: một tiêu đề, hai thanh.
+  const haiThanh = v.nhom !== null && t !== null;
+  const nhanLap = v.nhiemVu.chuKy === 'MOI_NAM' ? 'Việc mỗi năm' : 'Việc mỗi quý';
   return (
     <>
       {v.nhom && (
         <ThanhTienDo
           tieu={ten}
+          nhanPhu={haiThanh ? 'Việc có thời hạn' : undefined}
           renderLienKet={lienKet}
           nhanPhai={v.tong.giaTri === null ? undefined : { chu: `${v.tong.giaTri} đơn vị`, khoa: v.tong.khoa }}
           nhom={v.nhom.map((n) => ({ ma: n.ma, nhan: n.ten, so: n.so.giaTri, khoa: n.so.khoa }))}
         />
       )}
-      {t && t.nhacOQuyIV && <ThanhTienDo tieu={ten} kieu="NHAC_QUY_IV" nhom={[]} />}
+      {t && t.nhacOQuyIV && <ThanhTienDo
+          tieu={haiThanh ? undefined : ten}
+          nhanPhu={haiThanh ? nhanLap : undefined}
+          kieu="NHAC_QUY_IV"
+          nhom={[]}
+        />}
       {t && !t.nhacOQuyIV && !coKy && (
         <p>
           {ten}: chưa có kỳ báo cáo quý nào. <So so={t.coViec} /> đơn vị có việc này.
@@ -80,7 +98,8 @@ function ViecChung({ v, coKy }: { v: ViecChungTongHop; coKy: boolean }) {
       {t && !t.nhacOQuyIV && coKy && (
         <div>
           <ThanhTienDo
-            tieu={ten}
+            tieu={haiThanh ? undefined : ten}
+            nhanPhu={haiThanh ? nhanLap : undefined}
             kieu="HAI_DOAN"
             renderLienKet={lienKet}
             nhom={[
@@ -105,11 +124,13 @@ function ViecChung({ v, coKy }: { v: ViecChungTongHop; coKy: boolean }) {
 
 export function MuoiViecChung({ d }: { d: TongQuan }) {
   return (
-    <section className="khoi chong-khoi" aria-labelledby="viec-chung">
+    <section className="khoi" aria-labelledby="viec-chung">
       <h2 id="viec-chung">Việc chung</h2>
-      {d.viecChung.map((v) => (
-        <ViecChung key={v.nhiemVu.id} v={v} coKy={d.ky !== null} />
-      ))}
+      <div className="chong-khoi">
+        {d.viecChung.map((v) => (
+          <ViecChung key={v.nhiemVu.id} v={v} coKy={d.ky !== null} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -140,52 +161,62 @@ export function ViecCanXuLyTruoc({ d }: { d: TongQuan }) {
   );
 }
 
+/** Câu tóm tắt khi dòng còn đóng trên điện thoại; số lấy đúng từ các ô của dòng. */
+function tomTatNhom(n: TongQuan['viecRieng'][number]): string {
+  const dau = `${chuSo(n.soDonVi.giaTri)} đơn vị, ${n.soViec} việc`;
+  const quaHan = n.tinhTrang.find((t) => t.ma === 'QUA_HAN');
+  return quaHan ? `${dau}, ${chuSo(quaHan.so.giaTri)} ${quaHan.ten.toLowerCase()}` : dau;
+}
+
 export function ViecGiaoRieng({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
-  // Bốn số của danh mục không do đơn vị tạo nên: mở trang Danh mục nhiệm vụ.
-  const DANH_MUC = 'danh-muc';
-  const lienKetHoacDanhMuc = (khoa: string, chu: string) =>
-    khoa === DANH_MUC ? (
-      <Link className="so-bam" to="/nhiem-vu">
-        {chu}
-      </Link>
-    ) : (
-      lienKet(khoa, chu)
-    );
-  const danhMuc = (n: number) => ({ chu: String(n), khoa: DANH_MUC });
-  const tenNhom = (n: TongQuan['viecRieng'][number]['nhom']) => `${n.muc}. ${n.ten}`;
+  // Số của danh mục không do đơn vị tạo nên: không bấm được.
+  const danhMuc = (n: number) => ({ chu: String(n) });
+  const boTrong = { chu: null, nhanRong: '–' };
+  // Tên và thứ tự các cột tình trạng theo máy chủ.
+  const cotTinhTrang = d.viecRieng[0]?.tinhTrang ?? [];
+  const cong = d.viecRiengCong;
   return (
-    <section className="khoi chong-khoi" aria-labelledby="viec-rieng">
+    <section className="khoi" aria-labelledby="viec-rieng">
       <h2 id="viec-rieng">Việc giao riêng</h2>
-      <BangSoTongHop
-        tieu="Số việc trong danh mục"
-        renderLienKet={lienKetHoacDanhMuc}
-        cot={['Số đơn vị', 'Số việc', 'Có thời hạn', 'Mỗi quý', 'Mỗi năm']}
-        dong={[
-          ...d.viecRieng.map((n) => ({
-            nhan: tenNhom(n.nhom),
-            o: [o(n.soDonVi), danhMuc(n.soViec), danhMuc(n.coThoiHan), danhMuc(n.moiQuy), danhMuc(n.moiNam)],
-          })),
-          {
-            nhan: 'Cộng theo danh mục',
-            o: [
-              { chu: null, nhanRong: '–' },
-              danhMuc(d.viecRiengCong.soViec),
-              danhMuc(d.viecRiengCong.coThoiHan),
-              danhMuc(d.viecRiengCong.moiQuy),
-              danhMuc(d.viecRiengCong.moiNam),
-            ],
-          },
-        ]}
-      />
-      {d.viecRieng.map((n) => (
-        <ThanhTienDo
-          key={n.nhom.ma}
-          tieu={`${tenNhom(n.nhom)}: việc có thời hạn của các đơn vị`}
+      <div className="chong-khoi">
+        <p>Tình trạng các việc có thời hạn, tính đến hôm nay. Mỗi việc của mỗi đơn vị tính là một.</p>
+        <BangSoTongHop
+          tieu="Việc giao riêng theo nhóm"
           renderLienKet={lienKet}
-          nhom={n.tinhTrang.map((t) => ({ ma: t.ma, nhan: t.ten, so: t.so.giaTri, khoa: t.so.khoa }))}
+          cot={['Đơn vị', 'Số việc', 'Có thời hạn', 'Mỗi quý', 'Mỗi năm', ...cotTinhTrang.map((t) => t.ten)]}
+          gonTrenDienThoai
+          dong={[
+            ...d.viecRieng.map((n) => ({
+              nhan: `${n.nhom.muc}. ${n.nhom.ten}`,
+              tomTat: tomTatNhom(n),
+              o: [
+                o(n.soDonVi),
+                danhMuc(n.soViec),
+                danhMuc(n.coThoiHan),
+                danhMuc(n.moiQuy),
+                danhMuc(n.moiNam),
+                ...cotTinhTrang.map((c) => {
+                  const t = n.tinhTrang.find((x) => x.ma === c.ma);
+                  return t ? o(t.so) : boTrong;
+                }),
+              ],
+            })),
+            {
+              nhan: 'Cộng theo danh mục',
+              tomTat: `${cong.soViec} việc, ${cong.coThoiHan} có thời hạn`,
+              o: [
+                boTrong,
+                danhMuc(cong.soViec),
+                danhMuc(cong.coThoiHan),
+                danhMuc(cong.moiQuy),
+                danhMuc(cong.moiNam),
+                ...cotTinhTrang.map(() => boTrong),
+              ],
+            },
+          ]}
         />
-      ))}
+      </div>
     </section>
   );
 }
@@ -193,31 +224,33 @@ export function ViecGiaoRieng({ d }: { d: TongQuan }) {
 export function TaiSanToanTinhKhoi({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
   return (
-    <section className="khoi chong-khoi" aria-labelledby="tai-san-tong">
+    <section className="khoi" aria-labelledby="tai-san-tong">
       <h2 id="tai-san-tong">Dự án, nhà đất</h2>
-      <BangSoTongHop
-        tieu="Số mục phải xử lý"
-        renderLienKet={lienKet}
-        cot={['Tổng số', 'Chưa có phương án', 'Đã có phương án', 'Đã xử lý xong', 'Quá hạn xử lý']}
-        dong={d.taiSan.map((t) => ({
-          nhan: TEN_LOAI_TAI_SAN[t.loai],
-          o: [t.tong, t.chuaCoPhuongAn, t.daCoPhuongAn, t.daXuLyXong, t.quaHan].map((s) => o(s)),
-        }))}
-      />
-      <BangSoTongHop
-        tieu="Số đơn vị theo tình trạng khai"
-        renderLienKet={lienKet}
-        cot={[TEN_TINH_TRANG_KHAI.CO_MUC, TEN_TINH_TRANG_KHAI.KHONG_CO, TEN_TINH_TRANG_KHAI.CHUA_KHAI]}
-        dong={d.taiSan.map((t) => ({
-          nhan: TEN_LOAI_TAI_SAN[t.loai],
-          o: [t.khai.coMuc, t.khai.khongCo, t.khai.chuaKhai].map((s) => o(s)),
-        }))}
-      />
-      <p>
-        <Link className="lien-ket-dong" to="/du-an-nha-dat?the=trung">
-          Xem các mục có thể trùng
-        </Link>
-      </p>
+      <div className="chong-khoi">
+        <BangSoTongHop
+          tieu="Số mục phải xử lý"
+          renderLienKet={lienKet}
+          cot={['Tổng số', 'Chưa có phương án', 'Đã có phương án', 'Đã xử lý xong', 'Quá hạn xử lý']}
+          dong={d.taiSan.map((t) => ({
+            nhan: TEN_LOAI_TAI_SAN[t.loai],
+            o: [t.tong, t.chuaCoPhuongAn, t.daCoPhuongAn, t.daXuLyXong, t.quaHan].map((s) => o(s)),
+          }))}
+        />
+        <BangSoTongHop
+          tieu="Số đơn vị theo tình trạng khai"
+          renderLienKet={lienKet}
+          cot={[TEN_TINH_TRANG_KHAI.CO_MUC, TEN_TINH_TRANG_KHAI.KHONG_CO, TEN_TINH_TRANG_KHAI.CHUA_KHAI]}
+          dong={d.taiSan.map((t) => ({
+            nhan: TEN_LOAI_TAI_SAN[t.loai],
+            o: [t.khai.coMuc, t.khai.khongCo, t.khai.chuaKhai].map((s) => o(s)),
+          }))}
+        />
+        <p>
+          <Link className="lien-ket-dong" to="/du-an-nha-dat?the=trung">
+            Xem các mục có thể trùng
+          </Link>
+        </p>
+      </div>
     </section>
   );
 }

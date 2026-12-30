@@ -16,6 +16,35 @@ import type { TongQuan } from '@/core/kieu';
 import { tenKy } from '@/core/nhan';
 import { useTrang } from '@/hooks/use-trang';
 
+/** Trang dài: hàng "Đi tới" nhảy đến từng khối, tiêu điểm đi theo. */
+function CacKhoi({ d }: { d: TongQuan }) {
+  const khoi = [
+    { id: 'khoi-tinh-hinh', nhan: 'Tình hình báo cáo', noiDung: <TinhHinhBaoCao d={d} /> },
+    { id: 'khoi-can-xu-ly', nhan: 'Việc cần xử lý trước', noiDung: <ViecCanXuLyTruoc d={d} /> },
+    { id: 'khoi-viec-chung', nhan: `${d.viecChung.length} việc chung`, noiDung: <MuoiViecChung d={d} /> },
+    { id: 'khoi-viec-rieng', nhan: 'Việc giao riêng', noiDung: <ViecGiaoRieng d={d} /> },
+    { id: 'khoi-tai-san', nhan: 'Dự án, nhà đất', noiDung: <TaiSanToanTinhKhoi d={d} /> },
+    { id: 'khoi-xuat', nhan: 'Xuất báo cáo', noiDung: <XuatBaoCao cacKy={d.cacKy} ky={d.ky} /> },
+  ];
+  return (
+    <>
+      <nav className="di-toi" aria-label="Đi tới">
+        <span className="di-toi__nhan">Đi tới:</span>
+        {khoi.map((k) => (
+          <a key={k.id} className="di-toi__muc" href={`#${k.id}`}>
+            {k.nhan}
+          </a>
+        ))}
+      </nav>
+      {khoi.map((k) => (
+        <div key={k.id} id={k.id} tabIndex={-1} className="chong-khoi">
+          {k.noiDung}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function TongQuanPage() {
   useTrang('Tổng quan');
   const { dat, soNguyen } = useThamSo();
@@ -44,12 +73,7 @@ export function TongQuanPage() {
             ) : (
               <p>Chưa có kỳ báo cáo quý nào.</p>
             )}
-            <TinhHinhBaoCao d={d} />
-            <ViecCanXuLyTruoc d={d} />
-            <MuoiViecChung d={d} />
-            <ViecGiaoRieng d={d} />
-            <TaiSanToanTinhKhoi d={d} />
-            <XuatBaoCao cacKy={d.cacKy} ky={d.ky} />
+            <CacKhoi d={d} />
           </>
         )}
       </TaiDuLieu>

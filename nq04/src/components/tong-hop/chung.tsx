@@ -1,6 +1,7 @@
 /* Phần dùng chung của các trang tổng hợp (ARCHITECTURE.md mục 20). Trình duyệt không cộng, không sắp: chỉ định dạng. */
 import type { ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import { CauSoLieuTongHop } from '@/components/ui';
 import type { SoBam } from '@/core/kieu';
 import { hienSo, hienTienTrieu } from '@/core/so';
 
@@ -32,6 +33,16 @@ export function So({ so }: { so: SoBam }) {
   const chu = chuSo(so.giaTri);
   if (chu === null) return <span className="so-chua">–</span>;
   return <>{so.khoa ? lienKet(so.khoa, chu) : chu}</>;
+}
+
+/** Câu phạm vi của trang tính trên đơn vị phải nhập số (mục 20.14 điểm 3). `soO`: số ô chung do máy chủ trả. */
+export function PhamViNhapSo({ da, tong, soO }: { da: number; tong: number; soO: number }) {
+  return (
+    <div>
+      <CauSoLieuTongHop da={da} tong={tong} />
+      <p>Chỉ tính các đơn vị phải nhập {soO} số chung.</p>
+    </div>
+  );
 }
 
 export const lienKetDonVi = (id: number, ten: string): ReactNode => <Link to={`/don-vi/${id}`}>{ten}</Link>;

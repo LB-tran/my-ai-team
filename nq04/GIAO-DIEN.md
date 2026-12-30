@@ -939,6 +939,42 @@ Chữ đã dùng: "Bảng từng đơn vị", "Cộng (báo cáo đã xác nhậ
 - INFO-81 (nhãn xã ba dòng ở 320 px): nhãn "Phường Mẫu 02 với tên xã rất dài…" xuống ba dòng; nút "Gỡ" cao 44 px nằm hoàn toàn trong viền nhãn (không lấn ra ngoài đường bo); không tràn ngang.
 - Chưa làm: đo thanh mục chính ở 1024 px (sáu mục của Thẩm định) trên trang thật; in; bàn phím qua các liên kết số và bảng (viền tiêu điểm đã có, chưa đo đủ); tương phản bằng máy (chỉ tính tay).
 
+**Rà lượt 3 (đã làm, sau khi trang thật ghép xong):**
+- `.chong-khoi` có CSS: lưới một cột, khoảng cách 16px, co được (`min-width: 0`). Áp cho các khối của trang Tổng quan, Số liệu và hồ sơ đơn vị.
+- Vòng tình hình (`VongTinhHinhBaoCao`): bán kính nét 86, độ dày 18 trong khung 240; chữ giữa vòng 28px, không xuống dòng. Đo: "192/192" rộng 92px, lòng vòng rộng 154px ở 320 và 1440 px. Đã bỏ một vòng tròn thừa không có nét.
+- `<meter>` (`DaiLoaiDonVi`, cột điện thoại của `BieuDoCotQuy`): tắt giao diện mặc định, thanh tô `--nhan` trên nền `--chim` (cả WebKit và Firefox). Tương phản tính bằng máy: thanh trên nền chim 4,61:1; chữ phụ trên khối 7,51:1; chữ phụ trên nền đậm nhất (#4A2E1C) 6,17:1; chữ đen trên ô cao bất thường 10,41:1; vòng nền (chim trên khối) 1,16:1 là nét trang trí, phần có số đã tô đè lên.
+- `BangTungDonVi`:
+  - Đơn vị chưa nộp hoặc đang bị trả lại: truyền `khongSo: "Chưa nộp báo cáo"` (hoặc "Báo cáo đang bị trả lại") trong dòng; các ô gộp thành một ô, chữ `--chu-phu`. Khi có `khongSo`, `o` bị bỏ qua (truyền `[]`).
+  - Ô chưa có số của báo cáo đã nộp: "–" hiện, chữ "Chưa có số liệu" đặt ẩn cho trình đọc màn hình. Chú giải `ChuThichDamNhat` có thêm mục `"–": chưa có số liệu.`
+  - Nhãn cột đầy đủ: prop mới `cotDayDu` (ví dụ "S01. Cuộc kiểm tra, giám sát"); điện thoại dùng nhãn này, bảng màn hình vẫn dùng `cot` (mã).
+  - Dòng cộng: `nhanCong` (mặc định "Cộng"); ô cộng chưa có số hiện "Chưa có số liệu".
+  - Điện thoại (dưới 720 px): bảng ẩn, thay bằng danh sách; mỗi đơn vị là một `details` (tóm tắt: tên, loại, tình trạng, dấu "Cao bất thường"; mở ra: các ô có nhãn cột). Tên đơn vị là liên kết trong phần mở ra (liên kết không đặt trong `summary` vì không được lồng tương tác trong `summary`).
+- `ChuThichDamNhat({ gon })`: `gon` đặt chú giải trong khối thu gọn "Ý nghĩa các cột" (mặc định đóng ở mọi màn hình). Trang dùng `gon` thì bỏ tiêu đề riêng của trang cho mục này.
+- `BangSoTongHop`: `nhanCong` (mặc định "Cộng") thay cho chữ cứng.
+- `ThanhTienDo`: `tieu` không bắt buộc. Thanh không có `tieu` nằm dưới tiêu đề của thanh trước (dùng cho việc vừa có thời hạn vừa mỗi quý); `nhanPhu` là nhãn nhỏ phía trên thanh ("Việc có thời hạn", "Việc mỗi quý"). Chú giải nhiều nhóm xếp theo lưới tự co (điện thoại không còn xếp từng dòng).
+- `BieuDoCotQuy` (màn hình từ 720 px): mỗi quý là một cột 64px cùng cấu trúc (hình 120px, số có chiều cao 44px, nhãn); bốn cột chia đều. Đo ở 768, 1024, 1440 px: chân cột và nhãn quý thẳng hàng.
+- Bố cục hai cột (`bo-cuc-hai-cot`, danh sách việc): lưới con co được; sửa tràn ngang 7px ở 320 px do cột tự động của `nhom-viec`.
+- Đo trên bộ mẫu (cổng tạm, bản dựng trong thư mục nháp) ở 320, 390, 768, 1024, 1440 px: không tràn ngang; không chữ dưới 16px; không vùng bấm dưới 44px, trừ "11/20" (20px, đợt 1, đã chấp nhận).
+- Chưa làm trong lượt này: đo trang thật (`/tong-quan`, `/so-lieu`, `/bang-don-vi`, hồ sơ đơn vị) ở sáu chiều rộng; in; bàn phím qua các liên kết số; chỉnh các trang để dùng `gon`, `tieu` bỏ trống, `khongSo`, `cotDayDu`, `nhanCong`. Đây là việc của frontend khi nối lại.
+
+**Rà lượt 4 (đã làm):**
+- Bảng số tổng hợp (`BangSoTongHop`, lớp `bang-so-tong-hop`) dưới 720 px: nhãn và số cùng một ô, số là vùng bấm từ 44 px; hai cột khi nhãn vừa (ô tối thiểu 110 px, đo hai cột ở 320 px).
+- Chú giải nhiều nhóm của `ThanhTienDo`: lưới tự co, ô tối thiểu 140 px; hai cột ở 375 px, nhãn dài xuống dòng trong ô.
+- Hàng "Đi tới" dùng lớp riêng: `nav.di-toi` (vùng), `span.di-toi__nhan` (nhãn), `a.di-toi__muc` (liên kết: màu `--nhan`, gạch chân, cao từ 44 px). Dưới 720 px nhãn ở dòng riêng và liên kết xếp lưới; từ 720 px là một dòng. Lớp `.di-toi` trong `nut.css` giữ nguyên cho chỗ đang dùng.
+- Khối thu gọn (`.chu-thich-gon`, và `.bang-tong-dt__dv` trên điện thoại): dấu "+" khi đóng, "−" khi mở (bằng `::after`, không ảnh ngoài); tiêu điểm có viền `--nhan` 3 px.
+- Vòng tình hình: từ 720 px vòng bên trái, chú giải một cột bên phải; dưới 720 px chú giải hai cột.
+- Việc cần xử lý trước: từ 1024 px hai cột; nhãn, số và câu gọn hơn (mỗi việc một dòng khi câu ngắn; 46 px thay cho 82 px).
+- Đo trên bản mẫu tĩnh ở 320, 375, 768, 1024, 1280 px: không tràn ngang; không chữ dưới 16 px; mọi vùng bấm từ 44 px, trừ "11/20" của bản mẫu đợt 1 (đã chấp nhận); hàng "Đi tới" 44 px.
+
+**Rà lượt 5 (đã làm):**
+- `BangSoTongHop` dưới 720 px (lớp `bang-so-tong-hop`): mỗi dòng một cặp nhãn–số, lưới `1fr auto`, cao 44 px; số luôn ở cột phải, nhãn dài xuống dòng trong cột của nó. Đo ở 320 và 375 px: số thẳng cột, ô cao 44 px.
+- Thuộc tính mới `gonTrenDienThoai?: boolean` cho `BangSoTongHop`: dưới 720 px mỗi dòng là `details.bang-so-dt__dv` đóng sẵn; `summary` gồm nhãn dòng (`span.bang-so-dt__nhan`) và câu tóm tắt (`span.bang-so-dt__tom`). Câu tóm tắt là thuộc tính mới `tomTat?: string` của mỗi dòng. Mở ra thấy các cặp nhãn–số (`dl.bang-so-dt__cap`). Dòng cộng là `div.bang-so-dt__cong` với `nhanCong`. Không đặt liên kết trong `summary`. Từ 720 px vẫn là bảng. Đo: khối đóng, `summary` cao 44 px trở lên, có dấu "+" bằng CSS, khối mở bằng "−".
+- Chú giải của `ThanhTienDo`: mỗi mục là một hàng flex (`nowrap`), nhãn co và xuống dòng trong mục, số và ô màu giữ nguyên; nbsp và U+2060 sau dấu hai chấm giữ số với chữ cuối của nhãn. Đo ở 320, 375, 768 px: số cùng hàng với nhãn; không chữ dưới 16 px.
+- `BangSoLieuCacQuy`: tiêu đề cột đầu "Số liệu" (trước "Ô số"); thuộc tính mới `nhanTuDauNam?: string` (mặc định "Từ đầu năm") cho tiêu đề cột và `data-nhan`.
+- Lớp `.di-toi` trùng tên: `nav.di-toi` ghi đè chiều cao tối thiểu, gạch chân, màu, để không nhận kiểu liên kết cũ. Kiểm bằng cách tiêm vào bản mẫu một `a.di-toi` cũ: vẫn là `inline-flex`, cao 44 px, gạch chân như trước; `kiem-tra-gui.tsx` và `bieu-bao-cao.tsx` dùng `a.di-toi` không bị ảnh hưởng (chỉ bộ chọn `nav.di-toi` và `.di-toi__muc` được thêm).
+- Đo ở bản mẫu tĩnh 320, 375, 768 px: không tràn ngang; không chữ dưới 16 px; vùng bấm từ 44 px, trừ "11/20" đợt 1 (đã chấp nhận).
+- Chưa đo trên trang thật (`/tong-quan`, `/so-lieu`, `/bang-don-vi`) sau khi frontend nối `gonTrenDienThoai` và `nhanCong`; cần Leader chụp lại.
+
 
 Nhãn xã dài (INFO-81): nhãn xã có nút "Gỡ" bo 22px, tên xuống dòng khi dài, nút "Gỡ" nằm trong nhãn và không lấn ra ngoài viền.
 

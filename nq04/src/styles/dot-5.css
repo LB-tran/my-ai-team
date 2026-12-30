@@ -2,7 +2,11 @@
    Chữ không dưới 16px; nút và ô từ 44px; không tràn ngang ở 320px; in được. Không dùng thuộc tính style. */
 
 /* 10.2 Thanh tiến độ: đoạn màu theo nhóm; chú giải có số của mọi nhóm. */
+/* Khối trong trang tổng hợp: khoảng cách theo thang 16px (mục 5.1), không dính sát nhau. */
+.chong-khoi { display: grid; gap: 16px; min-width: 0; }
 .thanh-tien-do { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.thanh-tien-do--tiep { margin-top: -8px; }
+.thanh-tien-do__nhan-phu { margin: 0; font: 600 16px/1.35 var(--sans); color: var(--chu-phu); }
 .thanh-tien-do__tieu { font: 600 16px/1.35 var(--sans); color: var(--chu); }
 .thanh-tien-do__hinh { display: block; width: 100%; height: 16px; background: var(--chim); border-radius: 3px; }
 .thanh-tien-do__doan { fill: var(--chu-phu); }
@@ -13,7 +17,8 @@
 .thanh-tien-do__doan--thieu-ban-ke-hoach { fill: var(--thieu); }
 .thanh-tien-do__doan--cho-xac-nhan { fill: var(--chu); }
 .thanh-tien-do__doan--khong-phat-sinh { fill: var(--duong); }
-.thanh-tien-do__chu-giai { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font: 400 16px/1.4 var(--sans); color: var(--chu); }
+.thanh-tien-do__chu-giai { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 6px 16px; margin: 0; padding: 0; list-style: none; font: 400 16px/1.4 var(--sans); color: var(--chu); min-width: 0; }
+.thanh-tien-do__chu-giai li { min-width: 0; overflow-wrap: anywhere; }
 .thanh-tien-do__o { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; background: var(--chu-phu); }
 .thanh-tien-do__o--hoan-thanh { background: var(--ok); }
 .thanh-tien-do__o--dang-lam-con-han { background: var(--dang); }
@@ -27,17 +32,17 @@
 .bieu-do-cot { margin: 0; display: grid; gap: 12px; min-width: 0; }
 .bieu-do-cot__doc { display: none; }
 .bieu-do-cot__ngang { display: grid; gap: 10px; }
-.bieu-do-cot__hinh { display: block; width: 100%; height: 160px; background: var(--khoi); border-radius: 4px; }
+/* Cột cố định 64px, chia đều bốn quý; mỗi cột có hình, số, nhãn và chân cột thẳng hàng. */
+.bieu-do-cot__o { display: grid; justify-items: center; gap: 6px; width: 64px; min-width: 0; }
+.bieu-do-cot__hinh { display: block; width: 64px; height: 120px; }
 .bieu-do-cot__cot { fill: var(--nhan); }
-.bieu-do-cot__hang { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; }
-.bieu-do-cot__o { display: grid; gap: 2px; text-align: center; min-width: 0; }
-.bieu-do-cot__so { font: 700 16px/1.4 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
-.bieu-do-cot__nhan { font: 400 16px/1.4 var(--sans); color: var(--chu-phu); }
+.bieu-do-cot__chan { fill: var(--duong); }
+.bieu-do-cot__so { display: flex; align-items: center; justify-content: center; min-height: 44px; font: 700 16px/1.4 var(--sans); color: var(--chu); text-align: center; overflow-wrap: anywhere; }
+.bieu-do-cot__nhan { font: 400 16px/1.4 var(--sans); color: var(--chu-phu); text-align: center; }
 .bieu-do-cot__thanh p { margin: 0 0 4px; font: 400 16px/1.4 var(--sans); color: var(--chu); }
-.bieu-do-cot__thanh meter { width: 100%; height: 16px; accent-color: var(--nhan); }
 .bieu-do-cot__cau { font: 600 16px/1.5 var(--sans); color: var(--chu); }
 @media (min-width: 720px) {
-  .bieu-do-cot__doc { display: grid; gap: 8px; }
+  .bieu-do-cot__doc { display: flex; justify-content: space-evenly; align-items: start; gap: 16px; }
   .bieu-do-cot__ngang { display: none; }
 }
 
@@ -120,7 +125,8 @@
 .vong-tinh-hinh__doan--da-gui { stroke: var(--dang); }
 .vong-tinh-hinh__doan--tra-lai { stroke: var(--loi); }
 .vong-tinh-hinh__doan--chua-nop { stroke: var(--chua); }
-.vong-tinh-hinh__giua { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 700 clamp(44px, 6vw, 56px)/1 var(--serif); color: var(--chu); }
+/* Chữ giữa vòng 28px, không xuống dòng: "192/192" nằm trong lòng vòng (rộng khoảng 64% vòng). */
+.vong-tinh-hinh__giua { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 700 28px/1 var(--serif); white-space: nowrap; color: var(--chu); }
 .vong-tinh-hinh__chu-giai { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: 400 16px/1.5 var(--sans); color: var(--chu); }
 .vong-tinh-hinh__o { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; background: var(--chu-phu); }
 .vong-tinh-hinh__o--da-xac-nhan { background: var(--ok); }
@@ -129,7 +135,22 @@
 .vong-tinh-hinh__o--chua-nop { background: var(--chua); }
 
 /* Biểu đồ theo loại và cột: thanh ngang bằng meter theo màu nhấn. */
-.dai-loai-dv meter, .bieu-do-cot meter { width: 100%; height: 16px; accent-color: var(--nhan); }
+/* Thanh <meter>: tô màu nhấn trên nền chim, không dùng màu mặc định của trình duyệt (xanh lá, vàng, đỏ). */
+.dai-loai-dv meter, .bieu-do-cot__thanh meter {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 16px;
+  margin: 0; border: 0; border-radius: 3px; background: var(--chim); color: var(--nhan);
+}
+.dai-loai-dv meter::-webkit-meter-bar, .bieu-do-cot__thanh meter::-webkit-meter-bar {
+  height: 16px; border: 0; border-radius: 3px; background: var(--chim);
+}
+.dai-loai-dv meter::-webkit-meter-optimum-value, .bieu-do-cot__thanh meter::-webkit-meter-optimum-value,
+.dai-loai-dv meter::-webkit-meter-suboptimum-value, .bieu-do-cot__thanh meter::-webkit-meter-suboptimum-value,
+.dai-loai-dv meter::-webkit-meter-even-less-good-value, .bieu-do-cot__thanh meter::-webkit-meter-even-less-good-value {
+  background: var(--nhan); border-radius: 3px;
+}
+.dai-loai-dv meter::-moz-meter-bar, .bieu-do-cot__thanh meter::-moz-meter-bar {
+  background: var(--nhan); border-radius: 3px;
+}
 .dai-loai-dv__so { font: 700 26px/1.2 var(--serif); color: var(--chu); margin: 0; }
 .danh-sach-dv__con { font: 600 16px/1.4 var(--sans); color: var(--chu-phu); }
 
@@ -145,4 +166,123 @@
 .viec-can-xu-ly__cau { margin: 4px 0 0; color: var(--chu-phu); overflow-wrap: anywhere; }
 .cau-so-lieu-tong-hop { margin: 0; font: 600 16px/1.5 var(--sans); color: var(--chu); }
 /* Tên đơn vị là liên kết trong bảng, danh sách, khó khăn: vùng bấm 44px. */
-.bang-tong-hop a, .danh-sach-dv a, .kho-khan-dx a, .vong-tinh-hinh a { display: inline-flex; align-items: center; min-height: 44px; }
+.bang-tong-hop a, .bang-tong-dt a, .danh-sach-dv a, .kho-khan-dx a, .vong-tinh-hinh a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Bảng từng đơn vị: bảng từ 720px; điện thoại là danh sách thu gọn, mỗi đơn vị một khối (details). */
+.bang-tong-dt { display: none; }
+.bang-tong-hop__khong-so { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu-phu); overflow-wrap: anywhere; }
+.bang-tong-hop td.bang-tong-hop__khong-so { text-align: start; }
+.bang-tong-dt__dv { border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); min-width: 0; }
+.bang-tong-dt__dv > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 10px 12px; cursor: pointer; font: 400 16px/1.4 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bang-tong-dt__ten { font-weight: 600; }
+.bang-tong-dt__loai, .bang-tong-dt__tinh { color: var(--chu-phu); }
+.bang-tong-dt__noi { display: grid; gap: 10px; padding: 0 12px 12px; min-width: 0; }
+.bang-tong-dt__lien { margin: 0; font: 400 16px/1.4 var(--sans); }
+.bang-tong-dt__so { display: grid; gap: 6px; margin: 0; min-width: 0; }
+.bang-tong-dt__o { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 4px; min-width: 0; }
+.bang-tong-dt__o dt { margin: 0; font: 400 16px/1.4 var(--sans); color: var(--chu-phu); overflow-wrap: anywhere; }
+.bang-tong-dt__o dd { margin: 0; text-align: end; font: 600 16px/1.4 var(--sans); color: var(--chu); font-variant-numeric: tabular-nums; }
+.bang-tong-dt__o.o-tong--cao dt, .bang-tong-dt__o.o-tong--cao dd { color: var(--nen); }
+.bang-tong-dt__cong { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--duong); }
+.bang-tong-dt__tieu { margin: 0; font: 600 16px/1.4 var(--sans); color: var(--chu-phu); }
+@media (max-width: 719px) {
+  .bang-tong-ban { display: none; }
+  .bang-tong-dt { display: grid; gap: 8px; min-width: 0; }
+}
+
+/* Ý nghĩa các cột: khối thu gọn, tiêu đề cỡ chữ thường. */
+.chu-thich-gon { margin: 0; min-width: 0; }
+.chu-thich-gon > summary { display: flex; align-items: center; min-height: 44px; font: 600 16px/1.4 var(--sans); color: var(--chu-phu); cursor: pointer; }
+.chu-thich-gon[open] > summary { margin-bottom: 8px; }
+
+/* Lưới hai cột và danh sách việc: cột co được tới 0 để chữ xuống dòng, không tràn ngang ở 320px. */
+.bo-cuc-hai-cot > *, .danh-sach-viec, .nhom-viec, .dong-viec { min-width: 0; overflow-wrap: anywhere; }
+.danh-sach-viec { grid-template-columns: minmax(0, 1fr); }
+.nhom-viec, .nhom-viec__ds { grid-template-columns: minmax(0, 1fr); }
+
+/* Rà lượt 4 (GIAO-DIEN.md mục 22): gọn trang Tổng quan trên điện thoại, dấu mở/đóng, bố cục vòng và việc cần xử lý. */
+
+/* 1. Bảng số tổng hợp dưới 720px: nhãn và số cùng một ô; hai cột khi nhãn vừa (320px vẫn hai cột). */
+@media (max-width: 719px) {
+  .bang-so-tong-hop tr { grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); column-gap: 8px; }
+  .bang-so-tong-hop th[scope="row"] { grid-column: 1 / -1; }
+  .bang-so-tong-hop td { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; }
+  .bang-so-tong-hop td[data-nhan]::before { margin-right: auto; }
+}
+
+/* 2. Chú giải nhiều nhóm của thanh tiến độ: hai cột ở 375px; nhãn dài xuống dòng trong ô. */
+.thanh-tien-do__chu-giai { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+
+/* 3. Hàng "Đi tới": nhãn riêng, liên kết gạch chân theo mục 5, cao từ 44px. */
+nav.di-toi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 4px 16px; margin: 0; font: 400 16px/1.4 var(--sans); }
+.di-toi__nhan { grid-column: 1 / -1; font: 600 16px/1.4 var(--sans); color: var(--chu-phu); }
+.di-toi__muc { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; color: var(--nhan); text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+@media (min-width: 720px) {
+  nav.di-toi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .di-toi__nhan { grid-column: auto; margin-inline-end: 4px; }
+}
+
+/* 4. Dấu mở/đóng của khối thu gọn (chú giải, bảng từng đơn vị trên điện thoại): "+" đóng, "−" mở, bằng CSS. */
+.chu-thich-gon > summary, .bang-tong-dt__dv > summary { list-style: none; position: relative; padding-inline-end: 36px; }
+.chu-thich-gon > summary::-webkit-details-marker, .bang-tong-dt__dv > summary::-webkit-details-marker { display: none; }
+.chu-thich-gon > summary::after, .bang-tong-dt__dv > summary::after {
+  content: "+"; position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%);
+  font: 700 20px/1 var(--sans); color: var(--chu); }
+.chu-thich-gon[open] > summary::after, .bang-tong-dt__dv[open] > summary::after { content: "\2212"; }
+.chu-thich-gon > summary:focus-visible, .bang-tong-dt__dv > summary:focus-visible { outline: 3px solid var(--nhan); outline-offset: 2px; }
+
+/* 5. Vòng tình hình: từ 720px vòng bên trái, chú giải một cột bên phải; dưới 720px chú giải hai cột. */
+.vong-tinh-hinh__chu-giai { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+@media (min-width: 720px) {
+  .vong-tinh-hinh { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: center; gap: 24px; }
+  .vong-tinh-hinh__chu-giai { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 6. Việc cần xử lý trước: hai cột từ 1024px; tên việc, số và câu nằm gọn hơn. */
+.viec-can-xu-ly li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.viec-can-xu-ly__cau { flex-basis: 100%; margin: 0; line-height: 1.4; }
+@media (min-width: 1024px) {
+  .viec-can-xu-ly ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+}
+
+/* Rà lượt 5 (GIAO-DIEN.md mục 22). */
+
+/* 1. Bảng số tổng hợp dưới 720px: một cặp nhãn–số mỗi dòng; số luôn ở cột phải, không rớt dòng. */
+@media (max-width: 719px) {
+  .bang-so-tong-hop tr { grid-template-columns: minmax(0, 1fr); }
+  .bang-so-tong-hop td { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; column-gap: 12px; min-height: 44px; }
+  .bang-so-tong-hop td[data-nhan]::before { margin-right: 0; }
+}
+
+/* 2. Bảng số tổng hợp gọn trên điện thoại: mỗi dòng là một khối đóng sẵn (summary), mở ra thấy các cặp. */
+.bang-so-dt { display: none; }
+@media (max-width: 719px) { .bang-so-dt { display: grid; gap: 8px; min-width: 0; } }
+.bang-so-dt__dv, .bang-so-dt__cong { border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); min-width: 0; }
+.bang-so-dt__dv > summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 10px 36px 10px 12px; list-style: none; cursor: pointer; font: 400 16px/1.4 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bang-so-dt__dv > summary::-webkit-details-marker { display: none; }
+.bang-so-dt__dv > summary::after { content: "+"; position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); font: 700 20px/1 var(--sans); color: var(--chu); }
+.bang-so-dt__dv[open] > summary::after { content: "\2212"; }
+.bang-so-dt__dv > summary:focus-visible { outline: 3px solid var(--nhan); outline-offset: 2px; }
+.bang-so-dt__nhan { font-weight: 600; }
+.bang-so-dt__tom { color: var(--chu-phu); }
+.bang-so-dt__cap { display: grid; gap: 6px; margin: 0; padding: 0 12px 12px; min-width: 0; }
+.bang-so-dt__cong .bang-so-dt__cap { padding: 0 12px 12px; }
+.bang-so-dt__cap > div { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; column-gap: 12px; min-height: 44px; }
+.bang-so-dt__cap dt { margin: 0; font: 400 16px/1.4 var(--sans); color: var(--chu-phu); overflow-wrap: anywhere; }
+.bang-so-dt__cap dd { margin: 0; text-align: end; font: 600 16px/1.4 var(--sans); color: var(--chu); font-variant-numeric: tabular-nums; }
+.bang-so-dt__tieu { margin: 0; padding: 12px 12px 0; font: 600 16px/1.4 var(--sans); color: var(--chu-phu); }
+
+/* 3. Chú giải của thanh tiến độ dưới 720px: các mục nối dòng; nhãn và số dính nhau (dấu cách không ngắt là nbsp trong tsx). */
+@media (max-width: 719px) {
+  .thanh-tien-do__chu-giai { display: flex; flex-wrap: wrap; grid-template-columns: none; gap: 6px 16px; }
+  .thanh-tien-do__chu-giai li { max-width: 100%; }
+}
+
+/* 4. nav.di-toi dùng tên lớp của .di-toi trong nut.css: ghi đè những thuộc tính không hợp với hàng nhãn, để không nhận nhầm kiểu liên kết. */
+nav.di-toi { min-height: 0; color: var(--chu-phu); text-decoration: none; text-underline-offset: initial; }
+/* Số bấm được trong bảng số tổng hợp và khối đóng sẵn: vùng bấm cao 44px. */
+.bang-so-tong-hop .so-bam, .bang-so-dt .so-bam { display: inline-flex; align-items: center; min-height: 44px; }
+/* Mỗi mục chú giải là một hàng flex: nhãn và số căn giữa dọc, số không lệch xuống so với nhãn. */
+.thanh-tien-do__chu-giai li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.thanh-tien-do__chu-giai li { flex-wrap: nowrap; }
+.thanh-tien-do__chu-giai li > .thanh-tien-do__o, .thanh-tien-do__chu-giai li > .so-bam, .thanh-tien-do__chu-giai li > a, .thanh-tien-do__chu-giai li > .so-chua, .thanh-tien-do__chu-giai li > .so-tinh { flex-shrink: 0; }

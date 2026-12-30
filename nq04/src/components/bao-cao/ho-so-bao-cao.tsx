@@ -1,6 +1,7 @@
 /* Phần "Báo cáo quý" ở Hồ sơ đơn vị (ARCHITECTURE.md 18.6; GIAO-DIEN.md mục 20.16). */
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { NhanKy, NhanTrangBaoCao, NhanTrangThai, Nut } from '@/components/ui';
@@ -10,7 +11,26 @@ import { tenKy } from '@/core/nhan';
 import { BaoCaoCuaBan } from './ban-bao-cao';
 
 export function HoSoBaoCao({ donViId, duyet }: { donViId: number; duyet: boolean }) {
-  const [chon, setChon] = useState<number | null>(null);
+  // Kỳ đang mở nằm trên địa chỉ trang để liên kết "Xem báo cáo" ở bảng số liệu mở được.
+  const [tham, setTham] = useSearchParams();
+  const thamKy = tham.get('baoCao');
+  const chon = thamKy && /^[1-9]\d{0,8}$/.test(thamKy) ? Number(thamKy) : null;
+  const setChon = (kyId: number | null) =>
+    setTham(
+      (cu) => {
+        const p = new URLSearchParams(cu);
+        if (kyId === null) p.delete('baoCao');
+        else p.set('baoCao', String(kyId));
+        return p;
+      },
+      { replace: true },
+    );
+  const { key, state } = useLocation();
+  const vung = useRef<HTMLDivElement>(null);
+  const toiBaoCao = (state as { toiBaoCao?: boolean } | null)?.toiBaoCao === true;
+  useEffect(() => {
+    if (toiBaoCao) vung.current?.focus();
+  }, [key, toiBaoCao]);
   const q = useQuery({
     queryKey: ['don-vi', 'bao-cao-ds', donViId],
     queryFn: ({ signal }) => api.get<BaoCaoQuyTomTat[]>(`/don-vi/${donViId}/bao-cao-quy`, { signal }),
@@ -49,10 +69,10 @@ export function HoSoBaoCao({ donViId, duyet }: { donViId: number; duyet: boolean
         </TaiDuLieu>
       </section>
       {chon !== null && (
-        <>
+        <div ref={vung} tabIndex={-1} className="chong-khoi">
           <BaoCaoCuaBan key={chon} donViId={donViId} kyId={chon} duyet={duyet} />
           <Nut onClick={() => setChon(null)}>Đóng chi tiết báo cáo</Nut>
-        </>
+        </div>
       )}
     </>
   );

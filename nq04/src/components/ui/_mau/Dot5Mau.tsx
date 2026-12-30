@@ -100,6 +100,18 @@ export function Dot5Mau() {
           ]}
           cong={[{ chu: "13", khoa: "tong:bc:2" }, { chu: "3" }]}
         />
+        <BangSoTongHop
+          tieu="Mẫu gọn trên điện thoại (nhãn dài)"
+          renderLienKet={lienKet}
+          cot={["Xã, phường", "Sở, ngành"]}
+          gonTrenDienThoai
+          nhanCong="Cộng"
+          dong={[
+            { nhan: "Chưa báo cáo hoặc báo cáo chưa được xác nhận", tomTat: "12 đơn vị, 7 chưa nộp", o: [{ chu: "7", khoa: "bc:3:CHUA:XA_PHUONG" }, { chu: "0", khoa: "bc:3:CHUA:SO_NGANH" }] },
+            { nhan: "Đã gửi, chờ xác nhận", tomTat: "3 đơn vị", o: [{ chu: "2", khoa: "bc:3:GUI:XA_PHUONG" }, { chu: null, nhanRong: "Không phát sinh" }] },
+          ]}
+          cong={[{ chu: "9", khoa: "tong:bc:3" }, { chu: "0" }]}
+        />
       </section>
 
       <KhoiXuatBaoCao
@@ -111,15 +123,17 @@ export function Dot5Mau() {
 
       <section className="khoi" aria-labelledby="dot5-bang">
         <h2 id="dot5-bang">Bảng từng đơn vị</h2>
-        <ChuThichDamNhat />
+        <ChuThichDamNhat gon />
         <BangTungDonVi
           cot={["S01", "S02"]}
+          cotDayDu={["S01. Cuộc kiểm tra, giám sát", "S02. Báo cáo tiến độ"]}
           renderLienKet={lienKet}
           renderTen={(id, ten) => <a href={`#don-vi-${id}`}>{ten}</a>}
           dong={[
             { id: 1, ten: "Xã Mẫu 01", loai: "Xã, phường", o: [{ chu: "1.250,5", muc: 3, cao: false, khoa: "so:12:S01:1" }, { chu: "0", muc: 0, cao: false, khoa: "so:12:S02:1" }], tinhTrang: "Đã xác nhận" },
             { id: 2, ten: "Phường Mẫu 02", loai: "Xã, phường", o: [{ chu: "320,0", muc: 1, cao: false, khoa: "so:12:S01:2" }, { chu: null, muc: 0, cao: false }], tinhTrang: "Đã gửi, chờ xác nhận" },
             { id: 3, ten: "Sở Mẫu A", loai: "Sở, ngành", o: [{ chu: "9.000,0", muc: 2, cao: true, khoa: "so:12:S01:3" }, { chu: "2", muc: 2, cao: false, khoa: "so:12:S02:3" }], tinhTrang: "Đã xác nhận" },
+            { id: 4, ten: "Cơ quan Mẫu B", loai: "Sở, ngành", o: [], tinhTrang: "Chưa nộp", khongSo: "Chưa nộp báo cáo" },
           ]}
           cong={[{ chu: "10.570,5", khoa: "tong:12:S01" }, { chu: "2", khoa: "tong:12:S02" }]}
           ghiChuCong="Dòng cộng chỉ tính báo cáo đã xác nhận: 11/20 đơn vị."
