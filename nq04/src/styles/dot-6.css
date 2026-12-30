@@ -120,3 +120,29 @@
 }
 .nguong__nut { flex-wrap: nowrap; }
 .nguong__nut > .nut, .nguong__nut > button, .nguong__nut > a { flex: 1 1 0; min-width: 0; white-space: normal; }
+
+/* Lượt 4 (đợt 6, D8-03, D8-04): bảng co theo số ô, không kéo trang.
+   Khung bảng cuộn ngang trong chính nó (tới được bằng bàn phím); cột tên đơn vị có bề rộng tối thiểu và đứng yên bên trái;
+   cột số có bề rộng tối thiểu đủ cho "1.234,5". Ô chữ vẫn ngắt theo từ; chuỗi dài không dấu cách làm khung cuộn, không làm trang tràn. */
+.bang-nhiem-vu__nhom { grid-template-columns: minmax(0, 1fr); }
+.bang-tong-hop-wrap { overflow-x: auto; scroll-padding-inline: 12px; }
+.bang-tong-hop-wrap:focus-visible { outline: 3px solid var(--nhan); outline-offset: 2px; }
+/* Bảng .bang-tong-ban chỉ có ở BangTungDonVi và ẩn dưới 720px, nên quy tắc này không ảnh hưởng điện thoại. */
+.bang-tong-ban th[scope="row"] { min-width: 160px; position: sticky; inset-inline-start: 0; z-index: 1; background: var(--khoi); overflow-wrap: break-word; }
+.bang-tong-ban td, .bang-tong-ban .o-tong { min-width: 72px; }
+.bang-tong-ban td.bang-tong-hop__khong-so { min-width: 0; }
+/* In: bảng nhiều cột thu nhỏ chữ số để vừa trang giấy; số lượng cột không làm mất cột (kiểm 13 và 18 ô, mục 19). */
+@media print {
+  .bang-tong-hop-wrap { overflow: visible; }
+  .bang-tong-ban { font-size: 10pt; }
+  .bang-tong-ban th[scope="row"] { position: static; min-width: 0; }
+  .bang-tong-ban td, .bang-tong-ban .o-tong { min-width: 0; padding: 2px 3px; }
+}
+
+/* Lượt 5 (đợt 6, bảng từng đơn vị khi cuộn ngang): ô tiêu đề và cột tên đứng yên, nền đặc; đường kẻ vẽ bằng bóng trong
+   (không phụ thuộc border-collapse) nên không đứt khi cuộn; chữ "chưa có số liệu" của ô gộp đứng yên ngay sau cột tên. */
+.bang-tong-ban th[scope="row"] { border-bottom: 0; box-shadow: inset 0 -1px 0 var(--duong), inset -2px 0 0 var(--duong); }
+.bang-tong-ban thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--nen); box-shadow: inset -2px 0 0 var(--duong); }
+.bang-tong-ban thead th { position: relative; }
+.bang-tong-ban tfoot th[scope="row"] { background: var(--nen); }
+.bang-tong-ban .bang-tong-hop__khong-so-chu { position: sticky; inset-inline-start: 160px; display: inline-block; max-width: calc(100% - 160px); padding-inline: 2px; background: var(--khoi); overflow-wrap: break-word; }

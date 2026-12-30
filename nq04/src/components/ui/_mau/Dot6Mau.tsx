@@ -4,6 +4,7 @@
 import { useState } from "react";
 import {
   BangDanhMuc,
+  BangTungDonVi,
   KhoiNhomDanhMuc,
   KhoiAnhHuong,
   KhoiGoXacNhan,
@@ -223,6 +224,26 @@ export function Dot6Mau() {
         <KhoiGoXacNhan maCan="Xã Mẫu 01" value={goXacNhan} onDoi={setGoXacNhan} nhanNut="Lưu đơn vị" onXacNhan={() => undefined} />
         <ThongBaoTuChoiDonVi />
       </section>
+
+      {[12, 13, 16, 18, 24].map((n) => {
+        const cot = Array.from({ length: n }, (_, i) => `S${String(i + 1).padStart(2, "0")}`);
+        return (
+          <section className="khoi" aria-labelledby={`dot6-cot-${n}`} key={n}>
+            <h2 id={`dot6-cot-${n}`}>Bảng từng đơn vị, {n} ô</h2>
+            <BangTungDonVi
+              cot={cot}
+              renderLienKet={(khoa, chu) => <a href="#so">{chu}</a>}
+              dong={[
+                { id: 1, ten: "Xã Mẫu 01", loai: "Xã, phường", o: cot.map((_, i) => ({ chu: i === 0 ? "1.234,5" : "0", muc: (i % 4) as 0 | 1 | 2 | 3, cao: false, khoa: `k:${i}` })), tinhTrang: "Đã xác nhận" },
+                { id: 2, ten: "Phường Mẫu 02 với một tên đơn vị khá dài", loai: "Xã, phường", o: cot.map((_, i) => ({ chu: null, muc: 0 as const, cao: false })), tinhTrang: "Đã gửi, chờ xác nhận" },
+                { id: 3, ten: "Cơ quan Mẫu B", loai: "Sở, ngành", o: [], tinhTrang: "Chưa nộp", khongSo: "Chưa nộp báo cáo" },
+              ]}
+              cong={cot.map((_, i) => ({ chu: i === 0 ? "10.570,5" : "2", khoa: `t:${i}` }))}
+              ghiChuCong="Dòng cộng chỉ tính báo cáo đã xác nhận."
+            />
+          </section>
+        );
+      })}
 
       <section className="khoi" aria-labelledby="dot6-sao-luu">
         <DaiCanhBaoSaoLuu soNgay={2} />
