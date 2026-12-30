@@ -175,7 +175,7 @@ export function KhoiGoXacNhan({
 export function ThongBaoCoNguoiSua() {
   return (
     <ThongBao loai="loi" nhan="Có người vừa sửa">
-      Mục này vừa được người khác sửa. Tải lại trang để thấy bản mới, rồi sửa lại.
+      Có người vừa sửa mục này. Trang đã nạp lại dữ liệu mới nhất; xem lại rồi lưu lần nữa.
     </ThongBao>
   );
 }
@@ -248,7 +248,13 @@ export function BieuViecQuanTri({ gia, loi = {}, kyChon, onDoi, laThem, thoiHanG
         ))}
       </OChon>
       {gia.chuKy !== "KHONG_LAP" && (
-        <OChon nhan="Kỳ bắt đầu" goiY="Việc lặp lại chỉ tính từ kỳ này." value={gia.kyBatDau} onChange={(e) => onDoi("kyBatDau", e.target.value)}>
+        <OChon
+          nhan="Kỳ bắt đầu"
+          goiY="Việc lặp lại chỉ tính từ kỳ này."
+          value={gia.kyBatDau}
+          loi={loi.kyBatDau}
+          onChange={(e) => onDoi("kyBatDau", e.target.value)}
+        >
           {kyChon.map((k) => (
             <option key={k.id} value={k.id}>
               {k.nhan}
@@ -257,10 +263,11 @@ export function BieuViecQuanTri({ gia, loi = {}, kyChon, onDoi, laThem, thoiHanG
         </OChon>
       )}
       <OVietTiep nhan="Cần nộp" toiDa={300} value={gia.canNop} loi={loi.canNop} onChange={(e) => onDoi("canNop", e.target.value)} />
-      <HopChon nhan="Phải có bản PDF" checked={gia.coPdf} onChange={(e) => onDoi("coPdf", e.target.checked)} />
+      <HopChon nhan="Phải có bản PDF" checked={gia.coPdf} loi={loi.coPdf} onChange={(e) => onDoi("coPdf", e.target.checked)} />
       <HopChon
         nhan="Chỉ đánh dấu gửi theo đường văn bản mật"
         checked={gia.vanBanMat}
+        loi={loi.vanBanMat}
         onChange={(e) => onDoi("vanBanMat", e.target.checked)}
       />
     </fieldset>
@@ -291,33 +298,78 @@ export interface BieuOSoLieuQuanTriProps {
   kyChon: { id: string; nhan: string }[];
   onDoi: <K extends keyof GiaTriOSo>(truong: K, giaTri: GiaTriOSo[K]) => void;
   laThem: boolean;
+  /* Đợt 6 (21.4): ô chưa có số liệu nào thì mã, kiểu, thuộc biểu sửa được. Cờ do frontend tính. */
+  suaDuocMaKieuBieu?: boolean;
+  /* Lý do khóa mã, kiểu, thuộc biểu khi không sửa được (câu do máy chủ đặt; có mặc định). */
+  lyDoKhoaMaKieuBieu?: string;
+  /* Lý do khóa ô đơn vị tính (ví dụ đã có số liệu). Kiểu tiền luôn khóa ở "Triệu đồng". */
+  khoaDonViTinh?: string;
   /* Mã kế tiếp gợi ý, ví dụ "S13". */
   maGoiY?: string;
   /* Cảnh báo khi chọn kỳ đã có báo cáo đã gửi (câu do máy chủ đặt). */
   canhBaoKy?: string;
 }
 
-export function BieuOSoLieuQuanTri({ gia, loi = {}, kyChon, onDoi, laThem, maGoiY, canhBaoKy }: BieuOSoLieuQuanTriProps) {
+const LY_KHOA_MA_KIEU_BIEU = "Mã, kiểu và thuộc biểu chỉ sửa được khi ô chưa có số liệu nào.";
+const LY_KHOA_TIEN = "Kiểu tiền: đơn vị tính là Triệu đồng.";
+
+export function BieuOSoLieuQuanTri({
+  gia,
+  loi = {},
+  kyChon,
+  onDoi,
+  laThem,
+  suaDuocMaKieuBieu = false,
+  lyDoKhoaMaKieuBieu,
+  khoaDonViTinh,
+  maGoiY,
+  canhBaoKy,
+}: BieuOSoLieuQuanTriProps) {
+  const khoaMaKieuBieu = laThem || suaDuocMaKieuBieu ? undefined : lyDoKhoaMaKieuBieu ?? LY_KHOA_MA_KIEU_BIEU;
+  const laTien = gia.kieu === "TIEN";
+  const khoaDVT = laTien ? LY_KHOA_TIEN : khoaDonViTinh;
   return (
     <fieldset className="bieu-quan-tri">
       <legend>{laThem ? "Thêm ô số liệu" : "Sửa ô số liệu"}</legend>
       <OChu
         nhan="Mã ô"
-        goiY={maGoiY ? `Mẫu: một chữ cái hoặc hơn, rồi một đến hai chữ số. Gợi ý: ${maGoiY}.` : "Mẫu: một chữ cái hoặc hơn, rồi một đến hai chữ số."}
+        goiY={khoaMaKieuBieu ?? (maGoiY ? `Mẫu: một chữ cái hoặc hơn, rồi một đến hai chữ số. Gợi ý: ${maGoiY}.` : "Mẫu: một chữ cái hoặc hơn, rồi một đến hai chữ số.")}
         value={gia.ma}
-        disabled={!laThem}
+        disabled={Boolean(khoaMaKieuBieu)}
         loi={loi.ma}
         onChange={(e) => onDoi("ma", e.target.value)}
       />
       <OChu nhan="Tên ô" maxLength={200} value={gia.ten} loi={loi.ten} onChange={(e) => onDoi("ten", e.target.value)} />
-      <OChu nhan="Đơn vị tính" maxLength={30} value={gia.donViTinh} loi={loi.donViTinh} onChange={(e) => onDoi("donViTinh", e.target.value)} />
-      <OChon nhan="Kiểu đếm" value={gia.kieu} disabled={!laThem} onChange={(e) => onDoi("kieu", e.target.value as GiaTriOSo["kieu"])}>
+      <OChu
+        nhan="Đơn vị tính"
+        maxLength={30}
+        goiY={khoaDVT}
+        value={laTien ? "Triệu đồng" : gia.donViTinh}
+        disabled={Boolean(khoaDVT)}
+        loi={loi.donViTinh}
+        onChange={(e) => onDoi("donViTinh", e.target.value)}
+      />
+      <OChon
+        nhan="Kiểu đếm"
+        value={gia.kieu}
+        disabled={Boolean(khoaMaKieuBieu)}
+        goiY={khoaMaKieuBieu}
+        loi={loi.kieu}
+        onChange={(e) => onDoi("kieu", e.target.value as GiaTriOSo["kieu"])}
+      >
         <option value="DEM">Đếm (số nguyên)</option>
         <option value="TIEN">Tiền (có hai chữ số lẻ)</option>
       </OChon>
       <OVietTiep nhan="Căn cứ" toiDa={300} value={gia.canCu} loi={loi.canCu} onChange={(e) => onDoi("canCu", e.target.value)} />
       <OChu nhan="Ai báo" maxLength={100} value={gia.aiBao} loi={loi.aiBao} onChange={(e) => onDoi("aiBao", e.target.value)} />
-      <OChon nhan="Thuộc biểu" value={gia.bieu} disabled={!laThem} onChange={(e) => onDoi("bieu", e.target.value as GiaTriOSo["bieu"])}>
+      <OChon
+        nhan="Thuộc biểu"
+        value={gia.bieu}
+        disabled={Boolean(khoaMaKieuBieu)}
+        goiY={khoaMaKieuBieu}
+        loi={loi.bieu}
+        onChange={(e) => onDoi("bieu", e.target.value as GiaTriOSo["bieu"])}
+      >
         {(Object.keys(NHAN_BIEU) as GiaTriOSo["bieu"][]).map((k) => (
           <option key={k} value={k}>
             {NHAN_BIEU[k]}
@@ -325,7 +377,13 @@ export function BieuOSoLieuQuanTri({ gia, loi = {}, kyChon, onDoi, laThem, maGoi
         ))}
       </OChon>
       {laThem && (
-        <OChon nhan="Kỳ bắt đầu" goiY="Ô chỉ tính từ kỳ này trở đi." value={gia.kyBatDau} onChange={(e) => onDoi("kyBatDau", e.target.value)}>
+        <OChon
+          nhan="Kỳ bắt đầu"
+          goiY="Ô chỉ tính từ kỳ này trở đi."
+          value={gia.kyBatDau}
+          loi={loi.kyBatDau}
+          onChange={(e) => onDoi("kyBatDau", e.target.value)}
+        >
           {kyChon.map((k) => (
             <option key={k.id} value={k.id}>
               {k.nhan}
@@ -520,9 +578,13 @@ export interface BieuDonViQuanTriProps {
   /* 13 nhóm việc riêng: chọn nhiều. */
   nhomRieng: { ma: string; nhan: string }[];
   chonNhom: string[];
+  /* Đợt 6: mục đã có kết quả trong báo cáo đã gửi: ô vẫn hiện, bị khóa, có lý do (theo mã nhóm). */
+  khoaNhom?: Record<string, string>;
   bieu: string;
   cacBieu: { ma: string; nhan: string }[];
-  loi?: { ten?: string; loai?: string };
+  /* Lý do khóa biểu số riêng (đã có báo cáo đã gửi hoặc đã xác nhận). */
+  khoaBieu?: string;
+  loi?: { ten?: string; loai?: string; nhom?: string; bieu?: string };
   onDoiTen: (ten: string) => void;
   onDoiLoai: (loai: string) => void;
   onDoiNhom: (ma: string, chon: boolean) => void;
@@ -535,32 +597,53 @@ export function BieuDonViQuanTri({
   cacLoai,
   nhomRieng,
   chonNhom,
+  khoaNhom = {},
   bieu,
   cacBieu,
+  khoaBieu,
   loi = {},
   onDoiTen,
   onDoiLoai,
   onDoiNhom,
   onDoiBieu,
 }: BieuDonViQuanTriProps) {
+  const idNhom = "bieu-don-vi-nhom";
   return (
     <fieldset className="bieu-quan-tri">
       <legend>Sửa đơn vị</legend>
       <OChu nhan="Tên đơn vị" maxLength={200} value={ten} loi={loi.ten} onChange={(e) => onDoiTen(e.target.value)} />
-      <OChon nhan="Loại đơn vị" value={loai} goiY="Đổi loại: số của đơn vị ở mọi kỳ chuyển sang loại mới trong bảng tổng hợp. Tổng toàn tỉnh không đổi." onChange={(e) => onDoiLoai(e.target.value)}>
+      <OChon
+        nhan="Loại đơn vị"
+        value={loai}
+        goiY="Đổi loại: số của đơn vị ở mọi kỳ chuyển sang loại mới trong bảng tổng hợp. Tổng toàn tỉnh không đổi."
+        loi={loi.loai}
+        onChange={(e) => onDoiLoai(e.target.value)}
+      >
         {cacLoai.map((l) => (
           <option key={l.ma} value={l.ma}>
             {l.nhan}
           </option>
         ))}
       </OChon>
-      <fieldset className="bieu-quan-tri__nhom">
+      <fieldset className="bieu-quan-tri__nhom" aria-describedby={loi.nhom ? idNhom : undefined} aria-invalid={loi.nhom ? true : undefined}>
         <legend>Mục việc riêng</legend>
         {nhomRieng.map((n) => (
-          <HopChon key={n.ma} nhan={n.nhan} checked={chonNhom.includes(n.ma)} onChange={(e) => onDoiNhom(n.ma, e.target.checked)} />
+          <HopChon
+            key={n.ma}
+            nhan={n.nhan}
+            checked={chonNhom.includes(n.ma)}
+            disabled={Boolean(khoaNhom[n.ma])}
+            goiY={khoaNhom[n.ma]}
+            onChange={(e) => onDoiNhom(n.ma, e.target.checked)}
+          />
         ))}
+        {loi.nhom && (
+          <ThongBao id={idNhom} loai="loi">
+            {loi.nhom}
+          </ThongBao>
+        )}
       </fieldset>
-      <OChon nhan="Biểu số riêng" value={bieu} onChange={(e) => onDoiBieu(e.target.value)}>
+      <OChon nhan="Biểu số riêng" value={bieu} disabled={Boolean(khoaBieu)} goiY={khoaBieu} loi={loi.bieu} onChange={(e) => onDoiBieu(e.target.value)}>
         {cacBieu.map((b) => (
           <option key={b.ma} value={b.ma}>
             {b.nhan}

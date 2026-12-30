@@ -1,8 +1,10 @@
 // Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng), mục 17.5 (đợt 2, 28 dòng), mục 18.5 (đợt 3, 19 dòng),
-// mục 19.5 (đợt 4, 26 dòng) và mục 20.10 (đợt 5, 9 dòng) kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
+// mục 19.5 (đợt 4, 26 dòng), mục 20.10 (đợt 5, 9 dòng) và mục 21.9 (đợt 6, 20 dòng) kèm kỳ vọng tường minh cho từng quyền.
+// Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
 import type { Express } from 'express';
 import type { Response } from 'supertest';
 import type { NguoiThucHien } from '@/auth/context';
+import type { NguongCanhBao } from '@/core/canh-bao';
 import type { BaoCaoQuy, KetQuaLuuTaiSan, Quyen, SoLieuNen, TaiSanChiTiet, ViecChiTiet, XemTruocTaiSan } from '@/core/kieu';
 import { doi, idNhiemVu, khaiPhan2KhongCo, khoiTaoDanhMuc, pdfMau, taiTep, themVanBan, tuyChonPdf } from './dot-2';
 import { datBaoCaoKhac, datNenDaXacNhan, dienDu, ganTepBaoCao, guiBaoCao, khoiTaoDot3, nguoiCua, voiNgayNghiepVu } from './dot-3';
@@ -178,6 +180,11 @@ interface DoDot3 {
   ky: KyDot3;
   /** Một kỳ quý đã khóa (để người không có quyền thử "mở lại" vào một kỳ có thật, đúng trạng thái). */
   kyDaKhoa: number;
+  /**
+   * Đợt 6: kỳ quý CHƯA MỞ đứng sau MỌI kỳ đã khóa của bảng, tức là kỳ duy nhất chọn được làm "kỳ bắt đầu" của ô số liệu
+   * mới (ARCHITECTURE.md mục 21.4: không chọn kỳ đã khóa, cũng không chọn kỳ mà sau nó có kỳ đã khóa).
+   */
+  kyBatDau: number;
   quanTri: NguoiThucHien;
 }
 
@@ -199,10 +206,13 @@ export function chuanBiDot3(nc: NguCanhBang): Promise<DoDot3> {
       const quanTri = nguoiCua(danCu.quanTri);
       const ky = await khoiTaoDot3(bo);
       await bo.dv.ky.mo(ky.quy[1], quanTri);
-      const kyDaKhoa = (await bo.dv.ky.tao({ nam: 2100, quy: 4 }, quanTri)).id;
+      // Đến hết đợt 5 kỳ đã khóa này là quý IV/2100 (năm cuối cùng tạo được). Đợt 6 lùi về quý III để còn quý IV làm kỳ
+      // bắt đầu của ô mới: kỳ đã khóa mà đứng cuối thì không còn kỳ nào chọn được.
+      const kyDaKhoa = (await bo.dv.ky.tao({ nam: 2100, quy: 3 }, quanTri)).id;
       await bo.dv.ky.mo(kyDaKhoa, quanTri);
       await bo.dv.ky.khoa(kyDaKhoa, quanTri);
-      return { ky, kyDaKhoa, quanTri };
+      const kyBatDau = (await bo.dv.ky.tao({ nam: 2100, quy: 4 }, quanTri)).id;
+      return { ky, kyDaKhoa, kyBatDau, quanTri };
     })();
     doDot3.set(nc.bo, d);
   }
@@ -315,6 +325,94 @@ async function mucDaGopMoi(nc: NguCanhBang): Promise<{ id: number; phienBan: num
 const THAN_SUA_MUC = { ten: 'Cơ sở Mẫu bảng đã sửa', hienTrang: 'Bỏ trống (mẫu).', phuongAn: 'CHUA_CO' };
 
 /** Thứ tự cột: [chưa đăng nhập, DON_VI, THAM_DINH, LANH_DAO, QUAN_TRI]. */
+// ---------- Đồ dựng sẵn của đợt 6 ----------
+
+interface DoDot6 {
+  /** Nhóm việc riêng HDND: không đơn vị nào của bộ dân cư thuộc nhóm này, nên việc thêm ở đây không đụng dòng khác của bảng. */
+  nhomId: number;
+  /** Một việc và một ô có thật, để lời từ chối của người không có quyền không phải do "không tìm thấy". */
+  viecSan: number;
+  oSan: number;
+  quanTri: NguoiThucHien;
+}
+
+const doDot6 = new WeakMap<BoThu, Promise<DoDot6>>();
+let soO = 0;
+/** Mã ô chưa dùng, đúng mẫu ^[A-Z]{1,3}[0-9]{1,2}$ của mục 21.4: "ZAA00", "ZAA01"... */
+export const maOMoi = (): string => {
+  const n = soO++;
+  const chu = (i: number): string => String.fromCharCode(65 + (i % 26));
+  return `Z${chu(Math.floor(n / 2600))}${chu(Math.floor(n / 100))}${String(n % 100).padStart(2, '0')}`;
+};
+
+const thanViecQuanTri = (them: Record<string, unknown> = {}) => ({
+  noiDung: `Việc mẫu của bảng endpoint ${soMoi()}.`,
+  tenRutGon: null,
+  canNop: 'Báo cáo mẫu của bộ test.',
+  hanNgay: NGAY_XA,
+  chuKy: 'KHONG' as const,
+  batBuocBanPdf: false,
+  chiDanhDauMat: false,
+  ...them,
+});
+const thanOQuanTri = (them: Record<string, unknown> = {}) => ({
+  ma: maOMoi(),
+  ten: `Ô mẫu của bảng endpoint ${soMoi()}`,
+  donViTinh: 'Vụ',
+  kieu: 'DEM' as const,
+  bieuSoRieng: null,
+  canCu: 'Căn cứ mẫu của bộ test.',
+  aiBao: null,
+  ...them,
+});
+
+const viecQuanTriMoi = async (nc: NguCanhBang, d: Pick<DoDot6, 'nhomId' | 'quanTri'>): Promise<{ id: number; phienBan: number }> =>
+  nc.bo.dv.quanTriNhiemVu.them({ ...thanViecQuanTri(), nhomId: d.nhomId }, d.quanTri);
+const oQuanTriMoi = async (nc: NguCanhBang, quanTri: NguoiThucHien): Promise<{ id: number; phienBan: number }> =>
+  nc.bo.dv.quanTriChiTieu.them({ ...thanOQuanTri(), tuKyId: (await chuanBiDot3(nc)).kyBatDau }, quanTri);
+
+/** Dựng một lần cho mỗi ứng dụng thử: một việc và một ô thêm qua service thật (ARCHITECTURE.md mục 21.3, 21.4). */
+export function chuanBiDot6(nc: NguCanhBang): Promise<DoDot6> {
+  let d = doDot6.get(nc.bo);
+  if (!d) {
+    d = (async () => {
+      const { quanTri } = await chuanBiDot3(nc);
+      const nhomId = (await nc.bo.db.nhomNhiemVu.findUniqueOrThrow({ where: { ma: 'HDND' } })).id;
+      const viecSan = (await viecQuanTriMoi(nc, { nhomId, quanTri })).id;
+      const oSan = (await oQuanTriMoi(nc, quanTri)).id;
+      return { nhomId, viecSan, oSan, quanTri };
+    })();
+    doDot6.set(nc.bo, d);
+  }
+  return d;
+}
+
+/** Việc (hoặc ô) để gọi lệnh sửa, ẩn, hiện: Quản trị dùng một cái mới tinh ở trạng thái cần có; quyền khác dùng cái có sẵn. */
+async function viecDeGhi(nc: NguCanhBang, vaiTro: VaiTro | undefined, an = false): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot6(nc);
+  if (vaiTro !== 'QUAN_TRI') return { id: d.viecSan, phienBan: 0 };
+  const v = await viecQuanTriMoi(nc, d);
+  return an ? nc.bo.dv.quanTriNhiemVu.an(v.id, { phienBan: v.phienBan }, d.quanTri) : v;
+}
+async function oDeGhi(nc: NguCanhBang, vaiTro: VaiTro | undefined, an = false): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot6(nc);
+  if (vaiTro !== 'QUAN_TRI') return { id: d.oSan, phienBan: 0 };
+  const o = await oQuanTriMoi(nc, d.quanTri);
+  return an ? nc.bo.dv.quanTriChiTieu.an(o.id, { phienBan: o.phienBan }, d.quanTri) : o;
+}
+
+const nguongDangCo = async (nc: NguCanhBang): Promise<NguongCanhBao> =>
+  (await nc.bo.dv.quanTriNguong.doc((await chuanBiDot6(nc)).quanTri)).nguong;
+
+/** Chờ lượt sao lưu đang chạy (nếu có) xong: lệnh "Sao lưu ngay" trả 202 khi lượt chụp còn chạy ở nền. */
+export async function choSaoLuuXong(bo: BoThu, toiDaMs = 30_000): Promise<void> {
+  const het = Date.now() + toiDaMs;
+  while ((await bo.saoLuu.tinhTrang()).dangChay !== null) {
+    if (Date.now() > het) throw new Error('Lượt sao lưu của bộ thử chạy quá lâu.');
+    await new Promise((xong) => setTimeout(xong, 20));
+  }
+}
+
 export const BANG: DongBang[] = [
   { ten: 'GET /api/he-thong/trang-thai', kyVong: [200, 200, 200, 200, 200], goi: (k) => k.get('/api/he-thong/trang-thai') },
   {
@@ -897,6 +995,137 @@ export const BANG: DongBang[] = [
         k.get(`/api/xuat/${tep}?kyId=${(await chuanBiDot3(nc)).ky.quy[1]}`, { nhiPhan: vaiTro === 'THAM_DINH' || vaiTro === 'LANH_DAO' }),
     }),
   ),
+
+  // ---------- Đợt 6 (mục 21.9): danh_muc.sua và sao_luu.thuc_hien, chỉ Quản trị có ----------
+  { ten: 'GET /api/quan-tri/nhiem-vu', kyVong: [401, 403, 403, 403, 200], goi: async (k, nc) => (await chuanBiDot6(nc), k.get('/api/quan-tri/nhiem-vu')) },
+  {
+    ten: 'POST /api/quan-tri/nhiem-vu/xem-truoc',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) =>
+      k.post('/api/quan-tri/nhiem-vu/xem-truoc', {
+        nhomId: (await chuanBiDot6(nc)).nhomId,
+        hanNgay: NGAY_XA,
+        chuKy: 'KHONG',
+        batBuocBanPdf: false,
+        chiDanhDauMat: false,
+      }),
+  },
+  {
+    ten: 'POST /api/quan-tri/chi-tieu/xem-truoc',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => (await chuanBiDot6(nc), k.post('/api/quan-tri/chi-tieu/xem-truoc', { bieuSoRieng: null, tuKyId: (await chuanBiDot3(nc)).kyBatDau })),
+  },
+  {
+    ten: 'POST /api/quan-tri/nhiem-vu',
+    kyVong: [401, 403, 403, 403, 201],
+    goi: async (k, nc) => k.post('/api/quan-tri/nhiem-vu', { ...thanViecQuanTri(), nhomId: (await chuanBiDot6(nc)).nhomId }),
+  },
+  {
+    ten: 'PUT /api/quan-tri/nhiem-vu/:id',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const v = await viecDeGhi(nc, vaiTro);
+      return k.put(`/api/quan-tri/nhiem-vu/${v.id}`, { ...thanViecQuanTri({ canNop: 'Báo cáo mẫu đã sửa.' }), phienBan: v.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/quan-tri/nhiem-vu/:id/an',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const v = await viecDeGhi(nc, vaiTro);
+      return k.post(`/api/quan-tri/nhiem-vu/${v.id}/an`, { phienBan: v.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/quan-tri/nhiem-vu/:id/hien',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const v = await viecDeGhi(nc, vaiTro, true);
+      return k.post(`/api/quan-tri/nhiem-vu/${v.id}/hien`, { phienBan: v.phienBan });
+    },
+  },
+  { ten: 'GET /api/quan-tri/chi-tieu', kyVong: [401, 403, 403, 403, 200], goi: async (k, nc) => (await chuanBiDot6(nc), k.get('/api/quan-tri/chi-tieu')) },
+  {
+    ten: 'POST /api/quan-tri/chi-tieu',
+    kyVong: [401, 403, 403, 403, 201],
+    goi: async (k, nc) => (await chuanBiDot6(nc), k.post('/api/quan-tri/chi-tieu', { ...thanOQuanTri(), tuKyId: (await chuanBiDot3(nc)).kyBatDau })),
+  },
+  {
+    ten: 'PUT /api/quan-tri/chi-tieu/:id',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const o = await oDeGhi(nc, vaiTro);
+      return k.put(`/api/quan-tri/chi-tieu/${o.id}`, { ...thanOQuanTri(), phienBan: o.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/quan-tri/chi-tieu/:id/an',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const o = await oDeGhi(nc, vaiTro);
+      return k.post(`/api/quan-tri/chi-tieu/${o.id}/an`, { phienBan: o.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/quan-tri/chi-tieu/:id/hien',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      const o = await oDeGhi(nc, vaiTro, true);
+      return k.post(`/api/quan-tri/chi-tieu/${o.id}/hien`, { phienBan: o.phienBan });
+    },
+  },
+  { ten: 'GET /api/quan-tri/nguong', kyVong: [401, 403, 403, 403, 200], goi: async (k, nc) => (await chuanBiDot6(nc), k.get('/api/quan-tri/nguong')) },
+  {
+    ten: 'PUT /api/quan-tri/nguong',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => {
+      // Đổi thật một ngưỡng (10 thành 11 hoặc ngược lại), gửi kèm sáu giá trị đang có như trang vẫn làm.
+      const dangCo = await nguongDangCo(nc);
+      const giaTriToiThieu = dangCo.tangGiam.giaTriToiThieu === 10 ? 11 : 10;
+      return k.put('/api/quan-tri/nguong', { dangCo, nguong: { ...dangCo, tangGiam: { ...dangCo.tangGiam, giaTriToiThieu } } });
+    },
+  },
+  {
+    ten: 'POST /api/quan-tri/nguong/mac-dinh',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => k.post('/api/quan-tri/nguong/mac-dinh', { dangCo: await nguongDangCo(nc) }),
+  },
+  {
+    ten: 'GET /api/quan-tri/don-vi/:id',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => (await chuanBiDot6(nc), k.get(`/api/quan-tri/don-vi/${nc.danCu.donViA.donViId}`)),
+  },
+  {
+    ten: 'POST /api/quan-tri/don-vi/:id/xem-truoc-sua',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => {
+      const { ten, loai, mucViecRieng, bieuSoRieng } = await nc.bo.dv.quanTriDonVi.doc(nc.danCu.donViA.donViId!, (await chuanBiDot6(nc)).quanTri);
+      return k.post(`/api/quan-tri/don-vi/${nc.danCu.donViA.donViId}/xem-truoc-sua`, { ten, loai, mucViecRieng, bieuSoRieng });
+    },
+  },
+  {
+    ten: 'PUT /api/quan-tri/don-vi/:id',
+    kyVong: [401, 403, 403, 403, 200],
+    goi: async (k, nc) => {
+      // Mỗi lần gọi sửa tên một đơn vị mới tinh: không đụng đơn vị mẫu A, B của các dòng khác.
+      const dich = await mucTieuMoi(nc.bo);
+      const { loai, mucViecRieng, bieuSoRieng, phienBan } = await nc.bo.dv.quanTriDonVi.doc(dich.donViId!, (await chuanBiDot6(nc)).quanTri);
+      return k.put(`/api/quan-tri/don-vi/${dich.donViId}`, { ten: `Xã Mẫu đã sửa ${soMoi()}`, loai, mucViecRieng, bieuSoRieng, phienBan });
+    },
+  },
+  { ten: 'GET /api/quan-tri/sao-luu', kyVong: [401, 403, 403, 403, 200], goi: async (k, nc) => (await chuanBiDot6(nc), k.get('/api/quan-tri/sao-luu')) },
+  {
+    ten: 'POST /api/quan-tri/sao-luu',
+    kyVong: [401, 403, 403, 403, 202],
+    goi: async (k, nc) => {
+      // Mỗi lúc một lượt (lượt thứ hai cùng lúc là 409): chờ lượt trước xong rồi mới gọi; gọi xong lại chờ, để bộ thử
+      // không đóng CSDL khi lượt chụp còn chạy ở nền.
+      await choSaoLuuXong(nc.bo);
+      const res = await k.post('/api/quan-tri/sao-luu');
+      await choSaoLuuXong(nc.bo);
+      return res;
+    },
+  },
 ];
 
 /** Số dòng của bảng theo từng mục kiến trúc. */
@@ -905,6 +1134,7 @@ export const SO_ENDPOINT_DOT_2 = 28;
 export const SO_ENDPOINT_DOT_3 = 19;
 export const SO_ENDPOINT_DOT_4 = 26;
 export const SO_ENDPOINT_DOT_5 = 9;
+export const SO_ENDPOINT_DOT_6 = 20;
 
 /** Mật khẩu hiện tại của từng khách do khachMoiCoMatKhau tạo. */
 const matKhauCua = new WeakMap<Khach, string>();

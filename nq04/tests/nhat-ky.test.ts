@@ -32,6 +32,7 @@ import {
 import { MA_DOT_3 } from './helpers/dot-3';
 import { MA_DOT_4 } from './helpers/dot-4';
 import { MA_DOT_5 } from './helpers/dot-5';
+import { MA_DOT_6 } from './helpers/dot-6';
 import { dungDanCu, matKhauMoi, taoDonVi, taoDonViCoTaiKhoan, taoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
 import { taoTepDanhSach } from './helpers/excel';
@@ -209,7 +210,7 @@ afterEach(() => datDongHo(null));
 afterAll(() => kb.bo.dong());
 
 describe('Ghi đủ các hành động của mục 6.9', () => {
-  it('bảng tên hành động có đúng 44 mã: 16 mã của mục 6.9, 11 mã của mục 17.3.12, 9 mã của mục 18.3.8, 6 mã của mục 19.3.11 và 2 mã của mục 20.6, tên hiển thị đúng bảng kiến trúc', () => {
+  it('bảng tên hành động có đúng 56 mã: 16 mã của mục 6.9, 11 mã của mục 17.3.12, 9 mã của mục 18.3.8, 6 mã của mục 19.3.11, 2 mã của mục 20.6 và 12 mã của mục 21.9, tên hiển thị đúng bảng kiến trúc', () => {
     const DOT_1 = [
       'dang_nhap.thanh_cong', 'dang_nhap.that_bai', 'dang_xuat', 'mat_khau.doi', 'mat_khau.doi_that_bai',
       'tai_khoan.tao', 'tai_khoan.khoa', 'tai_khoan.mo_khoa', 'tai_khoan.dat_lai_mat_khau', 'tai_khoan.cap_lai_hang_loat',
@@ -256,16 +257,35 @@ describe('Ghi đủ các hành động của mục 6.9', () => {
       'tong_hop.xuat_excel': 'Xuất Excel tổng hợp',
       'tong_hop.xuat_word': 'Xuất Word dự thảo báo cáo',
     };
+    // Mã chép tay từ dòng "Mã nhật ký thêm" của mục 21.9 (kiến trúc chỉ định mã; tên hiển thị do mã đặt, ghim ở đây để đổi là phải rà).
+    const DOT_6: Record<string, string> = {
+      'danh_muc.them_viec': 'Thêm nhiệm vụ',
+      'danh_muc.sua_viec': 'Sửa nhiệm vụ',
+      'danh_muc.an_viec': 'Ẩn nhiệm vụ',
+      'danh_muc.hien_viec': 'Hiện lại nhiệm vụ',
+      'danh_muc.them_o': 'Thêm ô số liệu',
+      'danh_muc.sua_o': 'Sửa ô số liệu',
+      'danh_muc.an_o': 'Ẩn ô số liệu',
+      'danh_muc.hien_o': 'Hiện lại ô số liệu',
+      'cau_hinh.sua': 'Sửa ngưỡng cảnh báo',
+      'don_vi.sua': 'Sửa đơn vị',
+      'sao_luu.tao': 'Sao lưu dữ liệu',
+      'sao_luu.phuc_hoi': 'Phục hồi dữ liệu từ bản sao lưu',
+    };
     expect(DOT_1).toHaveLength(16);
     expect(Object.keys(DOT_2)).toHaveLength(11);
     expect(Object.keys(DOT_3)).toHaveLength(9);
     expect(Object.keys(DOT_4)).toHaveLength(6);
+    expect(Object.keys(DOT_6)).toHaveLength(12);
     expect(Object.keys(DOT_3).sort()).toEqual([...MA_DOT_3].sort());
     expect(Object.keys(DOT_4).sort()).toEqual([...MA_DOT_4].sort());
     expect(Object.keys(DOT_5).sort()).toEqual([...MA_DOT_5].sort());
-    expect([...CAC_HANH_DONG].sort()).toEqual([...DOT_1, ...Object.keys(DOT_2), ...Object.keys(DOT_3), ...Object.keys(DOT_4), ...Object.keys(DOT_5)].sort());
-    expect(CAC_HANH_DONG).toHaveLength(44);
-    for (const [ma, ten] of Object.entries({ ...DOT_2, ...DOT_3, ...DOT_4, ...DOT_5 })) expect(TEN_HANH_DONG[ma as keyof typeof TEN_HANH_DONG], ma).toBe(ten);
+    expect(Object.keys(DOT_6).sort()).toEqual([...MA_DOT_6].sort());
+    expect([...CAC_HANH_DONG].sort()).toEqual(
+      [...DOT_1, ...Object.keys(DOT_2), ...Object.keys(DOT_3), ...Object.keys(DOT_4), ...Object.keys(DOT_5), ...Object.keys(DOT_6)].sort(),
+    );
+    expect(CAC_HANH_DONG).toHaveLength(56);
+    for (const [ma, ten] of Object.entries({ ...DOT_2, ...DOT_3, ...DOT_4, ...DOT_5, ...DOT_6 })) expect(TEN_HANH_DONG[ma as keyof typeof TEN_HANH_DONG], ma).toBe(ten);
   });
 
   it('sau một lượt dùng đủ chức năng, MỖI hành động của đợt 1 và đợt 2 đều có ít nhất một dòng nhật ký (9 hành động của đợt 3: tests/dot3-nhat-ky.test.ts; 6 hành động của đợt 4: tests/dot4-nhat-ky.test.ts)', async () => {
@@ -275,8 +295,10 @@ describe('Ghi đủ các hành động của mục 6.9', () => {
     // với đồng hồ nghiệp vụ dời đi; tệp đó đòi đủ chín mã MA_DOT_3. Hai tệp cộng lại phủ hết CAC_HANH_DONG (test trên).
     // Sáu mã của đợt 4 (gộp, hủy gộp, giữ riêng, bỏ giữ riêng, nhập và xuất Excel) có kịch bản riêng ở tests/dot4-nhat-ky.test.ts,
     // tệp đó đòi đủ sáu mã MA_DOT_4. Hai mã xuất tệp của đợt 5 có kịch bản riêng ở tests/dot5-quyen.test.ts, tệp đó đòi đủ
-    // hai mã MA_DOT_5. Bốn tệp cộng lại phủ hết CAC_HANH_DONG (test trên).
-    const maDot12 = CAC_HANH_DONG.filter((m) => !([...MA_DOT_3, ...MA_DOT_4, ...MA_DOT_5] as readonly string[]).includes(m));
+    // hai mã MA_DOT_5. Mười hai mã của đợt 6 (thêm, sửa, ẩn, hiện việc và ô; sửa ngưỡng; sửa đơn vị; sao lưu; phục hồi) có
+    // kịch bản riêng ở tests/dot6-khoa-nhat-ky.test.ts và tests/dot6-phuc-hoi.test.ts, hai tệp đó đòi đủ mười hai mã MA_DOT_6.
+    // Các tệp cộng lại phủ hết CAC_HANH_DONG (test trên).
+    const maDot12 = CAC_HANH_DONG.filter((m) => !([...MA_DOT_3, ...MA_DOT_4, ...MA_DOT_5, ...MA_DOT_6] as readonly string[]).includes(m));
     expect(maDot12).toHaveLength(27);
     for (const ma of maDot12) expect(daGhi.get(ma) ?? 0, ma).toBeGreaterThan(0);
     // Không có mã lạ ngoài bảng.

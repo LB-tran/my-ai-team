@@ -84,3 +84,16 @@
 @media print {
   .huong-dan__muc-luc, nav[aria-label="Mục con"] { display: none !important; }
 }
+
+/* Lượt 2 (đợt 6): neo theo nhóm nằm dưới thanh đầu trang; nhóm thu gọn trên trang nhiệm vụ; nhóm hộp chọn; lỗi ở hộp chọn. */
+[id^="nhom-"] { scroll-margin-top: 88px; }
+.bang-nhiem-vu__nhom--thu-gon { border: 1px solid var(--duong); border-radius: 6px; background: var(--khoi); min-width: 0; }
+.bang-nhiem-vu__nhom--thu-gon > summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 10px 40px 10px 12px; list-style: none; cursor: pointer; font: 600 16px/1.4 var(--sans); color: var(--chu); overflow-wrap: anywhere; }
+.bang-nhiem-vu__nhom--thu-gon > summary::-webkit-details-marker { display: none; }
+.bang-nhiem-vu__nhom--thu-gon > summary::after { content: "+"; position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font: 700 20px/1 var(--sans); color: var(--chu); }
+.bang-nhiem-vu__nhom--thu-gon[open] > summary::after { content: "\2212"; }
+.bang-nhiem-vu__nhom--thu-gon > summary:focus-visible { outline: 3px solid var(--nhan); outline-offset: 2px; }
+.bang-nhiem-vu__nhom--thu-gon > .bang-wrap { margin: 0 12px 12px; }
+.bang-nhiem-vu__so { color: var(--chu-phu); font-weight: 400; }
+.bieu-quan-tri__nhom { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.bieu-quan-tri__nhom > legend { font: 600 16px/1.4 var(--sans); color: var(--chu); padding: 0 0 4px; }

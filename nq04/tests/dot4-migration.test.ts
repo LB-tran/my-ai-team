@@ -181,7 +181,8 @@ afterAll(async () => {
 
 describe('CSDL đợt 3 có dữ liệu: cập nhật lên đợt 4 giữ nguyên dữ liệu (mục 19.2, 19.8 điểm 8)', () => {
   it('CSDL dựng cho test đúng là CSDL của đợt 3: ba migration, không bảng nào của đợt 4, lo_nhap và minh_chung chưa có cột mới', async () => {
-    expect(MIGRATION.map((m) => m.replace(/^\d+_/, ''))).toEqual(['khoi_tao', 'dot_2', 'dot_3', 'dot_4']);
+    // Đợt 6 (ARCHITECTURE.md mục 21.2) thêm migration thứ năm, chỉ thêm cột. Đợt 5 không có migration.
+    expect(MIGRATION.map((m) => m.replace(/^\d+_/, ''))).toEqual(['khoi_tao', 'dot_2', 'dot_3', 'dot_4', 'dot_6']);
     const tep = dungCsdlDot3();
     chepDuLieu(nguon.csdl.tep, tep);
     expect(migrationDaChay(tep)).toEqual(MIGRATION.slice(0, 3));
@@ -193,7 +194,7 @@ describe('CSDL đợt 3 có dữ liệu: cập nhật lên đợt 4 giữ nguyê
     expect(anh.nhat_ky!.length).toBeGreaterThan(5);
     const db = await taoDb(`file:${tep}`);
     try {
-      expect(await migrationConThieu(db)).toEqual([MIGRATION[3]]);
+      expect(await migrationConThieu(db)).toEqual([MIGRATION[3], MIGRATION[4]]);
     } finally {
       await db.$disconnect();
     }
@@ -359,6 +360,12 @@ describe('Migration đợt 4 hỏng giữa chừng không để lại cấu trú
 describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, không lộ đường dẫn; chỉ tự làm lại khi chắc chưa đổi gì (mục 19.12, INFO-68)', () => {
   const DOT_3 = MIGRATION[2]!;
   const DOT_4 = MIGRATION[3]!;
+  const DOT_6 = MIGRATION[4]!;
+  // Đợt 6 (mục 21.7, đặc tả mục 13): lệnh cập nhật tự sao lưu TRƯỚC khi chạy migration khi CSDL đã cài đặt xong, và in đúng
+  // một dòng báo. Dòng này không có tên tệp, không có đường dẫn (INFO-68): chỉ giờ và ngày Việt Nam của bản vừa chụp.
+  const MAU_DA_SAO_LUU = /^Đã sao lưu dữ liệu trước khi cập nhật: bản lúc \d{2}:\d{2} ngày \d{2}\/\d{2}\/\d{4}\.$/;
+  /** Các cột migration đợt 6 thêm vào bảng cũ, kèm giá trị mặc định: chép tay từ mục 21.2 của kiến trúc. */
+  const COT_DOT_6: Record<string, Record<string, unknown>> = { nhiem_vu: { tuKyId: null, phienBan: 0 }, chi_tieu: { phienBan: 0 }, don_vi: { phienBan: 0 } };
   const CAU_CHUA_DOI = 'CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG THÀNH CÔNG. Dữ liệu chưa bị đổi.';
   const CAU_CHUA_RO = 'CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG HOÀN TẤT. Chưa xác định được dữ liệu đã đổi đến đâu.';
   const CAU_LAM_LAI = 'Lần cập nhật trước bị dừng giữa chừng và chưa đổi gì trong dữ liệu. Đang làm lại.';
@@ -411,9 +418,11 @@ describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, kh
     const l1 = capNhat(tep);
     expect(l1.ma).toBe(1);
     sachSe(l1.manHinh);
-    expect(dong(l1.manHinh)[0]).toBe(CAU_CHUA_DOI);
+    // Dòng đầu từ đợt 6: đã sao lưu trước khi cập nhật (CSDL đợt 3 này đã cài đặt xong, có bảng tài khoản).
+    expect(dong(l1.manHinh)[0]).toMatch(MAU_DA_SAO_LUU);
+    expect(dong(l1.manHinh)[1]).toBe(CAU_CHUA_DOI);
     expect(dong(l1.manHinh).at(-1)).toBe(`Mã lỗi: P3018 (${DOT_4})`);
-    expect(dong(l1.manHinh)).toHaveLength(6);
+    expect(dong(l1.manHinh)).toHaveLength(7);
     expect(coDot4(tep)).toEqual([]);
     expect(chupHet(tep)).toEqual(truoc);
     expect(cacDongMigration(tep).at(-1)).toBe(`${DOT_4}:do`);
@@ -422,7 +431,8 @@ describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, kh
     const l2 = capNhat(tep);
     expect(l2.ma).toBe(1);
     sachSe(l2.manHinh);
-    expect(dong(l2.manHinh).slice(0, 2)).toEqual([CAU_LAM_LAI, CAU_CHUA_DOI]);
+    expect(dong(l2.manHinh)[0]).toMatch(MAU_DA_SAO_LUU);
+    expect(dong(l2.manHinh).slice(1, 3)).toEqual([CAU_LAM_LAI, CAU_CHUA_DOI]);
     expect(coDot4(tep)).toEqual([]);
     expect(chupHet(tep)).toEqual(truoc);
     expect(cacDongMigration(tep).slice(-2)).toEqual([`${DOT_4}:hoan-tac`, `${DOT_4}:do`]);
@@ -432,13 +442,19 @@ describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, kh
     const l3 = capNhat(tep);
     expect(l3.ma).toBe(0);
     sachSe(l3.manHinh);
-    expect(dong(l3.manHinh)).toEqual([CAU_LAM_LAI, 'Đã cập nhật cơ sở dữ liệu.']);
+    expect(dong(l3.manHinh)[0]).toMatch(MAU_DA_SAO_LUU);
+    expect(dong(l3.manHinh).slice(1)).toEqual([CAU_LAM_LAI, 'Đã cập nhật cơ sở dữ liệu.']);
     expect(coDot4(tep)).toEqual(BANG_DOT_4);
     expect(migrationDaChay(tep)).toEqual(MIGRATION);
     const sau = chupHet(tep);
     for (const bang of Object.keys(truoc)) {
       if (bang === 'lo_nhap' || bang === 'minh_chung') expect(sau[bang]).toHaveLength(truoc[bang]!.length);
-      else expect(sau[bang]).toEqual(truoc[bang]);
+      else if (bang in COT_DOT_6) {
+        // Ba bảng được migration đợt 6 thêm cột: mọi dòng cũ nguyên từng cột cũ, cột mới đúng giá trị mặc định.
+        const them = COT_DOT_6[bang]!;
+        expect(sau[bang]!.map((d) => Object.fromEntries(Object.entries(d).filter(([c]) => !(c in them)))), bang).toEqual(truoc[bang]);
+        for (const d of sau[bang]!) expect(Object.fromEntries(Object.keys(them).map((c) => [c, d[c]])), bang).toEqual(them);
+      } else expect(sau[bang], bang).toEqual(truoc[bang]);
     }
     // Chạy thêm lần nữa: không còn gì để làm.
     const l4 = capNhat(tep);
@@ -450,8 +466,11 @@ describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, kh
     chepDuLieu(nguon.csdl.tep, tep);
     themDongDo(tep, DOT_4);
     const r = capNhat(tep);
-    expect([r.ma, dong(r.manHinh)]).toEqual([0, [CAU_LAM_LAI, 'Đã cập nhật cơ sở dữ liệu.']]);
-    expect(cacDongMigration(tep).slice(-2)).toEqual([`${DOT_4}:hoan-tac`, `${DOT_4}:xong`]);
+    expect(r.ma).toBe(0);
+    expect(dong(r.manHinh)[0]).toMatch(MAU_DA_SAO_LUU);
+    expect(dong(r.manHinh).slice(1)).toEqual([CAU_LAM_LAI, 'Đã cập nhật cơ sở dữ liệu.']);
+    // Hai dòng cuối của bảng theo dõi từ đợt 6: migration đợt 4 làm lại xong, rồi migration đợt 6 chạy tiếp trong cùng lượt.
+    expect(cacDongMigration(tep).slice(-3)).toEqual([`${DOT_4}:hoan-tac`, `${DOT_4}:xong`, `${DOT_6}:xong`]);
     expect(coDot4(tep)).toEqual(BANG_DOT_4);
   }, 120_000);
 
@@ -512,17 +531,52 @@ describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, kh
   // INFO-71: điều kiện "không bảng nào của migration đang có" chỉ có nghĩa khi migration tạo ít nhất một bảng CÒN LẠI sau khi chạy xong.
   // Migration chỉ dựng lại bảng qua bảng tạm (CREATE TABLE "new_x" ... RENAME TO "x") sẽ bị coi là "chưa để lại gì" dù đã ghi xong,
   // và lần chạy sau sẽ chạy nó thêm một lần. Ca này ghim để migration nào về sau rơi vào thế đó thì bộ test báo ngay.
-  it('mọi migration nằm trong một giao dịch đều tạo ít nhất một bảng còn lại sau khi chạy (không chỉ bảng tạm bị đổi tên hoặc xóa)', () => {
+  //
+  // Đợt 6 (ARCHITECTURE.md mục 21.14 điểm 4): migration đợt 6 CHỈ thêm cột, không tạo bảng nào. chuaDeLaiGi() có thêm một
+  // nhánh cho loại này: dấu vết là các cột được thêm. Điều kiện để hai nhánh cùng đúng, ghim ở đây:
+  //  - migration có tạo bảng: ít nhất một bảng còn lại sau khi chạy (như trước; lúc đó mã chỉ xét bảng, không xét cột);
+  //  - migration không tạo bảng nào: phải thêm ít nhất một cột bằng đúng dạng lệnh ALTER TABLE "bảng" ADD COLUMN "cột" ở đầu
+  //    dòng (dạng mà mã nhận ra), và không lệnh nào trong cùng tệp xóa, đổi tên bảng hay cột đó (dấu vết phải còn lại).
+  // Migration về sau không rơi vào một trong hai thế này thì bộ test báo ngay, trước khi nó tới máy người dùng.
+  it('mọi migration nằm trong một giao dịch đều để lại dấu vết mà lệnh cập nhật nhận ra: một bảng còn lại sau khi chạy, hoặc (khi không tạo bảng nào) các cột được thêm', () => {
     const trongGiaoDich: string[] = [];
+    const chiThemCot: string[] = [];
     for (const m of MIGRATION) {
       const noiDung = readFileSync(path.join(GOC, 'prisma', 'migrations', m, 'migration.sql'), 'utf8');
       const lenh = noiDung.split(/\r?\n/).map((d) => d.trim()).filter((d) => d !== '' && !d.startsWith('--'));
       if (lenh[0] !== 'BEGIN;' || lenh.at(-1) !== 'COMMIT;') continue;
       trongGiaoDich.push(m);
+      // Đúng một giao dịch: một BEGIN, một COMMIT, không ROLLBACK, không SAVEPOINT.
+      expect([lenh.filter((d) => d === 'BEGIN;').length, lenh.filter((d) => d === 'COMMIT;').length], m).toEqual([1, 1]);
+      expect(lenh.filter((d) => /^(ROLLBACK|SAVEPOINT|RELEASE)\b/i.test(d)), m).toEqual([]);
       const tao = [...noiDung.matchAll(/^CREATE TABLE "(\w+)"/gm)].map((x) => x[1]!);
       const conLai = tao.filter((b) => !new RegExp(`^(DROP TABLE "${b}"|ALTER TABLE "${b}" RENAME TO)`, 'm').test(noiDung));
-      expect(conLai.length, `${m}: bảng còn lại sau khi chạy`).toBeGreaterThan(0);
+      if (tao.length > 0) {
+        expect(conLai.length, `${m}: bảng còn lại sau khi chạy`).toBeGreaterThan(0);
+        continue;
+      }
+      chiThemCot.push(m);
+      const them = [...noiDung.matchAll(/^ALTER TABLE "(\w+)" ADD COLUMN "(\w+)"/gm)].map((x) => ({ bang: x[1]!, cot: x[2]! }));
+      expect(them.length, `${m}: cột được thêm`).toBeGreaterThan(0);
+      // Mọi lệnh đổi cấu trúc của tệp đều là lệnh thêm cột ở dạng nhận ra được: không lệnh ALTER, CREATE, DROP nào khác.
+      const doiCauTruc = lenh.filter((d) => /^(ALTER|CREATE|DROP)\b/i.test(d));
+      expect(doiCauTruc.length, `${m}: lệnh đổi cấu trúc`).toBe(them.length);
+      for (const d of doiCauTruc) expect(d, m).toMatch(/^ALTER TABLE "\w+" ADD COLUMN "\w+" /);
+      // Không lệnh sửa dữ liệu nào (mục 21.2: migration chỉ thêm cột, không đổi, không xóa dữ liệu).
+      expect(lenh.filter((d) => /^(INSERT|UPDATE|DELETE|REPLACE|PRAGMA)\b/i.test(d)), m).toEqual([]);
     }
-    expect(trongGiaoDich).toEqual([DOT_4]);
+    expect(trongGiaoDich).toEqual([DOT_4, DOT_6]);
+    expect(chiThemCot).toEqual([DOT_6]);
+    // Đúng bốn cột của mục 21.2, ghim nguyên văn: thêm cột vào migration này là phải rà lại nhánh mới của chuaDeLaiGi().
+    const sql6 = readFileSync(path.join(GOC, 'prisma', 'migrations', DOT_6, 'migration.sql'), 'utf8');
+    expect(sql6.split(/\r?\n/).map((d) => d.trim()).filter((d) => d !== '' && !d.startsWith('--'))).toEqual([
+      'BEGIN;',
+      'ALTER TABLE "nhiem_vu" ADD COLUMN "tuKyId" INTEGER;',
+      'ALTER TABLE "nhiem_vu" ADD COLUMN "phienBan" INTEGER NOT NULL DEFAULT 0;',
+      'ALTER TABLE "chi_tieu" ADD COLUMN "phienBan" INTEGER NOT NULL DEFAULT 0;',
+      'ALTER TABLE "don_vi" ADD COLUMN "phienBan" INTEGER NOT NULL DEFAULT 0;',
+      'COMMIT;',
+    ]);
+    expect(Object.fromEntries(Object.entries(COT_DOT_6).map(([b, c]) => [b, Object.keys(c)]))).toEqual({ nhiem_vu: ['tuKyId', 'phienBan'], chi_tieu: ['phienBan'], don_vi: ['phienBan'] });
   });
 });

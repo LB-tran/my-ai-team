@@ -201,6 +201,8 @@ export function Dot6Mau() {
             { ma: "NHOM-B", nhan: "Mục việc riêng B" },
           ]}
           chonNhom={donVi.nhom}
+          khoaNhom={{ "NHOM-A": "Mục này đã có kết quả trong báo cáo đã gửi, không bỏ được." }}
+          khoaBieu="Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được phần này. Cần đổi thì báo người hỗ trợ."
           bieu={donVi.bieu}
           cacBieu={[
             { ma: "CHUNG", nhan: "Số chung" },

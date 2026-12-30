@@ -253,12 +253,25 @@ describe('Quét tĩnh mã máy chủ', () => {
     const evalViPham = maApi.filter((p) => /\beval\s*\(|new Function\s*\(/.test(boChuThich(doc(p)))).map(tuongDoi);
     expect(evalViPham).toEqual([]);
     // Đợt 1: không tệp nào. Từ đợt 2: đúng MỘT tệp là kho tệp PDF. Tệp Excel vẫn không bao giờ được ghi ra đĩa.
+    // Đợt 6 (ARCHITECTURE.md mục 21.7) thêm đúng hai tệp có lệnh ghi, KHÔNG tệp nào ghi dữ liệu người dùng gửi lên:
+    //  - src/services/khoa-may-chu.ts: tệp khóa "máy chủ đang chạy" cạnh tệp CSDL, nội dung chỉ là mã tiến trình, cổng, giờ;
+    //  - src/services/sao-luu-service.ts: tệp thông tin .json của bản sao lưu, nội dung do máy chủ tự tính (giờ, cỡ, mã băm, số đếm).
+    // Hai tuyến sao lưu của web không nhận thân, không nhận tham số (kiểm ở tests/dot6-sao-luu.test.ts).
     const ghiTep = maApi.filter((p) => /writeFile|createWriteStream|appendFile|mkdtemp|multer|formidable|busboy|tmpdir\(/.test(boChuThich(doc(p)))).map(tuongDoi);
-    expect(ghiTep).toEqual(['src/services/tep-service.ts']);
+    expect(ghiTep.sort()).toEqual(['src/services/khoa-may-chu.ts', 'src/services/sao-luu-service.ts', 'src/services/tep-service.ts']);
+    // Mỗi tệp mới đúng MỘT lệnh ghi, ghi cứng nguyên văn: đổi là phải rà lại.
+    const lenhGhi = (tep: string): string[] =>
+      boChuThich(doc(path.join(GOC, tep))).split('\n').map((d) => d.trim()).filter((d) => /writeFile|createWriteStream|appendFile/.test(d) && !d.startsWith('import '));
+    expect(lenhGhi('src/services/khoa-may-chu.ts')).toEqual(['writeFileSync(tam, JSON.stringify(khoa), { mode: 0o600 });']);
+    expect(lenhGhi('src/services/sao-luu-service.ts')).toEqual(['await t.writeFile(`${JSON.stringify(tin, null, 2)}\\n`);']);
+    // Không tệp nào của đợt 6 nạp bộ nhận tệp tải lên, không tuyến nào của đợt 6 nhận thân nhị phân.
+    for (const tep of ['src/api/routes/dot-6.ts', 'src/controllers/sao-luu-controller.ts', 'src/controllers/quan-tri-danh-muc-controller.ts']) {
+      expect(boChuThich(doc(path.join(GOC, tep))), tep).not.toMatch(/upload|express\.raw|multer|node:fs|from 'fs/);
+    }
     expect(boChuThich(doc(path.join(GOC, 'src/api/middleware/upload.ts')))).not.toMatch(/node:fs|from 'fs/);
   });
 
-  it('mã máy chủ đụng tới hệ tệp ở đúng sáu tệp, mỗi tệp đúng các hàm đã rà; chỉ kho tệp PDF có hàm ghi, đổi tên, xóa', () => {
+  it('mã máy chủ đụng tới hệ tệp ở đúng chín tệp (sáu tệp đến hết đợt 5, ba tệp của sao lưu và phục hồi ở đợt 6), mỗi tệp đúng các hàm đã rà', () => {
     const maApi = ['src/api', 'src/auth', 'src/controllers', 'src/core', 'src/models', 'src/services'].flatMap((t) => tepTrong(path.join(GOC, t)));
     const nhapFs: Record<string, string[]> = {};
     for (const p of maApi) {
@@ -278,8 +291,21 @@ describe('Quét tĩnh mã máy chủ', () => {
       'src/models/duong-dan.ts': ['existsSync', 'mkdirSync', 'readFileSync', 'realpathSync'],
       'src/models/migration.ts': ['readdirSync'],
       'src/services/danh-muc-service.ts': ['readFile'], // tệp danh mục gốc, đường dẫn cố định
+      // Đợt 6 (mục 21.7, 21.14 điểm 1). Đã rà từng lệnh ở lượt kiểm toán đợt 6 phần 1:
+      //  - khoa-may-chu.ts: chỉ đụng đúng một đường dẫn "<tệp CSDL>.dang-chay" và tệp tạm cạnh nó (tên có mã tiến trình).
+      //  - sao-luu-service.ts: mọi đường dẫn dựng từ THU_MUC_SAO_LUU, THU_MUC_TEP, tệp CSDL đang cấu hình, cộng với tên bản
+      //    đã qua mẫu "nq04-<yyyymmdd-hhmmss>" (gioCuaBan), mã lưu 32 chữ số hex đã kiểm (maLuuAnToan), hoặc tên tạm ngẫu
+      //    nhiên; mở tệp bằng O_NOFOLLOW (constants) và lstat để không đi theo liên kết tượng trưng.
+      //  - phuc-hoi-service.ts: readdir để tìm tệp cũ cạnh tệp CSDL, rm chỉ xóa tệp tạm do chính nó tạo; đổi tên và chép
+      //    đều qua các hàm của sao-luu-service.ts. Chỉ lệnh dòng lệnh gọi (scripts/phuc-hoi.ts), không tuyến web nào gọi.
+      'src/services/khoa-may-chu.ts': ['mkdirSync', 'readFileSync', 'renameSync', 'rmSync', 'writeFileSync'],
+      'src/services/phuc-hoi-service.ts': ['readdir', 'rm'],
+      'src/services/sao-luu-service.ts': ['FileHandle', 'Stats', 'chmod', 'constants', 'lstat', 'mkdir', 'open', 'readFile', 'readdir', 'realpathSync', 'rename', 'rm', 'stat', 'statfs'],
       'src/services/tep-service.ts': ['mkdir', 'open', 'readdir', 'rename', 'rm'],
     });
+    // Không tuyến web nào nạp dịch vụ phục hồi: phục hồi chỉ chạy từ dòng lệnh (mục 21.7 "không phục hồi qua trang web").
+    const napPhucHoi = ['src/api', 'src/controllers'].flatMap((t) => tepTrong(path.join(GOC, t))).filter((p) => /phuc-hoi-service/.test(boChuThich(doc(p)))).map(tuongDoi);
+    expect(napPhucHoi).toEqual([]);
   });
 
   it('kho tệp PDF: MỌI lệnh mở, ghi, đổi tên, xóa đều nhận đường dẫn dựng từ mã lưu ngẫu nhiên đã kiểm hoặc từ thư mục tạm; tên người dùng đặt không đi vào đường dẫn', () => {
@@ -318,9 +344,21 @@ describe('Quét tĩnh mã máy chủ', () => {
     ]);
   });
 
-  it('mã máy chủ không lấy giờ trực tiếp (Date.now, new Date()) ngoài src/core/thoi-gian.ts: đồng hồ thay được khi kiểm thử', () => {
+  it('mã máy chủ không lấy giờ trực tiếp (Date.now, new Date()) ngoài src/core/thoi-gian.ts: đồng hồ thay được khi kiểm thử; ngoại lệ duy nhất là tệp khóa máy chủ', () => {
     const viPham = ['src/auth', 'src/services'].flatMap((t) => tepTrong(path.join(GOC, t))).filter((p) => /Date\.now\s*\(|new Date\s*\(\s*\)/.test(boChuThich(doc(p)))).map(tuongDoi);
-    expect(viPham).toEqual([]);
+    // Đợt 6 (ARCHITECTURE.md mục 21.14 điểm 1): tệp khóa "máy chủ đang chạy" ghi giờ THẬT của máy và so với lúc bật máy
+    // gần nhất (os.uptime) để nhận ra khóa của tiến trình đã chết. Dùng đồng hồ nghiệp vụ (có ngày giả lập) ở đây là sai:
+    // khóa sẽ mang ngày 15/07/2027 và phép so với lúc bật máy không còn nghĩa. Đúng hai dòng, ghi cứng nguyên văn.
+    expect(viPham).toEqual(['src/services/khoa-may-chu.ts']);
+    const dongGio = boChuThich(doc(path.join(GOC, 'src/services/khoa-may-chu.ts'))).split('\n').map((d) => d.trim()).filter((d) => /Date\.now\s*\(|new Date\s*\(/.test(d));
+    expect(dongGio).toEqual([
+      'if (Date.parse(k.luc) < Date.now() - uptime() * 1000 - SAI_SO_KHOI_DONG_MS) return false;',
+      'const khoa: NoiDungKhoa = { maTienTrinh: process.pid, cong: vao.cong, luc: new Date().toISOString() };',
+    ]);
+    // Sao lưu và phục hồi lấy giờ thật qua gioThat() của src/core/thoi-gian.ts (tên bản sao lưu, lịch tự chạy), không gọi thẳng.
+    for (const tep of ['src/services/sao-luu-service.ts', 'src/services/phuc-hoi-service.ts']) {
+      expect(boChuThich(doc(path.join(GOC, tep))), tep).not.toMatch(/Date\.now\s*\(|new Date\s*\(\s*\)/);
+    }
   });
 
   it('migration chỉ có lệnh tạo bảng, chỉ mục, trigger: không có dữ liệu cài sẵn (không tài khoản, không mật khẩu mặc định)', () => {

@@ -311,7 +311,7 @@ describe('Hết hạn tuyệt đối 12 giờ', () => {
 });
 
 describe('CSRF', () => {
-  // Mọi endpoint ghi (POST, PUT, DELETE) của mục 7.3, 17.5, 18.5 và 19.5, kể cả bốn tuyến nhận tệp PDF thân thô
+  // Mọi endpoint ghi (POST, PUT, DELETE) của mục 7.3, 17.5, 18.5, 19.5 và 21.9, kể cả bốn tuyến nhận tệp PDF thân thô
   // và tuyến nhận tệp Excel danh mục.
   const GHI = BANG.filter((d) => !d.ten.startsWith('GET ') && d.ten !== 'POST /api/auth/login');
 
@@ -322,8 +322,21 @@ describe('CSRF', () => {
     // gắn tệp báo cáo), 1 DELETE (xóa tệp báo cáo) của mục 18.5.
     // Đợt 4: 9 POST (tạo mục, xem trước Excel, thực hiện lô, bỏ, khôi phục, thêm minh chứng, gộp, giữ riêng, hủy gộp),
     // 3 PUT (sửa mục, "Đơn vị không có", tệp minh chứng), 3 DELETE (hủy lô, xóa minh chứng, bỏ giữ riêng) của mục 19.5.
+    // Đợt 6: 11 POST (hai lệnh xem trước của việc và ô, thêm việc, thêm ô, ẩn và hiện việc, ẩn và hiện ô, ngưỡng về
+    // mặc định, xem trước sửa đơn vị, "Sao lưu ngay"), 4 PUT (sửa việc, sửa ô, sửa ngưỡng, sửa đơn vị), không có DELETE
+    // (mục 21.9: lệnh xem trước không ghi gì nhưng vẫn cần CSRF như mọi POST).
     const dem = (pt: string) => GHI.filter((d) => d.ten.startsWith(`${pt} `)).length;
-    expect([dem('POST'), dem('PUT'), dem('DELETE'), GHI.length]).toEqual([40, 10, 6, 56]);
+    expect([dem('POST'), dem('PUT'), dem('DELETE'), GHI.length]).toEqual([51, 14, 6, 71]);
+    for (const ten of [
+      'POST /api/quan-tri/nhiem-vu/xem-truoc',
+      'POST /api/quan-tri/chi-tieu/xem-truoc',
+      'POST /api/quan-tri/don-vi/:id/xem-truoc-sua',
+      'PUT /api/quan-tri/nguong',
+      'POST /api/quan-tri/nguong/mac-dinh',
+      'POST /api/quan-tri/sao-luu',
+    ]) {
+      expect(GHI.map((d) => d.ten)).toContain(ten);
+    }
     for (const ten of [
       'POST /api/tai-san-cua-toi',
       'POST /api/tai-san-cua-toi/nhap/xem-truoc',

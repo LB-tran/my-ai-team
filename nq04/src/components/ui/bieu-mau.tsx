@@ -247,25 +247,34 @@ export const OVietTiep = forwardRef<HTMLTextAreaElement, OVietTiepProps>(functio
 export interface HopChonProps extends Omit<ComponentPropsWithRef<"input">, "type"> {
   nhan: ReactNode;
   goiY?: string;
+  /* Lỗi ngay tại ô (đợt 6): cùng kiểu lỗi của ô chữ, có aria-describedby. */
+  loi?: string;
 }
 
 export const HopChon = forwardRef<HTMLInputElement, HopChonProps>(function HopChon(
-  { nhan, goiY, className, id, ...rest },
+  { nhan, goiY, loi, className, id, ...rest },
   ref,
 ) {
   const sinh = useId();
   const idO = idSinh(id, `hop-${sinh}`);
   const idGoiY = `${idO}-goi-y`;
+  const idLoi = `${idO}-loi`;
+  const moTa = [goiY && idGoiY, loi && idLoi].filter(Boolean).join(" ");
   return (
-    <div className={ghepLop("truong", className)}>
+    <div className={ghepLop("truong", loi && "truong--loi", className)}>
       <label className="hop-chon" htmlFor={idO}>
-        <input ref={ref} id={idO} type="checkbox" aria-describedby={goiY ? idGoiY : undefined} {...rest} />
+        <input ref={ref} id={idO} type="checkbox" aria-invalid={loi ? true : undefined} aria-describedby={moTa || undefined} {...rest} />
         <span>{nhan}</span>
       </label>
       {goiY && (
         <p id={idGoiY} className="truong__goi-y">
           {goiY}
         </p>
+      )}
+      {loi && (
+        <ThongBao id={idLoi} loai="loi">
+          {loi}
+        </ThongBao>
       )}
     </div>
   );

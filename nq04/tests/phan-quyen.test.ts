@@ -1,10 +1,10 @@
-// Phân quyền (ARCHITECTURE.md mục 4, 9.5, 17.4, 17.7 điểm 4, 18.4, 18.8 điểm 1, 19.4, 19.8, 20.10, 20.11 điểm 1; đặc tả 3.1, 12, 13):
-// MỌI endpoint mục 7.3, 17.5, 18.5, 19.5 và 20.10 × bốn quyền × người chưa đăng nhập; đơn vị A không đọc được đơn vị B; không tin dữ liệu từ ngoài.
+// Phân quyền (ARCHITECTURE.md mục 4, 9.5, 17.4, 17.7 điểm 4, 18.4, 18.8 điểm 1, 19.4, 19.8, 20.10, 20.11 điểm 1, 21.1, 21.9; đặc tả 3.1, 12, 13):
+// MỌI endpoint mục 7.3, 17.5, 18.5, 19.5, 20.10 và 21.9 × bốn quyền × người chưa đăng nhập; đơn vị A không đọc được đơn vị B; không tin dữ liệu từ ngoài.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CAC_QUYEN } from '@/core/kieu';
 import { CAC_QUYEN_HAN, coQuyen, quyenHanCua, trangDauCua } from '@/core/permissions';
 import { giaoDich } from '@/services/giao-dich';
-import { BANG, CAC_VAI_TRO, SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, SO_ENDPOINT_DOT_5, khachMoi, khachMoiCoMatKhau, lietKeRoute, mucTieuMoi } from './helpers/bang-endpoint';
+import { BANG, CAC_VAI_TRO, SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, SO_ENDPOINT_DOT_5, SO_ENDPOINT_DOT_6, khachMoi, khachMoiCoMatKhau, lietKeRoute, mucTieuMoi } from './helpers/bang-endpoint';
 import type { NguCanhBang } from './helpers/bang-endpoint';
 import { dungDanCu, taoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
@@ -32,12 +32,35 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     expect([...new Set(route)]).toEqual(BANG.map((d) => d.ten).sort());
   });
 
-  it('bảng có đủ 23 endpoint của mục 7.3, 28 của mục 17.5, 19 của mục 18.5, 26 của mục 19.5 và 9 của mục 20.10, không dòng nào trùng', () => {
-    expect([SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, SO_ENDPOINT_DOT_5]).toEqual([23, 28, 19, 26, 9]);
-    expect(BANG).toHaveLength(105);
-    expect(new Set(BANG.map((d) => d.ten)).size).toBe(105);
+  it('bảng có đủ 23 endpoint của mục 7.3, 28 của mục 17.5, 19 của mục 18.5, 26 của mục 19.5, 9 của mục 20.10 và 20 của mục 21.9, không dòng nào trùng', () => {
+    expect([SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, SO_ENDPOINT_DOT_5, SO_ENDPOINT_DOT_6]).toEqual([23, 28, 19, 26, 9, 20]);
+    expect(BANG).toHaveLength(125);
+    expect(new Set(BANG.map((d) => d.ten)).size).toBe(125);
+    // 20 dòng đợt 6, chép tay từ bảng API mục 21.9 của kiến trúc (không sinh từ mã), theo đúng thứ tự các dòng của bảng đó.
+    expect(BANG.slice(105).map((d) => d.ten)).toEqual([
+      'GET /api/quan-tri/nhiem-vu',
+      'POST /api/quan-tri/nhiem-vu/xem-truoc',
+      'POST /api/quan-tri/chi-tieu/xem-truoc',
+      'POST /api/quan-tri/nhiem-vu',
+      'PUT /api/quan-tri/nhiem-vu/:id',
+      'POST /api/quan-tri/nhiem-vu/:id/an',
+      'POST /api/quan-tri/nhiem-vu/:id/hien',
+      'GET /api/quan-tri/chi-tieu',
+      'POST /api/quan-tri/chi-tieu',
+      'PUT /api/quan-tri/chi-tieu/:id',
+      'POST /api/quan-tri/chi-tieu/:id/an',
+      'POST /api/quan-tri/chi-tieu/:id/hien',
+      'GET /api/quan-tri/nguong',
+      'PUT /api/quan-tri/nguong',
+      'POST /api/quan-tri/nguong/mac-dinh',
+      'GET /api/quan-tri/don-vi/:id',
+      'POST /api/quan-tri/don-vi/:id/xem-truoc-sua',
+      'PUT /api/quan-tri/don-vi/:id',
+      'GET /api/quan-tri/sao-luu',
+      'POST /api/quan-tri/sao-luu',
+    ]);
     // 9 dòng đợt 5, chép tay từ bảng mục 20.10 của kiến trúc (không sinh từ mã).
-    expect(BANG.slice(96).map((d) => d.ten)).toEqual([
+    expect(BANG.slice(96, 105).map((d) => d.ten)).toEqual([
       'GET /api/tong-hop/tong-quan',
       'GET /api/tong-hop/so-lieu',
       'GET /api/tong-hop/bang-don-vi',
@@ -211,7 +234,7 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
   });
 
   it('đợt 5: cả chín dòng của mục 20.10 chỉ là GET và chỉ cho người có du_lieu.xem_tat_ca (Thẩm định, Lãnh đạo); Đơn vị và Quản trị 403; chưa đăng nhập 401', () => {
-    const DOT_5 = BANG.slice(96);
+    const DOT_5 = BANG.slice(96, 105);
     expect(DOT_5).toHaveLength(9);
     for (const d of DOT_5) {
       expect(d.ten.startsWith('GET '), d.ten).toBe(true);
@@ -219,6 +242,22 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     }
     // Đúng là quyền du_lieu.xem_tat_ca của ma trận mục 4: chỉ hai quyền của Ban có, Đơn vị và Quản trị không có.
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'du_lieu.xem_tat_ca'))).toEqual(['THAM_DINH', 'LANH_DAO']);
+  });
+
+  it('đợt 6: cả hai mươi dòng của mục 21.9 chỉ cho Quản trị (danh_muc.sua, sao_luu.thuc_hien); Đơn vị, Thẩm định, Lãnh đạo 403; chưa đăng nhập 401', () => {
+    const DOT_6 = BANG.slice(105);
+    expect(DOT_6).toHaveLength(20);
+    for (const d of DOT_6) {
+      expect(d.ten, d.ten).toMatch(/^(GET|POST|PUT) \/api\/quan-tri\/(nhiem-vu|chi-tieu|nguong|don-vi|sao-luu)(\/|$)/);
+      expect(d.kyVong.slice(0, 4), d.ten).toEqual([401, 403, 403, 403]);
+      expect(d.kyVong[4], d.ten).toBeLessThan(300);
+    }
+    // Mục 21.7: không tải, không xóa, không phục hồi bản sao lưu qua trang web; mục 21.3, 21.4: ẩn chứ không xóa.
+    expect(BANG.filter((d) => /\/api\/quan-tri\/(nhiem-vu|chi-tieu|nguong|don-vi\/:id|sao-luu)/.test(d.ten) && d.ten.startsWith('DELETE ')).map((d) => d.ten)).toEqual([]);
+    expect(BANG.filter((d) => d.ten.includes('/api/quan-tri/sao-luu')).map((d) => d.ten)).toEqual(['GET /api/quan-tri/sao-luu', 'POST /api/quan-tri/sao-luu']);
+    // Mục 21.1: hai quyền hạn mới chỉ Quản trị có.
+    expect(CAC_QUYEN.filter((q) => coQuyen(q, 'danh_muc.sua'))).toEqual(['QUAN_TRI']);
+    expect(CAC_QUYEN.filter((q) => coQuyen(q, 'sao_luu.thuc_hien'))).toEqual(['QUAN_TRI']);
   });
 });
 
@@ -407,8 +446,8 @@ describe('Không tin quyền và đơn vị gửi từ trình duyệt', () => {
 });
 
 describe('Bốn quyền đúng như đặc tả 3.1, 3.2', () => {
-  it('ma trận quyền hạn: 6 quyền của đợt 1 (mục 4), 4 của đợt 2 (mục 17.4), 2 của đợt 3 (mục 18.4) và 1 của đợt 4 (mục 19.4)', () => {
-    expect(CAC_QUYEN_HAN).toHaveLength(13);
+  it('ma trận quyền hạn: 6 quyền của đợt 1 (mục 4), 4 của đợt 2 (mục 17.4), 2 của đợt 3 (mục 18.4), 1 của đợt 4 (mục 19.4) và 2 của đợt 6 (mục 21.1)', () => {
+    expect(CAC_QUYEN_HAN).toHaveLength(15);
     expect([...CAC_QUYEN_HAN]).toEqual([
       'don_vi.xem_cua_minh',
       'don_vi.xem_tat_ca',
@@ -423,6 +462,8 @@ describe('Bốn quyền đúng như đặc tả 3.1, 3.2', () => {
       'danh_muc.xem',
       'ky.xem',
       'ky.quan_ly',
+      'danh_muc.sua',
+      'sao_luu.thuc_hien',
     ]);
     expect(quyenHanCua('DON_VI')).toEqual(['don_vi.xem_cua_minh', 'viec.cua_minh', 'tai_san.cua_minh', 'ky.xem']);
     expect(quyenHanCua('THAM_DINH')).toEqual(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'tham_dinh.thuc_hien', 'danh_muc.xem', 'ky.xem']);
@@ -436,7 +477,13 @@ describe('Bốn quyền đúng như đặc tả 3.1, 3.2', () => {
       'danh_muc.xem',
       'ky.xem',
       'ky.quan_ly',
+      'danh_muc.sua',
+      'sao_luu.thuc_hien',
     ]);
+    // Mục 21.1: hai quyền hạn thứ 14, 15 chỉ Quản trị có; ba quyền còn lại không được thêm gì ở đợt 6, và Quản trị vẫn
+    // không có du_lieu.xem_tat_ca (kiểm ở dưới).
+    expect(CAC_QUYEN.filter((q) => coQuyen(q, 'danh_muc.sua'))).toEqual(['QUAN_TRI']);
+    expect(CAC_QUYEN.filter((q) => coQuyen(q, 'sao_luu.thuc_hien'))).toEqual(['QUAN_TRI']);
     // Mục 18.4: chỉ Quản trị quản lý kỳ; cả bốn quyền xem được danh sách kỳ.
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'ky.quan_ly'))).toEqual(['QUAN_TRI']);
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'ky.xem'))).toEqual(['DON_VI', 'THAM_DINH', 'LANH_DAO', 'QUAN_TRI']);

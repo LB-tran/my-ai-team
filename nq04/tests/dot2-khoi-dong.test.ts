@@ -17,7 +17,8 @@ import type { PrismaClient } from '@/models/db';
 import { migrationConThieu } from '@/models/migration';
 import { taoDichVu } from '@/services/tao-dich-vu';
 import { env } from '@/models/env';
-import { matKhauMoi, taoDonViCoTaiKhoan } from './helpers/du-lieu';
+import { boDau } from '@/core/chuan-hoa';
+import { matKhauMoi, taoTaiKhoan } from './helpers/du-lieu';
 
 const GOC = path.resolve(import.meta.dirname, '..');
 const TSX_CLI = path.join(path.dirname(createRequire(import.meta.url).resolve('tsx/package.json')), 'dist', 'cli.mjs');
@@ -180,6 +181,18 @@ function themMigrationLa(tep: string, kieu: 'xong' | 'do-dang' | 'hoan-tac' = 'x
   db.close();
 }
 
+/**
+ * Một đơn vị có tài khoản, ghi bằng đúng các cột mà bảng don_vi của đợt 1 có. Đến hết đợt 5 chỗ này dùng bộ truy vấn của
+ * bản hiện tại (tx.donVi.create); từ đợt 6 bộ truy vấn ghi cả cột phienBan (ARCHITECTURE.md mục 21.2), cột mà CSDL đợt 1
+ * chưa có, nên dòng đơn vị được chèn bằng SQL thô. Mã ứng dụng không bao giờ ghi lên CSDL cũ: máy chủ từ chối chạy khi
+ * còn thiếu migration (các test bên dưới kiểm đúng điều đó).
+ */
+async function taoDonViDot1(db: PrismaClient, ten: string, tenDangNhap: string, them: { loai?: string; mucViecRieng?: string } = {}): Promise<void> {
+  await db.$executeRaw`INSERT INTO don_vi ("ten", "tenKhongDau", "loai", "mucViecRieng", "capNhatLuc") VALUES (${ten}, ${boDau(ten)}, ${them.loai ?? 'XA_PHUONG'}, ${them.mucViecRieng ?? null}, ${new Date()})`;
+  const [dv] = await db.$queryRaw<{ id: number | bigint }[]>`SELECT id FROM don_vi WHERE "ten" = ${ten}`;
+  await taoTaiKhoan(db, { tenDangNhap, quyen: 'DON_VI', donViId: Number(dv!.id) });
+}
+
 /** Dữ liệu đợt 1 trong CSDL đợt 1: quantri, hai đơn vị có tài khoản, các dòng nhật ký tương ứng. */
 async function napDuLieuDot1(tep: string): Promise<{ matKhauQuanTri: string }> {
   const db: PrismaClient = await taoDb(`file:${tep}`);
@@ -187,8 +200,8 @@ async function napDuLieuDot1(tep: string): Promise<{ matKhauQuanTri: string }> {
     const dv = taoDichVu(db, env);
     const matKhauQuanTri = matKhauMoi();
     await dv.taiKhoan.taoQuanTriBanDau(matKhauQuanTri);
-    await taoDonViCoTaiKhoan(db, 'Xã Mẫu đợt một A', 'dux_dot1a');
-    await taoDonViCoTaiKhoan(db, 'Cơ quan Mẫu đợt một B', 'dux_dot1b', { loai: 'CO_QUAN_RIENG', mucViecRieng: 'IV.8' });
+    await taoDonViDot1(db, 'Xã Mẫu đợt một A', 'dux_dot1a');
+    await taoDonViDot1(db, 'Cơ quan Mẫu đợt một B', 'dux_dot1b', { loai: 'CO_QUAN_RIENG', mucViecRieng: 'IV.8' });
     return { matKhauQuanTri };
   } finally {
     await db.$disconnect();
@@ -204,9 +217,9 @@ function anhDot1(tep: string): string {
 }
 
 describe('CSDL dựng cho test đúng là CSDL của đợt 1', () => {
-  it('có bốn migration trong kho (đợt 1, đợt 2, đợt 3, đợt 4); CSDL đợt 1 chỉ có migration đầu và không có bảng nào của đợt 2, đợt 3, đợt 4', async () => {
-    expect(MIGRATION).toHaveLength(4);
-    expect(MIGRATION.map((m) => m.replace(/^\d+_/, ''))).toEqual(['khoi_tao', 'dot_2', 'dot_3', 'dot_4']);
+  it('có năm migration trong kho (đợt 1, đợt 2, đợt 3, đợt 4, đợt 6; đợt 5 không có); CSDL đợt 1 chỉ có migration đầu và không có bảng nào của đợt 2, đợt 3, đợt 4, không có cột nào của đợt 6', async () => {
+    expect(MIGRATION).toHaveLength(5);
+    expect(MIGRATION.map((m) => m.replace(/^\d+_/, ''))).toEqual(['khoi_tao', 'dot_2', 'dot_3', 'dot_4', 'dot_6']);
     const tep = dungCsdlDot1();
     expect(migrationDaChay(tep)).toEqual([MIGRATION[0]]);
     const bang = cacBang(tep);
@@ -214,7 +227,9 @@ describe('CSDL dựng cho test đúng là CSDL của đợt 1', () => {
     expect(bang).toEqual(expect.arrayContaining(['don_vi', 'tai_khoan', 'phien_dang_nhap', 'nhat_ky', 'lo_nhap']));
     const db = await taoDb(`file:${tep}`);
     try {
-      expect(await migrationConThieu(db)).toEqual([MIGRATION[1], MIGRATION[2], MIGRATION[3]]);
+      expect(await migrationConThieu(db)).toEqual([MIGRATION[1], MIGRATION[2], MIGRATION[3], MIGRATION[4]]);
+      // Đợt 6 chỉ thêm cột (mục 21.2): bảng don_vi của đợt 1 chưa có cột khóa lạc quan.
+      expect((await db.$queryRaw<{ name: string }[]>`SELECT name FROM pragma_table_info('don_vi')`).map((c) => c.name)).not.toContain('phienBan');
     } finally {
       await db.$disconnect();
     }
@@ -427,8 +442,10 @@ describe('Lệnh cài đặt cập nhật CSDL đợt 1 lên đợt 2; chạy l�
     expect(cacBang(tep)).toEqual(expect.arrayContaining([...BANG_DOT_2, ...BANG_DOT_3, ...BANG_DOT_4]));
 
     const sau1 = JSON.parse(anhDot1(tep)) as Record<string, { id: number; hanhDong?: string }[]>;
-    // Đơn vị, tài khoản (kể cả mật khẩu băm), lô nhập: nguyên từng dòng.
-    for (const bang of ['don_vi', 'tai_khoan', 'lo_nhap']) expect(sau1[bang], bang).toEqual(truoc[bang]);
+    // Đơn vị, tài khoản (kể cả mật khẩu băm), lô nhập: nguyên từng dòng. Riêng bảng đơn vị được migration đợt 6 thêm
+    // đúng một cột (phienBan, mặc định 0; mục 21.2): mọi cột cũ nguyên từng giá trị.
+    for (const bang of ['tai_khoan', 'lo_nhap']) expect(sau1[bang], bang).toEqual(truoc[bang]);
+    expect((sau1.don_vi as unknown as Record<string, unknown>[]).map(({ phienBan, ...cu }) => [phienBan, cu])).toEqual(truoc.don_vi!.map((d) => [0, d]));
     // Nhật ký: các dòng cũ còn nguyên, thêm đúng một dòng khởi tạo danh mục.
     expect(sau1.nhat_ky!.slice(0, truoc.nhat_ky!.length)).toEqual(truoc.nhat_ky);
     expect(sau1.nhat_ky!.slice(truoc.nhat_ky!.length).map((n) => n.hanhDong)).toEqual(['danh_muc.khoi_tao']);
