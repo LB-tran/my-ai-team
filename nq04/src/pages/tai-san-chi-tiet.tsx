@@ -9,7 +9,7 @@ import { dongLichSu, GOC_BAN } from '@/components/tai-san/chung';
 import { MinhChungTaiSan } from '@/components/tai-san/minh-chung-tai-san';
 import { XemMuc } from '@/components/tai-san/xem-muc';
 import { LoiGhi } from '@/components/viec/loi-ghi';
-import { DongDaGopVao, HopXacNhan, KhoiMucDaGop, LichSuTaiSan, Nut, OVietTiep, ThongBao, TieuDeTrang } from '@/components/ui';
+import { DongDaGopVao, HopXacNhan, KhoiMucDaGop, LichSuTaiSan, LoiNhacMat, Nut, OVietTiep, ThongBao, TieuDeTrang, soVi } from '@/components/ui';
 import type { TaiSanChiTietBan, TaiSanTomTat } from '@/core/kieu';
 import { kiemLyDo, LY_DO_TOI_DA } from '@/core/tai-san';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
@@ -139,19 +139,33 @@ function NoiDung({
           lichSu: <LichSuTaiSan tienTo={`muc-${g.id}`} capTieuDe={4} dong={dongLichSu(g.lichSu)} />,
         }))}
       />
-      {m.coTheTrung.length > 0 && (
+      {(m.coTheTrung.length > 0 || m.coTheTrungChuaDoHet) && (
         <section className="khoi" aria-labelledby="co-the-trung">
           <h2 id="co-the-trung">Có thể trùng với</h2>
-          <ul>
-            {m.coTheTrung.map((x) => (
-              <li key={x.id}>
-                <p>
-                  <Link to={`${GOC_BAN}/${x.id}`}>{x.ma}</Link> {x.ten} ({x.donVi.ten})
-                </p>
-                <Nut onClick={() => soSanh(x)}>So sánh</Nut>
-              </li>
-            ))}
-          </ul>
+          {/* Bọc ngoài để ghi chú phía dưới cách danh sách theo khoảng cách chung của khối. */}
+          <div>
+            <ul>
+              {m.coTheTrung.map((x) => (
+                <li key={x.id}>
+                  <p>
+                    <Link to={`${GOC_BAN}/${x.id}`}>{x.ma}</Link> {x.ten} ({x.donVi.ten})
+                  </p>
+                  <Nut onClick={() => soSanh(x)}>So sánh</Nut>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {m.coTheTrungTong > m.coTheTrung.length && (
+            <ThongBao loai="luu-y">
+              Chỉ hiện {m.coTheTrung.length} mục đầu trong {soVi(m.coTheTrungTong)} mục có thể trùng. Xem đủ ở thẻ "Có thể
+              trùng" của trang Dự án, nhà đất toàn tỉnh.
+            </ThongBao>
+          )}
+          {m.coTheTrungChuaDoHet && (
+            <ThongBao loai="luu-y">
+              Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ.
+            </ThongBao>
+          )}
         </section>
       )}
       {m.giuRiengVoi.length > 0 && (
@@ -182,6 +196,7 @@ function NoiDung({
           loi={loiLyDo ?? undefined}
           onChange={(e) => setLyDo(e.target.value)}
         />
+        <LoiNhacMat gon />
       </HopXacNhan>
     </>
   );

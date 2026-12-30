@@ -1,3 +1,508 @@
+Trạng thái: `PASSED` (đợt 4, kết luận sau phần 3, trên cây làm việc gồm commit `0241997` và các chỗ sửa chưa commit: D6-04 (Trung bình) và bốn phát hiện mức Thấp D6-05 đến D6-08 đã sửa, kiểm lại đạt; không còn phát hiện từ Trung bình trở lên; bộ test xanh hết). Đợt 3: `PASSED` ở commit `2c79ab4`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 4 (danh mục dự án, công trình tồn đọng và nhà, đất dôi dư), phần 3: kiểm lại sau khi sửa D6-04 đến D6-08, INFO-72, INFO-73; kết luận của đợt 4
+
+- **Trạng thái:** `PASSED`. Không còn phát hiện mức Trung bình, Cao hay Nghiêm trọng. Cả năm phát hiện của phần 2 đã sửa và kiểm lại đạt: D6-04 (Trung bình), D6-05, D6-06, D6-07, D6-08 (Thấp). Hai ghi chú INFO-72, INFO-73 cũng đã sửa và kiểm lại đạt. Phần 3 không có phát hiện mới từ mức Thấp trở lên; có 5 ghi chú INFO mới (INFO-77 đến INFO-81), không tính vào trạng thái.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của người sửa).
+- **Mốc mã:** cây làm việc trên commit `0241997`, cộng các chỗ sửa **chưa commit** ở 15 tệp mã và tài liệu (197 dòng thêm, 53 dòng bớt). Vì chưa có commit, mốc được nhận diện bằng mã băm ở P3.12: cây `src` (233 tệp) có mã băm gộp `49a3fa95fb7a`. Sau khi commit, nếu mã băm này không đổi thì kết luận dưới đây áp dụng cho commit đó. Mã tính năng, tài liệu, cấu hình không bị người kiểm đổi. Thư mục `dist` có sẵn trong cây làm việc trùng từng byte với bản người kiểm tự dựng từ cây này trên một bản sao tạm (34 tệp, cùng mã băm gộp).
+- **`npm test`:** 59 tệp, **2.121 test: 2.121 đạt, 0 hỏng, 0 "trượt như đã biết", 0 bỏ qua**, mã thoát 0; hai lượt chạy trọn liên tiếp cho cùng kết quả (637 giây và 623 giây). `tsc --noEmit` đạt. `npm run build` trên bản sao tạm đạt. `npm audit`: 0 lỗ hổng.
+- **Cách đọc báo cáo:** phần "ĐỢT 4, PHẦN 3" ngay dưới đây là kết quả hiện hành và là kết luận của đợt 4. Báo cáo phần 2, phần 1 và toàn bộ hồ sơ đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 4, PHẦN 2". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 4, PHẦN 3
+
+## P3.1 Kết luận
+
+1. **D6-04 (Trung bình) đã sửa đúng.** Ở mức trần đã chốt (một đơn vị 5.000 dự án, tên dài 299 ký tự gần giống nhau, cùng nằm trên 30 xã), Ban mở trang một mục mất 0,28 đến 0,46 giây (trước khi sửa: 4,6 đến 4,7 giây), phản hồi 36 KB (trước: 8,5 MB); đơn vị thêm, sửa, khôi phục một mục mất 0,11 đến 0,36 giây (trước: 1,3 đến 1,5 giây), phản hồi dưới 5 KB (trước: 2,0 đến 2,2 MB). Không lệnh nào ở mức trần giữ luồng chính quá 1 giây. Dữ liệu thường không đổi kết quả. Chi tiết và bảng đo ở P3.3.
+2. **Phép tính khoảng cách sửa sau khi bỏ phần đầu, phần đuôi giống nhau vẫn đúng.** 470.000 phép so trong 10 nhóm tên (kể cả chữ có dấu, dấu ghép, tên rất ngắn, tên rỗng sau khi bỏ dấu): 0 kết quả khác với mã ở mốc `0241997` và 0 khác với một cách tính đầy đủ do người kiểm tự viết.
+3. **Dừng sớm không làm sai câu nhắc và cờ.** 4.500 lượt dừng sớm trên 1.500 bộ dữ liệu ngẫu nhiên: các mục đầu đúng từng mục, không mục thừa, cờ không bật sai. Trên tiến trình thật, bản trước và bản sau khi sửa chạy cùng một CSDL: 5 câu nhắc đầu giống hệt ở cả 36 lệnh của đơn vị; 20 mục đầu và tổng số giống hệt ở cả 978 trang một mục của Ban.
+4. **Lượt dò cả danh mục và xem trước Excel không đổi:** 200 trang của thẻ "Có thể trùng" giống từng byte (20.000 cặp); 4 lượt xem trước Excel giống hệt.
+5. **Kênh phụ của 19.8 điểm 2 vẫn kín.** Câu nhắc và cờ `coTheTrungConNua` của đơn vị chỉ tính trên mục của chính đơn vị; ba trường của Ban không có trong phản hồi của đơn vị.
+6. **D6-05 đã sửa đúng cho đủ chín lệnh ghi của thẩm định ở đợt 2, đợt 3** (kể cả lệnh trả lại số liệu nền mà người sửa chưa gọi thật): tài khoản mẫu trên hồ sơ của đơn vị thật nhận `409 INVALID_STATE` với đúng câu, không ghi gì kể cả nhật ký; tài khoản thật trên đơn vị mẫu và tài khoản mẫu trên đơn vị mẫu vẫn chạy. Các bài thẩm định của ba bản hướng dẫn dùng thử không vướng (đi lại trên trang thật).
+7. **Trang, giao diện, hướng dẫn:** ba dòng lưu ý đúng từng chữ theo 19.12 điểm 7 và hiện đúng điều kiện trên trang thật, kể cả với cờ thật (không phải phản hồi giả); câu cảnh báo gọn có ở hai ô lý do; nút "Gỡ" cao 44px ở mọi bề rộng với 30 nhãn, không tràn ngang ở 320px, tiêu điểm đi đúng; D6-06 và D6-08 đã sửa đúng.
+8. **Bảo mật của phần vừa đổi:** không tuyến mới, không câu SQL thô, không chỗ chèn HTML, không gọi ra ngoài; tên mục chứa mã HTML hiện nguyên văn trong câu nhắc và trong danh sách "Có thể trùng với", không chạy mã (P3.8).
+9. **Kết luận của đợt 4: `PASSED`.** Năm ghi chú INFO ở P3.9 để Leader cân nhắc; không ghi chú nào chặn kết luận.
+
+## P3.2 Bảng phát hiện
+
+Phần 3 không có phát hiện mới từ mức Thấp trở lên. Trạng thái của các phát hiện ở phần 2:
+
+| Mã | Mức | Trạng thái sau phần 3 | Người sửa | Test ghim (nay đều xanh) |
+|---|---|---|---|---|
+| D6-04 | Trung bình | Đã sửa, kiểm lại đạt (P3.3) | `core-lead`, `frontend` | `tests/dot4-do-trung.test.ts`, khối "đường một mục ở mức trần" (3 test); `tests/dot4-phan-3.test.ts` (10 test của ba khối đầu và hai test về câu trên trang) |
+| D6-05 | Thấp | Đã sửa, kiểm lại đạt (P3.4) | `core-lead` | `tests/dot4-du-lieu-mau.test.ts`, khối "Tài khoản mẫu không thẩm định hồ sơ của đơn vị thật ở đợt 2, đợt 3" (3 test); `tests/dot4-phan-2.test.ts`, test "quy tắc ... nằm ở một hàm chung" |
+| D6-06 | Thấp | Đã sửa, kiểm lại đạt (P3.7) | `ops-docs` | `tests/dot4-phan-2.test.ts`, test "D6-06" |
+| D6-07 | Thấp | Đã sửa, kiểm lại đạt (P3.6) | `ui-layout` | `tests/dot4-phan-2.test.ts`, test "D6-07"; `tests/dot4-phan-3.test.ts`, test "nút Gỡ trong nhãn xã, phường" |
+| D6-08 | Thấp | Đã sửa, kiểm lại đạt (P3.7) | `ops-docs` | `tests/dot4-phan-2.test.ts`, test "D6-08" |
+| INFO-72 | INFO | Đã sửa, kiểm lại đạt (P3.5) | `frontend` | `tests/dot4-phan-2.test.ts`, `tests/dot4-phan-3.test.ts` (câu cảnh báo ở hai ô lý do) |
+| INFO-73 | INFO | Đã sửa, kiểm lại đạt (P3.6) | `ui-layout` | `tests/dot4-phan-3.test.ts`, test "nút Gỡ trong nhãn xã, phường" |
+| INFO-71 | INFO | Leader đã ghi quy tắc cho migration mới vào 19.12 điểm 7; test canh có từ phần 2 | (không cần sửa mã) | `tests/dot4-migration.test.ts` |
+| INFO-74, INFO-76 | INFO | Leader chốt không đổi | | |
+| INFO-75 | INFO | Leader chốt để đợt 6 (lời nhắc trên trang nhập danh sách khi còn dữ liệu mẫu) | | |
+
+## P3.3 D6-04: đường "một mục" có ngân sách và có trần
+
+**Mã đã đọc.** `src/core/tai-san.ts`: hằng `NGAN_SACH_MOT_MUC` bằng một phần tư `NGAN_SACH_DO_TRUNG` (20 triệu đơn vị công); `trongKhoangSua` bỏ phần đầu và phần đuôi giống nhau trước khi tính; `doCapCoTheTrung` có tùy chọn `dungKhiDu`. `src/services/tai-san-service.ts`: `SO_TRUNG_HIEN = 20`, `SO_CAU_NHAC = 5`; đường của đơn vị dừng ở mục trùng thứ sáu; không còn `Infinity`. `src/core/kieu.ts`: ba trường mới `coTheTrungTong`, `coTheTrungChuaDoHet` (Ban), `coTheTrungConNua` (đơn vị; lệnh khôi phục cũng trả).
+
+**(1) Khoảng cách sửa sau khi bỏ phần đầu, phần đuôi.** Người kiểm tự viết một hàm tính khoảng cách đầy đủ (không bỏ gì, không cắt dải) làm chuẩn, rồi so ba bên: mã mới, mã ở mốc `0241997`, hàm chuẩn.
+
+| Nhóm tên | Số phép so | Khác với mã cũ | Khác với hàm chuẩn |
+|---|---|---|---|
+| 10 nhóm: chung đầu; chung đuôi; chung cả hai; khác cả hai đầu; sửa quanh ngưỡng 20%; tên từ 0 đến 12 ký tự; một chữ lặp lại (phần đầu và phần đuôi chồng lên nhau); tên dài ngẫu nhiên; tên có dấu dựng sẵn và dấu ghép qua `tenSoSanh`; tên rỗng sau khi bỏ dấu | 470.000 (229.078 cặp gần giống) | 0 | 0 |
+| `tenSoSanh` của mã cũ và mã mới trên 20.000 tên | 20.000 | 0 | |
+
+Thử đột biến trên một bản sao tạm của mã: ba lỗi cố ý (quên cộng phần đã bỏ, bỏ đuôi không chặn chồng lấn, đếm sai số mục khi dừng sớm) đều làm test mới đỏ.
+
+**(2) Dừng sớm, câu nhắc và cờ.** 1.500 bộ dữ liệu ngẫu nhiên (476.201 cặp): lượt dò cả danh mục của mã cũ và mã mới 0 cặp khác; chế độ xem trước Excel (`soDau = k`) 0 khác; đường một mục với ngân sách mới so với mã cũ không ngân sách 0 khác, cờ không lần nào bật. 4.500 lượt dừng sớm (dừng ở 1, 2, 6): các mục đầu đúng từng mục, không mục thừa, cờ tắt; 5 câu nhắc và cờ "còn nữa" tính theo cách của dịch vụ đúng ở mọi lượt.
+
+**(5) Bản trước và bản sau khi sửa trên tiến trình thật, cùng một CSDL** (hai bản dựng riêng, hai bản sao của một CSDL tạm có hơn 3.100 mục):
+
+| Lệnh | Số lệnh | Kết quả so |
+|---|---|---|
+| Ban: thẻ "Có thể trùng" (`GET /api/tai-san/co-the-trung`), mọi trang | 200 trang, 20.000 cặp | giống từng byte |
+| Ban: trang một mục (`GET /api/tai-san/:id`) | 978 | phần còn lại của phản hồi giống hệt; `coTheTrung` mới bằng đúng 20 mục đầu của danh sách cũ ở mọi mục; `coTheTrungTong` bằng số mục của danh sách cũ ở mọi mục (814 mục có trên 20, nhiều nhất 1.619); cờ `coTheTrungChuaDoHet` không lần nào bật |
+| Đơn vị: sửa, thêm, khôi phục | 36 | phần mục giống hệt; 5 câu nhắc đầu giống hệt; `coTheTrungConNua` đúng bằng "danh sách cũ có trên 5 mục" ở mọi lệnh |
+| Đơn vị: xem trước Excel (60, 200, 12, 40 dòng) | 4 | giống hệt |
+| Ban: bốn lệnh đọc khác (số đếm, danh sách trang 1, danh sách xem theo đơn vị, xuất Excel) | 4 | ba lệnh đầu giống hệt; tệp xuất cùng độ dài |
+
+**(3) Dạng tên khó nhất, trên tiến trình máy chủ thật** (máy chủ của người kiểm ở cổng riêng, CSDL tạm; "người khác phải chờ" là độ trễ lớn nhất của một người dùng khác gọi một lệnh nhẹ cứ 15 ms một lần trong lúc lệnh nặng chạy):
+
+| Ca đo | Thời gian lệnh | Người khác phải chờ lâu nhất | Phản hồi | Kết quả |
+|---|---|---|---|---|
+| **Đúng mức trần** (một đơn vị, 5.000 dự án, tên 299 ký tự khác nhau rải rác sát ngưỡng 20%, 30 xã). Ban mở trang một mục, 15 lần | 275 đến 335 ms (giữa 281) | 324 ms | 36,3 KB | 20 mục, tổng 503 đến 506, cờ chưa dò hết bật |
+| Như trên. Đơn vị sửa; đổi tên; thêm (4.999 lên 5.000); khôi phục | 123; 111; 118; 112 ms | 101 đến 114 ms | 4,4 đến 4,9 KB | 5 câu nhắc, cờ "còn nữa" bật |
+| **Đúng mức trần, tên khác nhau ở cả hai đầu** (không bỏ được phần đầu, phần đuôi; dạng chậm nhất tìm được). Ban mở trang một mục, 20 lần | 279 đến 448 ms (giữa 328) | 442 ms | 36,3 KB | 20 mục, tổng 559, cờ bật |
+| Như trên. Đơn vị sửa; đổi tên | 172; 222 ms | 157; 212 ms | 4,6; 4,9 KB | 5 câu nhắc, cờ bật |
+| Như trên, **ca cạnh**: một tên cùng độ dài, khác mọi tên kia hơn 20% (máy hết ngân sách mà chưa thấy mục nào). Đơn vị thêm; đơn vị bỏ rồi khôi phục; Ban mở, 4 lần | 353 ms; 288 ms; 297 đến 460 ms | 276; 285 ms (hai lệnh có đo) | 2,2 đến 2,7 KB | đơn vị: 0 câu nhắc, cờ bật; Ban: danh sách rỗng, tổng 0, cờ bật (INFO-78) |
+| **Sáu đơn vị cùng ở mức trần trong một CSDL** (30.000 dự án, 900.000 dòng địa bàn), mỗi đơn vị một dạng tên. Ban mở trang một mục, 66 lần | chung đầu: 465 đến 737 ms; khác hai đầu: 629 đến 981 ms (giữa 641); sát ngưỡng: 640 đến 799 ms (giữa 662 đến 668), một lần 1.066 ms; 5.000 tên y hệt: 456 đến 461 ms; tên chứa nhau: 499 đến 542 ms; tên ngắn: 445 đến 482 ms | 1.053 ms ở lần 1.066 ms; các lần khác dưới 1 giây | 31 đến 36,6 KB | luôn 20 mục; tổng 559, 559, 487 đến 527, 4.999, 4.999, 31; cờ bật ở ba dạng đầu, tắt ở ba dạng sau (INFO-79) |
+| Như trên. Đơn vị sửa, đổi tên, khôi phục (6 đơn vị, 18 lệnh) | 246 đến 433 ms | 239 đến 420 ms | 3,0 đến 4,9 KB | luôn 5 câu nhắc, cờ bật |
+| Như trên. Đơn vị thêm mục khi đã có 5.000 mục | 6 đến 9 ms | | 138 byte | `409`: "Đơn vị đã có 5.000 mục, là mức tối đa. Báo Phòng 2 nếu cần khai thêm." |
+| **Vượt trần:** 10.000 và 20.000 dự án (hai, bốn đơn vị) trên cùng 30 xã. Ban mở trang một mục | giữa 394 ms (lớn nhất 460); giữa 660 ms (lớn nhất 688) | | | cờ bật |
+| Trước khi sửa (phần 2, mốc `0241997`), đúng mức trần | Ban 4.576 đến 4.733 ms; đơn vị 1,3 đến 1,5 giây | 3.942 ms | 8,5 MB; 2,0 đến 2,2 MB | danh sách không giới hạn |
+
+- **Mục tiêu của 19.12 điểm 7 đạt** ở đúng mức trần đã chốt: mỗi lệnh dưới 1 giây, luồng chính không bị giữ quá 1 giây, phản hồi dưới 100 KB. Số của người kiểm khớp với số `core-lead` báo (175 đến 437 ms cho Ban; 0,12 đến 0,22 giây cho đơn vị), lệch trong khoảng dao động của máy.
+- **Trang trên trình duyệt** với mục ở mức trần: vẽ xong sau 1,5 đến 1,8 giây kể cả tải trang (phần 2: 6,1 đến 6,2 giây); danh sách 20 mục.
+- **Trong tiến trình test** (ghim): `tests/dot4-do-trung.test.ts` đòi dưới 2 giây, đúng 20 mục khai sớm nhất, tổng lớn hơn 20 và nhỏ hơn 4.999, cờ bật, dưới 100 KB; đơn vị sửa, bỏ rồi khôi phục: đúng 5 mục khai sớm nhất, cờ bật; ca cạnh ở dòng thứ năm của bảng (danh sách rỗng mà cờ vẫn bật); ca đối chứng tên ngắn khác hẳn thì hai cờ đều tắt.
+
+**(4) Kênh phụ 19.8 điểm 2.** `nhacTrung()` chỉ đọc mục của chính đơn vị (đọc mã), nên câu nhắc và cờ `coTheTrungConNua` không phụ thuộc mục của đơn vị khác. Test qua HTTP (`tests/dot4-phan-3.test.ts`): một sở có 7 dự án cùng tên trên địa bàn của một xã; xã thêm, sửa mục cùng tên thì không nhận câu nhắc nào, cờ tắt, phản hồi không chứa mã mục hay tên của sở; phản hồi đọc mục của đơn vị không có `coTheTrungTong`, `coTheTrungChuaDoHet`; đơn vị gọi tuyến của Ban nhận `403`; mở mục của đơn vị khác nhận `404`; Ban thì thấy đủ 8 mục.
+
+## P3.4 D6-05: tài khoản mẫu không thẩm định hồ sơ của đơn vị thật
+
+- **Mã đã đọc.** Hàm chung `doiHoiMauChiTrenMau` ở `src/services/viec-service.ts`; câu "Tài khoản mẫu không thao tác trên dữ liệu thật." chỉ viết một lần. Ba hàm thẩm định chung của việc, số liệu nền, báo cáo quý gọi hàm này sau bước xét phiên bản và trước khi ghi; chín lệnh ghi (xác nhận, trả lại, hủy xác nhận của ba loại hồ sơ) đều đi qua ba hàm đó. Bốn lệnh của tài sản (gộp, hủy gộp, giữ riêng, bỏ giữ riêng) dùng cùng hàm.
+- **Thử thật trong tiến trình test, đủ chín lệnh** (`tests/dot4-du-lieu-mau.test.ts`): cán bộ Phòng 2 mẫu gọi từng lệnh trên hồ sơ của một đơn vị thật đang ở đúng trạng thái cho lệnh đó: cả chín lần `409 INVALID_STATE`, đúng câu; bảy bảng liên quan (việc của đơn vị, số liệu nền, báo cáo kỳ, số liệu, kết quả việc, minh chứng, nhật ký) không đổi một dòng; số dòng nhật ký của tài khoản mẫu không tăng. Ngay sau đó cán bộ thật gọi đúng chín lệnh ấy: `200`. Phiên bản cũ thì vẫn nhận `409 CONFLICT` như trước (thứ tự xét không đổi).
+- **Chiều ngược lại không vướng:** trên hồ sơ của đơn vị mẫu, tài khoản mẫu và tài khoản thật đều chạy đủ chín lệnh (`200`), có dòng nhật ký.
+- **Thử đột biến:** gỡ lời gọi hàm chung khỏi `so-lieu-nen-service.ts` trên bản sao tạm thì hai test đỏ.
+- **Trên trang thật** (dữ liệu mẫu mới nạp, tài khoản `canbo_mau1`): hướng dẫn đợt 2 Bài 5 (xác nhận UBND-08, hủy xác nhận, trả lại UBND-04 của Cơ quan Mẫu D), hướng dẫn đợt 3 Bài 6 (trả lại báo cáo quý II của Xã Mẫu 02; xác nhận rồi hủy xác nhận báo cáo của Sở Mẫu A), và số liệu nền (xác nhận, hủy xác nhận, trả lại): đủ chín lệnh, 26 điểm so đều khớp, lệnh nào cũng thành công, không có câu của tài khoản mẫu. Sau đó người kiểm bỏ dấu mẫu của một đơn vị trong CSDL tạm rồi cho `canbo_mau1` xác nhận và trả lại báo cáo quý của đơn vị đó trên trang: cả hai lần trang hiện khối "Lỗi" với đúng câu (vai trò `alert`), máy chủ trả `409 INVALID_STATE`, báo cáo vẫn ở trạng thái đã gửi, phiên bản không đổi.
+- **Ca xanh "ghi hệ quả cũ"** của phần 2 (dấu xác nhận của tài khoản mẫu đã lỡ có trên hồ sơ thật) được giữ: nay nó canh các dấu do bản trước khi sửa để lại (dựng thẳng trong CSDL), vì CSDL đã dùng bản cũ có thể còn dấu như vậy.
+
+## P3.5 Trang (`frontend`): ba dòng lưu ý, câu cảnh báo ở hai ô lý do
+
+Thử trên bản dựng thật bằng Chrome, với cờ do máy chủ trả thật (CSDL tạm ở mức trần), không dùng phản hồi giả:
+
+| Điểm so | Kết quả |
+|---|---|
+| Trang một mục của Ban, mục có trên 20 mục gần giống và máy hết ngân sách (1280 và 320px) | 20 mục; dưới danh sách có "Chỉ hiện 20 mục đầu trong 413 mục có thể trùng. Xem đủ ở thẻ "Có thể trùng" của trang Dự án, nhà đất toàn tỉnh." rồi "Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ."; thứ tự trong khối: tiêu đề, danh sách, hai dòng lưu ý, cách nhau 16px; không tràn ngang |
+| Như trên, mục có 4.999 mục y hệt tên (máy dò hết) | "Chỉ hiện 20 mục đầu trong 4.999 mục có thể trùng. ..." (số viết kiểu Việt Nam); không có dòng thứ hai |
+| Dữ liệu mẫu (ít mục gần giống) | danh sách không kèm dòng lưu ý nào |
+| Danh sách "Có thể trùng với" và "Đã giữ riêng với" | các mục cách nhau 12px; nút trong mỗi mục ("So sánh", "Bỏ quyết định giữ riêng") cao từ 44px; nút "So sánh" cách dòng chữ 8px |
+| Đơn vị ở mức trần bấm Lưu (1280 và 320px) | 5 câu nhắc liền nhau, ngay sau là "Còn những mục khác có tên gần giống. Xem lại danh sách đã khai để không khai hai lần."; không chồng nhau, không tràn |
+| Đơn vị có 2 mục gần giống bấm Lưu | 2 câu nhắc, không có dòng "Còn những mục khác..." |
+| Bỏ mục rồi khôi phục | bỏ: các câu nhắc và dòng "Còn những mục khác..." mất cùng lúc; khôi phục: cả hai hiện lại |
+| Hộp "Bỏ mục này?" và hộp "Hủy gộp?" (INFO-72) | dưới ô lý do có câu cảnh báo dạng gọn, chữ 16px, không tràn ở 375px |
+
+Tổng 50 điểm so trên trang, đều khớp. Một điểm lúc đầu báo lệch là do bộ chọn trong kịch bản của người kiểm bắt cả phần tử lồng bên trong; đo lại bằng bộ chọn đúng thì khớp. Ba câu và điều kiện hiện được ghim ở `tests/dot4-phan-3.test.ts` (đọc mã nguồn trang, so từng chữ với 19.12 điểm 7).
+
+## P3.6 Giao diện (`ui-layout`): nút "Gỡ", 30 nhãn, tiêu điểm
+
+CSDL tạm có đủ 30 xã, phường (hai xã có tên cố ý rất dài), mở biểu thêm mục thật và chọn cả 30:
+
+| Điểm so | 320px | 375px | 1280px |
+|---|---|---|---|
+| Số nhãn, số nút "Gỡ" | 30, 30 | 30, 30 | 30, 30 |
+| Nút "Gỡ": cao, rộng, bo | 44px; 61,2px; bo tròn | như bên | như bên |
+| Tràn ngang; nhãn tràn khỏi khung; tên bị cắt | không; không; không | không | không |
+| Cỡ chữ của nhãn | 16px | 16px | 16px |
+| Chữ trên nút mở danh sách | "Ẩn danh sách" khi mở; "Chọn xã, phường (30 đã chọn)" khi đóng | như bên | như bên |
+
+- **Tiêu điểm khi gỡ bằng bàn phím (Tab tới nút, bấm Enter hoặc phím cách):** tiêu điểm sang nút "Gỡ" của nhãn kế sau; gỡ nhãn cuối thì lùi về nhãn kế trước; gỡ lần lượt 27 nhãn còn lại không lần nào rơi tiêu điểm về thân trang; gỡ hết thì tiêu điểm về nút "Chọn xã, phường (0 đã chọn)". Nút đang có tiêu điểm có viền 3px, lệch 2px, không bị nhãn cắt. Thứ tự Tab đi qua lần lượt các nút "Gỡ", rồi ô "Tìm xã, phường", rồi nút mở danh sách.
+- **Nhãn "(thêm khi gộp)"** (không có nút "Gỡ"), thử trên trang mục thật sau khi Phòng 2 gộp: gỡ nhãn đứng trước nó thì tiêu điểm nhảy qua nó sang nút "Gỡ" kế tiếp; khi chỉ còn nhãn gộp thì tiêu điểm về nút "Chọn xã, phường (1 đã chọn)"; bấm Lưu lúc đó nhận đúng câu "Mục phải còn ít nhất một xã, phường của chính mục." (D6-02 vẫn giữ). 8 điểm so, đều khớp.
+- **Tên dài như tên thật.** Tên đơn vị loại xã, phường trong tệp thật của Ban dài 17 đến 26 ký tự (chỉ đếm, không ghi tên): 8 trong 166 tên dài từ 24 ký tự. Với 30 tên mẫu dài 17 đến 26 ký tự: ở 320px, tên từ 24 ký tự xuống hai dòng (nhãn cao 77px), nút "Gỡ" vẫn 44px và nằm trong viền; từ 360px trở lên không nhãn nào xuống dòng. Ghi chú về đường bo của nhãn nhiều dòng ở INFO-81.
+- **Bộ chọn CSS mới không lan sang trang khác:** `.chon-dia-ban__chip` chỉ do thành phần chọn địa bàn dùng (biểu một mục và trang mẫu giao diện); hai bộ chọn `section[aria-labelledby="co-the-trung"]`, `section[aria-labelledby="giu-rieng"]` chỉ khớp với trang một mục của Ban (hai `id` đó không có ở tệp nào khác; test ghim).
+- Tổng 48 điểm so trên trang cho mục này, đều khớp, cộng phép đo ở năm bề rộng (320, 360, 375, 390, 412px) cho tên dài như tên thật. Ba điểm lúc đầu báo lệch (viền tiêu điểm) là do kịch bản đặt tiêu điểm bằng lệnh thay vì bàn phím, nên trình duyệt không vẽ viền; đo lại bằng phím Tab và Enter thì viền có đủ.
+
+## P3.7 Hướng dẫn (`ops-docs`)
+
+- **D6-06.** `docs/HUONG-DAN-DUNG-THU-DOT-4.md`, Bài 3a bước 3 nay ghi "Danh sách còn mở, nên nút ghi **Ẩn danh sách**". Đi lại Bài 3a bước 1 đến 5 bằng trình duyệt trên dữ liệu mẫu mới nạp: 19 điểm so đều khớp (kể cả bước 5: sau khi lưu, nút ghi "Chọn xã, phường (2 đã chọn)").
+- **D6-08.** `docs/HUONG-DAN-CAP-NHAT.md`, đoạn mở đầu nay ghi "Có ba phần" và chỉ Phần 3 mang chữ "dùng cho bản hiện tại" (cụm này chỉ xuất hiện một lần trong cả tệp).
+- `GIAO-DIEN.md`: một dòng về nút "Gỡ" khớp với số đo ở P3.6.
+
+## P3.8 Bảo mật của phần vừa đổi
+
+- Phần sửa không thêm tuyến, không đổi quyền của tuyến nào. Trong phần khác biệt so với `0241997` của `src` không có: câu SQL thô, `dangerouslySetInnerHTML`, `innerHTML`, `eval`, biến môi trường mới, lệnh ghi ra màn hình, địa chỉ mạng.
+- Ba trường mới là số và cờ; ba dòng lưu ý là chữ cố định, số tổng qua hàm viết số. Không có chữ nào của người dùng được đưa thêm vào trang.
+- Thử trên trang thật: ba dự án có tên chứa thẻ `img` với `onerror`, thẻ `script`, dấu nháy và thực thể HTML. Máy chủ trả tên nguyên văn; trang đơn vị (2 câu nhắc) và trang Ban (danh sách "Có thể trùng với") hiện nguyên văn; 0 lần mã chạy, 0 thẻ `img` hay `script` sinh ra, 0 hộp thoại.
+- Phân quyền: đơn vị không đọc được ba trường của Ban, không gọi được tuyến của Ban (`403`), không mở được mục của đơn vị khác (`404`); Lãnh đạo đọc như Phòng 2 (test).
+- Quét tĩnh của bộ test (`tests/quet-tinh.test.ts`, `tests/bi-mat.test.ts`): xanh, không khóa bí mật, không đường dẫn nội bộ, không tên thật trong mã, test và báo cáo này.
+
+## P3.9 Ghi chú INFO mới (không tính vào trạng thái)
+
+| Mã | Tệp | Nội dung | Gợi ý |
+|---|---|---|---|
+| INFO-77 | `src/pages/tai-san-chi-tiet.tsx:164` đến `:168` | Dòng "Danh mục rất lớn nên máy mới dò được một phần. Danh sách **dưới đây** có thể chưa đủ." nằm **dưới** danh sách trên trang một mục của Ban (câu được dùng lại nguyên văn từ thẻ "Có thể trùng", nơi nó nằm trên danh sách). Đúng từng chữ theo 19.12 điểm 7. | Leader chốt: đổi thành "trên đây" ở trang này, hoặc đưa dòng lên trên danh sách. `frontend`. |
+| INFO-78 | `src/services/tai-san-service.ts:484`; `src/pages/tai-san-don-vi-muc.tsx:155`; `src/pages/tai-san-chi-tiet.tsx:142` đến `:157` | Khi máy hết ngân sách mà chưa thấy mục trùng nào (chỉ gặp ở đơn vị gần mức trần với tên dài; đã dựng được trên tiến trình thật): đơn vị thấy riêng dòng "Còn những mục khác có tên gần giống. ..." không kèm câu nhắc nào, trong khi máy chỉ chưa so hết chứ chưa thấy mục nào; trang Ban hiện tiêu đề "Có thể trùng với", một danh sách rỗng (thẻ `ul` không có mục) và dòng "máy mới dò được một phần". Hành vi của cờ đúng với 19.12 điểm 7 (có test ghim). | Cân nhắc câu riêng cho trường hợp không có câu nhắc nào (ví dụ "Máy chưa so hết tên với các mục đã khai. ..."), và không vẽ danh sách rỗng. `frontend`. |
+| INFO-79 | `src/core/tai-san.ts` (`NGAN_SACH_MOT_MUC`) | Mục tiêu 1 giây đạt ở mức trần đã chốt (0,28 đến 0,46 giây). Khi cả sáu đơn vị cùng ở mức trần trong một CSDL (30.000 dự án), Ban mở trang một mục mất 0,45 đến 0,98 giây và 1 trong 66 lần đo vượt 1 giây (1.066 ms). | Không cần làm gì ở đợt này. Nếu danh mục thật lên tới hàng chục nghìn mục thì đo lại. |
+| INFO-80 | `GET /api/tai-san-cua-toi` | Đơn vị ở mức trần mở danh sách của chính mình: phản hồi 7,3 đến 8,6 MB, 0,23 đến 0,58 giây, không phân trang. Có từ trước phần sửa này; không thuộc mục tiêu của 19.12 điểm 7 (mục tiêu đó là cho hai đường "một mục"); luồng chính không bị giữ quá 1 giây. | Cân nhắc phân trang hoặc rút gọn phản hồi ở một đợt sau nếu có đơn vị khai tới hàng nghìn mục. `core-lead`, `frontend`. |
+| INFO-81 | `src/styles/dot-4.css` (nhãn xã, phường: bo tròn hết cỡ) | Nhãn xuống dòng thì đường bo lớn dần theo chiều cao. Nhãn hai dòng (tên từ 24 ký tự ở 320px): nút "Gỡ" vẫn nằm trong viền, chữ không bị che. Nhãn từ ba dòng (tên trên khoảng 48 ký tự ở 320px; tên thật dài nhất 26 ký tự nên hiện không gặp): góc nút "Gỡ" lấn ra ngoài đường bo khoảng 4px. Chỉ là hình thức; nút vẫn bấm được, đủ 44px. | Nếu muốn gọn: đặt bán kính bo cố định (ví dụ 25px) thay cho bo hết cỡ; nhãn một dòng trông như cũ. `ui-layout`. |
+
+## P3.10 Test tự động, kiểm kiểu, dựng, `npm audit`
+
+- **Trước khi người kiểm sửa test** (bốn tệp liên quan, trên mã đã sửa): 6 test đỏ, đều đúng như Leader báo trước: bốn test `it.fails` (D6-05 đến D6-08) đỏ vì điều "nên có" nay đã có; test ở `tests/dot4-gop.test.ts` đòi phản hồi khi lưu chỉ có hai khóa; test ở `tests/dot4-phan-2.test.ts` tìm câu "Tài khoản mẫu không thao tác trên dữ liệu thật." trong `tai-san-service.ts`. Test ghim D6-04 đã xanh. Người kiểm xét từng cái rồi mới sửa test, không nới phép kiểm nào:
+
+| Test | Xử lý |
+|---|---|
+| Bốn test `it.fails` (D6-05 đến D6-08) | Kiểm phần sửa xong mới bỏ chữ `.fails`; ba test của D6-06, D6-07, D6-08 được siết thêm (đòi đúng chữ "Ẩn danh sách" ở ô kết quả của bước 3; đòi "Có ba phần" và cụm "dùng cho bản hiện tại" chỉ có một lần). Test của D6-05 được thay bằng hai test đủ chín lệnh (P3.4) |
+| `dot4-gop`: khóa của phản hồi khi lưu | Hợp đồng đổi có chủ đích (thêm `coTheTrungConNua`); nay đòi đúng ba khóa và giá trị rỗng, `false` cho mục không trùng |
+| `dot4-phan-2`: nơi đặt câu của tài khoản mẫu | Câu chuyển về hàm chung; nay đòi câu chỉ viết một lần ở `viec-service.ts`, bốn dịch vụ mỗi nơi gọi hàm chung đúng một lần, lời gọi đứng sau bước xét phiên bản và trước khi ghi |
+| `dot4-du-lieu-mau`: ca xanh "ghi hệ quả cũ" của D6-05 | Giữ, ghi rõ nay canh dấu do bản trước khi sửa để lại |
+
+- **Tệp test mới:** `tests/dot4-phan-3.test.ts` (15 test: khoảng cách sửa so với cách tính đủ; dừng sớm và ngân sách; trần 20 và 5, ba trường mới qua HTTP; kênh phụ; ba câu trên trang, câu cảnh báo ở hai ô lý do, nút "Gỡ", phạm vi của bộ chọn CSS).
+- **Tệp test sửa:** `tests/dot4-phan-2.test.ts` (nay 7 test), `tests/dot4-do-trung.test.ts` (nay 10 test: thêm trần 20, tổng, cờ, cỡ phản hồi, bỏ rồi khôi phục, ca cạnh hết ngân sách mà chưa thấy mục nào), `tests/dot4-du-lieu-mau.test.ts`, `tests/dot4-gop.test.ts`.
+- **Kết quả:** 59 tệp, **2.121 test: 2.121 đạt, 0 hỏng, 0 "trượt như đã biết", 0 bỏ qua**; hai lượt chạy trọn liên tiếp trên bộ test cuối cùng cho cùng kết quả (637 giây và 623 giây), mã thoát 0. Thêm 1 tệp và 18 test so với cuối phần 2 (58 tệp, 2.103 test). Một lượt chạy trọn trước đó, khi chưa thêm test ca cạnh: 59 tệp, 2.120 test đều đạt (585 giây).
+- Không còn test `it.fails` nào trong bộ test. Không test nào bị bỏ qua.
+- `tsc --noEmit`: đạt (mã thoát 0). `npm run build` trên bản sao tạm của cây làm việc: đạt (mã thoát 0); 34 tệp sinh ra trùng từng byte với `dist` trong cây làm việc. `npm audit`: 0 lỗ hổng.
+
+## P3.11 Những gì chưa kiểm được
+
+1. Bốn tệp `.bat` vẫn chưa chạy trên Windows (như mọi đợt trước).
+2. Trình duyệt: chỉ Chrome (Chromium) không giao diện; chưa thử Edge, Firefox, điện thoại thật, trình đọc màn hình (kể cả cách trình đọc màn hình đọc việc chuyển tiêu điểm sau khi gỡ nhãn).
+3. Thời gian trên máy chủ thật của Ban: máy thử nhanh hay chậm hơn sẽ làm các số ở P3.3 đổi theo. Ở đúng mức trần, số đo còn cách mục tiêu 1 giây hơn hai lần.
+4. Phần 3 không đi lại trọn ba bản hướng dẫn dùng thử: chỉ đi Bài 3a của đợt 4 và các bài thẩm định của đợt 2 (Bài 5), đợt 3 (Bài 6, trừ bước 6.0 vì cần làm Bài 2 trước). Trọn 10 bài của đợt 4 đã đi ở phần 2; các chỗ đổi sau đó không chạm tới các bài khác.
+5. 30 nhãn được thử trên biểu thêm mục; trên biểu sửa của mục đã có chỉ thử với 3 nhãn (hai ca có nhãn "thêm khi gộp"). Hai biểu dùng chung một thành phần.
+6. Bảng rà `GIAO-DIEN.md` mục 19 cho trang đợt 4: chưa đo lại tỷ lệ màu (điểm 5) và bản in (điểm 20), như phần 2.
+7. 115 phép thử API và 86 bước bấm của Leader: người kiểm không chạy lại, chỉ chạy phép thử của mình.
+8. Hành vi khi nhiều người cùng mở trang một mục ở mức trần cùng lúc: chỉ đo một lệnh nặng cùng một người gọi lệnh nhẹ.
+9. Mã được kiểm là cây làm việc chưa commit. Người kiểm không chạy lệnh git ghi, nên không tự xác nhận được commit sắp tạo; đối chiếu bằng mã băm ở P3.12.
+
+## P3.12 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh (chỉ dùng lệnh git chỉ đọc). Không cài gói.
+- Cổng 3104: không đụng. Máy chủ của người kiểm ở cổng 3110 đã được tắt đúng tiến trình sau mỗi lượt; cổng 3110 đang trống. Mọi CSDL, kho tệp, bản sao để dựng, bản sao để thử đột biến nằm trong thư mục tạm ngoài kho và đã xóa. Không dựng vào `dist` của kho.
+- `nq04/du-lieu`: người kiểm không ghi gì vào (thư mục trống).
+- Ra ngoài mạng: chỉ `npm audit`.
+- Mật khẩu tạm của bản thử không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị mẫu. Tệp thật của Ban chỉ được đọc để lấy số đếm (độ dài tên, không ghi tên nào).
+- Mã băm SHA-256 (12 ký tự đầu) của danh sách `sha256sum` xếp theo tên: cây `src` (233 tệp): `49a3fa95fb7a`; mã phía máy chủ (119 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`, `mocks`): `b9ef5be4dccf` (phần 2: `e85fede2259c`). Các tệp đã đổi sau mốc `0241997` và đã xem ở phần 3:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/core/tai-san.ts` | 713 | `37bb19a0e1b7` |
+| `src/core/kieu.ts` | 673 | `373915d34b8b` |
+| `src/services/tai-san-service.ts` | 1071 | `c2b2cde9c4e0` |
+| `src/services/viec-service.ts` | 434 | `d153df9281c5` |
+| `src/services/so-lieu-nen-service.ts` | 274 | `3c4fc473e0dd` |
+| `src/services/bao-cao-service.ts` | 710 | `2f85983b1c76` |
+| `src/pages/tai-san-chi-tiet.tsx` | 203 | `89ad0c698706` |
+| `src/pages/tai-san-don-vi-muc.tsx` | 226 | `3a8f9c68dd25` |
+| `src/components/tai-san/bieu-muc.tsx` | 352 | `f475a59b9793` |
+| `src/components/ui/tai-san.tsx` | 660 | `0830c72636aa` |
+| `src/styles/dot-4.css` | 110 | `2fe07f1dcf3d` |
+| `docs/HUONG-DAN-DUNG-THU-DOT-4.md` | 378 | `cbd92031d4c8` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | 293 | `236100d12c82` |
+| `GIAO-DIEN.md` | 911 | `df2ee20670b5` |
+| `ARCHITECTURE.md` | 2038 | `7e27679ba600` |
+
+---
+
+# HỒ SƠ ĐỢT 4, PHẦN 2 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 4 phần 2 và, sau nó, báo cáo phần 1, hồ sơ đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần 3. Các số và dòng trạng thái trong phần này (ví dụ "58 tệp, 2.103 test", "1 hỏng", "D6-04 chưa sửa", "4 trượt như đã biết") là của thời điểm đó; kết quả hiện hành là phần "ĐỢT 4, PHẦN 3" ở trên.
+
+Trạng thái: `FAILED` (đợt 4, kết luận sau phần 2 ở commit `0241997`: còn 1 phát hiện mức Trung bình chưa sửa, D6-04, có test giữ đỏ; ba phát hiện của phần 1, D6-01, D6-02, D6-03, đã sửa và kiểm lại đạt; phần trang và hướng dẫn không có phát hiện từ Trung bình trở lên). Đợt 3: `PASSED` ở commit `2c79ab4`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 4 (danh mục dự án, công trình tồn đọng và nhà, đất dôi dư), phần 2: kiểm lại chỗ sửa, trang, hướng dẫn, kết luận của đợt
+
+- **Trạng thái:** `FAILED`. Lý do duy nhất: **D6-04 (Trung bình)**, một nhánh còn sót của chính D6-01. Hai đường "một mục" (Ban mở trang một mục; đơn vị thêm hoặc sửa một mục) dò trùng không có ngân sách và trả về cả danh sách mục có thể trùng, không giới hạn. Với một đơn vị cấp tỉnh ở mức trần 5.000 dự án, tên dài gần giống nhau, cùng nằm trên 30 xã, mỗi lần cán bộ Ban mở trang một mục thì tiến trình máy chủ đứng 4 đến 5 giây (không ai khác được trả lời), phản hồi nặng 8,5 MB, trang vẽ ra 20.036 phần tử. Mục tiêu Leader đã chốt ở `ARCHITECTURE.md` 19.12 điểm 6 là không lệnh nào giữ luồng chính quá 1 giây. Không có phát hiện mức Cao hay Nghiêm trọng. Có 4 phát hiện mức Thấp (D6-05 đến D6-08), không tính vào trạng thái.
+- **Đã sửa và kiểm lại đạt:** D6-01 (Cao), D6-02 (Trung bình), D6-03 (Cao) của phần 1; INFO-61, INFO-62, INFO-63, INFO-66, INFO-68.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của người sửa).
+- **Mốc mã:** commit `0241997`. Mã tính năng, tài liệu, cấu hình không bị người kiểm đổi. Thư mục `dist` có sẵn trong cây làm việc trùng từng byte với bản người kiểm tự dựng từ commit này trên một bản sao tạm (34 tệp, cùng mã băm gộp), nên các phép thử trên trình duyệt dưới đây chạy đúng mã của mốc này.
+- **`npm test`:** 58 tệp, **2.103 test: 2.098 đạt, 1 hỏng, 4 "trượt như đã biết", 0 bỏ qua**, mã thoát 1 (hai lượt chạy trọn liên tiếp cho cùng kết quả: 527 giây và 664 giây). Test hỏng duy nhất là test giữ đỏ có chủ đích ghim D6-04. Bốn test "trượt như đã biết" (`it.fails`) ghim bốn phát hiện mức Thấp; chúng không làm bộ test đỏ. `tsc --noEmit` đạt. `npm run build` trên bản sao tạm đạt. `npm audit`: 0 lỗ hổng.
+- **Cách đọc báo cáo:** phần "ĐỢT 4, PHẦN 2" ngay dưới đây là kết quả hiện hành và là kết luận của đợt 4. Báo cáo phần 1 và toàn bộ hồ sơ đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 4, PHẦN 1". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 4, PHẦN 2
+
+## P2.1 Kết luận
+
+1. **Ba phát hiện của phần 1 đã được sửa đúng.** D6-01: lệnh nặng nhất từ 84 giây còn dưới 1 giây; cờ `chuaDoHet` bật thật khi hết ngân sách và tới được tay người dùng ở cả hai trang; kết quả với dữ liệu thường không đổi (400 bộ dữ liệu ngẫu nhiên, 58.293 cặp, 0 khác); kênh phụ của 19.8 điểm 2 vẫn kín. D6-02: mục đang tính không còn rơi về không có xã, phường nào; hai câu `400`, `409` đúng từng chữ. D6-03: lô nhập lớn nhất còn 3,0 MB (trước là 294 MB); các cách lách trần đã thử đều bị từ chối.
+2. **Còn một nhánh chưa được chặn: D6-04 (Trung bình).** Xem P2.3. Đây là lý do duy nhất của trạng thái `FAILED`.
+3. **Lượt sửa thứ hai của `core-lead` không đổi phạm vi và quyền.** 1.099 lệnh đọc so từng byte giữa bản `88cfc69` và bản `0241997`: giống hệt. 30 tệp xuất so từng ô (16.344 ô): giống hệt, 0 công thức. Phần tự ghi tệp `.xlsx` của `bang-tinh.ts` cho tệp đúng chuẩn với 125 chuỗi độc.
+4. **Trang đợt 4 trên bản dựng thật: không có đường chèn mã, không vi phạm CSP, không gọi ra ngoài, không xếp hạng.** 21 lượt mở trang với chữ độc ở mọi ô chữ, cộng bảng xem trước Excel: 0 lần mã chạy, 0 phần tử lạ, 0 vi phạm CSP, 0 yêu cầu ra ngoài. Quyền ở trang khớp quyền ở máy chủ cho bốn loại người dùng. Ba câu `409` chưa ai thử trên trang thật đều hiện đúng từng chữ, đúng chỗ.
+5. **Hướng dẫn thử đợt 4 đi lại đủ 10 bài bằng trình duyệt trên dữ liệu mẫu mới nạp: khớp**, trừ một câu ở Bài 3a bước 3 (D6-06, Thấp). Các chỗ vừa sửa ở hướng dẫn đợt 3 (Bài 2b, 12a, 13, 14) và đợt 2 (Bài 1, Bài 10 bước 1) khớp. Hướng dẫn cập nhật Phần 3 khớp nguyên văn màn hình; đoạn mở đầu của tệp còn nói "hai phần" (D6-08, Thấp).
+6. **Việc ngoài đợt 4 (tài khoản mẫu ở đợt 2, đợt 3): đã xác minh là có thật, xếp mức Thấp (D6-05).** Đề xuất: ghi nhận, chặn ở đợt 6 hoặc sớm hơn tùy Leader; không chặn kết luận của đợt 4. Lý do ở P2.9.
+7. **Điều kiện để ghi `PASSED` cho đợt 4:** sửa D6-04, test ghim chuyển xanh, bộ test xanh hết. Bốn phát hiện mức Thấp có thể sửa cùng lúc hoặc để sau; sửa cái nào thì bỏ chữ `.fails` ở test ghim của cái đó (lúc đó test ghim sẽ tự đỏ để nhắc).
+
+## P2.2 Bảng phát hiện
+
+| Mã | Mức | Tệp, dòng | Tóm tắt | Test ghim | Người sửa |
+|---|---|---|---|---|---|
+| D6-04 | Trung bình | `src/services/tai-san-service.ts:363` đến `:368` (hàm `trungVoi`, dòng 365 gọi `doCapCoTheTrung` với `nganSach: Infinity`); nơi dùng: `:847` đến `:866` (`chiTietBan`, trả cả danh sách ở `coTheTrung`), `:458` (`nhacTrung`) | Đường "một mục" dò trùng không có ngân sách và không giới hạn số mục trả về. Ở mức trần (một đơn vị 5.000 dự án, tên dài gần giống nhau, 30 xã): Ban mở trang một mục thì máy chủ đứng 4 đến 5 giây, trả 8,5 MB; đơn vị thêm hoặc sửa một mục thì đứng 1,3 đến 1,5 giây, trả 2,0 đến 2,2 MB. | `tests/dot4-do-trung.test.ts`, test "D6-04: Ban mở trang một mục của đơn vị có 5.000 dự án tên dài gần giống nhau trên 30 xã: phải xong dưới 2 giây" (đỏ có chủ đích) | `core-lead` (dò và trần), `frontend` (dòng "còn n mục nữa" nếu cắt danh sách) |
+| D6-05 | Thấp | `src/services/viec-service.ts`, `src/services/so-lieu-nen-service.ts`, `src/services/bao-cao-service.ts` (các hàm xác nhận, trả lại, hủy xác nhận: không chỗ nào xét `laMau`) | Cán bộ Phòng 2 mẫu xác nhận, trả lại, hủy xác nhận được việc, số liệu nền, báo cáo quý của đơn vị thật (cả sáu lệnh: `200`). Xóa dữ liệu mẫu xong, dấu xác nhận còn, tên người xác nhận trống. | `tests/dot4-du-lieu-mau.test.ts`, khối "Tài khoản mẫu trên hồ sơ của đơn vị thật ở đợt 2, đợt 3", test `it.fails` "NÊN CÓ: ..." và một test xanh ghi lại hệ quả | `core-lead` (đề xuất: đợt 6) |
+| D6-06 | Thấp | `docs/HUONG-DAN-DUNG-THU-DOT-4.md:137` (Bài 3a bước 3) | Cột "Sẽ thấy" ghi nút ghi "Chọn xã, phường (2 đã chọn)", nhưng lúc đó danh sách còn mở nên nút ghi "Ẩn danh sách". Chữ "Chọn xã, phường (2 đã chọn)" chỉ hiện sau khi bấm "Ẩn danh sách" hoặc sau khi lưu (bước 5). | `tests/dot4-phan-2.test.ts`, `it.fails` "NÊN CÓ (D6-06)" | `ops-docs` |
+| D6-07 | Thấp | `src/styles/dot-4.css:31` (`.chon-dia-ban__chip .nut { min-height: 36px; ... }`) | Nút "Gỡ" trong nhãn xã, phường đã chọn cao 41,6px (đo trên trình duyệt, ở mọi bề rộng), dưới mức 44px của `GIAO-DIEN.md` 8.1 và bảng rà mục 19 điểm 3. Mọi nút, ô nhập khác của các trang đợt 4 đều từ 44px. | `tests/dot4-phan-2.test.ts`, `it.fails` "NÊN CÓ (D6-07)" | `ui-layout` |
+| D6-08 | Thấp | `docs/HUONG-DAN-CAP-NHAT.md:3` | Đoạn mở đầu còn ghi "Có hai phần: ... (Phần 2, dùng cho bản hiện tại)" trong khi tệp đã có Phần 3 (đợt 3 lên đợt 4) và đó mới là phần dùng cho bản hiện tại. Người quản trị đọc đoạn mở đầu có thể làm theo Phần 2. | `tests/dot4-phan-2.test.ts`, `it.fails` "NÊN CÓ (D6-08)" | `ops-docs` |
+
+## P2.3 Chi tiết từng phát hiện và cách tái hiện
+
+### D6-04. Đường "một mục" dò trùng không có ngân sách, trả danh sách không giới hạn
+
+- **Ở đâu.** `trungVoi()` (`src/services/tai-san-service.ts:363`) so một mục với mọi mục cùng loại có chung ít nhất một xã, phường, và gọi `doCapCoTheTrung(..., { nganSach: Infinity })`. `chiTietBan()` (dòng 847) đưa toàn bộ kết quả vào trường `coTheTrung` của `GET /api/tai-san/:id`, mỗi mục kèm đủ chi tiết. `nhacTrung()` (dòng 458) dùng cùng hàm cho câu nhắc sau khi đơn vị thêm hoặc sửa mục.
+- **Vì sao phần sửa D6-01 không phủ.** Ngân sách 80 triệu đơn vị công và cờ `chuaDoHet` chỉ áp cho lượt dò cả danh mục (`GET /api/tai-san/co-the-trung`, xem trước Excel). Đường "một mục" được miễn một cách tường minh bằng `Infinity`.
+- **Tái hiện.** Một đơn vị cấp tỉnh có 5.000 dự án, mỗi tên dài 299 ký tự, chỉ khác nhau 9 ký tự cuối, tất cả cùng nằm trên 30 xã. Đơn vị tự tạo được trạng thái này bằng chức năng được cấp: mỗi tệp Excel thêm 500 mục, mười tệp là đủ. Sau đó cán bộ Ban mở trang của một mục bất kỳ trong số đó.
+- **Đo trên tiến trình máy chủ thật, bằng trình duyệt** (CSDL tạm có 12.500 mục):
+
+| Phép đo | Kết quả |
+|---|---|
+| `GET /api/tai-san/:id` (Ban), hai lần liên tiếp | 4.733 ms và 4.576 ms; 8.520.496 byte mỗi lần |
+| Trang vẽ xong | sau 6,1 đến 6,2 giây; 20.036 phần tử; trang cao 521.437px; 1.668.588 ký tự |
+| Một lệnh nhẹ (`GET /api/he-thong/trang-thai`) của người khác, gửi sau lệnh trên 150 ms | phải chờ 3.942 ms mới được trả lời |
+| Đo trong tiến trình test (4.999 mục giống) | 3.389 ms; 4.999 mục trong `coTheTrung`; 8.098.018 byte |
+| Đơn vị đó thêm hoặc sửa một mục (đo ở lượt trước, tiến trình thật) | 1,3 đến 1,5 giây; phản hồi 2,0 đến 2,2 MB |
+
+- **Mức Trung bình, không phải Cao,** vì: thời gian đứng mỗi lần là vài giây (D6-01 là 84 giây); cần một đơn vị đã chạm trần 5.000 mục với tên dài gần giống nhau; dữ liệu thường không gặp. Vẫn là phát hiện phải sửa vì vượt mục tiêu 1 giây đã chốt, lặp lại được ở mỗi lần mở trang, và làm mọi người dùng khác phải chờ.
+- **Gợi ý sửa.** Cho đường "một mục" một ngân sách như lượt dò cả danh mục; cắt `coTheTrung` ở một số mục cố định (ví dụ 20) kèm tổng số và cờ `chuaDoHet`; `nhacTrung` chỉ cần mục đầu tiên nên dừng ngay khi tìm thấy. Trang hiện dòng "còn n mục nữa" khi danh sách bị cắt.
+- **Test ghim:** tên ở bảng P2.2. Cùng khối có một test canh (xanh): đơn vị đó sửa một mục không quá 3 giây, để nhánh này không tệ hơn trong lúc chờ sửa.
+
+### D6-05. Tài khoản mẫu thao tác được trên hồ sơ đợt 2, đợt 3 của đơn vị thật
+
+- **Đã xác minh bằng thử thật** (trong tiến trình test, CSDL tạm có cả bộ mẫu và một đơn vị thật): cán bộ Phòng 2 mẫu `canbo_mau1` xác nhận, trả lại, hủy xác nhận một việc của đơn vị thật; xác nhận số liệu nền; trả lại rồi xác nhận báo cáo quý của đơn vị thật. Cả sáu lệnh trả `200`. Ba tệp dịch vụ không có chỗ nào xét `laMau`.
+- **Sau khi Quản trị bấm "Xóa toàn bộ dữ liệu mẫu":** hồ sơ thật giữ nguyên trạng thái "đã xác nhận"; cột người xác nhận trỏ tới tài khoản đã xóa (không có khóa ngoại), tên người xác nhận trả về là trống; không trang nào lỗi; cán bộ thật hủy xác nhận được; nhật ký vẫn giữ tên đăng nhập `canbo_mau1` cho từng thao tác; mã tài khoản đã xóa không được cấp lại cho tài khoản mới (cột tự tăng), nên dấu xác nhận không bao giờ bị gán nhầm cho người khác.
+- **Vì sao xếp Thấp.** (a) Chỉ xảy ra khi dữ liệu mẫu và đơn vị thật cùng nằm trong một CSDL. Lệnh nạp mẫu từ chối khi đã có đơn vị thật, nên phải nạp mẫu trước rồi mới nhập đơn vị thật; hướng dẫn cài đặt chỉ cách xóa dữ liệu mẫu nếu lỡ nạp vào bản chính; dải "Số liệu minh họa" và ngày giả lập hiện ở mọi trang suốt thời gian đó. (b) Không lộ dữ liệu cho ai không có quyền xem: tài khoản mẫu của Ban vốn là tài khoản do chính Quản trị nạp và phát mật khẩu. (c) Hệ quả sửa được bằng giao diện (hủy xác nhận) và truy được trong nhật ký.
+- **Đề xuất.** Ghi nhận ở đợt này; chặn ở đợt 6 bằng cùng câu "Tài khoản mẫu không thao tác trên dữ liệu thật." tại ba dịch vụ (hoặc sớm hơn nếu Leader muốn: việc sửa nhỏ, cùng mẫu với INFO-62, INFO-63). Liên quan: hiện không có quy tắc nào ngăn nhập đơn vị thật khi còn dữ liệu mẫu (INFO-75).
+- **Test ghim:** `it.fails` viết theo điều nên có (cả sáu lệnh bị từ chối `409` với câu trên); một test xanh ghi lại đúng các hệ quả ở gạch đầu dòng thứ hai.
+
+### D6-06, D6-07, D6-08
+
+Mô tả, tệp, dòng và test ghim ở bảng P2.2. Cách tái hiện:
+
+- **D6-06:** đăng nhập `so_maua`, vào Dự án, nhà đất, Thêm mục, loại Dự án; bấm "Chọn xã, phường (0 đã chọn)", tích hai xã. Nút lúc đó ghi "Ẩn danh sách". Bấm nút đó thì mới thấy "Chọn xã, phường (2 đã chọn)".
+- **D6-07:** mở trang một dự án có từ một xã trở lên ở bất kỳ bề rộng nào; đo chiều cao nút "Gỡ" trong nhãn xã: 41,6px, rộng 61px.
+- **D6-08:** đọc ba dòng đầu của `docs/HUONG-DAN-CAP-NHAT.md` rồi đối chiếu với tiêu đề "Phần 3. Cập nhật từ bản đợt 3 lên bản đợt 4" ở dòng 7.
+
+## P2.4 Kiểm lại ba phát hiện của phần 1
+
+### D6-01 (dò "có thể trùng"): đạt, trừ nhánh D6-04
+
+Đo trên tiến trình máy chủ thật, CSDL tạm, một đơn vị cấp tỉnh có N dự án cùng nằm trên 30 xã (đúng kịch bản của phần 1):
+
+| Lệnh | Sau khi sửa (mốc `0241997`) | Trước khi sửa |
+|---|---|---|
+| Ban: `GET /api/tai-san/co-the-trung`, N = 1.000, 2.000, 5.000 | 54 ms, 133 ms, 432 ms | 10 giây ở 2.000; 84 giây ở 5.000 (phần 1) |
+| Ban: danh sách theo xã, theo đơn vị (N từ 1.000 đến 5.000) | 33 đến 99 ms | khoảng 3 giây ở 5.000 (sau lượt sửa đầu, theo ghi chú ở 19.12) |
+| Ban: xuất Excel (N từ 1.000 đến 5.000) | 90 đến 217 ms | khoảng 3 giây ở 5.000 (như trên) |
+| Đơn vị: xem trước tệp Excel 500 dòng tên gần giống nhau | 1.020 đến 1.076 ms cả lệnh; luồng chính bị giữ 833 đến 887 ms; `chuaDoHet` là `true` | 23 giây với tệp một dòng (phần 1) |
+| Đơn vị: thực hiện lô 500 dòng | 803 đến 911 ms | chưa đo ở phần 1 |
+| 20.000 mục của bốn đơn vị: `co-the-trung` | 960 ms | chưa đo ở phần 1 |
+| 20.000 mục: xuất Excel | 752 ms; bộ nhớ tiến trình 442 MB | chưa đo ở phần 1 |
+| 7.500 mục tên dài trên 30 xã, mỗi xã 250 mục: `co-the-trung` | 503 đến 582 ms; `chuaDoHet` là `true`; 1.338 cặp | chưa đo ở phần 1 |
+
+- **Không lệnh nào trong bảng giữ luồng chính quá 1 giây.** Lệnh sát mức nhất là xem trước 500 dòng gần giống nhau (833 đến 887 ms).
+- **Cờ bật thật, không lặng lẽ thiếu cặp.** Khi hết ngân sách, `meta.chuaDoHet` là `true` và trang hiện dòng lưu ý: ở thẻ "Có thể trùng" của Ban ("Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ.") và ở trang xem trước Excel ("Tệp có nhiều tên gần giống nhau nên máy chưa so hết các dòng. Xem lại danh sách trước khi thêm."). Cả hai đã thấy trên trình duyệt với dữ liệu ở hai dòng cuối bảng.
+- **Dữ liệu thường không đổi kết quả:** 400 bộ dữ liệu ngẫu nhiên, 58.293 cặp, so thuật toán cũ và mới: 0 cặp khác.
+- **Kênh phụ của 19.8 điểm 2 vẫn kín:** phản hồi và thời gian của đơn vị không đổi theo mục của đơn vị khác; cờ `chuaDoHet` ở xem trước của đơn vị chỉ phụ thuộc mục của chính đơn vị và tệp vừa tải (test trong `tests/dot4-do-trung.test.ts`).
+- **Ghi nhận:** nhóm một xã có trên 500 mục thì chỉ so tên bằng nhau hoặc chứa nhau và không bật cờ; điều này đã ghi ở 19.3.7 (INFO-74).
+
+### D6-02 (hủy gộp, địa bàn sau sửa): đạt
+
+`tests/dot4-sau-sua.test.ts` (10 test, xanh) và test ghim cũ ở `tests/dot4-gop.test.ts` (nay xanh). Hủy gộp khi mục nhận sẽ mất hết địa bàn: `409`, đúng câu "Hủy gộp lúc này thì DA-xxxx không còn xã, phường nào. Đề nghị đơn vị khai DA-xxxx chọn lại địa bàn trước.", không ghi gì (năm bảng của đợt 4 và nhật ký không đổi). Lưu mục với danh sách địa bàn làm mục rơi về rỗng: `400`. Chọn lại địa bàn rồi hủy gộp thì được. Câu `409` cũng đã thấy trên trang thật (P2.6).
+
+### D6-03 (lô nhập phình): đạt
+
+| Phép đo | Phần 1 | Sau khi sửa |
+|---|---|---|
+| Lô lớn nhất tạo được từ một tệp hợp lệ | 294 MB (tệp 8 KB) | 3,0 MB |
+| Lô đã hủy, đã thực hiện, bị thay | giữ nguyên nội dung | còn vỏ 97 byte |
+| Số lô chờ của một tài khoản | không giới hạn | 1 |
+| Tệp 21 trang tính; tệp có cột thừa; 2.000 dòng cùng trỏ một chuỗi dùng chung 1.000 ký tự | nhận | `400` |
+
+`src/auth/auth-service.ts` chỉ đổi ở chỗ gọi dọn lô cũ lúc khởi động. Nhập danh sách đợt 1 bằng tệp thật của Ban (chỉ ghi số đếm): 195 dòng, tạo 192, như các đợt trước. Bộ nhớ của tiến trình thật khi nhận tệp độc không đo lại ở phần 2 (đã đo trong tiến trình test).
+
+## P2.5 Các chỗ sửa khác sau phần 1
+
+- **Lượt sửa thứ hai của `core-lead`** (`danhSach`, `khoiCuaDonVi`, `xuat-tai-san-service.ts`, `bang-tinh.ts`): 1.099 lệnh đọc (danh sách theo hai kiểu xem, mọi bộ lọc, hồ sơ đơn vị, bốn loại người dùng) chạy trên bản `88cfc69` và bản `0241997` với cùng CSDL: phản hồi giống hệt từng byte. 30 tệp xuất: 16.344 ô giống hệt, 0 công thức. `bang-tinh.ts` tự ghi phần ô và bảng chuỗi: 125 chuỗi độc (ký tự điều khiển, cặp thay thế lẻ, `]]>`, thực thể XML, chuỗi dạng `_x005F_`) cho tệp đúng chuẩn; LibreOffice đọc lại 0 ô khác; `tests/dot4-bang-tinh.test.ts` (3 test) ghim.
+- **INFO-62, INFO-63:** giữ riêng mẫu với thật `409` "Không giữ riêng mục của dữ liệu mẫu với mục thật."; tài khoản mẫu gộp, hủy gộp, giữ riêng, bỏ giữ riêng mục thật `409` "Tài khoản mẫu không thao tác trên dữ liệu thật."; lệnh bị từ chối không ghi gì; cán bộ thật vẫn gỡ được cặp trộn đã lỡ có; xóa dữ liệu mẫu không làm hỏng mục thật. `tests/dot4-du-lieu-mau.test.ts` và trang thật (P2.6).
+- **INFO-68 (cập nhật CSDL hỏng giữa chừng),** dựng lại trên bản sao tạm bằng lệnh `db-migrate` và `cai-dat` thật:
+
+| Ca | Kết quả |
+|---|---|
+| Cập nhật bình thường, chạy hai lần | "Đã cập nhật cơ sở dữ liệu." rồi "Cơ sở dữ liệu đã đúng bản, không cần cập nhật."; mã thoát 0 |
+| Hỏng trong giao dịch của migration `dot_4` | mã thoát 1; 6 dòng tiếng Việt; dòng đầu "CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG THÀNH CÔNG. Dữ liệu chưa bị đổi."; dòng cuối "Mã lỗi: P3018 (tên migration)"; 0 dòng có đường dẫn, 0 dòng tiếng Anh của công cụ; không bảng, cột nào được thêm |
+| Chạy lại khi nguyên nhân còn | in "Lần cập nhật trước bị dừng giữa chừng và chưa đổi gì trong dữ liệu. Đang làm lại." rồi cùng màn hình lỗi |
+| Chạy lại sau khi gỡ nguyên nhân | dòng trên, rồi "Đã cập nhật cơ sở dữ liệu." |
+| Tiến trình bị tắt ngay sau khi ghi dòng "đang chạy", chưa có bảng nào | tự đánh dấu đã hoàn tác, cập nhật xong |
+| Đã có một bảng của đợt 4 | KHÔNG tự gỡ: "CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG HOÀN TẤT. Chưa xác định được dữ liệu đã đổi đến đâu."; CSDL không đổi qua hai lần chạy |
+| Migration đã ghi xong nhưng chưa được đánh dấu (đủ năm bảng) | KHÔNG tự gỡ; CSDL không đổi |
+| Dòng dở của migration đợt 3 (tệp không nằm trong một giao dịch) | KHÔNG tự gỡ |
+| CSDL đang bị tiến trình khác giữ | "Hệ thống đang chạy. Đóng cửa sổ chay.bat rồi chạy lại." sau khoảng 7 giây |
+| Tệp CSDL hỏng | "KHÔNG HOÀN TẤT", có dòng "Mã lỗi: ..." |
+| CSDL của bản mới hơn | câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. ...", CSDL không đổi |
+
+  Hai điều kiện tự đánh dấu "đã hoàn tác" (cả tệp nằm trong một cặp `BEGIN`/`COMMIT`; không bảng nào của migration đó đang có) được giữ đúng. `tests/dot4-migration.test.ts` thêm 9 test cho các ca trên. Test `du-lieu-vao` đỏ vì lệnh gọi tiến trình con chuyển từ `scripts/cai-dat.ts` sang `scripts/cap-nhat-csdl.ts`: **không phải phát hiện.** Chỗ gọi mới chạy `process.execPath` với đường dẫn cố định tới công cụ migration và hai bộ tham số cố định (`deploy`; `resolve --rolled-back <tên thư mục migration đọc từ đĩa>`), không qua shell, không đọc tham số dòng lệnh hay bàn phím. Danh sách cho phép đã đổi và phép kiểm được siết thêm (đúng một chỗ gọi, đúng hai bộ tham số).
+- **INFO-61:** dòng `GET /api/tai-san-cua-toi/nhap/:loId` đã có trong bảng 19.5.
+
+## P2.6 Trang đợt 4 trên bản dựng thật (Chrome, máy chủ của người kiểm ở cổng 3110, CSDL và kho tệp trong thư mục tạm)
+
+- **Tiêu đề bảo mật đo được:** `Content-Security-Policy: default-src 'self';script-src 'self';style-src 'self';img-src 'self' data:;font-src 'self';connect-src 'self';object-src 'none';base-uri 'self';form-action 'self';frame-ancestors 'none'` (không có `unsafe-inline`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, COOP và CORP `same-origin`.
+- **XSS.** Người kiểm tạo qua API các mục mang chuỗi độc (`<img src=x onerror=...>`, `<script>`, `<svg onload=...>`, `"><img ...>`) ở tên mục, hiện trạng, phương án khác, lý do bỏ, lý do hủy gộp, số văn bản, trích yếu, tên tệp minh chứng (`X-Ten-Tep` có `<`, `>`), và một tệp Excel có chuỗi độc ở mọi cột kể cả cột sai (loại lạ, xã lạ, phương án lạ, ngày lạ). Rồi mở: trang danh mục, trang một mục, trang mục đã bỏ của đơn vị; danh sách theo xã, theo đơn vị, thẻ "Có thể trùng", mục đã bỏ, trang một mục (có khối có thể trùng và lịch sử), trang so sánh, hồ sơ đơn vị của Ban; trang một mục và trang so sánh của Lãnh đạo; nhật ký của Quản trị; bảng xem trước Excel; ô tìm và địa chỉ trang mang chuỗi độc.
+
+| Phép đo trên 21 lượt mở trang và bảng xem trước | Kết quả |
+|---|---|
+| Mã độc chạy (biến đánh dấu trên `window`), hộp thoại của trình duyệt | 0 |
+| Phần tử do chữ người dùng sinh ra (`img`, `script`, `svg`, thuộc tính `on...`) | 0; chữ độc hiện nguyên dạng chữ |
+| Vi phạm CSP (sự kiện `securitypolicyviolation`, dòng báo của trình duyệt) | 0 |
+| Yêu cầu tới nguồn khác | 0 |
+| Thuộc tính `style` nội tuyến, thẻ `style` trong trang của ứng dụng | 0 |
+| Lỗi 5xx | 0 |
+| Chữ độc trong nhật ký | không có (nhật ký không chép nội dung người dùng viết) |
+
+  Tên tệp minh chứng: máy chủ bỏ `<`, `>` khi nhận; tải về có `Content-Disposition: attachment; filename="tep-<mã>.pdf"; filename*=UTF-8''<tên đã mã hóa>` và `nosniff`. Ô có công thức trong tệp Excel tải lên được đọc là ô trống (dòng báo thiếu tên), không tính.
+- **Quyền ở trang khớp quyền ở máy chủ.** Đơn vị: không có nút gộp, giữ riêng; trang của Ban báo "Không có quyền"; mục của đơn vị khác báo "Không tìm thấy trang". Lãnh đạo: xem được, 0 nút gộp, giữ riêng, hủy gộp, lưu ở bốn trang. Quản trị: "Không có quyền" ở cả sáu địa chỉ của đợt 4; hồ sơ đơn vị không có khối danh mục; `403` khi xuất Excel; `404` khi tải tệp minh chứng. Khách: về trang Đăng nhập; `401` ở API. Tệp minh chứng: đơn vị khai, Phòng 2, Lãnh đạo `200`; xã khác và Quản trị `404`; khách `401`.
+- **Ba câu `409` chưa ai thử trên trang thật** (14 phép kiểm, khớp cả 14):
+  - Hủy gộp khi mục nhận sẽ mất hết địa bàn (dòng địa bàn của chính mục nhận bị xóa thẳng trong CSDL tạm): hộp đóng, trang hiện khối lỗi đúng câu có mã mục, không có dòng "Đã hủy gộp.", mục vẫn ghi "Đã gộp vào ...".
+  - Cán bộ thật giữ riêng, gộp một mục mẫu với một mục thật ở trang so sánh: "Không giữ riêng mục của dữ liệu mẫu với mục thật.", "Không gộp mục của dữ liệu mẫu với mục thật."; câu lỗi của thao tác trước được thay, không chồng hai câu.
+  - Cán bộ mẫu giữ riêng, gộp, hủy gộp mục thật: "Tài khoản mẫu không thao tác trên dữ liệu thật." ở cả ba chỗ; gộp bị từ chối thì vẫn ở trang so sánh.
+  - Câu lỗi của trang so sánh nằm dưới hai nút (mép dưới của nút 731px, mép trên của khối lỗi 755px), có vai trò `alert`.
+- **Dòng báo thành công cũ:** lưu được thì có "Đã lưu."; thao tác kế tiếp bị từ chối hoặc là thao tác khác (thêm minh chứng) thì dòng "Đã lưu." cũ không còn.
+- **Không xếp hạng (19.8 điểm 6).** Không trang nào của đợt 4 có chữ xếp hạng, nút hay ô chọn sắp theo số lượng (74 lượt đo). Tệp xuất không có cột thứ tự, thứ hạng. Bốn số của đơn vị chưa khai hiện dấu "chưa có số liệu", không hiện 0.
+- **Câu bắt buộc:** "Tính trên N đơn vị đã khai; M đơn vị chưa khai." có ở từng loại, số đổi đúng khi một đơn vị khai thêm (16 và 10 thành 17 và 9); bấm M ra đúng danh sách đơn vị chưa khai. Dải "Số liệu minh họa. Ngày giả lập: 15/07/2027." và dòng chân trang có ở mọi lượt đo.
+- **Câu cảnh báo của đặc tả mục 12** đúng nguyên văn ở: ô chọn tệp Excel; dưới ô "Hiện trạng, nguyên nhân"; trong khối thêm văn bản minh chứng; cạnh nút "Chọn tệp PDF". Đúng như 19.6.1. Các ô lý do trong hộp "Bỏ mục này?" và "Hủy gộp?" không có câu này (INFO-72).
+- **Bảng rà `GIAO-DIEN.md` mục 19 cho các trang đợt 4** (14 trang và 1 hộp thoại, ở 320, 375, 390, 1024, 1440px; 74 lượt đo):
+
+| Điểm | Kết quả |
+|---|---|
+| 1, 36 (dải minh họa, chân trang, ngày giả lập) | có ở mọi lượt |
+| 2 (chữ từ 16px) | đạt, 0 chữ nhỏ hơn |
+| 3 (ô, nút từ 44px) | đạt, trừ nút "Gỡ" 41,6px (D6-07). Ô tệp là ô trong suốt phủ lên nhãn cao 44px, đúng 8.6 |
+| 4 (không tràn ngang) | đạt ở mọi bề rộng, kể cả với tên 299 ký tự không dấu cách và chuỗi độc dài |
+| 6 (không địa chỉ ngoài) | đạt: bản dựng chỉ có chuỗi không gian tên XML và chữ của thư viện; 0 yêu cầu ra ngoài |
+| 7 (không xếp hạng) | đạt |
+| 18 (Tab, viền tiêu điểm 3px) | đạt ở 6 lượt đi Tab trên ba trang (trang một mục của đơn vị: 25 và 31 điểm dừng ở 390px và 1440px); ô tệp ẩn thì nhãn của nó có viền 3px |
+| 19 (nút "Mục" trên điện thoại) | Enter mở, phím cách mở, Esc đóng và trả tiêu điểm về nút |
+| 25 (phông) | chỉ Source Sans 3 và Noto Serif |
+| 37 (bốn số, không sắp theo số lượng) | đạt |
+| 38 (ô địa bàn nhiều xã bằng bàn phím) | gõ không dấu tìm được; phím cách chọn; nhãn có nút "Gỡ", Enter gỡ được. Sau khi gỡ, tiêu điểm rơi về thân trang (INFO-73) |
+| 39 (trang so sánh) | trường khác nhau có chữ "Khác"; ở 390px mỗi trường thành một khối có mã mục |
+| 40 (nút "Gộp hai mục" mờ có lý do) | đạt: "Nhà, đất ở hai xã, phường khác nhau" ghi ngay trong nút; trang của đơn vị không có nút gộp |
+| Hộp thoại | Esc đóng, tiêu điểm về nút đã mở hộp |
+
+  Không đo lại ở phần 2: điểm 5 (tỷ lệ màu; các trang mới dùng biến màu sẵn có), điểm 20 (in).
+
+## P2.7 Tài liệu
+
+- **`docs/HUONG-DAN-DUNG-THU-DOT-4.md`:** đi lại từng bài, đúng thứ tự, bằng trình duyệt, trên dữ liệu mẫu mới nạp, ngày giả lập 15/07/2027. Khoảng 260 câu "sẽ thấy" khớp. Số ở mục A3 (8, 4, 3, 1 và 15, 5, 7, 3; quá hạn 1 mục mỗi loại; 14 đơn vị đã khai, 9 chưa khai; 1 mục đã bỏ) khớp trên CSDL vừa nạp, chưa làm bài nào. Mã mục sinh ra đúng như bản hướng dẫn ghi; số ở Bài 6, 7, 9 khớp; tệp xuất khi đang lọc, tệp mẫu, bảng xem trước, dòng lỗi "ngày 31/02/2027 không có", bản nháp tự lưu sau 20 giây và khôi phục sau khi tải lại trang, quyền ở Bài 8, nhật ký không chép tên mục hay lý do, màn hình hẹp ở Bài 10: khớp. Lệch duy nhất: D6-06.
+- **`docs/HUONG-DAN-DUNG-THU-DOT-3.md`:** Bài 2b (đoạn "Từ đợt 4", bước 1 với "Lỗi chặn gửi (5)" và hai dòng mới, bước 2 đến 7), Bài 12a, Bài 13 bước 0 đến 2: đi lại bằng trình duyệt trên dữ liệu mẫu mới nạp, 31 câu khớp, 0 lệch. Bài 14 (bước đối chứng, INFO-66): test `tests/dot3-du-lieu-mau.test.ts` làm đúng cách bản hướng dẫn chỉ ở ba tình huống: nạp lần đầu (tệp mã 1 đến 30, tìm thấy ở 30), xóa rồi nạp lại (31 đến 60, `404` ở 30, tìm thấy ở 60), có 7 tệp người thử tải thêm rồi xóa và nạp lại (68 đến 97, tìm thấy ở 90); tên tệp đúng `tep-minh-hoa-2.pdf`; tài khoản đơn vị khác `404`, khách `401`.
+- **`docs/HUONG-DAN-DUNG-THU-DOT-2.md`:** Bài 1 bước 1 và 6 (thanh mục có "Dự án, nhà đất"), Bài 10 bước 1 (đọc số của đơn vị trên địa chỉ, rồi gõ bằng tài khoản xã khác: "Không tìm thấy trang", nút "Về trang chính"): khớp.
+- **`docs/HUONG-DAN-CAP-NHAT.md` Phần 3:** mọi câu màn hình được trích (ba câu của INFO-68, câu của các tệp `.bat`) có nguyên văn trong mã; test ghim trong `tests/dot4-migration.test.ts`. Đoạn mở đầu của tệp: D6-08.
+- **`README.md`, `docs/HUONG-DAN-CAI-DAT.md`, `mocks/README.md`:** phần đợt 4 đọc đối chiếu với bản chạy; bảng số của `mocks/README.md` (9, 10, 4; 2 quá hạn; 1 đã bỏ; danh sách "không có" và "chưa khai") khớp với trang và có test ghim sẵn. Liên kết giữa các tệp đều trỏ tới tệp có thật.
+- **Phiếu kết quả** của ba bản hướng dẫn để trống (13, 14, 10 dòng, không ô nào tích sẵn). Test `dot3-tai-lieu` đã đổi theo số dòng mới.
+
+## P2.8 Tệp mẫu Excel và tệp xuất
+
+- Tệp mẫu `mau-danh-muc-du-an-nha-dat.xlsx`: ba trang tính ("Danh mục", "Hướng dẫn", "Xã, phường"), mọi ô là chữ, 0 công thức, 0 liên kết; trang "Xã, phường" chỉ liệt kê xã mà đơn vị được chọn (đơn vị thật không thấy xã mẫu và ngược lại).
+- Tệp xuất `danh-muc-du-an-nha-dat-2027-07-15.xlsx` (tên do máy chủ đặt, `Cache-Control: no-store`): với 7 mục có tên bắt đầu bằng `=`, `+`, `-`, `@`, dấu tab, xuống dòng: 372 ô đều là ô chữ, 0 thẻ công thức, 0 liên kết; tệp không có phần thuộc tính (tác giả, máy), giờ trong tệp nén cố định. Dòng 1 "Số liệu minh họa" khi còn dữ liệu mẫu. Tên đơn vị, địa bàn trong tệp chỉ là tên mẫu.
+- Tham số lạ ở địa chỉ xuất bị từ chối `400` "Trường này không được phép."
+
+## P2.9 Việc ngoài đợt 4: tài khoản mẫu ở đợt 2, đợt 3
+
+Kết quả xác minh, mức và đề xuất ở mục D6-05 (P2.3). Tóm tắt cho Leader: báo cáo của `core-lead` đúng ở cả bốn ý (tài khoản mẫu xác nhận, trả lại được hồ sơ thật; xóa mẫu thì dấu xác nhận còn; cột người xác nhận trỏ tới tài khoản đã xóa, tên trống; nhật ký giữ tên đăng nhập). Người kiểm xếp **Thấp**, nên theo quy ước của Leader đây không phải phát hiện phải sửa trong đợt 4.
+
+## P2.10 Ghi chú INFO (không tính vào trạng thái)
+
+| Mã | Tệp | Nội dung | Gợi ý |
+|---|---|---|---|
+| INFO-71 | `scripts/cap-nhat-csdl.ts` | Phép xét "không bảng nào của migration đó đang có" dựa trên tên bảng trong các câu `CREATE TABLE`. Một migration tương lai chỉ dựng lại bảng (tạo bảng tạm `new_...` rồi đổi tên) mà đã ghi xong nhưng chưa được đánh dấu sẽ bị coi là "chưa đổi gì" và chạy lần hai (người kiểm dựng ca giả định: một câu `UPDATE` cộng dồn chạy hai lần). Hiện không có migration nào như vậy: chỉ `dot_4` nằm trong một giao dịch và nó tạo năm bảng. | Test canh đã thêm: mọi migration nằm trong một giao dịch phải tạo ít nhất một bảng còn lại sau khi chạy. Khi viết migration mới, giữ quy tắc này hoặc đổi cách xét. |
+| INFO-72 | `src/components/tai-san/bieu-muc.tsx:341`, `src/pages/tai-san-chi-tiet.tsx:179` | Ô "Lý do bỏ (bắt buộc)" và "Lý do hủy gộp (bắt buộc)" (mỗi ô 500 ký tự) không có câu cảnh báo của đặc tả mục 12. Đúng với 19.6.1 (chỉ yêu cầu cạnh ô Hiện trạng và nút tải tệp), nhưng khác thông lệ của đợt 2, đợt 3, nơi mọi ô lý do đều có câu này (INFO-28). | `frontend`: thêm dạng gọn của câu cảnh báo dưới hai ô. |
+| INFO-73 | `src/components/ui/tai-san.tsx:207` | Gỡ một xã bằng bàn phím thì nút "Gỡ" biến mất và tiêu điểm rơi về thân trang. Trên Chrome, lần Tab kế tiếp vẫn đi tiếp từ chỗ cũ, nên chưa gây khó thật. | `ui-layout`: chuyển tiêu điểm sang nút "Gỡ" kế bên hoặc nút "Chọn xã, phường". |
+| INFO-74 | `src/core/tai-san.ts` | Nhóm một xã có trên 500 mục chỉ so tên bằng nhau hoặc chứa nhau và không bật `chuaDoHet`. Đã ghi ở 19.3.7; nêu lại để người đọc bảng đo ở P2.4 hiểu vì sao 5.000 mục chỉ mất 432 ms. | Không cần làm gì. |
+| INFO-75 | `src/services/nhap-danh-sach-service.ts`, lệnh nạp mẫu | Nạp mẫu bị từ chối khi đã có đơn vị thật, nhưng chiều ngược lại thì không: lệnh nhập danh sách không xét hệ thống còn dữ liệu mẫu hay không (đọc mã; không có chỗ nào chặn). Đây là điều kiện để D6-05 xảy ra. | Cân nhắc cùng lúc với D6-05: hoặc nhắc rõ trên trang nhập danh sách khi còn dữ liệu mẫu. |
+| INFO-76 | máy chủ tĩnh | Địa chỉ trang có dấu chấm trong phần cuối (ví dụ gõ nhầm một chuỗi có `.`) trả `404` dạng chữ thuần "Không tìm thấy." thay vì trang "Không tìm thấy trang" của ứng dụng. Tiêu đề bảo mật vẫn đủ; không lộ gì. | Không cần làm gì. |
+
+## P2.11 Test tự động, kiểm kiểu, dựng, `npm audit`
+
+- **Ở mốc `0241997`, trước khi người kiểm sửa test:** 54 tệp, 2.064 test: 2.058 đạt, 6 hỏng (497 giây). Sáu test hỏng đều do hợp đồng hoặc tài liệu đổi có chủ đích; người kiểm xét từng cái rồi mới sửa test, không nới phép kiểm nào:
+
+| Test | Vì sao đỏ | Xử lý |
+|---|---|---|
+| `du-lieu-vao`: chỉ một tệp được gọi tiến trình con | Chỗ gọi chuyển sang `scripts/cap-nhat-csdl.ts` (INFO-68) | Xét an toàn (P2.5); đổi danh sách cho phép, siết thêm |
+| `quet-tinh`: `taiTepLen` | Thêm nơi gọi ở `src/components/tai-san/minh-chung-tai-san.tsx` | Xét an toàn: đường dẫn dựng từ mã mục kiểu số, tên tệp qua hàm mã hóa sẵn có, không tự đặt tiêu đề. Ghim nguyên văn chỗ gọi |
+| `quet-tinh`: `api.taiVe` | Thêm hàm bọc `taiTepTaiSan` ở `src/components/tai-san/chung.ts` và ba nơi gọi | Xét an toàn: chỉ gọi `api.taiVe`; ba đường dẫn cố định hoặc dựng từ mã kiểu số và `URLSearchParams`. Ghim nguyên văn |
+| `dot3-tai-lieu`: phiếu kết quả (D5-07) | Số dòng phiếu đổi vì thêm hướng dẫn đợt 4 | Tài liệu đúng; test nay đếm theo từng bản hướng dẫn |
+| `dot3-du-lieu-mau`: Bài 14 (D5-08) | Bài 14 có bước đối chứng mới | Tài liệu đúng; test viết lại theo đúng các bước, ba tình huống |
+| `dot4-du-lieu-mau`: cán bộ mẫu đã gộp hai mục thật | Hợp đồng đổi theo INFO-62, INFO-63 (nay bị từ chối) | Viết lại: lệnh bị từ chối; trạng thái lỡ có thì dựng thẳng trong CSDL |
+
+- **Sau phần 2:** 58 tệp, **2.103 test: 2.098 đạt, 1 hỏng (D6-04, giữ đỏ), 4 "trượt như đã biết" (D6-05 đến D6-08), 0 bỏ qua**; hai lượt chạy trọn liên tiếp cho cùng kết quả (527 giây và 664 giây), mã thoát 1. Thêm 4 tệp và 39 test so với mốc.
+- **Tệp test mới:** `tests/dot4-do-trung.test.ts` (9 test: cờ `chuaDoHet` tới tay người dùng, mức trần, kênh phụ, D6-04), `tests/dot4-bang-tinh.test.ts` (3), `tests/dot4-sau-sua.test.ts` (10: D6-02, D6-03), `tests/dot4-phan-2.test.ts` (6: câu của đợt 4 đúng từng chữ, câu cảnh báo mục 12, ba ghim mức Thấp).
+- **Tệp test sửa:** `tests/dot4-du-lieu-mau.test.ts`, `tests/dot4-migration.test.ts`, `tests/du-lieu-vao.test.ts`, `tests/quet-tinh.test.ts`, `tests/dot3-du-lieu-mau.test.ts`, `tests/dot3-tai-lieu.test.ts`.
+- **Về `it.fails`:** phép thử viết theo điều nên có; khi mã hoặc tài liệu chưa sửa, khung test ghi "expected fail" và không tính là hỏng; khi đã sửa, test đó đỏ để nhắc bỏ chữ `.fails`. Người kiểm chỉ dùng cách này cho phát hiện mức Thấp đã quyết để lại; phát hiện từ Trung bình trở lên luôn giữ đỏ.
+- `tsc --noEmit`: đạt (mã thoát 0). `npm run build` trên bản sao tạm: đạt (mã thoát 0); 34 tệp sinh ra trùng từng byte với `dist` trong cây làm việc. `npm audit`: 0 lỗ hổng.
+
+## P2.12 Những gì chưa kiểm được
+
+1. Bốn tệp `.bat` vẫn chưa chạy trên Windows (như mọi đợt trước); phần màn hình của INFO-68 được kiểm qua lệnh `db-migrate`, `cai-dat` trên Linux và đối chiếu chữ với các tệp `.bat`.
+2. Trình duyệt: chỉ Chrome (Chromium) không giao diện; chưa thử Edge, Firefox, điện thoại thật, trình đọc màn hình.
+3. Bảng rà `GIAO-DIEN.md` mục 19 cho trang đợt 4: chưa đo lại tỷ lệ màu (điểm 5) và bản in (điểm 20).
+4. Bộ nhớ của tiến trình thật khi nhận tệp độc của D6-03: không đo lại ở phần 2.
+5. Thử đột biến mã cho các chỗ sửa sau phần 1: không làm lại (phần 1 đã làm cho mã gốc); thay vào đó là so từng byte với bản trước và các test ghim.
+6. 115 phép thử API và 86 bước bấm của Leader: người kiểm không chạy lại, chỉ chạy phép thử của mình.
+7. Hành vi khi nhiều người cùng thao tác ở quy mô lớn, và thời gian trên máy chủ thật của Ban (máy thử nhanh hay chậm hơn sẽ làm các số ở P2.3, P2.4 đổi theo).
+8. Việc sửa D6-04 chưa có nên chưa kiểm; cần một lượt kiểm lại ngắn sau khi sửa.
+
+## P2.13 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh (chỉ dùng lệnh git chỉ đọc). Không cài gói.
+- Cổng 3104: không đụng. Máy chủ của người kiểm ở cổng 3110 đã được tắt đúng tiến trình sau mỗi lượt; cổng 3110 đang trống. Mọi CSDL, kho tệp, bản sao để dựng, bản sao để thử cập nhật nằm trong thư mục tạm ngoài kho và đã xóa. Các tệp test dò tạm đã xóa.
+- `nq04/du-lieu`: người kiểm không ghi gì vào (thư mục trống).
+- Ra ngoài mạng: chỉ `npm audit`.
+- Mật khẩu tạm của bản thử không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị mẫu. Tệp thật của Ban chỉ được đọc để lấy số đếm.
+- Mã phía máy chủ ở mốc này (119 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`, `mocks`): băm SHA-256 của danh sách `sha256sum` xếp theo tên, 12 ký tự đầu: `e85fede2259c`. Các tệp chính đã xem ở phần 2:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/core/tai-san.ts` | 690 | `8866afede426` |
+| `src/services/tai-san-service.ts` | 1048 | `0e2033ee65d4` |
+| `src/services/xuat-tai-san-service.ts` | 115 | `5e2ff8332459` |
+| `src/services/bang-tinh.ts` | 111 | `ddb18450fba2` |
+| `src/services/lo-nhap.ts` | 48 | `76619c5440dc` |
+| `src/services/nhap-tai-san-service.ts` | 237 | `6c6c3dfd6449` |
+| `src/services/nhap-danh-sach-service.ts` | 200 | `cb33a4d4ca09` |
+| `src/services/doc-tep-xlsx-quet.ts` | 325 | `d482f545861f` |
+| `src/services/doc-tep-xlsx-luong.ts` | 158 | `72eaf419b9b4` |
+| `src/auth/auth-service.ts` | 321 | `b757cb9fba89` |
+| `scripts/cap-nhat-csdl.ts` | 122 | `e02693805b66` |
+| `scripts/db-migrate.ts` | 13 | `447f395ccc75` |
+| `scripts/cai-dat.ts` | 23 | `5be27c8e9b27` |
+| `src/pages/tai-san-toan-tinh.tsx` | 317 | `e7cd75399487` |
+| `src/pages/tai-san-nhap-excel.tsx` | 170 | `af1805f0a133` |
+| `src/components/ui/tai-san.tsx` | 637 | `b1310950939b` |
+| `src/components/tai-san/bieu-muc.tsx` | 350 | `b00c72c243dc` |
+| `src/components/tai-san/minh-chung-tai-san.tsx` | 207 | `3455c8b7e4b4` |
+| `src/components/tai-san/chung.ts` | 38 | `7a9e543dc42c` |
+| `src/styles/dot-4.css` | 99 | `8902b9c6e8c5` |
+| `docs/HUONG-DAN-DUNG-THU-DOT-4.md` | 378 | `ab3f7e70f087` |
+| `docs/HUONG-DAN-DUNG-THU-DOT-3.md` | 465 | `8ed792c40f51` |
+| `docs/HUONG-DAN-DUNG-THU-DOT-2.md` | 278 | `cb9e0069fe36` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | 293 | `c614498a0101` |
+| `README.md` | 73 | `6eda607ef96a` |
+| `mocks/README.md` | 180 | `4b31f8d89045` |
+
+---
+
+# HỒ SƠ ĐỢT 4, PHẦN 1 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 4 phần 1 và, sau nó, hồ sơ đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần 2. Các số và dòng trạng thái trong phần này (ví dụ "54 tệp, 2.064 test", "3 phát hiện chưa sửa", "phần 2 chưa kiểm") là của thời điểm đó; kết quả hiện hành là phần "ĐỢT 4, PHẦN 2" ở trên.
+
 Trạng thái: `FAILED` (đợt 4 đang kiểm, chưa có kết luận cuối: phần 1, phía máy chủ, đã kiểm xong và còn 3 phát hiện chưa sửa; phần 2, trang và hướng dẫn, chưa kiểm). Đợt 3: `PASSED` ở commit `2c79ab4`.
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 4 (danh mục dự án, công trình tồn đọng và nhà, đất dôi dư), phần 1: phía máy chủ

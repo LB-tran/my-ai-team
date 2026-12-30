@@ -40,6 +40,7 @@ import { coMotTrongCacQuyen } from '@/core/permissions';
 import {
   CAU_XOA_MINH_CHUNG_CUOI,
   CAU_XONG_THIEU_MINH_CHUNG,
+  NGAN_SACH_MOT_MUC,
   SO_DIA_BAN_TOI_DA,
   cauNhacTrung,
   demTaiSan,
@@ -68,7 +69,7 @@ import { DA_DOI_NOI_KHAC, giaoDich, laLoiTrungKhoa } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
 import { cotDonViTomTat, cotMinhChung, isoHoacNull, sangDonViTomTat, sangMinhChung, tenHienThi } from './mappers';
 import type { TepGuiLen, TepService } from './tep-service';
-import { doiHoiDonVi, giaTriDat } from './viec-service';
+import { doiHoiDonVi, doiHoiMauChiTrenMau, giaTriDat } from './viec-service';
 import type { VaoMinhChung } from './viec-service';
 
 const KHONG_CO_MUC = 'Không tìm thấy mục này.';
@@ -359,12 +360,28 @@ async function docGiuRieng(kho: Tx, where: Prisma.CapGiuRiengWhereInput = {}): P
   return new Set(ds.map((c) => khoaCap(c.mucNhoId, c.mucLonId)));
 }
 
-/** Các mục trong `ds` có thể trùng với `m`. */
-function trungVoi<T extends MucSoTen>(m: MucSoTen, ds: readonly T[], giuRieng: ReadonlySet<string>): T[] {
-  // Một mục so với cả danh sách luôn nhanh nên không cần ngân sách.
-  const { cap } = doCapCoTheTrung([m, ...ds.filter((x) => x.id !== m.id)], { giuRieng, soDau: 1, nganSach: Infinity });
-  const trung = new Set(cap.flatMap((c) => [c.aId, c.bId]));
-  return ds.filter((x) => x.id !== m.id && trung.has(x.id));
+/** Số mục "có thể trùng" hiện ở trang một mục của Ban, và số câu nhắc cho đơn vị khi lưu một mục. */
+const SO_TRUNG_HIEN = 20;
+const SO_CAU_NHAC = 5;
+
+/**
+ * Các mục trong `ds` có thể trùng với `m`, theo thứ tự của `ds`. Hết ngân sách thì chỉ có phần đã tìm được.
+ * `dungKhiDu`: chỉ cần bấy nhiêu mục đầu.
+ */
+function trungVoi<T extends MucSoTen>(
+  m: MucSoTen,
+  ds: readonly T[],
+  giuRieng: ReadonlySet<string>,
+  dungKhiDu?: number,
+): { trung: T[]; chuaDoHet: boolean } {
+  const { cap, chuaDoHet } = doCapCoTheTrung([m, ...ds.filter((x) => x.id !== m.id)], {
+    giuRieng,
+    soDau: 1,
+    nganSach: NGAN_SACH_MOT_MUC,
+    ...(dungKhiDu === undefined ? {} : { dungKhiDu }),
+  });
+  const id = new Set(cap.flatMap((c) => [c.aId, c.bId]));
+  return { trung: ds.filter((x) => x.id !== m.id && id.has(x.id)), chuaDoHet };
 }
 
 /** Mục của Ban đang xem, theo bộ lọc. Từ khóa lọc trong bộ nhớ (mục 7.1). */
@@ -455,18 +472,22 @@ export function taoTaiSanService(db: Db, tep: TepService) {
   }
 
   /** Câu nhắc trùng cho đơn vị: chỉ so trong mục của chính đơn vị. */
-  async function nhacTrung(kho: Tx, id: number, donViId: number): Promise<NhacTrung[]> {
+  async function nhacTrung(kho: Tx, id: number, donViId: number): Promise<Pick<KetQuaLuuTaiSan, 'coTheTrung' | 'coTheTrungConNua'>> {
     const ds = await docMucSoTen(kho, { donViId });
     const m = ds.find((x) => x.id === id);
-    if (!m) return [];
+    if (!m) return { coTheTrung: [], coTheTrungConNua: false };
     // Lọc theo mục, không theo đơn vị: nối hai lần với bảng mục thì chậm theo bình phương số mục.
     const giuRieng = await docGiuRieng(kho, { OR: [{ mucNhoId: id }, { mucLonId: id }] });
-    return trungVoi(m, ds, giuRieng).map((x) => ({ id: x.id, ma: x.ma, ten: x.ten, thongBao: cauNhacTrung(x.ma) }));
+    const { trung, chuaDoHet } = trungVoi(m, ds, giuRieng, SO_CAU_NHAC + 1);
+    return {
+      coTheTrung: trung.slice(0, SO_CAU_NHAC).map((x) => ({ id: x.id, ma: x.ma, ten: x.ten, thongBao: cauNhacTrung(x.ma) })),
+      coTheTrungConNua: chuaDoHet || trung.length > SO_CAU_NHAC,
+    };
   }
 
   const ketQuaLuu = async (tx: Tx, id: number, donViId: number): Promise<KetQuaLuuTaiSan> => ({
     muc: await sangChiTiet(tx, await docMuc(tx, id, donViId), donViId),
-    coTheTrung: await nhacTrung(tx, id, donViId),
+    ...(await nhacTrung(tx, id, donViId)),
   });
 
   async function khoiCuaDonVi(kho: Tx, donViId: number, donViXem: number | null, daBo: boolean): Promise<TaiSanCuaDonVi> {
@@ -851,16 +872,19 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     for (const g of gopTu) mucDaGop.push(await sangChiTiet(kho, g, null));
     const cap = await kho.capGiuRieng.findMany({ where: { OR: [{ mucNhoId: id }, { mucLonId: id }] } });
     let trung: MucSoTen[] = [];
+    let chuaDoHet = false;
     if (m.boLuc === null && m.gopVaoId === null) {
       const diaBanIds = m.diaBan.map((d) => d.diaBan.id);
       const cungNoi = await docMucSoTen(kho, { loai: m.loai, diaBan: { some: { diaBanId: { in: diaBanIds } } } });
       const giuRieng = new Set(cap.map((c) => khoaCap(c.mucNhoId, c.mucLonId)));
-      trung = trungVoi({ id, loai: m.loai, tenSoSanh: tenSoSanh(m.ten), diaBanIds }, cungNoi, giuRieng);
+      ({ trung, chuaDoHet } = trungVoi({ id, loai: m.loai, tenSoSanh: tenSoSanh(m.ten), diaBanIds }, cungNoi, giuRieng));
     }
     return {
       ...(await sangChiTiet(kho, m, null)),
       mucDaGop,
-      coTheTrung: await docTheoIds(kho, trung.map((x) => x.id)),
+      coTheTrung: await docTheoIds(kho, trung.slice(0, SO_TRUNG_HIEN).map((x) => x.id)),
+      coTheTrungTong: trung.length,
+      coTheTrungChuaDoHet: chuaDoHet,
       giuRiengVoi: await docTheoIds(kho, cap.map((c) => (c.mucNhoId === id ? c.mucLonId : c.mucNhoId))),
     };
   }
@@ -893,8 +917,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
    */
   async function doiHoiKhongTronMau(tx: Tx, nguoi: NguoiThucHien, a: DongTomTat, b: DongTomTat, cauTron: string | null): Promise<void> {
     if (cauTron !== null && a.donVi.laMau !== b.donVi.laMau) throw invalidState(cauTron);
-    const { laMau } = await tx.taiKhoan.findUniqueOrThrow({ where: { id: nguoi.taiKhoanId }, select: { laMau: true } });
-    if (laMau && !(a.donVi.laMau && b.donVi.laMau)) throw invalidState('Tài khoản mẫu không thao tác trên dữ liệu thật.');
+    await doiHoiMauChiTrenMau(tx, nguoi, [a.donVi, b.donVi]);
   }
 
   const nhatKyHaiMuc = (

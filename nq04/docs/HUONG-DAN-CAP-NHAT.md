@@ -1,6 +1,6 @@
 # Hướng dẫn cập nhật phần mềm (Windows)
 
-Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có hai phần: cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2, dùng cho bản hiện tại), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có ba phần: cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3, dùng cho bản hiện tại), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
 
 ---
 

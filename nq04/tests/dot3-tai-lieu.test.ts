@@ -177,9 +177,10 @@ describe('Tài liệu sau lượt kiểm toán 1 của đợt 3 (18.15 điểm 1
     const banThu = TAI_LIEU.filter((f) => /HUONG-DAN-DUNG-THU-DOT-\d+\.md$/.test(f));
     expect(banThu.length).toBeGreaterThanOrEqual(3);
     const lech: string[] = [];
-    let soDongPhieu = 0;
+    const soDongPhieu: Record<string, number[]> = {};
     for (const tep of banThu) {
       const dong = doc(tep).split('\n');
+      const dem = (soDongPhieu[tep.replace(/^.*-(\d+)\.md$/, 'đợt $1')] = [dong.filter((d) => /^### Bài \d+\./.test(d)).length, 0]);
       dong.forEach((d, i) => {
         // Không ô nào được tích sẵn, dù bằng ký tự ô đã tích hay kiểu "[x]": xét các dòng của bảng và dòng kết luận.
         // (Câu dặn "Đánh dấu ☑ khi kết quả đúng" ở đầu bản đợt 1 là lời hướng dẫn, không phải ô của phiếu.)
@@ -187,7 +188,7 @@ describe('Tài liệu sau lượt kiểm toán 1 của đợt 3 (18.15 điểm 1
         // Dòng của bảng kết quả theo bài: "| số | tên bài | ☐ | ☐ | ghi chú |". Ghi chú là chỗ của người thử, phải trống.
         const m = /^\|\s*\d+\s*\|[^|]+\|\s*☐\s*\|\s*☐\s*\|([^|]*)\|\s*$/.exec(d);
         if (m) {
-          soDongPhieu++;
+          dem[1]!++;
           if (m[1]!.trim() !== '') lech.push(`${tep}:${i + 1}: cột ghi chú đã có chữ`);
         }
       });
@@ -195,8 +196,9 @@ describe('Tài liệu sau lượt kiểm toán 1 của đợt 3 (18.15 điểm 1
       const cuoi = dong.find((d) => d.startsWith('- Kết luận chung:')) ?? '';
       expect(cuoi.match(/☐/g)?.length, tep).toBe(2);
     }
-    // Bản đợt 2 có 13 bài, bản đợt 3 có 14 bài (bản đợt 1 dùng một ô cho mỗi bước, không có cột ghi chú).
-    expect(soDongPhieu).toBe(27);
+    // [số bài, số dòng của phiếu]: bản đợt 2 có 13 bài, bản đợt 3 có 14 bài, bản đợt 4 (thêm ở đợt 4) có 10 bài; phiếu của mỗi
+    // bản có đúng một dòng cho mỗi bài. Bản đợt 1 dùng một ô cho mỗi bước, không có cột ghi chú, nên không có dòng nào kiểu này.
+    expect(soDongPhieu).toEqual({ 'đợt 1': [0, 0], 'đợt 2': [13, 13], 'đợt 3': [14, 14], 'đợt 4': [10, 10] });
     expect(lech).toEqual([]);
   });
 

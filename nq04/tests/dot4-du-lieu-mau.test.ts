@@ -7,10 +7,10 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import type { CapCoTheTrung, DiaBan, TaiSanChiTiet, TaiSanCuaDonVi } from '@/core/kieu';
+import type { BaoCaoQuy, CapCoTheTrung, DiaBan, SoLieuNen, TaiSanChiTiet, TaiSanCuaDonVi, ViecChiTiet } from '@/core/kieu';
 import type { KetQuaNapMau, VaoBaoCaoMau, VaoNapMau, VaoTaiSanMau } from '@/services/du-lieu-mau-service';
-import { doi } from './helpers/dot-2';
-import { veNgayThat } from './helpers/dot-3';
+import { doi, guiHoanThanh, taiTep, xacNhanViec } from './helpers/dot-2';
+import { dienDu, veNgayThat, xacNhanBaoCao } from './helpers/dot-3';
 import {
   BANG_DOT_4,
   boMuc,
@@ -426,11 +426,26 @@ describe('Nạp bộ mẫu đầy đủ ở ngày giả lập 15/07/2027 rồi d
   }, 120_000);
 });
 
-describe('Cán bộ mẫu và cặp giữ riêng dính tới mục thật: xóa dữ liệu mẫu không làm hỏng mục thật', () => {
+// Chốt sau phần 1 (ARCHITECTURE.md 19.12 điểm 6, INFO-62, INFO-63): tài khoản mẫu không gộp, hủy gộp, giữ riêng, bỏ giữ riêng
+// được mục thật; không giữ riêng một mục mẫu với một mục thật. Nhờ vậy xóa dữ liệu mẫu không để lại mục thật trỏ tới tài khoản
+// hay mục đã xóa. Cặp trộn đã lỡ có (dữ liệu của bản trước) thì cán bộ thật vẫn gỡ được.
+describe('Tài khoản mẫu không thao tác trên mục thật; mẫu và thật không giữ riêng với nhau', () => {
   let bo: BoThu;
   afterAll(async () => dongBo(bo));
+  const CAU_TAI_KHOAN_MAU = 'Tài khoản mẫu không thao tác trên dữ liệu thật.';
+  const KHONG_GIU_RIENG_MAU_THAT = 'Không giữ riêng mục của dữ liệu mẫu với mục thật.';
+  const BANG = [...BANG_DOT_4, 'nhat_ky'] as const;
+  const chup = async (): Promise<Record<string, Record<string, unknown>[]>> => {
+    const ket: Record<string, Record<string, unknown>[]> = {};
+    for (const b of BANG) ket[b] = await chupBang(bo, b);
+    return ket;
+  };
+  const loi = (res: { status: number; body: unknown }): [number, string | undefined, string | undefined] => [res.status, maLoi(res as never), cauLoi(res as never)];
+  const huyGop = async (k: Khach, id: number, xemBang: Khach) =>
+    k.post(`/api/tham-dinh/tai-san/${id}/huy-gop`, { phienBan: (await xemMuc(xemBang, id)).phienBan, lyDo: 'Gỡ cặp trộn (mẫu).' });
+  const boGiuRieng = (k: Khach, aId: number, bId: number) => k.goi('DELETE', '/api/tham-dinh/tai-san/giu-rieng', { body: { aId, bId } });
 
-  it('cán bộ Phòng 2 mẫu đã gộp hai mục thật, và một cặp giữ riêng gồm một mục mẫu với một mục thật: xóa dữ liệu mẫu xong, mục thật vẫn mở được, lịch sử còn đủ dòng', async () => {
+  it('cán bộ Phòng 2 mẫu gộp, hủy gộp, giữ riêng, bỏ giữ riêng mục thật: 409 đúng câu, không ghi gì; giữ riêng mẫu với thật: 409 với cả cán bộ thật; trên mục mẫu thì tài khoản mẫu làm được; cặp trộn đã lỡ có thì cán bộ thật gỡ được; xóa dữ liệu mẫu xong mục thật không trỏ tới gì đã xóa', async () => {
     bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
     const ket = await bo.dv.duLieuMau.nap(docMocks());
     const p2Mau = await vaoTaiKhoanThu(bo, ket, 'canbo_mau1');
@@ -442,34 +457,76 @@ describe('Cán bộ mẫu và cặp giữ riêng dính tới mục thật: xóa 
     const m1 = await taoMucOk(thatXa.k, { loai: 'DU_AN', ten: 'Cầu Mẫu riêng một' });
     const m2 = await taoMucOk(thatSo.k, { loai: 'DU_AN', ten: 'Cầu Mẫu riêng một', diaBanIds: [thatXa.donViId] });
     const m3 = await taoMucOk(thatXa.k, { loai: 'DU_AN', ten: 'Kè Mẫu riêng ba' });
-    // Cán bộ mẫu gộp hai mục thật (không bị chặn: cả hai mục đều là thật).
-    doi(await gop(p2Mau, m1.id, m2.id));
-    // Giữ riêng một mục mẫu với một mục thật: lệnh nhận (không có điều kiện "cùng mẫu hoặc cùng thật" như lệnh gộp).
+    const m4 = await taoMucOk(thatXa.k, { loai: 'DU_AN', ten: 'Kè Mẫu riêng bốn' });
     const mau = await bo.db.mucTaiSan.findFirstOrThrow({ where: { ten: 'Dự án Mẫu 03', donVi: { laMau: true } }, select: { id: true, ma: true } });
-    const giu = await giuRieng(p2, mau.id, m3.id);
-    expect([200, 409]).toContain(giu.status);
 
-    const truoc = (await chupBang(bo, 'lich_su_tai_san')).filter((d) => [m1.id, m2.id, m3.id].includes(d.mucTaiSanId as number));
-    expect((await xoaMau(qt)).status).toBe(200);
-    expect(await bo.db.mucTaiSan.count()).toBe(3);
-    expect(await bo.db.capGiuRieng.count()).toBe(0);
-    // Lịch sử của mục thật còn nguyên từng dòng (kể cả dòng do cán bộ mẫu làm, dòng nhắc tới mục mẫu đã xóa).
-    const sau = (await chupBang(bo, 'lich_su_tai_san')).filter((d) => [m1.id, m2.id, m3.id].includes(d.mucTaiSanId as number));
-    expect(sau).toEqual(truoc);
-    // Ban và đơn vị vẫn mở được cả ba mục; người làm hiện theo tên đã ghi lúc đó; dòng nhắc tới mục đã xóa không có mã.
-    for (const id of [m1.id, m2.id, m3.id]) expect((await p2.get(`/api/tai-san/${id}`)).status, String(id)).toBe(200);
-    const ct1 = await xemMuc(p2, m1.id);
-    expect(ct1.lichSu.map((l) => l.hanhDong)).toEqual(['GOP', 'TAO']);
-    expect(ct1.lichSu[0]!.nguoi.length).toBeGreaterThan(0);
-    const ct3 = await xemMuc(p2, m3.id);
-    if (giu.status === 200) {
-      expect(ct3.lichSu.map((l) => [l.hanhDong, l.lienQuanMa])).toEqual([['GIU_RIENG', null], ['TAO', null]]);
+    // 1. Cán bộ mẫu trên hai mục thật: gộp, giữ riêng bị từ chối, không dòng nào đổi, không dòng nhật ký nào thêm.
+    let anh = await chup();
+    expect(loi(await gop(p2Mau, m1.id, m2.id))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(loi(await giuRieng(p2Mau, m1.id, m2.id))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(loi(await boGiuRieng(p2Mau, m1.id, m2.id))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(await chup()).toEqual(anh);
+
+    // 2. Cán bộ thật gộp và giữ riêng mục thật; cán bộ mẫu không hủy gộp, không bỏ giữ riêng được.
+    doi(await gop(p2, m1.id, m2.id));
+    doi(await giuRieng(p2, m3.id, m4.id));
+    anh = await chup();
+    expect(loi(await huyGop(p2Mau, m2.id, p2))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(loi(await boGiuRieng(p2Mau, m3.id, m4.id))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(await chup()).toEqual(anh);
+
+    // 3. Giữ riêng một mục mẫu với một mục thật: 409 với cả hai cán bộ, cả hai chiều.
+    for (const k of [p2, p2Mau]) {
+      for (const [a, b] of [[mau.id, m3.id], [m3.id, mau.id]] as const) {
+        expect(loi(await giuRieng(k, a, b))).toEqual([409, 'INVALID_STATE', KHONG_GIU_RIENG_MAU_THAT]);
+      }
     }
-    expect((await thatXa.k.get(`${GOC_TAI_SAN}/${m3.id}`)).status).toBe(200);
-    expect((await thatXa.k.get(`${GOC_TAI_SAN}/${m1.id}`)).status).toBe(200);
-    // Hủy gộp bằng cán bộ thật vẫn chạy được sau khi cán bộ mẫu (người đã gộp) không còn.
-    const res = await p2.post(`/api/tham-dinh/tai-san/${m2.id}/huy-gop`, { phienBan: (await xemMuc(p2, m2.id)).phienBan, lyDo: 'Gộp thử bằng tài khoản mẫu (mẫu).' });
-    expect(res.status).toBe(200);
+    expect(await chup()).toEqual(anh);
+
+    // 4. Trên dữ liệu mẫu, tài khoản mẫu vẫn làm đủ bốn việc.
+    const capMau = ((await p2Mau.get('/api/tai-san/co-the-trung?pageSize=100')).body as { data: CapCoTheTrung[] }).data.find((c) => c.a.donVi.laMau && c.b.donVi.laMau)!;
+    expect(capMau).toBeDefined();
+    doi(await giuRieng(p2Mau, capMau.a.id, capMau.b.id));
+    expect((await boGiuRieng(p2Mau, capMau.a.id, capMau.b.id)).status).toBe(200);
+    doi(await gop(p2Mau, capMau.a.id, capMau.b.id));
+    expect((await huyGop(p2Mau, capMau.b.id, p2Mau)).status).toBe(200);
+
+    // 5. Cặp trộn đã lỡ có từ bản trước (ghi thẳng vào CSDL): một cặp giữ riêng mẫu với thật, một mục thật gộp vào mục mẫu.
+    await bo.db.capGiuRieng.create({ data: { mucNhoId: Math.min(mau.id, m3.id), mucLonId: Math.max(mau.id, m3.id), boiId: tkP2.id, luc: new Date() } });
+    await bo.db.mucTaiSan.update({ where: { id: m4.id }, data: { gopVaoId: mau.id, gopLuc: new Date(), gopBoiId: tkP2.id } });
+    anh = await chup();
+    expect(loi(await boGiuRieng(p2Mau, mau.id, m3.id))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(loi(await huyGop(p2Mau, m4.id, p2))).toEqual([409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU]);
+    expect(await chup()).toEqual(anh);
+    expect((await boGiuRieng(p2, mau.id, m3.id)).status).toBe(200);
+    expect((await huyGop(p2, m4.id, p2)).status).toBe(200);
+    expect(await bo.db.capGiuRieng.count({ where: { OR: [{ mucNhoId: mau.id }, { mucLonId: mau.id }] } })).toBe(0);
+    expect((await bo.db.mucTaiSan.findUniqueOrThrow({ where: { id: m4.id } })).gopVaoId).toBeNull();
+
+    // 6. Xóa dữ liệu mẫu: bốn mục thật còn nguyên; lịch sử của chúng không đổi một dòng; không cột nào trỏ tới tài khoản đã xóa.
+    const idThat = [m1.id, m2.id, m3.id, m4.id];
+    const lichSuTruoc = (await chupBang(bo, 'lich_su_tai_san')).filter((d) => idThat.includes(d.mucTaiSanId as number));
+    expect((await xoaMau(qt)).status).toBe(200);
+    expect((await bo.db.mucTaiSan.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((x) => x.id)).toEqual(idThat);
+    expect((await chupBang(bo, 'lich_su_tai_san')).filter((d) => idThat.includes(d.mucTaiSanId as number))).toEqual(lichSuTruoc);
+    const taiKhoanCon = new Set((await bo.db.taiKhoan.findMany({ select: { id: true } })).map((t) => t.id));
+    const mucCon = new Set(idThat);
+    for (const l of await bo.db.lichSuTaiSan.findMany()) {
+      expect(taiKhoanCon.has(l.taiKhoanId), `lịch sử ${l.id} trỏ tới tài khoản ${l.taiKhoanId} đã xóa`).toBe(true);
+      if (l.lienQuanId !== null && !mucCon.has(l.lienQuanId)) {
+        // Chỉ hai dòng của cặp trộn dựng tay ở bước 5 còn nhắc tới mục mẫu đã xóa; trang vẫn mở được, không hiện mã.
+        expect([m3.id, m4.id]).toContain(l.mucTaiSanId);
+      }
+    }
+    for (const m of await bo.db.mucTaiSan.findMany()) {
+      for (const cot of [m.taoBoiId, m.gopBoiId, m.boBoiId]) if (cot !== null) expect(taiKhoanCon.has(cot), `mục ${m.ma}`).toBe(true);
+    }
+    for (const c of await bo.db.capGiuRieng.findMany()) expect(taiKhoanCon.has(c.boiId)).toBe(true);
+    for (const id of idThat) expect((await p2.get(`/api/tai-san/${id}`)).status, String(id)).toBe(200);
+    for (const id of [m1.id, m3.id, m4.id]) expect((await thatXa.k.get(`${GOC_TAI_SAN}/${id}`)).status).toBe(200);
+    const ct4 = await xemMuc(p2, m4.id);
+    expect(ct4.lichSu.every((l) => l.nguoi.length > 0)).toBe(true);
+    expect(ct4.lichSu.find((l) => l.hanhDong === 'HUY_GOP')?.lienQuanMa ?? null).toBeNull();
   }, 300_000);
 });
 
@@ -512,5 +569,251 @@ describe('CSDL mẫu của đợt 3 vừa cập nhật (đã có đơn vị, vi�
     const lan3 = await bo.dv.duLieuMau.nap(docMocks());
     expect(lan3.soMucTaiSanDaNap).toBe(0);
     expect(await bo.db.mucTaiSan.count()).toBe(24);
+  }, 300_000);
+});
+
+// Đợt 4, phần 2, mục C (ngoài phạm vi đợt 4; hành vi có từ đợt 2, đợt 3): tài khoản mẫu của Phòng 2 trên hồ sơ của đơn vị THẬT
+// ở phần việc (đợt 2), số liệu nền (đợt 2) và báo cáo quý (đợt 3). Đợt 4 đã chốt quy tắc "Tài khoản mẫu không thao tác trên dữ
+// liệu thật." cho danh mục dự án, nhà đất (INFO-62); ba phần cũ chưa có quy tắc đó. Xếp mức Thấp, ghi là D6-05 trong AUDIT.md.
+describe('Tài khoản mẫu không thẩm định hồ sơ của đơn vị thật ở đợt 2, đợt 3 (D6-05, đã sửa ở phần 3; mục 19.12 điểm 7)', () => {
+  let bo: BoThu;
+  afterAll(async () => dongBo(bo));
+  const CAU_TAI_KHOAN_MAU = 'Tài khoản mẫu không thao tác trên dữ liệu thật.';
+  const LY_DO_CHAM = 'Chậm vì chờ văn bản hướng dẫn (mẫu)';
+  const TU_CHOI = [409, 'INVALID_STATE', CAU_TAI_KHOAN_MAU];
+  const ba = (res: { status: number; body: unknown }): [number, string | undefined, string | undefined] => [res.status, maLoi(res as never), cauLoi(res as never)];
+  const guiViec = async (k: Khach, ma: string): Promise<ViecChiTiet> => {
+    const id = (await bo.db.nhiemVu.findFirstOrThrow({ where: { ma } })).id;
+    doi(await taiTep(k, id), 201);
+    return doi<ViecChiTiet>(await guiHoanThanh(k, id, '2027-07-10', { lyDoCham: LY_DO_CHAM }));
+  };
+  // Mọi bảng mà chín lệnh thẩm định của đợt 2, đợt 3 có thể ghi, cộng nhật ký.
+  const BANG_THAM_DINH = ['nhiem_vu_don_vi', 'so_lieu_nen', 'bao_cao_ky', 'so_lieu', 'ket_qua_viec', 'minh_chung', 'nhat_ky'] as const;
+  const chup = async (): Promise<Record<string, Record<string, unknown>[]>> => {
+    const ket: Record<string, Record<string, unknown>[]> = {};
+    for (const b of BANG_THAM_DINH) ket[b] = await chupBang(bo, b);
+    return ket;
+  };
+  const viec = {
+    xacNhan: (k: Khach, id: number, phienBan: number) => xacNhanViec(k, id, { phienBan, daNhanBanMat: true, camKetKhacNguoiNhap: true }),
+    traLai: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/viec/${id}/tra-lai`, { phienBan, yKien: 'Bổ sung minh chứng (mẫu).' }),
+    huy: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/viec/${id}/huy-xac-nhan`, { phienBan, lyDo: 'Xác nhận nhầm (mẫu).' }),
+  };
+  const nen = {
+    xacNhan: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/so-lieu-nen/${id}/xac-nhan`, { phienBan, camKetKhacNguoiNhap: true }),
+    traLai: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/so-lieu-nen/${id}/tra-lai`, { phienBan, yKien: 'Rà lại số (mẫu).' }),
+    huy: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/so-lieu-nen/${id}/huy-xac-nhan`, { phienBan, lyDo: 'Xác nhận nhầm (mẫu).' }),
+  };
+  const baoCao = {
+    xacNhan: (k: Khach, id: number, phienBan: number) => xacNhanBaoCao(k, id, phienBan, true),
+    traLai: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/bao-cao-quy/${id}/tra-lai`, { phienBan, yKien: 'Rà lại số (mẫu).' }),
+    huy: (k: Khach, id: number, phienBan: number) => k.post(`/api/tham-dinh/bao-cao-quy/${id}/huy-xac-nhan`, { phienBan, lyDo: 'Xác nhận nhầm (mẫu).' }),
+  };
+  const phienBanCua = (res: { body: unknown }): number => (res.body as { data: { phienBan: number } }).data.phienBan;
+
+  it('cán bộ Phòng 2 mẫu gọi đủ chín lệnh ghi của thẩm định (xác nhận, trả lại, hủy xác nhận trên việc, số liệu nền, báo cáo quý) với hồ sơ của đơn vị thật: 409 INVALID_STATE đúng câu, không dòng nào đổi, không thêm dòng nhật ký; cán bộ thật gọi đúng các lệnh đó trên đúng các hồ sơ đó thì được', async () => {
+    bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
+    const ket = await bo.dv.duLieuMau.nap(docMocks());
+    const p2Mau = await vaoTaiKhoanThu(bo, ket, 'canbo_mau1');
+    const tkP2 = await taoTaiKhoan(bo.db, { tenDangNhap: 'bnc_p2_rieng5', quyen: 'THAM_DINH', hoTen: 'Cán bộ riêng (mẫu)' });
+    const p2 = await vao(bo.app, tkP2.tenDangNhap, tkP2.matKhau);
+    const that = await taoDonViThu(bo, 'Xã Mẫu Riêng K5', 'dux_riengk5');
+    expect((await bo.db.taiKhoan.findUniqueOrThrow({ where: { tenDangNhap: 'canbo_mau1' } })).laMau).toBe(true);
+    expect((await bo.db.donVi.findUniqueOrThrow({ where: { id: that.donViId } })).laMau).toBe(false);
+
+    // Việc: hai việc đang chờ xác nhận, một việc cán bộ thật đã xác nhận.
+    const v1 = await guiViec(that.k, 'CHUNG-01');
+    const v2 = await guiViec(that.k, 'CHUNG-02');
+    const v3 = await guiViec(that.k, 'CHUNG-03');
+    const v3Xong = doi<ViecChiTiet>(await xacNhanViec(p2, v3.id!, { phienBan: v3.phienBan }));
+    // Số liệu nền của đơn vị thật đang chờ xác nhận (đặt thẳng trạng thái: đường gửi thật đòi khai hết việc năm 2026).
+    const kyNen = await bo.db.kyBaoCao.findFirstOrThrow({ where: { loai: 'SO_LIEU_NEN' } });
+    const dongNen = await bo.db.soLieuNen.upsert({
+      where: { donViId: that.donViId },
+      create: { donViId: that.donViId, kyId: kyNen.id, phienBan: 1, trangThai: 'DA_GUI', conPhaiThuHoi: 100n, donTon: 1, guiLuc: new Date(), guiBoiId: that.id },
+      update: { trangThai: 'DA_GUI', guiLuc: new Date(), guiBoiId: that.id },
+    });
+    // Báo cáo quý của đơn vị thật đang chờ xác nhận (điền đủ qua lệnh thật, rồi đặt thẳng trạng thái "đã gửi": đường gửi thật
+    // đòi báo cáo quý trước đã được xác nhận).
+    const kyMo = await bo.db.kyBaoCao.findFirstOrThrow({ where: { loai: 'QUY', trangThai: 'DANG_MO' } });
+    const bc = await dienDu(that.k, kyMo.id);
+    await bo.db.baoCaoKy.update({ where: { id: bc.id! }, data: { trangThai: 'DA_GUI', guiLuc: new Date(), guiBoiId: that.id } });
+
+    // 1. Bảy lệnh trên hồ sơ đang ở đúng trạng thái mà lệnh đòi: tài khoản mẫu bị từ chối, không ghi gì.
+    // (Bộ mẫu có sẵn dòng nhật ký mang tên tài khoản mẫu cho hồ sơ mẫu; số dòng đó không được tăng.)
+    const soDongNhatKyMau = await bo.db.nhatKy.count({ where: { tenDangNhap: 'canbo_mau1' } });
+    let anh = await chup();
+    const ketQua: Record<string, unknown> = {
+      'việc: xác nhận': ba(await viec.xacNhan(p2Mau, v1.id!, v1.phienBan)),
+      'việc: trả lại': ba(await viec.traLai(p2Mau, v2.id!, v2.phienBan)),
+      'việc: hủy xác nhận': ba(await viec.huy(p2Mau, v3.id!, v3Xong.phienBan)),
+      'số liệu nền: xác nhận': ba(await nen.xacNhan(p2Mau, dongNen.id, dongNen.phienBan)),
+      'số liệu nền: trả lại': ba(await nen.traLai(p2Mau, dongNen.id, dongNen.phienBan)),
+      'báo cáo quý: xác nhận': ba(await baoCao.xacNhan(p2Mau, bc.id!, bc.phienBan)),
+      'báo cáo quý: trả lại': ba(await baoCao.traLai(p2Mau, bc.id!, bc.phienBan)),
+    };
+    expect(await chup()).toEqual(anh);
+
+    // 2. Cán bộ thật xác nhận số liệu nền và báo cáo; tài khoản mẫu không hủy xác nhận được, không ghi gì.
+    const nenXong = await nen.xacNhan(p2, dongNen.id, dongNen.phienBan);
+    const bcXong = await baoCao.xacNhan(p2, bc.id!, bc.phienBan);
+    expect([nenXong.status, bcXong.status]).toEqual([200, 200]);
+    anh = await chup();
+    ketQua['số liệu nền: hủy xác nhận'] = ba(await nen.huy(p2Mau, dongNen.id, phienBanCua(nenXong)));
+    ketQua['báo cáo quý: hủy xác nhận'] = ba(await baoCao.huy(p2Mau, bc.id!, phienBanCua(bcXong)));
+    expect(await chup()).toEqual(anh);
+
+    expect(ketQua).toEqual({
+      'việc: xác nhận': TU_CHOI,
+      'việc: trả lại': TU_CHOI,
+      'việc: hủy xác nhận': TU_CHOI,
+      'số liệu nền: xác nhận': TU_CHOI,
+      'số liệu nền: trả lại': TU_CHOI,
+      'số liệu nền: hủy xác nhận': TU_CHOI,
+      'báo cáo quý: xác nhận': TU_CHOI,
+      'báo cáo quý: trả lại': TU_CHOI,
+      'báo cáo quý: hủy xác nhận': TU_CHOI,
+    });
+    // Chín lần bị từ chối không thêm dòng nhật ký nào mang tên tài khoản mẫu.
+    expect(await bo.db.nhatKy.count({ where: { tenDangNhap: 'canbo_mau1' } })).toBe(soDongNhatKyMau);
+
+    // 3. Đúng các lệnh đó, đúng các hồ sơ đó, cán bộ thật làm được: lệnh của tài khoản mẫu bị từ chối vì tài khoản, không vì
+    // hồ sơ sai trạng thái. Thứ tự theo ràng buộc của nghiệp vụ: gỡ báo cáo quý trước rồi mới gỡ số liệu nền.
+    const that200: Record<string, number> = {};
+    that200['việc: xác nhận'] = (await viec.xacNhan(p2, v1.id!, v1.phienBan)).status;
+    that200['việc: trả lại'] = (await viec.traLai(p2, v2.id!, v2.phienBan)).status;
+    that200['việc: hủy xác nhận'] = (await viec.huy(p2, v3.id!, v3Xong.phienBan)).status;
+    const bcHuy = await baoCao.huy(p2, bc.id!, phienBanCua(bcXong));
+    that200['báo cáo quý: hủy xác nhận'] = bcHuy.status;
+    that200['báo cáo quý: trả lại'] = (await baoCao.traLai(p2, bc.id!, phienBanCua(bcHuy))).status;
+    const nenHuy = await nen.huy(p2, dongNen.id, phienBanCua(nenXong));
+    that200['số liệu nền: hủy xác nhận'] = nenHuy.status;
+    that200['số liệu nền: trả lại'] = (await nen.traLai(p2, dongNen.id, phienBanCua(nenHuy))).status;
+    expect(that200).toEqual({
+      'việc: xác nhận': 200,
+      'việc: trả lại': 200,
+      'việc: hủy xác nhận': 200,
+      'báo cáo quý: hủy xác nhận': 200,
+      'báo cáo quý: trả lại': 200,
+      'số liệu nền: hủy xác nhận': 200,
+      'số liệu nền: trả lại': 200,
+    });
+
+    // 4. Phiên bản cũ: tài khoản mẫu nhận lỗi phiên bản như mọi người (bước kiểm phiên bản đứng trước), vẫn không ghi gì.
+    anh = await chup();
+    const cu = await viec.xacNhan(p2Mau, v1.id!, v1.phienBan);
+    expect([cu.status, maLoi(cu as never)]).toEqual([409, 'CONFLICT']);
+    expect(await chup()).toEqual(anh);
+  }, 300_000);
+
+  it('trên hồ sơ của đơn vị mẫu thì không vướng: tài khoản mẫu (như trong ba bản hướng dẫn dùng thử) và tài khoản thật đều chạy đủ chín lệnh thẩm định', async () => {
+    if (bo) await dongBo(bo);
+    bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
+    const ket = await bo.dv.duLieuMau.nap(docMocks());
+    const p2Mau = await vaoTaiKhoanThu(bo, ket, 'canbo_mau1');
+    const tkP2 = await taoTaiKhoan(bo.db, { tenDangNhap: 'bnc_p2_rieng7', quyen: 'THAM_DINH', hoTen: 'Cán bộ riêng (mẫu)' });
+    const p2 = await vao(bo.app, tkP2.tenDangNhap, tkP2.matKhau);
+    const kyMo = await bo.db.kyBaoCao.findFirstOrThrow({ where: { loai: 'QUY', trangThai: 'DANG_MO' } });
+
+    // Mỗi tài khoản lấy hồ sơ của đơn vị mẫu đang chờ, rồi xác nhận, hủy xác nhận, trả lại chính hồ sơ đó.
+    type Lenh = (k: Khach, id: number, phienBan: number) => Promise<{ status: number; body: unknown }>;
+    const baLenh = async (k: Khach, bo3: { xacNhan: Lenh; huy: Lenh; traLai: Lenh }, ung: { id: number; phienBan: number }[]): Promise<number[]> => {
+      // Hồ sơ của đơn vị thuộc Ban đòi người xác nhận khác người nhập; thử lần lượt tới hồ sơ đầu tiên xác nhận được.
+      for (const u of ung) {
+        const xn = await bo3.xacNhan(k, u.id, u.phienBan);
+        if (xn.status !== 200) continue;
+        const huy = await bo3.huy(k, u.id, phienBanCua(xn));
+        const tra = huy.status === 200 ? await bo3.traLai(k, u.id, phienBanCua(huy)) : { status: 0 };
+        return [xn.status, huy.status, tra.status];
+      }
+      return [];
+    };
+    const viecCho = () => bo.db.viecDonVi.findMany({ where: { trangThai: 'CHO_XAC_NHAN', donVi: { laMau: true } }, select: { id: true, phienBan: true }, orderBy: { id: 'asc' } });
+    const baoCaoCho = () =>
+      bo.db.baoCaoKy.findMany({ where: { trangThai: 'DA_GUI', kyId: kyMo.id, donVi: { laMau: true } }, select: { id: true, phienBan: true }, orderBy: { id: 'asc' } });
+    const nenCho = () => bo.db.soLieuNen.findMany({ where: { trangThai: 'DA_GUI', donVi: { laMau: true } }, select: { id: true, phienBan: true, donViId: true }, orderBy: { id: 'asc' } });
+    expect((await viecCho()).length).toBeGreaterThanOrEqual(2);
+    expect((await baoCaoCho()).length).toBeGreaterThanOrEqual(2);
+    expect((await nenCho()).length).toBeGreaterThanOrEqual(1);
+
+    const ketQua: Record<string, number[]> = {};
+    for (const [ten, k] of [['tài khoản mẫu', p2Mau], ['tài khoản thật', p2]] as const) {
+      ketQua[`${ten}, việc`] = await baLenh(k, viec, await viecCho());
+      ketQua[`${ten}, báo cáo quý`] = await baLenh(k, baoCao, await baoCaoCho());
+      // Bộ mẫu chỉ có một số liệu nền đang chờ: lượt sau đặt lại hồ sơ đó về "đã gửi" rồi thử tiếp.
+      let ung = await nenCho();
+      if (ung.length === 0) {
+        const mau = await bo.db.taiKhoan.findUniqueOrThrow({ where: { tenDangNhap: 'canbo_mau1' } });
+        const traLaiRoi = await bo.db.soLieuNen.findFirstOrThrow({ where: { trangThai: 'TRA_LAI', donVi: { laMau: true }, traLaiBoiId: mau.id }, orderBy: { capNhatLuc: 'desc' } });
+        await bo.db.soLieuNen.update({ where: { id: traLaiRoi.id }, data: { trangThai: 'DA_GUI' } });
+        ung = await nenCho();
+      }
+      ketQua[`${ten}, số liệu nền`] = await baLenh(k, nen, ung);
+    }
+    const DU = [200, 200, 200];
+    expect(ketQua).toEqual({
+      'tài khoản mẫu, việc': DU,
+      'tài khoản mẫu, báo cáo quý': DU,
+      'tài khoản mẫu, số liệu nền': DU,
+      'tài khoản thật, việc': DU,
+      'tài khoản thật, báo cáo quý': DU,
+      'tài khoản thật, số liệu nền': DU,
+    });
+    // Nhật ký ghi đủ: mỗi tài khoản ba loại hồ sơ, mỗi loại ba hành động.
+    for (const ten of ['canbo_mau1', 'bnc_p2_rieng7']) {
+      for (const hanhDong of ['viec.xac_nhan', 'viec.huy_xac_nhan', 'viec.tra_lai', 'so_lieu_nen.xac_nhan', 'so_lieu_nen.huy_xac_nhan', 'so_lieu_nen.tra_lai', 'bao_cao.xac_nhan', 'bao_cao.huy_xac_nhan', 'bao_cao.tra_lai']) {
+        expect(await bo.db.nhatKy.count({ where: { tenDangNhap: ten, hanhDong } }), `${ten} ${hanhDong}`).toBeGreaterThanOrEqual(1);
+      }
+    }
+  }, 300_000);
+
+  // Ca dưới đây dựng thẳng trong CSDL dấu vết mà một bản CHƯA chặn (trước phần 3) có thể đã để lại. Từ phần 3 lệnh bị chặn
+  // nên dấu vết mới không sinh ra nữa; ca này vẫn giữ để bản đã chạy thử bằng mã cũ không gặp lỗi khi xóa dữ liệu mẫu.
+  it('dấu xác nhận của tài khoản mẫu đã lỡ có trên hồ sơ thật: xóa dữ liệu mẫu không làm hỏng trang nào, tên người xác nhận để trống, cán bộ thật gỡ được, nhật ký còn tên đăng nhập, mã tài khoản đã xóa không được cấp lại', async () => {
+    if (bo) await dongBo(bo);
+    bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
+    const ket = await bo.dv.duLieuMau.nap(docMocks());
+    expect(ket.taiKhoanThu.some((t) => t.tenDangNhap === 'canbo_mau1')).toBe(true);
+    const qt = await quanTriMoi(bo);
+    const tkP2 = await taoTaiKhoan(bo.db, { tenDangNhap: 'bnc_p2_rieng6', quyen: 'THAM_DINH', hoTen: 'Cán bộ riêng (mẫu)' });
+    const p2 = await vao(bo.app, tkP2.tenDangNhap, tkP2.matKhau);
+    const that = await taoDonViThu(bo, 'Xã Mẫu Riêng K6', 'dux_riengk6');
+    const mau = await bo.db.taiKhoan.findFirstOrThrow({ where: { tenDangNhap: 'canbo_mau1' } });
+    const maLonNhat = (await bo.db.taiKhoan.aggregate({ _max: { id: true } }))._max.id!;
+
+    // Dựng thẳng trong CSDL dấu vết mà một bản chưa chặn có thể đã để lại: việc và số liệu nền của đơn vị thật mang dấu
+    // "đã xác nhận" của tài khoản mẫu, kèm dòng nhật ký.
+    const v = await guiViec(that.k, 'CHUNG-01');
+    const luc = new Date();
+    await bo.db.viecDonVi.update({ where: { id: v.id! }, data: { trangThai: 'HOAN_THANH', xacNhanLuc: luc, xacNhanBoiId: mau.id, phienBan: { increment: 1 } } });
+    const kyNen = await bo.db.kyBaoCao.findFirstOrThrow({ where: { loai: 'SO_LIEU_NEN' } });
+    await bo.db.soLieuNen.upsert({
+      where: { donViId: that.donViId },
+      create: { donViId: that.donViId, kyId: kyNen.id, phienBan: 1, trangThai: 'DA_XAC_NHAN', conPhaiThuHoi: 100n, donTon: 1, guiLuc: luc, guiBoiId: that.id, xacNhanLuc: luc, xacNhanBoiId: mau.id },
+      update: { trangThai: 'DA_XAC_NHAN', xacNhanLuc: luc, xacNhanBoiId: mau.id },
+    });
+    await bo.db.nhatKy.create({ data: { hanhDong: 'viec.xac_nhan', taiKhoanId: mau.id, tenDangNhap: mau.tenDangNhap, doiTuong: `viec:${v.id}`, chiTiet: {} } });
+
+    expect((await xoaMau(qt)).status).toBe(200);
+    expect(await bo.db.taiKhoan.count({ where: { id: mau.id } })).toBe(0);
+
+    // Hồ sơ thật giữ nguyên trạng thái; cột người xác nhận còn mã của tài khoản đã xóa; tên hiện là trống, không lỗi.
+    const viecSau = doi<ViecChiTiet>(await that.k.get(`/api/viec-cua-toi/${v.nhiemVu.id}`));
+    expect([viecSau.trangThai, viecSau.xacNhanBoiTen ?? null]).toEqual(['HOAN_THANH', null]);
+    const nenSau = doi<SoLieuNen>(await that.k.get('/api/so-lieu-nen/cua-toi'));
+    expect(nenSau.trangThai).toBe('DA_XAC_NHAN');
+    expect((await bo.db.viecDonVi.findUniqueOrThrow({ where: { id: v.id! } })).xacNhanBoiId).toBe(mau.id);
+    for (const duong of [`/api/don-vi/${that.donViId}`, `/api/don-vi/${that.donViId}/viec`, `/api/don-vi/${that.donViId}/so-lieu-nen`, '/api/tham-dinh/viec', '/api/tham-dinh/dem', '/api/tham-dinh/so-lieu-nen']) {
+      expect((await p2.get(duong)).status, duong).toBe(200);
+    }
+    expect((await that.k.get('/api/viec-cua-toi')).status).toBe(200);
+    // Nhật ký là sổ không sửa: dòng của tài khoản mẫu còn nguyên tên đăng nhập.
+    expect(await bo.db.nhatKy.count({ where: { hanhDong: 'viec.xac_nhan', tenDangNhap: 'canbo_mau1', doiTuong: `viec:${v.id}` } })).toBe(1);
+    // Cán bộ thật gỡ được dấu xác nhận đó bằng lệnh sẵn có.
+    const huy = doi<ViecChiTiet>(await p2.post(`/api/tham-dinh/viec/${v.id}/huy-xac-nhan`, { phienBan: viecSau.phienBan, lyDo: 'Gỡ dấu xác nhận của tài khoản mẫu (mẫu).' }));
+    expect(huy.trangThai).not.toBe('HOAN_THANH');
+    // Mã tài khoản tăng dần và không cấp lại: tài khoản tạo sau không thể "thừa hưởng" dấu xác nhận của tài khoản đã xóa.
+    const moi = await taoTaiKhoan(bo.db, { tenDangNhap: 'bnc_p2_moi6', quyen: 'THAM_DINH', hoTen: 'Cán bộ mới (mẫu)' });
+    expect(moi.id).toBeGreaterThan(maLonNhat);
   }, 300_000);
 });

@@ -16,7 +16,7 @@ import { DA_DOI_NOI_KHAC, giaoDichPhienBan } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
 import { isoHoacNull, kemMinhChung, laNopSauHan, sangHuyXacNhan, sangKy, sangTien, sangViecHienThi } from './mappers';
 import { docKhaiTaiSan } from './tai-san-service';
-import { dataHuyXacNhan, doiHoiDonVi, giaTriDat } from './viec-service';
+import { dataHuyXacNhan, doiHoiDonVi, doiHoiMauChiTrenMau, giaTriDat } from './viec-service';
 
 const KHONG_CO = 'Không tìm thấy số liệu nền này.';
 
@@ -220,6 +220,7 @@ export function taoSoLieuNenService(db: Db) {
       if (!dong) throw notFound(KHONG_CO);
       const s = await doc(tx, dong.donViId, true);
       doiHoiPhienBan(s, phienBan);
+      await doiHoiMauChiTrenMau(tx, nguoi, [s.donVi]);
       if (s.daKhoa) throw invalidState('Kỳ số liệu nền đã khóa nên không đổi được.');
       if (s.trangThai !== tu.trangThai) throw invalidState(tu.cau);
       const data = await xuLy(s, tx);

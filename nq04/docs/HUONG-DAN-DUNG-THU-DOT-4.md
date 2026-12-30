@@ -134,7 +134,7 @@ Danh sách lúc đầu có một nhà, đất **ND-0008 Trụ sở cũ Mẫu 02*
 |---|---|---|
 | 1 | Đọc khối **Địa bàn (xã, phường), từ 1 đến 30** | Ô **Tìm xã, phường** với dòng "Gõ có dấu hoặc không dấu đều được.", và nút **Chọn xã, phường (0 đã chọn)** |
 | 2 | Gõ **Tên**: "Dự án Mẫu 40 (thử hai xã)". Gõ **Hiện trạng, nguyên nhân**: "Dự án nằm trên hai xã, thử nghiệm (mẫu)." Bấm **Chọn xã, phường (0 đã chọn)**, rồi gõ trong **Tìm xã, phường**: xa mau 01 (không dấu) | Hiện danh sách xã, phường với nút **Ẩn danh sách**. Khi gõ "xa mau 01" chỉ còn **Xã Mẫu 01** |
-| 3 | Tích **Xã Mẫu 01**. Gõ lại ô tìm: xa mau 02. Tích **Xã Mẫu 02** | Tên hai xã hiện trong khối, mỗi xã có nút **Gỡ**. Nút ghi **Chọn xã, phường (2 đã chọn)** |
+| 3 | Tích **Xã Mẫu 01**. Gõ lại ô tìm: xa mau 02. Tích **Xã Mẫu 02** | Tên hai xã hiện trong khối, mỗi xã có nút **Gỡ**. Danh sách còn mở, nên nút ghi **Ẩn danh sách** |
 | 4 | Gõ **Hạn xử lý xong**: 31/12/2027. Giữ **Phương án xử lý** là **Chưa có phương án**. Bấm **Lưu** | Dòng **Chưa có phương án thì không ghi hạn xử lý xong.** Mục chưa được lưu |
 | 5 | Ở **Phương án xử lý**, chọn **Chuyển công năng**. Bấm **Lưu** | Trang của mục **DA-0018**, dòng **Đã lưu mục DA-0018.**, nhãn **Đã có phương án**, nút **Chọn xã, phường (2 đã chọn)** |
 

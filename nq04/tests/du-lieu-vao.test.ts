@@ -233,12 +233,19 @@ describe('Quét tĩnh mã máy chủ', () => {
     expect(viPham).toEqual([]);
   });
 
-  it('không chạy lệnh hệ điều hành từ dữ liệu người dùng: chỉ scripts/cai-dat.ts được gọi tiến trình con, và không qua shell', () => {
+  it('không chạy lệnh hệ điều hành từ dữ liệu người dùng: chỉ scripts/cap-nhat-csdl.ts được gọi tiến trình con, và không qua shell', () => {
     const coGoi = MAY_CHU.filter((p) => /child_process|(?<![.\w])exec(File)?(Sync)?\s*\(|(?<![.\w])spawn(Sync)?\s*\(|\bexecSync\b|\bexecFile\b/.test(boChuThich(doc(p)))).map(tuongDoi);
-    expect(coGoi).toEqual(['scripts/cai-dat.ts']);
-    const caiDat = boChuThich(doc(path.join(GOC, 'scripts/cai-dat.ts')));
-    expect(caiDat).not.toMatch(/shell\s*:\s*true/);
-    expect(caiDat).toMatch(/spawnSync\(process\.execPath,/);
+    // Từ đợt 4 (INFO-68) việc gọi công cụ migration dời từ scripts/cai-dat.ts sang scripts/cap-nhat-csdl.ts.
+    expect(coGoi).toEqual(['scripts/cap-nhat-csdl.ts']);
+    const capNhat = boChuThich(doc(path.join(GOC, 'scripts/cap-nhat-csdl.ts')));
+    expect(capNhat).not.toMatch(/shell\s*:/);
+    // Đúng một chỗ gọi, chạy thẳng tệp của công cụ bằng chính node đang chạy (không qua PATH, không qua shell).
+    expect(capNhat.match(/(?<![.\w])(spawn|exec)\w*\s*\(/g)).toEqual(['spawnSync(']);
+    expect(capNhat).toMatch(/spawnSync\(process\.execPath, \[path\.join\(path\.dirname\(goi\), 'build', 'index\.js'\), 'migrate', \.\.\.lenh\]/);
+    // Tham số chỉ là chữ cố định và tên thư mục migration có trong kho (không đọc từ bàn phím, biến môi trường hay tham số dòng lệnh).
+    const goi = [...capNhat.matchAll(/(?<![\w.]|function )prisma\(([^)]*)\)/g)].map((m) => m[1]!.replace(/\s+/g, ' ').trim());
+    expect(goi.sort()).toEqual(["'deploy'", "'resolve', '--rolled-back', ten"]);
+    expect(capNhat).not.toMatch(/process\.argv|readline|process\.stdin/);
   });
 
   it('không eval, new Function; ghi tệp tải lên ra đĩa chỉ có ở kho tệp PDF (src/services/tep-service.ts, mục 17.3.7)', () => {

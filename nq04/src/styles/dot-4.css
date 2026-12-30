@@ -27,8 +27,9 @@
 .chon-dia-ban { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .chon-dia-ban legend { font: 600 16px/1.35 var(--sans); color: var(--chu); margin-bottom: 6px; }
 .chon-dia-ban__chip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.chon-dia-ban__chip li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--nhan); border-radius: 999px; font: 400 16px/1.3 var(--sans); color: var(--chu); }
-.chon-dia-ban__chip .nut { min-height: 36px; min-width: 44px; }
+.chon-dia-ban__chip li { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; padding: 4px 6px 4px 10px; border: 1px solid var(--nhan); border-radius: 999px; font: 400 16px/1.3 var(--sans); color: var(--chu); }
+.chon-dia-ban__chip li span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.chon-dia-ban__chip .nut { min-height: 44px; min-width: 44px; }
 .chon-dia-ban__ds { display: grid; gap: 4px; max-height: 320px; overflow-y: auto; margin: 0; padding: 8px; list-style: none; border: 1px solid var(--duong); border-radius: 4px; }
 
 /* Đơn vị không có; bản lịch sử; xem trước Excel. */
@@ -97,3 +98,13 @@
 /* Khoảng cách giữa các thẻ mục đứng liền nhau (thang 12px, GIAO-DIEN.md 5.1). */
 .dong-ts + .dong-ts,
 .dong-co-the-trung + .dong-co-the-trung { margin-top: 12px; }
+
+/* Nhãn xã có nút "Gỡ": nút bo tròn theo nhãn, cách mép phải; nhãn đủ đệm để không đè viền (chỉ CSS). */
+.chon-dia-ban__chip li { padding: 2px 2px 2px 12px; }
+.chon-dia-ban__chip .nut { border-radius: 999px; margin: 0; }
+
+/* Trang mục của Ban: danh sách "Có thể trùng với" và "Đã giữ riêng với" (chọn theo cấu trúc, không đổi mã trang). */
+section[aria-labelledby="co-the-trung"] ul > li + li,
+section[aria-labelledby="giu-rieng"] ul > li + li { margin-top: 12px; }
+section[aria-labelledby="co-the-trung"] li > .nut,
+section[aria-labelledby="giu-rieng"] li > .nut { margin-top: 8px; }

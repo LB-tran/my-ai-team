@@ -12,6 +12,7 @@ import {
   DongLuuNhap,
   HopXacNhan,
   LichSuTaiSan,
+  LoiNhacMat,
   OChon,
   OVietTiep,
   ThongBao,
@@ -344,6 +345,7 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
           loi={loiLyDo ?? undefined}
           onChange={(e) => setLyDo(e.target.value)}
         />
+        <LoiNhacMat gon />
       </HopXacNhan>
     </section>
   );

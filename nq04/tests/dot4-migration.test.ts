@@ -6,7 +6,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
@@ -352,4 +352,177 @@ describe('Migration đợt 4 hỏng giữa chừng không để lại cấu trú
     const may = await batMayChu(tep);
     expect([may.daLen, may.ma]).toEqual([false, 1]);
   }, 120_000);
+});
+
+// Đợt 4, phần 2 (INFO-68): màn hình khi cập nhật CSDL hỏng giữa chừng, và việc tự làm lại ở lần chạy sau.
+// Chạy ĐÚNG tệp lệnh thật (scripts/db-migrate.ts, là lệnh ở bước 3 của cai-dat.bat) trên CSDL đợt 3 dựng trong thư mục tạm.
+describe('Cập nhật CSDL hỏng giữa chừng: màn hình tiếng Việt, không lộ đường dẫn; chỉ tự làm lại khi chắc chưa đổi gì (mục 19.12, INFO-68)', () => {
+  const DOT_3 = MIGRATION[2]!;
+  const DOT_4 = MIGRATION[3]!;
+  const CAU_CHUA_DOI = 'CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG THÀNH CÔNG. Dữ liệu chưa bị đổi.';
+  const CAU_CHUA_RO = 'CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG HOÀN TẤT. Chưa xác định được dữ liệu đã đổi đến đâu.';
+  const CAU_LAM_LAI = 'Lần cập nhật trước bị dừng giữa chừng và chưa đổi gì trong dữ liệu. Đang làm lại.';
+  const capNhat = (tep: string): { ma: number | null; manHinh: string } => {
+    const r = spawnSync(process.execPath, [TSX_CLI, path.join(GOC, 'scripts', 'db-migrate.ts')], { cwd: GOC, input: '', encoding: 'utf8', timeout: 110_000, env: moiTruong(tep) });
+    return { ma: r.status, manHinh: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+  };
+  /** Màn hình cho người quản trị: không đường dẫn, không chữ tiếng Anh của công cụ, không dấu vết ngăn xếp. */
+  const sachSe = (manHinh: string): void => {
+    expect(manHinh).not.toContain(thuMuc);
+    expect(manHinh).not.toContain(GOC);
+    expect(manHinh).not.toMatch(/node_modules|[\\/](tmp|home|root|Users|var)[\\/]|[A-Za-z]:\\|file:|\.(ts|js|db)\b/);
+    expect(manHinh).not.toMatch(/prisma|error|failed|sqlite|database|schema|\bat \S+ \(|migrate/i);
+  };
+  const dong = (manHinh: string): string[] => manHinh.split(/\r?\n/).filter((d) => d.trim() !== '');
+  const cacDongMigration = (tep: string): string[] => {
+    const db = new Database(tep, { readonly: true });
+    const ds = (db.prepare('SELECT migration_name AS ten, finished_at IS NOT NULL AS xong, rolled_back_at IS NOT NULL AS hoanTac FROM _prisma_migrations ORDER BY started_at, ten').all() as { ten: string; xong: number; hoanTac: number }[]).map(
+      (d) => `${d.ten}:${d.xong ? 'xong' : d.hoanTac ? 'hoan-tac' : 'do'}`,
+    );
+    db.close();
+    return ds;
+  };
+  const themDongDo = (tep: string, ten: string): void => {
+    const db = new Database(tep);
+    db.prepare('INSERT INTO _prisma_migrations (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count) VALUES (?, ?, NULL, ?, NULL, NULL, ?, 0)').run(randomUUID(), 'x'.repeat(64), ten, Date.now());
+    db.close();
+  };
+  const sql = (tep: string, cau: string): void => {
+    const db = new Database(tep);
+    db.exec(cau);
+    db.close();
+  };
+  const coDot4 = (tep: string): string[] => cacBang(tep).filter((b) => BANG_DOT_4.includes(b));
+  /** Mọi thứ trong tệp CSDL: cấu trúc (từng câu tạo bảng, chỉ mục), mọi dòng của mọi bảng, và bảng theo dõi migration. */
+  const chupTatCa = (tep: string): unknown => {
+    const db = new Database(tep, { readonly: true });
+    const cauTruc = db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all();
+    const theoDoi = db.prepare('SELECT * FROM _prisma_migrations ORDER BY started_at, migration_name').all();
+    db.close();
+    return { cauTruc, theoDoi, duLieu: chupHet(tep) };
+  };
+
+  it('hỏng trong giao dịch: câu "Dữ liệu chưa bị đổi", có dòng Mã lỗi, không gì lọt vào; chạy lại khi nguyên nhân còn thì vẫn câu đó; hết nguyên nhân thì tự làm lại và xong', () => {
+    const tep = dungCsdlDot3();
+    chepDuLieu(nguon.csdl.tep, tep);
+    // Cột này migration đợt 4 sẽ thêm: có sẵn thì lệnh ALTER hỏng SAU năm lệnh CREATE TABLE, ngay giữa giao dịch.
+    sql(tep, `ALTER TABLE "lo_nhap" ADD COLUMN "loai" TEXT NOT NULL DEFAULT 'DON_VI'`);
+    const truoc = chupHet(tep);
+    const l1 = capNhat(tep);
+    expect(l1.ma).toBe(1);
+    sachSe(l1.manHinh);
+    expect(dong(l1.manHinh)[0]).toBe(CAU_CHUA_DOI);
+    expect(dong(l1.manHinh).at(-1)).toBe(`Mã lỗi: P3018 (${DOT_4})`);
+    expect(dong(l1.manHinh)).toHaveLength(6);
+    expect(coDot4(tep)).toEqual([]);
+    expect(chupHet(tep)).toEqual(truoc);
+    expect(cacDongMigration(tep).at(-1)).toBe(`${DOT_4}:do`);
+
+    // Chạy lại khi nguyên nhân còn nguyên: máy tự đánh dấu lần trước là đã hoàn tác, thử lại, vẫn hỏng sạch như lần đầu.
+    const l2 = capNhat(tep);
+    expect(l2.ma).toBe(1);
+    sachSe(l2.manHinh);
+    expect(dong(l2.manHinh).slice(0, 2)).toEqual([CAU_LAM_LAI, CAU_CHUA_DOI]);
+    expect(coDot4(tep)).toEqual([]);
+    expect(chupHet(tep)).toEqual(truoc);
+    expect(cacDongMigration(tep).slice(-2)).toEqual([`${DOT_4}:hoan-tac`, `${DOT_4}:do`]);
+
+    // Gỡ nguyên nhân: lần chạy sau tự làm lại và xong, dữ liệu cũ nguyên từng dòng.
+    sql(tep, 'ALTER TABLE "lo_nhap" DROP COLUMN "loai"');
+    const l3 = capNhat(tep);
+    expect(l3.ma).toBe(0);
+    sachSe(l3.manHinh);
+    expect(dong(l3.manHinh)).toEqual([CAU_LAM_LAI, 'Đã cập nhật cơ sở dữ liệu.']);
+    expect(coDot4(tep)).toEqual(BANG_DOT_4);
+    expect(migrationDaChay(tep)).toEqual(MIGRATION);
+    const sau = chupHet(tep);
+    for (const bang of Object.keys(truoc)) {
+      if (bang === 'lo_nhap' || bang === 'minh_chung') expect(sau[bang]).toHaveLength(truoc[bang]!.length);
+      else expect(sau[bang]).toEqual(truoc[bang]);
+    }
+    // Chạy thêm lần nữa: không còn gì để làm.
+    const l4 = capNhat(tep);
+    expect([l4.ma, dong(l4.manHinh)]).toEqual([0, ['Cơ sở dữ liệu đã đúng bản, không cần cập nhật.']]);
+  }, 180_000);
+
+  it('bị tắt ngay sau khi bắt đầu (có dòng dở, chưa bảng nào của đợt 4): tự đánh dấu đã hoàn tác rồi cập nhật xong', () => {
+    const tep = dungCsdlDot3();
+    chepDuLieu(nguon.csdl.tep, tep);
+    themDongDo(tep, DOT_4);
+    const r = capNhat(tep);
+    expect([r.ma, dong(r.manHinh)]).toEqual([0, [CAU_LAM_LAI, 'Đã cập nhật cơ sở dữ liệu.']]);
+    expect(cacDongMigration(tep).slice(-2)).toEqual([`${DOT_4}:hoan-tac`, `${DOT_4}:xong`]);
+    expect(coDot4(tep)).toEqual(BANG_DOT_4);
+  }, 120_000);
+
+  it.each([
+    ['một bảng của đợt 4 đang có (cấu trúc lỡ dở)', (tep: string) => { sql(tep, 'CREATE TABLE "khai_khong_co" ("x" INTEGER)'); themDongDo(tep, DOT_4); }, DOT_4],
+    ['migration đợt 4 đã ghi xong vào CSDL nhưng chưa kịp ghi nhận (đủ năm bảng, dòng theo dõi còn dở)', (tep: string) => { sql(tep, readFileSync(path.join(GOC, 'prisma', 'migrations', DOT_4, 'migration.sql'), 'utf8')); themDongDo(tep, DOT_4); }, DOT_4],
+    ['dòng dở là của migration không nằm trong một giao dịch (đợt 3)', (tep: string) => { sql(tep, `UPDATE _prisma_migrations SET finished_at = NULL WHERE migration_name = '${DOT_3}'`); }, DOT_3],
+  ] as const)('KHÔNG tự gỡ khi %s: câu "Chưa xác định được...", cấu trúc và mọi dòng trong CSDL không đổi, chạy lại bao nhiêu lần cũng thế', (_ten, pha, tenMigration) => {
+    const tep = dungCsdlDot3();
+    chepDuLieu(nguon.csdl.tep, tep);
+    pha(tep);
+    const truoc = chupTatCa(tep);
+    const dongTruoc = cacDongMigration(tep);
+    for (let lan = 0; lan < 2; lan++) {
+      const r = capNhat(tep);
+      expect(r.ma).toBe(1);
+      sachSe(r.manHinh);
+      expect(dong(r.manHinh)[0]).toBe(CAU_CHUA_RO);
+      expect(dong(r.manHinh).at(-1)).toBe(`Mã lỗi: lần cập nhật trước còn dở (${tenMigration})`);
+      expect(r.manHinh).not.toContain(CAU_LAM_LAI);
+      expect(r.manHinh).toContain('đừng chạy lại');
+      expect(cacDongMigration(tep)).toEqual(dongTruoc);
+      expect(chupTatCa(tep)).toEqual(truoc);
+    }
+  }, 180_000);
+
+  it('CSDL của bản mới hơn (có migration mà mã này không biết): từ chối, không đụng gì', () => {
+    const tep = dungCsdlDot3();
+    const db = new Database(tep);
+    db.prepare('INSERT INTO _prisma_migrations (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count) VALUES (?, ?, ?, ?, NULL, NULL, ?, 1)').run(randomUUID(), 'x'.repeat(64), Date.now(), '20991231000000_dot_99', Date.now());
+    db.close();
+    const truoc = chupTatCa(tep);
+    const r = capNhat(tep);
+    expect(r.ma).toBe(1);
+    sachSe(r.manHinh);
+    expect(dong(r.manHinh)).toEqual(['Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.']);
+    expect(chupTatCa(tep)).toEqual(truoc);
+  }, 120_000);
+
+  it('tệp CSDL hỏng: câu "Chưa xác định được...", không lộ đường dẫn, không dấu vết ngăn xếp', () => {
+    const tep = dungCsdlDot3();
+    const noiDung = readFileSync(tep);
+    noiDung.fill(0x41, 0, 4096);
+    writeFileSync(tep, noiDung);
+    const r = capNhat(tep);
+    expect(r.ma).toBe(1);
+    sachSe(r.manHinh);
+    expect(dong(r.manHinh)[0]).toBe(CAU_CHUA_RO);
+    expect(dong(r.manHinh).at(-1)).toMatch(/^Mã lỗi: \S/);
+  }, 120_000);
+
+  it('bản hướng dẫn cập nhật chép đúng nguyên văn ba câu của màn hình', () => {
+    const huongDan = readFileSync(path.join(GOC, 'docs', 'HUONG-DAN-CAP-NHAT.md'), 'utf8');
+    for (const cau of [CAU_CHUA_DOI, CAU_CHUA_RO, CAU_LAM_LAI]) expect(huongDan).toContain(cau);
+    expect(huongDan).toContain('Mã lỗi');
+  });
+
+  // INFO-71: điều kiện "không bảng nào của migration đang có" chỉ có nghĩa khi migration tạo ít nhất một bảng CÒN LẠI sau khi chạy xong.
+  // Migration chỉ dựng lại bảng qua bảng tạm (CREATE TABLE "new_x" ... RENAME TO "x") sẽ bị coi là "chưa để lại gì" dù đã ghi xong,
+  // và lần chạy sau sẽ chạy nó thêm một lần. Ca này ghim để migration nào về sau rơi vào thế đó thì bộ test báo ngay.
+  it('mọi migration nằm trong một giao dịch đều tạo ít nhất một bảng còn lại sau khi chạy (không chỉ bảng tạm bị đổi tên hoặc xóa)', () => {
+    const trongGiaoDich: string[] = [];
+    for (const m of MIGRATION) {
+      const noiDung = readFileSync(path.join(GOC, 'prisma', 'migrations', m, 'migration.sql'), 'utf8');
+      const lenh = noiDung.split(/\r?\n/).map((d) => d.trim()).filter((d) => d !== '' && !d.startsWith('--'));
+      if (lenh[0] !== 'BEGIN;' || lenh.at(-1) !== 'COMMIT;') continue;
+      trongGiaoDich.push(m);
+      const tao = [...noiDung.matchAll(/^CREATE TABLE "(\w+)"/gm)].map((x) => x[1]!);
+      const conLai = tao.filter((b) => !new RegExp(`^(DROP TABLE "${b}"|ALTER TABLE "${b}" RENAME TO)`, 'm').test(noiDung));
+      expect(conLai.length, `${m}: bảng còn lại sau khi chạy`).toBeGreaterThan(0);
+    }
+    expect(trongGiaoDich).toEqual([DOT_4]);
+  });
 });

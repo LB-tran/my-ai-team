@@ -59,7 +59,7 @@ import {
 } from './mappers';
 import { doiHoiQuySauChuaGui } from './so-lieu-nen-service';
 import type { TepGuiLen, TepService } from './tep-service';
-import { dataHuyXacNhan, doiHoiDonVi, giaTriDat } from './viec-service';
+import { dataHuyXacNhan, doiHoiDonVi, doiHoiMauChiTrenMau, giaTriDat } from './viec-service';
 
 const KHONG_CO_KY = 'Không tìm thấy kỳ báo cáo này.';
 const KHONG_CO = 'Không tìm thấy báo cáo này.';
@@ -534,6 +534,7 @@ export function taoBaoCaoService(db: Db, tep: TepService) {
       const nc = await docNguCanh(tx, dong.donViId, dong.kyId);
       const baoCao = nc.baoCao!;
       doiHoiPhienBan(baoCao, phienBan);
+      await doiHoiMauChiTrenMau(tx, nguoi, [nc.phamVi.donVi]);
       doiHoiKyMo(nc.ky);
       if (baoCao.trangThai !== tu.trangThai) throw invalidState(tu.cau);
       await ghi(tx, baoCao, await xuLy({ ...nc, baoCao }, tx));

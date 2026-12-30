@@ -37,6 +37,8 @@ const SO_CAP_TOI_DA = 20_000;
  * duyệt đều tốn công, kể cả cặp bị bỏ qua. Danh mục thật dùng chưa tới một phần mười.
  */
 const NGAN_SACH_DO_TRUNG = 80_000_000;
+/** Dò cho một mục chạy mỗi lần mở trang hay lưu, nên chỉ được một phần tư: tên khó nhất cũng xa mức 1 giây. */
+export const NGAN_SACH_MOT_MUC = NGAN_SACH_DO_TRUNG / 4;
 const CONG_DUYET = 4;
 const CONG_TIM_CHU = 30;
 const CONG_DEM_CHU = 15;
@@ -232,9 +234,18 @@ let demNay = new Int32Array(1024);
 
 /** Khoảng cách sửa giữa hai chuỗi có vượt `tran` không. Chỉ tính dải quanh đường chéo, dừng sớm. */
 function trongKhoangSua(a: string, b: string, tran: number): boolean {
-  const n = a.length;
-  const m = b.length;
+  let n = a.length;
+  let m = b.length;
   if (Math.abs(n - m) > tran) return false;
+  // Phần đầu và phần đuôi giống nhau không làm đổi khoảng cách, mà tên đặt theo khuôn thì phần đó chiếm gần hết.
+  let bo = 0;
+  while (bo < n && bo < m && a.charCodeAt(bo) === b.charCodeAt(bo)) bo++;
+  while (n > bo && m > bo && a.charCodeAt(n - 1) === b.charCodeAt(m - 1)) {
+    n--;
+    m--;
+  }
+  n -= bo;
+  m -= bo;
   const xa = tran + 1;
   if (demNay.length <= m) {
     demTruoc = new Int32Array(m * 2);
@@ -253,10 +264,10 @@ function trongKhoangSua(a: string, b: string, tran: number): boolean {
     nay[dau - 1] = trai;
     let nhoNhat = trai;
     let cheo = truoc[dau - 1]!;
-    const c = a.charCodeAt(i - 1);
+    const c = a.charCodeAt(bo + i - 1);
     for (let j = dau; j <= cuoi; j++) {
       const tren = truoc[j]!;
-      let v = c === b.charCodeAt(j - 1) ? cheo : cheo + 1;
+      let v = c === b.charCodeAt(bo + j - 1) ? cheo : cheo + 1;
       if (tren + 1 < v) v = tren + 1;
       if (trai + 1 < v) v = trai + 1;
       nay[j] = v;
@@ -332,6 +343,11 @@ export interface TuyChonDoTrung {
   giuRieng?: ReadonlySet<string>;
   /** Chỉ tìm các cặp có ít nhất một mục trong `soDau` mục đầu, và so đủ ba quy tắc dù xã đông. */
   soDau?: number;
+  /**
+   * Chỉ dùng khi `soDau` là 1: duyệt theo thứ tự của `muc`, thôi ngay khi đã gặp bấy nhiêu mục trùng. Bấy nhiêu mục đầu
+   * chắc chắn đúng; `cap` có thể gồm thêm mục cùng tên đứng sau.
+   */
+  dungKhiDu?: number;
   nganSach?: number;
 }
 
@@ -340,7 +356,7 @@ export interface TuyChonDoTrung {
  * Xã có trên 500 mục chỉ so tên bằng nhau và chứa trọn (mục 19.3.7). Hết ngân sách thì trả phần đã tìm.
  */
 export function doCapCoTheTrung(muc: readonly MucSoTen[], tuyChon: TuyChonDoTrung = {}): KetQuaDoTrung {
-  const { giuRieng = new Set<string>(), soDau, nganSach = NGAN_SACH_DO_TRUNG } = tuyChon;
+  const { giuRieng = new Set<string>(), soDau, dungKhiDu = Infinity, nganSach = NGAN_SACH_DO_TRUNG } = tuyChon;
   const cap = new Map<string, Cap>();
   let con = nganSach;
   let chuaDoHet = false;
@@ -433,10 +449,15 @@ export function doCapCoTheTrung(muc: readonly MucSoTen[], tuyChon: TuyChonDoTrun
     // lại một cặp tới 30 lần.
     const luotTheoNoi = noiXep.reduce((t, [, n]) => t + (n * (n - 1)) / 2, 0);
     if (soDau !== undefined || luotTheoNoi > (ds.length * (ds.length - 1)) / 2) {
+      let daGap = 0;
       for (let i = 0; i < dauTien; i++) {
         for (let j = i + 1; j < ds.length; j++) {
+          if (daGap >= dungKhiDu) return true;
           if ((con -= CONG_DUYET) < 0) return false;
-          if (soTen[i] === soTen[j]) continue;
+          if (soTen[i] === soTen[j]) {
+            if (cap.has(khoaCap(ds[i]!.id, ds[j]!.id))) daGap++;
+            continue;
+          }
           let chung = false;
           let soDu = false;
           for (let w = 0; w < W; w++) {
@@ -445,7 +466,9 @@ export function doCapCoTheTrung(muc: readonly MucSoTen[], tuyChon: TuyChonDoTrun
             chung = true;
             if ((c & itMuc[w]!) !== 0) soDu = true;
           }
-          if (chung && giong(i, j, soDu) && !ghi(i, j)) return false;
+          if (!chung || !giong(i, j, soDu)) continue;
+          if (!ghi(i, j)) return false;
+          if (cap.has(khoaCap(ds[i]!.id, ds[j]!.id))) daGap++;
         }
       }
       return true;

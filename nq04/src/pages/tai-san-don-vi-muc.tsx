@@ -21,6 +21,7 @@ import { TrangKhongTimThayPage } from './trang-loi';
 interface TrangThaiToi {
   thongBao?: string;
   coTheTrung?: NhacTrung[];
+  coTheTrungConNua?: boolean;
   bieu?: BieuTaiSan;
 }
 
@@ -48,7 +49,11 @@ export function TaiSanDonViThemPage() {
     void queryClient.invalidateQueries({ queryKey: ['tai-san'] });
     void navigate(`${GOC_DON_VI}/${kq.muc.id}`, {
       replace: true,
-      state: { thongBao: `Đã lưu mục ${kq.muc.ma}.`, coTheTrung: kq.coTheTrung } satisfies TrangThaiToi,
+      state: {
+        thongBao: `Đã lưu mục ${kq.muc.ma}.`,
+        coTheTrung: kq.coTheTrung,
+        coTheTrungConNua: kq.coTheTrungConNua,
+      } satisfies TrangThaiToi,
     });
   }
 
@@ -95,7 +100,11 @@ function MotMuc({ id }: { id: number }) {
   });
   const cuaToi = useCuaToi();
   const [thongBao, setThongBao] = useState<string | null>(state?.thongBao ?? null);
-  const [trung, setTrung] = useState<NhacTrung[]>(state?.coTheTrung ?? []);
+  // Các câu nhắc trùng và dòng "còn nữa" đi cùng nhau: đặt và xóa một lượt.
+  const [trung, setTrung] = useState<{ cau: NhacTrung[]; conNua: boolean }>({
+    cau: state?.coTheTrung ?? [],
+    conNua: state?.coTheTrungConNua ?? false,
+  });
   const oXong = useGiuTieuDiem<HTMLDivElement>(thongBao);
   const khoiPhuc = useGui();
   useTrang(q.data ? `Mục ${q.data.ma}` : 'Mục dự án, nhà đất', 'tai-san-muc');
@@ -108,7 +117,7 @@ function MotMuc({ id }: { id: number }) {
   }
   function luuXong(kq: KetQuaLuuTaiSan, cau: string) {
     capNhat(kq.muc);
-    setTrung(kq.coTheTrung);
+    setTrung({ cau: kq.coTheTrung, conNua: kq.coTheTrungConNua });
     setThongBao(cau);
   }
   const taiLai = () => {
@@ -140,9 +149,14 @@ function MotMuc({ id }: { id: number }) {
           <ThongBao loai="dat">{thongBao}</ThongBao>
         </div>
       )}
-      {trung.map((t) => (
+      {trung.cau.map((t) => (
         <ThongBaoTrungTaiSan key={t.id} ten={t.ten} maTrung={t.ma} />
       ))}
+      {trung.conNua && (
+        <ThongBao loai="luu-y">
+          Còn những mục khác có tên gần giống. Xem lại danh sách đã khai để không khai hai lần.
+        </ThongBao>
+      )}
       <TaiDuLieu q={q}>
         {(m) =>
           m.duocSua ? (
@@ -158,7 +172,7 @@ function MotMuc({ id }: { id: number }) {
                   onBatDau={() => setThongBao(null)}
                   onBo={async (lyDo) => {
                     capNhat(await api.post<TaiSanChiTiet>(`/tai-san-cua-toi/${id}/bo`, { phienBan: m.phienBan, lyDo }));
-                    setTrung([]);
+                    setTrung({ cau: [], conNua: false });
                     setThongBao('Đã bỏ mục.');
                   }}
                   minhChung={

@@ -152,10 +152,22 @@ describe('Mã chạy trên trình duyệt: không có đường chèn mã (XSS)'
     // Phản hồi chỉ được đọc như JSON, không đưa vào DOM.
     expect(ham).toMatch(/JSON\.parse\(x\.responseText\)/);
 
-    // Nơi gọi: đúng hai tệp giao diện. Minh chứng của việc (hai đường dẫn nhận PDF của mục 17.5) và tệp báo cáo quý (một đường
-    // dẫn của mục 18.5). Đường dẫn dựng từ mã số chứ không từ chữ người dùng gõ.
+    // Nơi gọi: đúng ba tệp giao diện. Minh chứng của việc (hai đường dẫn nhận PDF của mục 17.5), tệp báo cáo quý (một đường
+    // dẫn của mục 18.5) và, từ đợt 4, tệp minh chứng của một mục dự án, nhà đất (một đường dẫn của mục 19.5).
+    // Đường dẫn dựng từ mã số chứ không từ chữ người dùng gõ.
     const noiGoi = timViPham(TRINH_DUYET.filter((t) => t !== 'app/lib/api-client.ts'), /\btaiTepLen\s*[<(]/).map((d) => d.split(':')[0]);
-    expect([...new Set(noiGoi)].sort()).toEqual(['src/components/bao-cao/tep-bao-cao.tsx', 'src/components/viec/minh-chung-viec.tsx']);
+    expect([...new Set(noiGoi)].sort()).toEqual([
+      'src/components/bao-cao/tep-bao-cao.tsx',
+      'src/components/tai-san/minh-chung-tai-san.tsx',
+      'src/components/viec/minh-chung-viec.tsx',
+    ]);
+    // Đợt 4: mã số mục là con số (kiểu number của TypeScript), đường dẫn cố định, tên tệp qua maHoaTenPdf, không header riêng.
+    const taiSan = boChuThich(doc('src/components/tai-san/minh-chung-tai-san.tsx'));
+    expect(taiSan.match(/\btaiTepLen\s*[<(]/g)).toHaveLength(1);
+    expect(taiSan).toMatch(/interface Props \{\s*mucId: number;/);
+    expect(taiSan).toContain('const goc = `/tai-san-cua-toi/${mucId}/minh-chung`;');
+    expect(taiSan).toContain("taiTepLen<TaiSanChiTiet>('PUT', `${goc}/tep`, tep, maHoaTenPdf(tep.name), {");
+    expect(taiSan).not.toMatch(/\bheaders\s*:/);
     const giaoDien = boChuThich(doc('src/components/viec/minh-chung-viec.tsx'));
     expect(giaoDien.match(/\btaiTepLen\s*[<(]/g)).toHaveLength(1);
     expect(giaoDien).toContain("? (['POST', `${goc}/minh-chung/tep`] as const)");
@@ -238,13 +250,27 @@ describe('Mã chạy trên trình duyệt: không có đường chèn mã (XSS)'
     expect(lop).toContain("taiTep: (path: string, tenMacDinh: string) => taiXuong('POST', path, tenMacDinh),");
     expect(lop).toContain("taiVe: (path: string, tenMacDinh: string) => taiXuong('GET', path, tenMacDinh),");
     expect(lop.match(/\btaiXuong\(/g)).toHaveLength(3);
-    // Nơi gọi api.taiVe: đúng ba chỗ (minh chứng của việc; từ đợt 3 thêm tệp báo cáo quý ở màn nhập và màn chỉ xem). Cả ba
-    // đều tải qua GET /api/tep/:id, địa chỉ dựng từ mã số tệp máy chủ trả về, không từ chữ người dùng gõ.
+    // Nơi gọi api.taiVe: đúng bốn chỗ. Ba chỗ của đợt 2, đợt 3 (minh chứng của việc; tệp báo cáo quý ở màn nhập và màn chỉ
+    // xem) tải qua GET /api/tep/:id, địa chỉ dựng từ mã số tệp máy chủ trả về, không từ chữ người dùng gõ. Chỗ thứ tư (đợt 4)
+    // là hàm bọc taiTepTaiSan của src/components/tai-san/chung.ts; mọi nơi gọi hàm bọc này được ghim ngay dưới.
     const noiGoi = timViPham(khac, /\bapi\.taiVe\s*\(/).sort();
-    expect(noiGoi).toHaveLength(3);
+    expect(noiGoi).toHaveLength(4);
     expect(noiGoi[0]).toMatch(/^src\/components\/bao-cao\/chi-xem\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{tep\.id\}`, tep\.tenGoc\)/);
     expect(noiGoi[1]).toMatch(/^src\/components\/bao-cao\/tep-bao-cao\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{d\.tep\.id\}`, d\.tep\.tenGoc\)/);
-    expect(noiGoi[2]).toMatch(/^src\/components\/viec\/minh-chung-viec\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{tepId\}`, tenGoc\)/);
+    expect(noiGoi[2]).toMatch(/^src\/components\/tai-san\/chung\.ts:\d+: .*api\.taiVe\(duongDan, tenMacDinh\)\.catch\(/);
+    expect(noiGoi[3]).toMatch(/^src\/components\/viec\/minh-chung-viec\.tsx:\d+: .*api\.taiVe\(`\/tep\/\$\{tepId\}`, tenGoc\)/);
+    // Hàm bọc của đợt 4: chỉ chuyển nguyên đường dẫn và tên mặc định sang api.taiVe (GET qua lớp chung, tiền tố /api cố định).
+    const chung = boChuThich(doc('src/components/tai-san/chung.ts'));
+    expect(chung).toContain('export function taiTepTaiSan(duongDan: string, tenMacDinh: string, baoLoi: (cau: string | null) => void): void {');
+    expect(chung.match(/\bapi\.\w+\s*\(/g)).toEqual(['api.taiVe(']);
+    // Đúng ba nơi gọi hàm bọc: tệp minh chứng (mã số tệp máy chủ trả về), tệp mẫu (đường dẫn cố định), tệp xuất danh mục
+    // (đường dẫn cố định; bộ lọc đi qua URLSearchParams nên chữ trên thanh địa chỉ không thoát ra khỏi phần tham số).
+    const goiBoc = timViPham(khac.filter((t) => t !== 'src/components/tai-san/chung.ts'), /\btaiTepTaiSan\s*\(/).sort();
+    expect(goiBoc.map((d) => d.split(':')[0])).toEqual(['src/components/tai-san/minh-chung-tai-san.tsx', 'src/pages/tai-san-nhap-excel.tsx', 'src/pages/tai-san-toan-tinh.tsx']);
+    expect(boChuThich(doc('src/components/tai-san/minh-chung-tai-san.tsx'))).toContain('if (tep) taiTepTaiSan(`/tep/${tep.id}`, tep.tenGoc, setLoiTaiVe);');
+    expect(boChuThich(doc('src/pages/tai-san-nhap-excel.tsx'))).toContain("taiTepTaiSan('/tai-san-cua-toi/tep-mau', 'mau-du-an-nha-dat.xlsx', setLoiMau)");
+    expect(boChuThich(doc('src/pages/tai-san-toan-tinh.tsx'))).toContain("taiTepTaiSan(`/tai-san/xuat-excel${chuoi ? `?${chuoi}` : ''}`, 'danh-muc-du-an-nha-dat.xlsx', setLoiXuat);");
+    expect(boChuThich(doc('src/pages/tai-san-toan-tinh.tsx'))).toContain('const chuoi = new URLSearchParams(loc).toString();');
   });
 });
 

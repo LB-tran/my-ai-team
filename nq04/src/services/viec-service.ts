@@ -53,6 +53,13 @@ export function doiHoiDonVi(
   return { ...nguoi, donViId: nguoi.donViId };
 }
 
+/** Xóa dữ liệu mẫu là xóa cả tài khoản mẫu, nên hồ sơ thật không được mang dấu thẩm định của tài khoản đó. */
+export async function doiHoiMauChiTrenMau(tx: Tx, nguoi: NguoiThucHien, donVi: readonly { laMau: boolean }[]): Promise<void> {
+  if (donVi.every((d) => d.laMau)) return;
+  const { laMau } = await tx.taiKhoan.findUniqueOrThrow({ where: { id: nguoi.taiKhoanId }, select: { laMau: true } });
+  if (laMau) throw invalidState('Tài khoản mẫu không thao tác trên dữ liệu thật.');
+}
+
 /** Phần ghi chung khi hủy xác nhận việc, số liệu nền, báo cáo quý. Xác nhận lại thì ba cột lý do giữ nguyên. */
 export const dataHuyXacNhan = (lyDo: string, nguoi: NguoiThucHien) => ({
   xacNhanLuc: null,
@@ -349,6 +356,7 @@ export function taoViecService(db: Db, tep: TepService) {
     return giaoDichViec(async (tx) => {
       const nc = await docViecTheoId(tx, id);
       doiHoiPhienBan(nc.viec, phienBan);
+      await doiHoiMauChiTrenMau(tx, nguoi, [nc.phamVi.donVi]);
       const { data, nhatKy } = xuLy(nc);
       await ghi(tx, nc.viec, data);
       await ghiNhatKyViec(tx, hanhDong, nguoi, id, nc, { deNghi: nc.viec.deNghi, ...nhatKy });

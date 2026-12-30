@@ -17,7 +17,7 @@
    - DongDemPhan2: loai [{ ten, tinh: "CO_MUC" | "KHONG_CO" | "CHUA_KHAI", soMuc? }], onMo? (liên kết "Mở Dự án, nhà đất của đơn vị").
    - CAU_NHAC_MUC_12 (nguyên văn, dùng cạnh ô hiện trạng và nút tải tệp). */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { HopChon, OChu, OChon, OVietTiep } from "./bieu-mau";
 import { ghepLop, soVi } from "./ghep-lop";
@@ -171,6 +171,17 @@ export function boDau(s: string): string {
 export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa = 30, diaBanDoGop = [] }: ChonDiaBanProps) {
   const sinh = useId();
   const [dangMo, setDangMo] = useState(false);
+  /* Tiêu điểm sau khi gỡ (INFO-73): nút "Gỡ" kế bên (sau, rồi trước); hết nhãn thì nút "Chọn xã, phường". */
+  const nutGo = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const nutMo = useRef<HTMLButtonElement | null>(null);
+  const chuyenTiep = useRef<number | "mo" | null>(null);
+  useEffect(() => {
+    const dich = chuyenTiep.current;
+    if (dich === null) return;
+    chuyenTiep.current = null;
+    if (dich === "mo") nutMo.current?.focus();
+    else nutGo.current.get(dich)?.focus();
+  }, [chon]);
   const tim = boDau(tenTim.trim());
   const dung = tuyChon.filter((x) => (tim === "" ? true : boDau(x.ten).includes(tim)));
   const daChon = tuyChon.filter((x) => chon.includes(x.id));
@@ -195,7 +206,7 @@ export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa =
       <legend>Địa bàn (xã, phường), từ 1 đến {toiDa}</legend>
       {daChon.length > 0 && (
         <ul className="chon-dia-ban__chip" aria-label="Các xã, phường đã chọn">
-          {daChon.map((x) => {
+          {daChon.map((x, i) => {
             const doGop = diaBanDoGop.includes(x.id);
             return (
               <li key={x.id}>
@@ -204,7 +215,19 @@ export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa =
                   {doGop ? " (thêm khi gộp)" : ""}
                 </span>
                 {!doGop && (
-                  <Nut onClick={() => onDoi(chon.filter((c) => c !== x.id))} aria-label={`Gỡ ${x.ten}`}>
+                  <Nut
+                    ref={(el) => {
+                      if (el) nutGo.current.set(x.id, el);
+                      else nutGo.current.delete(x.id);
+                    }}
+                    onClick={() => {
+                      const sau = daChon.slice(i + 1).find((y) => !diaBanDoGop.includes(y.id));
+                      const truoc = [...daChon.slice(0, i)].reverse().find((y) => !diaBanDoGop.includes(y.id));
+                      chuyenTiep.current = sau ? sau.id : truoc ? truoc.id : "mo";
+                      onDoi(chon.filter((c) => c !== x.id));
+                    }}
+                    aria-label={`Gỡ ${x.ten}`}
+                  >
                     Gỡ
                   </Nut>
                 )}
@@ -222,7 +245,7 @@ export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa =
         onChange={(e) => onTim(e.target.value)}
         id={`${sinh}-tim`}
       />
-      <Nut onClick={() => setDangMo(!dangMo)} aria-expanded={dangMo}>
+      <Nut ref={nutMo} onClick={() => setDangMo(!dangMo)} aria-expanded={dangMo}>
         {dangMo ? "Ẩn danh sách" : `Chọn xã, phường (${chon.length} đã chọn)`}
       </Nut>
       {dangMo && (

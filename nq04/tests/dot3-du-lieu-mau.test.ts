@@ -11,7 +11,7 @@ import type { BaoCaoChoXacNhan, BaoCaoQuy, BaoCaoQuyTomTat, DonViTomTat, MaSoTuT
 import { homNay } from '@/core/ngay';
 import { gioThat } from '@/core/thoi-gian';
 import type { KetQuaNapMau, VaoBaoCaoMau, VaoNapMau, VaoTaiSanMau } from '@/services/du-lieu-mau-service';
-import { doi } from './helpers/dot-2';
+import { doi, pdfMau, taiTep } from './helpers/dot-2';
 import { veNgayThat, xemBaoCao } from './helpers/dot-3';
 import { matKhauMoi, taoTaiKhoan } from './helpers/du-lieu';
 import { Khach, cauLoi, maLoi, vao } from './helpers/khach';
@@ -347,61 +347,106 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
     expect([lan3.soMucTaiSanDaNap, await bo.db.mucTaiSan.count(), await bo.db.khaiKhongCo.count()]).toEqual([24, 24, 8]);
   }, 300_000);
 
-  it('hướng dẫn thử đợt 3, Bài 14: tài khoản đơn vị ghi ở bước gõ địa chỉ /api/tep/<số> không mở được tệp đó, cả khi nạp lần đầu lẫn khi xóa rồi nạp lại (D5-08)', async () => {
-    // Mã tệp là số tăng dần. Lời dặn ở đầu hướng dẫn bảo người thử xóa và nạp lại dữ liệu mẫu, khi đó tệp mẫu nhận mã mới.
-    // Bước của hướng dẫn phải cho đúng kết quả ghi ở cột "Sẽ thấy" trong cả hai trường hợp.
-    // Đợt 4: bộ mẫu có thêm 2 tệp minh chứng của mục dự án nên có 30 tệp (trước là 28): nạp lần đầu mang mã 1 đến 30, xóa rồi
-    // nạp lại mang mã 31 đến 60 (trước là 29 đến 56). Không mã nào có tệp ở cả hai trường hợp, nên phép thử dưới đây đòi:
-    // (1) trong CẢ HAI trường hợp tài khoản của bước không mở được; (2) ở trường hợp mã đó có tệp thì tệp thuộc đơn vị khác
-    // và chủ của nó mở được (đối chứng); (3) có ít nhất một trường hợp mà mã đó có tệp.
+  it('hướng dẫn thử đợt 3, Bài 14: bước đối chứng tìm được tệp theo đúng cách bản hướng dẫn chỉ, rồi tài khoản đơn vị khác và khách không mở được tệp đó; đúng cả khi nạp lần đầu, khi xóa rồi nạp lại, và khi đã có tệp tải lên xen giữa (D5-08, INFO-66)', async () => {
+    // Mã tệp là số tăng dần và đổi mỗi lần xóa, nạp lại dữ liệu mẫu, nên từ đợt 4 bản hướng dẫn không ghi cứng một mã cho bước
+    // "không mở được tệp của đơn vị khác" nữa. Bài 14 nay có bước đối chứng: tài khoản Phòng 2 mẫu gõ /api/tep/<N>; chưa tải
+    // được thì gõ 2N, 3N... cho đến khi tải được; số tải được dùng cho bước của đơn vị khác và bước của khách.
+    // Phép thử này đi đúng các bước đó trên dữ liệu thật của ba trường hợp và đòi kết quả đúng như cột "Sẽ thấy".
     const hd = readFileSync(path.join(GOC, 'docs', 'HUONG-DAN-DUNG-THU-DOT-3.md'), 'utf8');
     const bai14 = hd.slice(hd.indexOf('### Bài 14.'), hd.indexOf('## Phần C.'));
-    const buoc = [...bai14.matchAll(/Đăng nhập `([a-z0-9_]+)`, gõ địa chỉ `\/api\/tep\/(\d+)`[^|]*\|([^|]*)\|/g)].map((m) => ({ ten: m[1]!, ma: Number(m[2]), thay: m[3]! }));
-    expect(buoc.length).toBeGreaterThan(0);
-    const KHONG_THAY = [404, 'NOT_FOUND', 'Không tìm thấy tệp.'];
+    const dongBang = bai14.split('\n').filter((d) => /^\| \d+ \|/.test(d)).map((d) => d.split('|').map((o) => o.trim()));
+    // Bước đối chứng: tài khoản, số đầu tiên, tên tệp sẽ tải về, các số gõ tiếp, bước nhảy mỗi lần nạp lại.
+    const doiChung = dongBang.find((d) => /gõ địa chỉ `\/api\/tep\/\d+`/.test(d[2]!));
+    expect(doiChung, 'bước đối chứng của Bài 14').toBeDefined();
+    const buocDoiChung = doiChung![1]!;
+    const tkDoiChung = /Đăng nhập `([a-z0-9_]+)`/.exec(doiChung![2]!)![1]!;
+    const soDau = Number(/`\/api\/tep\/(\d+)`/.exec(doiChung![2]!)![1]);
+    const tenTepGhi = /tên \*\*([^*]+\.pdf)\*\*/.exec(doiChung![3]!)![1]!;
+    const soTiep = [...doiChung![3]!.matchAll(/`\/api\/tep\/(\d+)`/g)].map((m) => Number(m[1]));
+    const buocNhay = Number(/số tăng thêm (\d+)/.exec(doiChung![3]!)![1]);
+    expect(tkDoiChung).toBe('canbo_mau1');
+    // Số đầu tiên bằng đúng số tệp của bộ mẫu; các số gõ tiếp là bội của nó; bước nhảy ghi trong bài cũng là số đó.
+    expect([soDau, soTiep, buocNhay]).toEqual([30, [60, 90], 30]);
+    expect(doiChung![3]).toContain('Không tìm thấy tệp.');
+    // Các bước dùng "số ghi ở bước đối chứng": một tài khoản đơn vị và một lượt không đăng nhập.
+    const dungSo = dongBang.filter((d) => d[2]!.includes(`\`/api/tep/\` cộng số ghi ở bước ${buocDoiChung}`));
+    const buocDonVi = dungSo.find((d) => /Đăng nhập `[a-z0-9_]+`/.test(d[2]!));
+    const buocKhach = dungSo.find((d) => d[2]!.startsWith('Không đăng nhập'));
+    expect([dungSo.length, buocDonVi !== undefined, buocKhach !== undefined]).toEqual([2, true, true]);
+    const tkDonVi = /Đăng nhập `([a-z0-9_]+)`/.exec(buocDonVi![2]!)![1]!;
+    expect(buocDonVi![3]).toContain('Không tìm thấy tệp.');
+    expect(buocKhach![3]).toContain('Chưa đăng nhập hoặc phiên làm việc đã hết.');
+    // Không bước nào của bài còn ghi cứng một mã tệp cho tài khoản đơn vị (lỗi D5-08 cũ).
+    expect(dongBang.filter((d) => d !== doiChung && /`\/api\/tep\/\d+`/.test(d[2]!))).toEqual([]);
+
     const mo = async (k: Khach, ma: number): Promise<unknown[]> => {
       const r = await k.get(`/api/tep/${ma}`);
-      return r.status === 200 ? [200, r.headers['content-type']] : [r.status, maLoi(r), cauLoi(r)];
+      return r.status === 200 ? [200, r.headers['content-type'], decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(String(r.headers['content-disposition']))?.[1] ?? '')] : [r.status, maLoi(r), cauLoi(r)];
     };
     const donViCua = async (ten: string): Promise<number> => (await bo.db.taiKhoan.findFirstOrThrow({ where: { tenDangNhap: ten } })).donViId!;
 
-    let soLanCoTep = 0;
-    /** Thử mọi bước trên bộ mẫu vừa nạp; trả khoảng mã tệp. */
-    const thuCacBuoc = async (ket: KetQuaNapMau): Promise<(number | null)[]> => {
-      for (const b of buoc) {
-        expect(b.thay).toContain('Không tìm thấy tệp.');
-        // Tài khoản của bước không có tệp mẫu nào, nên không tệp mẫu nào là "của mình".
-        expect(await bo.db.tep.count({ where: { donViId: await donViCua(b.ten) } })).toBe(0);
-        expect(await mo(await vaoTaiKhoanThu(bo, ket, b.ten), b.ma)).toEqual(KHONG_THAY);
-        const tep = await bo.db.tep.findUnique({ where: { id: b.ma }, select: { donViId: true } });
-        if (tep === null) continue;
-        soLanCoTep++;
-        // Tệp có thật và thuộc đơn vị khác: bước này thật sự thử "không mở được tệp của đơn vị khác".
-        expect(tep.donViId).not.toBe(await donViCua(b.ten));
-        // Đối chứng: người có quyền mở được, nên 404 ở trên là do quyền chứ không phải do tệp hỏng. Dùng tài khoản của chủ tệp
-        // nếu bộ mẫu có in mật khẩu tạm của tài khoản đó; không thì dùng tài khoản Phòng 2 mẫu (xem được tệp của mọi đơn vị).
-        const chu = await bo.db.taiKhoan.findFirstOrThrow({ where: { donViId: tep.donViId, laMau: true } });
-        const coQuyen = ket.taiKhoanThu.some((t) => t.tenDangNhap === chu.tenDangNhap) ? chu.tenDangNhap : 'canbo_mau1';
-        expect(await mo(await vaoTaiKhoanThu(bo, ket, coQuyen), b.ma)).toEqual([200, 'application/pdf']);
+    /** Đi đúng các bước của bài trên bộ mẫu vừa nạp; trả [số lần phải gõ ở bước đối chứng, số tải được, tên tệp tải về]. */
+    const diCacBuoc = async (ket: KetQuaNapMau): Promise<[number, number, unknown]> => {
+      const phong2 = await vaoTaiKhoanThu(bo, ket, tkDoiChung);
+      // Tài khoản của bước đơn vị không có tệp mẫu nào, nên tệp tìm được ở bước đối chứng không bao giờ là "của mình".
+      expect(await bo.db.tep.count({ where: { donViId: await donViCua(tkDonVi) } })).toBe(0);
+      let so = 0;
+      let lan = 0;
+      let ten: unknown;
+      // Bài ghi "cho đến khi tải được tệp": mỗi lần cộng thêm bước nhảy. Dừng ở 20 lần để phép thử không chạy mãi.
+      for (lan = 1; lan <= 20; lan++) {
+        so = soDau + (lan - 1) * buocNhay;
+        const r = await mo(phong2, so);
+        if (r[0] === 200) {
+          expect(r[1]).toBe('application/pdf');
+          ten = r[2];
+          break;
+        }
+        expect(r).toEqual([404, 'NOT_FOUND', 'Không tìm thấy tệp.']);
       }
-      const khoang = await bo.db.tep.aggregate({ _min: { id: true }, _max: { id: true } });
-      return [khoang._min.id, khoang._max.id];
+      expect(lan, 'bước đối chứng phải tìm được một tệp').toBeLessThanOrEqual(20);
+      // Tệp tìm được có thật và thuộc đơn vị khác với tài khoản của bước đơn vị.
+      const tep = await bo.db.tep.findUniqueOrThrow({ where: { id: so }, select: { donViId: true } });
+      expect(tep.donViId).not.toBe(await donViCua(tkDonVi));
+      // Bước của đơn vị khác: không mở được, câu đúng như bài ghi. Bước của khách: 401, câu đúng như bài ghi.
+      expect(await mo(await vaoTaiKhoanThu(bo, ket, tkDonVi), so)).toEqual([404, 'NOT_FOUND', 'Không tìm thấy tệp.']);
+      const r7 = await new Khach(bo.app).get(`/api/tep/${so}`);
+      expect([r7.status, cauLoi(r7)]).toEqual([401, 'Chưa đăng nhập hoặc phiên làm việc đã hết.']);
+      return [lan, so, ten];
+    };
+    const khoangMa = async (): Promise<(number | null)[]> => {
+      const k = await bo.db.tep.aggregate({ _min: { id: true }, _max: { id: true } });
+      return [k._min.id, k._max.id];
     };
 
+    // Trường hợp 1, nạp lần đầu: tệp mẫu mang mã 1 đến 30. Số đầu tiên của bài tải được ngay, đúng tên tệp bài ghi.
     bo = await boMoi();
     const lan1 = await bo.dv.duLieuMau.nap(docMocks());
-    expect(await thuCacBuoc(lan1)).toEqual([1, 30]);
+    expect(await khoangMa()).toEqual([1, 30]);
+    expect(await diCacBuoc(lan1)).toEqual([1, 30, tenTepGhi]);
 
-    // Xóa rồi nạp lại, trước đó chưa tải tệp nào: tệp mẫu mang mã 31 đến 60.
+    // Trường hợp 2, xóa rồi nạp lại: tệp mẫu mang mã 31 đến 60. Số đầu báo "Không tìm thấy tệp.", số thứ hai của bài tải được.
     const qt = await quanTriMoi(bo);
     expect((await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA DU LIEU MAU' })).status).toBe(200);
     const lan2 = await bo.dv.duLieuMau.nap(docMocks());
-    expect(await thuCacBuoc(lan2)).toEqual([31, 60]);
-    expect(soLanCoTep).toBeGreaterThan(0);
-    // Chưa đăng nhập (bước 6 của bài): luôn 401, với mọi mã.
-    const khach = new Khach(bo.app);
-    const r6 = await khach.get(`/api/tep/${buoc[0]!.ma}`);
-    expect([r6.status, cauLoi(r6)]).toEqual([401, 'Chưa đăng nhập hoặc phiên làm việc đã hết.']);
+    expect(await khoangMa()).toEqual([31, 60]);
+    expect(await diCacBuoc(lan2)).toEqual([2, 60, tenTepGhi]);
+
+    // Trường hợp 3, người thử đã tải thêm tệp ở các bài trước rồi mới xóa và nạp lại: mã lệch đi, không còn là bội của 30.
+    // Cách làm của bài (cộng mãi 30 cho đến khi tải được) vẫn tìm ra một tệp mẫu, vì bộ mẫu chiếm 30 mã liền nhau. Tên tệp
+    // lúc này có thể khác tên bài ghi (bài chỉ hứa tên đó khi chưa tải thêm tệp nào); hai bước sau vẫn đúng như bài.
+    const xa = await vaoTaiKhoanThu(bo, lan2, 'xa_mau01');
+    // Việc CHUNG-05 của đơn vị mẫu này đang ở bước "đang làm" nên còn nhận tệp.
+    const idViec = (await bo.db.nhiemVu.findFirstOrThrow({ where: { ma: 'CHUNG-05' } })).id;
+    for (let i = 0; i < 7; i++) {
+      const r = await taiTep(xa, idViec, pdfMau(`them-${i}`), `tep-them-${i}.pdf`);
+      expect([r.status, cauLoi(r)]).toEqual([201, undefined]);
+    }
+    expect((await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA DU LIEU MAU' })).status).toBe(200);
+    const lan3 = await bo.dv.duLieuMau.nap(docMocks());
+    expect(await khoangMa()).toEqual([68, 97]);
+    const [soLan, so] = await diCacBuoc(lan3);
+    expect([soLan, so]).toEqual([3, 90]);
   }, 300_000);
 
   it('kỳ do quản trị tự mở từ trước: phần nạp không tự khóa, không ghi dấu; xóa dữ liệu mẫu không trả kỳ đó về "chưa mở"', async () => {

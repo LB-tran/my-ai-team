@@ -567,7 +567,12 @@ export interface TaiSanChiTiet extends TaiSanTomTat {
 /** Trang chi tiết của Ban. */
 export interface TaiSanChiTietBan extends TaiSanChiTiet {
   mucDaGop: TaiSanChiTiet[];
+  /** Nhiều nhất 20 mục đầu. */
   coTheTrung: TaiSanTomTat[];
+  /** Số mục máy tìm được, kể cả mục không nằm trong `coTheTrung`. */
+  coTheTrungTong: number;
+  /** Danh mục rất lớn nên máy mới dò được một phần: `coTheTrungTong` có thể còn thiếu. */
+  coTheTrungChuaDoHet: boolean;
   /** Các mục Phòng 2 đã quyết định giữ riêng với mục này. */
   giuRiengVoi: TaiSanTomTat[];
 }
@@ -581,7 +586,10 @@ export interface NhacTrung {
 }
 export interface KetQuaLuuTaiSan {
   muc: TaiSanChiTiet;
+  /** Nhiều nhất 5 câu. */
   coTheTrung: NhacTrung[];
+  /** Còn mục khác gần giống ngoài các câu đã nêu, hoặc máy chưa so hết. */
+  coTheTrungConNua: boolean;
 }
 
 export interface KhoiTaiSan {
