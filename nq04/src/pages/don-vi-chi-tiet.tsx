@@ -6,7 +6,15 @@ import { usePhien } from '@app/lib/phien';
 import { HoSoBaoCao } from '@/components/bao-cao/ho-so-bao-cao';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { NhanTaiKhoan } from '@/components/chung/nhan-tai-khoan';
-import { HoSoTaiSan } from '@/components/tai-san/ho-so-tai-san';
+import {
+  DonViTruocSau,
+  KeHoachVaTep,
+  KhoKhanTungKy,
+  SoLieuCacQuy,
+  TaiSanCuaHoSo,
+  useHoSo,
+  ViecThuongXuyen,
+} from '@/components/tong-hop/ho-so-ban';
 import { HoSoViec } from '@/components/viec/ho-so-viec';
 import { KhoiThongTin, TieuDeTrang } from '@/components/ui';
 import type { DonVi } from '@/core/kieu';
@@ -32,10 +40,28 @@ function ChiTiet({ id }: { id: string }) {
     <>
       <NoiDung q={q} xemTatCa={coQuyenHan('don_vi.xem_tat_ca')} quanTri={coQuyenHan('tai_khoan.quan_ly')} />
       {q.data && coQuyenHan('du_lieu.xem_tat_ca') && (
+        <PhanCuaBan donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
+      )}
+    </>
+  );
+}
+
+/** Thứ tự các phần theo mục 20.4. */
+function PhanCuaBan({ donViId, duyet }: { donViId: number; duyet: boolean }) {
+  const hoSo = useHoSo(donViId);
+  const d = hoSo.data;
+  return (
+    <>
+      <TaiDuLieu q={hoSo}>{(h) => <KeHoachVaTep d={h} />}</TaiDuLieu>
+      <HoSoBaoCao donViId={donViId} duyet={duyet} />
+      {d && <SoLieuCacQuy q={hoSo} />}
+      <HoSoViec donViId={donViId} duyet={duyet} />
+      {d && (
         <>
-          <HoSoViec donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
-          <HoSoBaoCao donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
-          <HoSoTaiSan donViId={q.data.id} />
+          <ViecThuongXuyen d={d} />
+          <TaiSanCuaHoSo d={d} />
+          <KhoKhanTungKy d={d} />
+          <DonViTruocSau d={d} />
         </>
       )}
     </>

@@ -22,6 +22,7 @@ interface TrangThaiToi {
   thongBao?: string;
   coTheTrung?: NhacTrung[];
   coTheTrungConNua?: boolean;
+  coTheTrungChuaDoHet?: boolean;
   bieu?: BieuTaiSan;
 }
 
@@ -53,6 +54,7 @@ export function TaiSanDonViThemPage() {
         thongBao: `Đã lưu mục ${kq.muc.ma}.`,
         coTheTrung: kq.coTheTrung,
         coTheTrungConNua: kq.coTheTrungConNua,
+        coTheTrungChuaDoHet: kq.coTheTrungChuaDoHet,
       } satisfies TrangThaiToi,
     });
   }
@@ -101,9 +103,10 @@ function MotMuc({ id }: { id: number }) {
   const cuaToi = useCuaToi();
   const [thongBao, setThongBao] = useState<string | null>(state?.thongBao ?? null);
   // Các câu nhắc trùng và dòng "còn nữa" đi cùng nhau: đặt và xóa một lượt.
-  const [trung, setTrung] = useState<{ cau: NhacTrung[]; conNua: boolean }>({
+  const [trung, setTrung] = useState<{ cau: NhacTrung[]; conNua: boolean; chuaDoHet: boolean }>({
     cau: state?.coTheTrung ?? [],
     conNua: state?.coTheTrungConNua ?? false,
+    chuaDoHet: state?.coTheTrungChuaDoHet ?? false,
   });
   const oXong = useGiuTieuDiem<HTMLDivElement>(thongBao);
   const khoiPhuc = useGui();
@@ -117,7 +120,7 @@ function MotMuc({ id }: { id: number }) {
   }
   function luuXong(kq: KetQuaLuuTaiSan, cau: string) {
     capNhat(kq.muc);
-    setTrung({ cau: kq.coTheTrung, conNua: kq.coTheTrungConNua });
+    setTrung({ cau: kq.coTheTrung, conNua: kq.coTheTrungConNua, chuaDoHet: kq.coTheTrungChuaDoHet });
     setThongBao(cau);
   }
   const taiLai = () => {
@@ -157,6 +160,11 @@ function MotMuc({ id }: { id: number }) {
           Còn những mục khác có tên gần giống. Xem lại danh sách đã khai để không khai hai lần.
         </ThongBao>
       )}
+      {trung.cau.length === 0 && trung.chuaDoHet && (
+        <ThongBao loai="luu-y">
+          Danh mục của đơn vị rất lớn nên máy chưa so hết. Xem lại danh sách đã khai để không khai hai lần.
+        </ThongBao>
+      )}
       <TaiDuLieu q={q}>
         {(m) =>
           m.duocSua ? (
@@ -172,7 +180,7 @@ function MotMuc({ id }: { id: number }) {
                   onBatDau={() => setThongBao(null)}
                   onBo={async (lyDo) => {
                     capNhat(await api.post<TaiSanChiTiet>(`/tai-san-cua-toi/${id}/bo`, { phienBan: m.phienBan, lyDo }));
-                    setTrung({ cau: [], conNua: false });
+                    setTrung({ cau: [], conNua: false, chuaDoHet: false });
                     setThongBao('Đã bỏ mục.');
                   }}
                   minhChung={

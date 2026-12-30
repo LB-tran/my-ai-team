@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { rateLimited } from '@/core/errors';
 
@@ -15,7 +15,7 @@ export const loginRateLimit = (limit: number): RequestHandler =>
   });
 
 /**
- * Đọc và xuất tệp Excel danh mục: tối đa 30 lượt mỗi 15 phút cho một TÀI KHOẢN (nhiều đơn vị có thể chung IP).
+ * Đọc tệp Excel danh mục và xuất tệp: tối đa 30 lượt mỗi 15 phút cho một TÀI KHOẢN (nhiều đơn vị có thể chung IP).
  * Gắn sau kiểm quyền, nên luôn có req.auth. Mỗi lần gọi tạo một bộ đếm riêng.
  */
 export const gioiHanTepExcel = (): RequestHandler =>
@@ -28,3 +28,28 @@ export const gioiHanTepExcel = (): RequestHandler =>
     validate: { xForwardedForHeader: false, trustProxy: false },
     handler: (_req, _res, next) => next(rateLimited()),
   });
+
+export interface ChanXuatTep {
+  /** Bộ đếm lượt dùng CHUNG cho mọi tuyến xuất. */
+  gioiHan: RequestHandler;
+  /** Mỗi tài khoản một tệp đang dựng tại một thời điểm, tính chung mọi tuyến xuất. */
+  motLuot: (xuLy: (req: Request, res: Response) => Promise<void>) => RequestHandler;
+}
+
+/** Chặn chung của bốn tệp xuất cho Ban (mục 20.10). Tạo MỘT lần cho mỗi ứng dụng. */
+export function taoChanXuatTep(): ChanXuatTep {
+  const dangDung = new Set<number>();
+  return {
+    gioiHan: gioiHanTepExcel(),
+    motLuot: (xuLy) => async (req, res) => {
+      const id = req.auth!.nguoi.taiKhoanId;
+      if (dangDung.has(id)) throw rateLimited('Tài khoản này đang xuất một tệp khác. Chờ xong rồi xuất tiếp.');
+      dangDung.add(id);
+      try {
+        await xuLy(req, res);
+      } finally {
+        dangDung.delete(id);
+      }
+    },
+  };
+}

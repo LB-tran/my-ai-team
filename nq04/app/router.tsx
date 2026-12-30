@@ -100,7 +100,30 @@ export const router = createBrowserRouter([
               },
               {
                 element: <CongQuyen quyen={['THAM_DINH', 'LANH_DAO']} />,
-                children: [{ path: '/tong-quan', element: <TongQuanPage /> }],
+                children: [
+                  { path: '/tong-quan', element: <TongQuanPage /> },
+                  {
+                    lazy: async () => ({ Component: (await import('@/pages/so-lieu-khung')).SoLieuKhung }),
+                    children: [
+                      {
+                        path: '/so-lieu',
+                        lazy: async () => ({ Component: (await import('@/pages/so-lieu')).SoLieuPage }),
+                      },
+                      {
+                        path: '/bang-don-vi',
+                        lazy: async () => ({ Component: (await import('@/pages/bang-don-vi')).BangDonViPage }),
+                      },
+                      {
+                        path: '/kho-khan-de-xuat',
+                        lazy: async () => ({ Component: (await import('@/pages/kho-khan-de-xuat')).KhoKhanDeXuatPage }),
+                      },
+                    ],
+                  },
+                  {
+                    path: '/tong-hop/danh-sach',
+                    lazy: async () => ({ Component: (await import('@/pages/tong-hop-danh-sach')).TongHopDanhSachPage }),
+                  },
+                ],
               },
               {
                 element: <CongQuyen canMot={['don_vi.xem_tat_ca']} />,

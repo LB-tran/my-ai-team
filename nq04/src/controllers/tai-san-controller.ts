@@ -1,6 +1,5 @@
 // Danh mục dự án, nhà đất (ARCHITECTURE.md mục 19.5). Mỏng: quyền và phạm vi do service kiểm lại.
 import type { Request, Response } from 'express';
-import { KIEU_XLSX } from '@/api/middleware/upload';
 import { layAuth } from '@/auth/middleware';
 import { fileInvalid } from '@/core/errors';
 import { idParams } from '@/models/schemas/common';
@@ -22,22 +21,10 @@ import {
 } from '@/models/schemas/tai-san';
 import { layQuery, layThamSo, layThan } from '@/models/schemas/validate';
 import { minhChungBody } from '@/models/schemas/viec';
-import type { TepExcel } from '@/services/bang-tinh';
 import type { NguCanhUngDung } from './ngu-canh';
+import { guiExcel } from './gui-tep';
 import { tenTepTuHeader } from './nhap-danh-sach-controller';
 import { nhanTep } from './tep-controller';
-
-/** `tenTep` do service đặt, chỉ gồm chữ ASCII, số, gạch nối. */
-function guiExcel(res: Response, { tenTep, noiDung }: TepExcel): void {
-  res.set({
-    'Content-Type': KIEU_XLSX,
-    'Content-Disposition': `attachment; filename="${tenTep.replace(/[^\w.-]/g, '_')}"`,
-    'Content-Length': String(noiDung.length),
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-  });
-  res.end(noiDung);
-}
 
 export function taoTaiSanController({ dv }: NguCanhUngDung) {
   const nguoi = (req: Request) => layAuth(req).nguoi;

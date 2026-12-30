@@ -2,6 +2,7 @@
 // Đường tĩnh (khong-co, tep-mau, nhap, dem...) phải đứng TRƯỚC đường có :id.
 import type { Router } from 'express';
 import { gioiHanTepExcel } from '@/api/middleware/rate-limit';
+import type { ChanXuatTep } from '@/api/middleware/rate-limit';
 import { nhanTepExcelDanhMuc } from '@/api/middleware/upload';
 import { requirePermission } from '@/auth/middleware';
 import type { NguCanhUngDung } from '@/controllers/ngu-canh';
@@ -26,7 +27,7 @@ import {
 import { validate } from '@/models/schemas/validate';
 import { minhChungBody } from '@/models/schemas/viec';
 
-export function ganTuyenDot4(r: Router, nc: NguCanhUngDung): void {
+export function ganTuyenDot4(r: Router, nc: NguCanhUngDung, xuatTep: ChanXuatTep): void {
   const ts = taoTaiSanController(nc);
   const cm = requirePermission('tai_san.cua_minh');
   const xem = requirePermission('du_lieu.xem_tat_ca');
@@ -53,7 +54,7 @@ export function ganTuyenDot4(r: Router, nc: NguCanhUngDung): void {
   r.get('/tai-san', xem, validate({ query: dsTaiSanQuery }), ts.danhSach);
   r.get('/tai-san/dem', xem, validate(), ts.dem);
   r.get('/tai-san/co-the-trung', xem, validate({ query: coTheTrungQuery }), ts.coTheTrung);
-  r.get('/tai-san/xuat-excel', xem, validate({ query: xuatTaiSanQuery }), gioiHanTepExcel(), ts.xuatExcel);
+  r.get('/tai-san/xuat-excel', xem, validate({ query: xuatTaiSanQuery }), xuatTep.gioiHan, xuatTep.motLuot(ts.xuatExcel));
   r.get('/tai-san/:id', xem, validate({ params: idParams }), ts.mot);
   r.get('/don-vi/:id/tai-san', xem, validate({ params: idParams }), ts.cuaDonVi);
 

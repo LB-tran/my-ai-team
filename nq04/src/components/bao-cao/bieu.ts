@@ -124,7 +124,7 @@ const TEN_SO_TU_TINH: Record<MaSoTuTinh, string> = {
   TY_LE_DON: 'Tỷ lệ giải quyết đơn',
 };
 
-function hienSoTuTinh(s: SoTuTinh): string | null {
+export function hienSoTuTinh(s: SoTuTinh): string | null {
   if (s.giaTri === null) return null;
   const am = s.giaTri < 0 ? '\u2212' : '';
   const n = Math.abs(s.giaTri);

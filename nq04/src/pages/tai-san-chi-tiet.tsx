@@ -139,7 +139,7 @@ function NoiDung({
           lichSu: <LichSuTaiSan tienTo={`muc-${g.id}`} capTieuDe={4} dong={dongLichSu(g.lichSu)} />,
         }))}
       />
-      {(m.coTheTrung.length > 0 || m.coTheTrungChuaDoHet) && (
+      {m.coTheTrung.length > 0 && (
         <section className="khoi" aria-labelledby="co-the-trung">
           <h2 id="co-the-trung">Có thể trùng với</h2>
           {/* Bọc ngoài để ghi chú phía dưới cách danh sách theo khoảng cách chung của khối. */}
@@ -163,10 +163,15 @@ function NoiDung({
           )}
           {m.coTheTrungChuaDoHet && (
             <ThongBao loai="luu-y">
-              Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ.
+              Danh mục rất lớn nên máy mới dò được một phần. Danh sách trên đây có thể chưa đủ.
             </ThongBao>
           )}
         </section>
+      )}
+      {m.coTheTrung.length === 0 && m.coTheTrungChuaDoHet && (
+        <ThongBao loai="luu-y">
+          Danh mục rất lớn nên máy mới dò được một phần. Danh sách trên đây có thể chưa đủ.
+        </ThongBao>
       )}
       {m.giuRiengVoi.length > 0 && (
         <section className="khoi" aria-labelledby="giu-rieng">

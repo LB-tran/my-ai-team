@@ -1,5 +1,6 @@
 // Định tuyến /api (mục 7.3). Đăng nhập và trạng thái hệ thống gắn riêng trong app.ts vì không cần phiên.
 import { Router } from 'express';
+import { taoChanXuatTep } from '@/api/middleware/rate-limit';
 import { requireAuth, requirePermission } from '@/auth/middleware';
 import { taoAuthController } from '@/controllers/auth-controller';
 import { taoDonViController } from '@/controllers/don-vi-controller';
@@ -17,6 +18,7 @@ import { nhanTepExcel } from '../middleware/upload';
 import { ganTuyenDot2 } from './dot-2';
 import { ganTuyenDot3 } from './dot-3';
 import { ganTuyenDot4 } from './dot-4';
+import { ganTuyenDot5 } from './dot-5';
 
 export function createApiRouter(nc: NguCanhUngDung): Router {
   const r = Router();
@@ -64,7 +66,9 @@ export function createApiRouter(nc: NguCanhUngDung): Router {
 
   ganTuyenDot2(r, nc);
   ganTuyenDot3(r, nc);
-  ganTuyenDot4(r, nc);
+  const xuatTep = taoChanXuatTep();
+  ganTuyenDot4(r, nc, xuatTep);
+  ganTuyenDot5(r, nc, xuatTep);
 
   return r;
 }
