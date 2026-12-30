@@ -2293,6 +2293,8 @@ Việc **có thời hạn** không gắn với kỳ: ẩn là ra khỏi danh sá
 - **Ẩn / hiện lại:** theo 21.2. Tám ô hệ thống dùng trong công thức mục 5.3 và quy tắc mục 9 (S03, S04, S05, S07, S08, S09, S10, S11) không ẩn được, không đổi kiểu; trang ghi rõ lý do. Danh sách tám ô nằm ở một hằng số trong `src/core` (đã có rải rác, gom về một chỗ).
 - **Test nghiệm thu của đợt (mục 15):** qua API, thêm ô `S13` và việc `CHUNG-11`; không sửa tệp mã nào; kiểm chúng có ở: biểu nhập của đơn vị (kỳ áp dụng), kết quả kiểm tra khi gửi, bảng từng đơn vị, biểu đồ, hồ sơ đơn vị, Excel số liệu, Excel nhiệm vụ, bản Word; và **không** có ở kỳ trước kỳ bắt đầu.
 
+- **Con số trong câu chữ không viết cứng:** mọi câu trên trang, trong Excel, Word đang ghi "12 số chung", "10 việc chung" lấy con số từ danh mục của kỳ đang xem (cả năm: kỳ quý gần nhất của năm có trong tệp). Thêm ô `S13` thì các câu đó thành "13 số chung" ở những kỳ ô mới áp dụng. Tên biến, chú thích trong mã không cần đổi.
+
 ### 21.5. Ngưỡng cảnh báo (`/quan-tri/nguong-canh-bao`)
 
 Sáu ngưỡng ở 18.2, mỗi ngưỡng một ô số có giới hạn: gấp bao nhiêu lần mức giữa (2 đến 100, mặc định 10); chiếm bao nhiêu phần trăm tổng (10 đến 100, mặc định 50); ít nhất bao nhiêu đơn vị có số liệu (3 đến 50, mặc định 5); số từ bao nhiêu trở lên mới xét (1 đến 1.000, mặc định 10); tăng giảm gấp bao nhiêu lần so với quý trước (2 đến 100, mặc định 5); số từ bao nhiêu trở lên mới xét tăng giảm (1 đến 1.000, mặc định 10). Nút "Về mặc định". Cảnh báo tính lại theo ngưỡng mới mỗi lần mở trang (không lưu cứng), trang ghi rõ điều này. Nhật ký `cau_hinh.sua` kèm giá trị trước và sau.
@@ -2300,6 +2302,12 @@ Sáu ngưỡng ở 18.2, mỗi ngưỡng một ô số có giới hạn: gấp b
 ### 21.6. Sửa đơn vị (việc hẹn từ đợt 1, mục 6.5)
 
 Quản trị sửa được tên, loại đơn vị, mục việc riêng, biểu số riêng của một đơn vị (không xóa đơn vị). Vào từ nút "Sửa đơn vị" trên trang `/don-vi/:id` (chỉ Quản trị thấy), trang sửa ở `/quan-tri/don-vi/:id/sua`. Tên mới đi qua đúng bộ chuẩn hóa của lúc nhập (`chuanHoaTen`), `tenKhongDau` tính lại. Trước khi lưu, trang liệt kê: số việc sẽ thêm, số việc đã khai sẽ thành "không còn áp dụng" (21.3), biểu số riêng thay đổi. Phải gõ xác nhận khi có việc đã khai bị ảnh hưởng. Tên mới không trùng tên đơn vị khác (so không dấu, không phân biệt hoa thường, như lúc nhập). Nhật ký `don_vi.sua` kèm trước và sau. Không sửa đơn vị mẫu thành đơn vị thật và ngược lại.
+
+Giới hạn để không làm sai số đã chốt:
+
+- **Đổi loại đơn vị** (xã, phường / sở, ngành / cơ quan có việc riêng): được phép, coi là sửa cho đúng. Trang nói rõ trước khi lưu: "Số liệu của đơn vị ở mọi kỳ, kể cả kỳ đã khóa, sẽ chuyển sang loại mới trong các bảng tổng hợp. Tổng toàn tỉnh không đổi." Phải gõ xác nhận khi đơn vị đã có báo cáo quý hoặc số liệu nền đã xác nhận.
+- **Đổi mục việc riêng làm đơn vị chuyển giữa "phải nhập số chung" và "không nhập"** (thêm hoặc bỏ nhóm miễn việc chung), hoặc **đổi biểu số riêng**: từ chối (`409`) khi đơn vị đã có báo cáo quý đã gửi hoặc đã xác nhận ở bất kỳ kỳ nào, hoặc số liệu nền đã gửi hoặc đã xác nhận; câu báo: "Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được phần này. Cần đổi thì báo người hỗ trợ." Chưa có thì cho đổi.
+- Không đổi `laMau`. Không đổi tên đăng nhập của tài khoản đơn vị (tên đăng nhập không suy ra lại từ tên mới).
 
 **INFO-75:** trang nhập danh sách hiện lời nhắc khi hệ thống còn dữ liệu mẫu: "Hệ thống đang có dữ liệu mẫu. Bản chính thì xóa dữ liệu mẫu trước khi nhập đơn vị thật." Không chặn (bài dùng thử đợt 1 cần nhập khi còn mẫu).
 
@@ -2355,6 +2363,9 @@ Mã nhật ký thêm: `danh_muc.them_viec`, `danh_muc.sua_viec`, `danh_muc.an_vi
 5. Sao lưu tự động mỗi ngày lúc 1 giờ sáng, giữ 30 bản gần nhất; phục hồi chỉ làm trên máy chủ, không làm qua trang web.
 6. Hướng dẫn trong hệ thống không có ảnh.
 7. Quản trị sửa được tên, loại, nhóm việc riêng của đơn vị; không xóa đơn vị.
+8. Đổi loại đơn vị thì số của đơn vị ở mọi kỳ chuyển sang loại mới trong bảng tổng hợp (tổng toàn tỉnh không đổi). Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận thì không đổi được việc có nhập số chung hay không, và không đổi được biểu số riêng.
+9. Thêm một ô số chung thì các câu "12 số chung" tự thành "13 số chung" ở những kỳ ô mới áp dụng.
+10. Phục hồi không xóa gì: tệp dữ liệu cũ được đổi tên để lại bên cạnh; người quản trị tự xóa khi đã chắc.
 
 ### 21.11. Bảo mật thêm (`security-qa` kiểm thêm)
 
