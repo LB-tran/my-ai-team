@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ViecChiTiet, ViecCuaDonVi } from '@/core/kieu';
 import type { DonViDeSua, XemTruocDonVi } from '@/core/kieu-quan-tri';
-import { doi, ganTep, guiHoanThanh, idNhiemVu, khaiVaGui, layViec, luuViec, taiTep, themDauMat, themVanBan, xacNhanViec, xoaMinhChung } from './helpers/dot-2';
+import { doi, ganTep, guiHoanThanh, idNhiemVu, khaiVaGui, layViec, luuViec, taiTep, themDauMat, themVanBan, traLaiViec, xacNhanViec, xoaMinhChung } from './helpers/dot-2';
 import { datNenDaXacNhan, datNgayNghiepVu, layBaoCao, luuBaoCao } from './helpers/dot-3';
 import { NGAY_K, bangDonVi, data, dungBoK, hoSo, soLieu, tongQuan } from './helpers/dot-5';
 import type { BoK } from './helpers/dot-5';
@@ -289,6 +289,7 @@ describe('Việc không còn áp dụng: chỉ đọc, tệp theo quyền cũ, k
     // Phòng 2 cũng không xác nhận, trả lại được một việc không còn áp dụng.
     const xn = await xacNhanViec(b.thamDinh.k, viec.id!, { phienBan: viec.phienBan });
     expect(xn.status, cauLoi(xn)).toBe(409);
+    expect((await traLaiViec(b.thamDinh.k, viec.id!, viec.phienBan)).status).toBe(409);
     expect(JSON.stringify(await chupBo(b.bo, ['phien_dang_nhap']))).toBe(truoc);
   });
 
