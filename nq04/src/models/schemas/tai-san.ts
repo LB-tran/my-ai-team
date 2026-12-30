@@ -9,6 +9,7 @@ import {
   SO_DIA_BAN_TOI_DA,
   TEN_MUC_TOI_DA,
 } from '@/core/tai-san';
+import { hienSo } from '@/core/so';
 import { ID_TOI_DA, phanTrang, tuKhoa } from './common';
 import { phienBan } from './viec';
 
@@ -18,7 +19,7 @@ const id = z.int().min(1).max(ID_TOI_DA);
 const soTrongChuoi = z.string().regex(SO_NGUYEN_DUONG, 'Mã số phải là số nguyên dương.').transform(Number);
 const coKhong = z.enum(['true', 'false']).transform((v) => v === 'true');
 // Trần thô gấp đôi hằng: khoảng trắng thừa bị service gọn lại trước khi so với đúng hằng.
-const chu = (hang: number) => z.string().max(hang * 2, `Tối đa ${hang} ký tự.`);
+const chu = (hang: number) => z.string().max(hang * 2, `Tối đa ${hienSo(hang)} ký tự.`);
 const ngay = z.string().max(30, 'Ngày không hợp lệ.').nullable().optional();
 const loai = z.enum(CAC_LOAI_TAI_SAN);
 
@@ -29,7 +30,7 @@ const noiDung = {
   phuongAnKhac: chu(PHUONG_AN_KHAC_TOI_DA).nullable().optional(),
   hanXuLy: ngay,
   ngayXuLyXong: ngay,
-  diaBanIds: z.array(id).max(SO_DIA_BAN_TOI_DA, `Tối đa ${SO_DIA_BAN_TOI_DA} xã, phường.`).nullable().optional(),
+  diaBanIds: z.array(id).max(SO_DIA_BAN_TOI_DA, `Tối đa ${hienSo(SO_DIA_BAN_TOI_DA)} xã, phường.`).nullable().optional(),
 };
 
 export const taoTaiSanBody = z.strictObject({ loai, ...noiDung });

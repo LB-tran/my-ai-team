@@ -28,7 +28,17 @@ const schema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'], { error: 'phải là development, test hoặc production' })
     .default('development'),
-  HOST: z.string().default('0.0.0.0'),
+  // Không đặt: 0.0.0.0, riêng chế độ Internet là 127.0.0.1 (mục 22.2).
+  HOST: z.string().optional(),
+  CHAY_TREN_INTERNET: z
+    .enum(['0', '1'], { error: 'phải là 0 (tắt) hoặc 1 (bật)' })
+    .default('0')
+    .transform((v) => v === '1'),
+  // Số yêu cầu tối đa mỗi 5 phút; 0 là tắt.
+  API_GIOI_HAN_IP: soNguyen(3000, 0, 1_000_000),
+  API_GIOI_HAN_TAI_KHOAN: soNguyen(600, 0, 1_000_000),
+  // Số lần đăng nhập SAI tối đa mỗi 15 phút cho một địa chỉ mạng; 0 là tắt.
+  LOGIN_SAI_GIOI_HAN_IP: soNguyen(100, 0, 100_000),
   PORT: soNguyen(3004, 1, 65535),
   DATABASE_URL: z
     .string()
@@ -67,6 +77,8 @@ const schema = z.object({
     ),
   TEP_MOI_DON_VI_MB: soNguyen(300, 1, 10000),
   TEP_TONG_GB: soNguyen(40, 1, 10000),
+  // Số lượt tải tệp PDF cùng lúc của cả hệ thống (mỗi tài khoản vẫn chỉ một).
+  TEP_TAI_CUNG_LUC: soNguyen(20, 1, 200),
   // Sao lưu (mục 21.7); env.THU_MUC_SAO_LUU luôn là đường dẫn tuyệt đối.
   THU_MUC_SAO_LUU: z
     .string()
@@ -111,10 +123,39 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const { CHAY_TREN_INTERNET: internet, HOST, COOKIE_SECURE } = parsed.data;
+
 export const env = {
   ...parsed.data,
+  HOST: HOST ?? (internet ? '127.0.0.1' : '0.0.0.0'),
+  // Chế độ Internet: cookie luôn có Secure. Đặt 'false' thì giữ để máy chủ từ chối chạy.
+  COOKIE_SECURE: internet && COOKIE_SECURE === 'auto' ? true : COOKIE_SECURE,
   isProduction: parsed.data.NODE_ENV === 'production',
   isTest: parsed.data.NODE_ENV === 'test',
 } as const;
 
 export type Env = typeof env;
+
+/**
+ * Những chỗ cấu hình chưa đủ an toàn để mở ra Internet (mục 22.2); rỗng khi được chạy hoặc chế độ Internet đang tắt.
+ * Chỉ máy chủ gọi: các lệnh cài đặt, sao lưu, đặt lại mật khẩu vẫn chạy được khi cấu hình còn thiếu.
+ */
+export function loiCheDoInternet(
+  c: Pick<Env, 'CHAY_TREN_INTERNET' | 'ALLOWED_HOSTS' | 'TRUST_PROXY' | 'COOKIE_SECURE' | 'HOST'>,
+): string[] {
+  if (!c.CHAY_TREN_INTERNET) return [];
+  const loi: string[] = [];
+  if (c.ALLOWED_HOSTS.length === 0) {
+    loi.push('ALLOWED_HOSTS đang để trống. Ghi tên miền mà người dùng gõ, ví dụ ALLOWED_HOSTS=nq04.vi-du.vn');
+  }
+  if (c.TRUST_PROXY === 0) {
+    loi.push(
+      'TRUST_PROXY đang là 0. Ở chế độ Internet luôn có một lớp chuyển tiếp đứng trước: đặt TRUST_PROXY bằng số lớp đó (thường là 1). Nếu lớp đứng trước không chuyển địa chỉ mạng thật của người dùng thì vẫn đặt TRUST_PROXY=1 và đặt thêm API_GIOI_HAN_IP=0, LOGIN_SAI_GIOI_HAN_IP=0.',
+    );
+  }
+  if (c.COOKIE_SECURE === false) loi.push('COOKIE_SECURE đang là false. Xóa dòng COOKIE_SECURE trong tệp .env.');
+  if (c.HOST !== '127.0.0.1' && c.HOST !== '::1') {
+    loi.push('HOST đang cho máy khác vào thẳng cổng của phần mềm. Xóa dòng HOST trong tệp .env, hoặc ghi HOST=127.0.0.1');
+  }
+  return loi;
+}

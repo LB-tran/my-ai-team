@@ -15,6 +15,7 @@ import type {
   TrangThaiViec,
 } from './kieu';
 import { CAU_NGAY_SAI, laNgay } from './ngay';
+import { hienSo } from './so';
 
 export const DOAN_VAN_TOI_DA = 1000;
 export const SO_MINH_CHUNG_TOI_DA = 10;
@@ -156,7 +157,7 @@ export const gonDoanVan = (s: string | null | undefined): string | null => chuan
 /** Lỗi của một đoạn văn đã qua gonDoanVan(); `cauThieu` khác null nghĩa là bắt buộc. */
 function loiDoanVan(path: string, s: string | null, cauThieu: string | null, toiDa = DOAN_VAN_TOI_DA): ValidationIssue[] {
   if (s === null) return cauThieu === null ? [] : [{ path, message: cauThieu }];
-  return s.length > toiDa ? [{ path, message: `Chỉ viết tối đa ${toiDa} ký tự.` }] : [];
+  return s.length > toiDa ? [{ path, message: `Chỉ viết tối đa ${hienSo(toiDa)} ký tự.` }] : [];
 }
 
 /** Đoạn văn bắt buộc: ý kiến trả lại, lý do hủy xác nhận, lý do không phát sinh. */

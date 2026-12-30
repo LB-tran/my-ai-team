@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type { Logger } from 'pino';
 import { AppError, internalError, isAppError, notFound, payloadTooLarge, validationError } from '@/core/errors';
 import { isClientAbort } from './client-abort';
+import { dongNeuChuaNhanHet } from './dong-som';
 
 type LoiHttp = { status?: number; statusCode?: number; type?: string; limit?: number };
 
@@ -67,5 +68,6 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
   for (const h of HEADER_CU) res.removeHeader(h);
   res.setHeader('Cache-Control', 'no-store');
+  dongNeuChuaNhanHet(req, res);
   res.status(appError.httpStatus).json(appError.toJSON());
 };

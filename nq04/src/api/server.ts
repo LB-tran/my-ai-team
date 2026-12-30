@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { dongDb, layDb } from '@/models/db';
 import { THU_MUC_GOC, thieuTepCsdl } from '@/models/duong-dan';
-import { env } from '@/models/env';
+import { env, loiCheDoInternet } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
 import { ghiKhoaMayChu, goKhoaMayChu } from '@/services/khoa-may-chu';
 import { cauHinhSaoLuuTu, taoSaoLuuService } from '@/services/sao-luu-service';
@@ -23,6 +23,19 @@ async function dungLai(cau: string): Promise<never> {
   await dongDb();
   process.exit(1);
 }
+
+// Trước mọi thứ khác: cấu hình thiếu thì không mở gì ra Internet (mục 22.2).
+const loiCauHinh = loiCheDoInternet(env);
+if (loiCauHinh.length > 0) {
+  await dungLai(
+    [
+      'Chưa mở được hệ thống ở chế độ Internet (CHAY_TREN_INTERNET=1) vì cấu hình chưa đủ:',
+      ...loiCauHinh.map((l) => `  - ${l}`),
+      'Sửa tệp .env rồi khởi động lại.',
+    ].join('\n'),
+  );
+}
+if (env.CHAY_TREN_INTERNET) console.log(`Chế độ Internet: bật. Tên miền cho phép: ${env.ALLOWED_HOSTS.join(', ')}.`);
 
 const logger = createLogger(env.LOG_LEVEL);
 // Kiểm trước khi mở: mở tệp chưa có sẽ tạo ra một CSDL rỗng (mục 17.11.20). DATABASE_URL ở đây luôn tuyệt đối.
@@ -48,6 +61,9 @@ const sanSang = new Promise<void>((xong) => {
   moCua = xong;
 });
 const server = createServer((req, res) => void sanSang.then(() => app(req, res)));
+// Đường truyền chậm ở xã vẫn tải được tệp 20 MB (mục 22.3).
+// Dài hơn hạn 15 phút của một lượt tải (tep-service) để câu báo kịp gửi trước khi máy chủ cắt kết nối.
+server.requestTimeout = 17 * 60_000;
 server.once('error', (loi: NodeJS.ErrnoException) => {
   console.error(
     loi.code === 'EADDRINUSE'

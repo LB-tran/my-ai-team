@@ -21,19 +21,22 @@ export function createTepRouter(nc: NguCanhUngDung): Router {
   const r = Router();
   const tep = taoTepController(nc);
   const quyen = [requireAuth, requirePermission('viec.cua_minh')];
+  const { chanTaiLen } = nc;
   r.post(
     '/viec-cua-toi/:nhiemVuId/minh-chung/tep',
     ...quyen,
     validate({ params: nhiemVuParams, body: false }),
     chiNhanPdf,
+    chanTaiLen,
     tep.them,
   );
-  r.put('/minh-chung/:id/tep', ...quyen, validate({ params: idParams, body: false }), chiNhanPdf, tep.gan);
+  r.put('/minh-chung/:id/tep', ...quyen, validate({ params: idParams, body: false }), chiNhanPdf, chanTaiLen, tep.gan);
   r.put(
     '/bao-cao-quy/cua-toi/:kyId/tep',
     ...quyen,
     validate({ params: kyParams, body: false }),
     chiNhanPdf,
+    chanTaiLen,
     taoBaoCaoController(nc).ganTep,
   );
   r.put(
@@ -42,6 +45,7 @@ export function createTepRouter(nc: NguCanhUngDung): Router {
     requirePermission('tai_san.cua_minh'),
     validate({ params: idParams, body: false }),
     chiNhanPdf,
+    chanTaiLen,
     taoTaiSanController(nc).themTep,
   );
   return r;

@@ -18,6 +18,8 @@ const cauHinh = { ...cauHinhSaoLuuTu(env), cong: env.PORT, may: env.HOST };
 const phucHoi = taoPhucHoiService(cauHinh);
 
 const phien: { rl: Interface | null } = { rl: null };
+/** Bật khi đã bắt đầu thay dữ liệu: hỏng từ đây thì thoát mã 3, để tệp lệnh máy chủ không tự bật lại phần mềm. */
+let daBatDauThay = false;
 let dong: AsyncIterator<string>;
 
 /** null khi hết đầu vào (đóng cửa sổ, Ctrl+Z, Ctrl+D). Đọc được cả khi đầu vào không phải bàn phím. */
@@ -109,6 +111,7 @@ async function chay(thamSo: string[]): Promise<void> {
   const boQua = (): void => console.log('Đang phục hồi, không dừng được. Chờ cho xong.');
   for (const tinHieu of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) process.on(tinHieu, boQua);
   console.log('Đang phục hồi. Đừng đóng cửa sổ này ...');
+  daBatDauThay = true;
   const kq = await phucHoi.thucHien(ten);
 
   try {
@@ -128,7 +131,7 @@ try {
 } catch (e) {
   if (e instanceof LoiLenh || isAppError(e)) console.error(e.message);
   else console.error('PHỤC HỒI KHÔNG THÀNH CÔNG. Chụp màn hình này và gửi người hỗ trợ.');
-  process.exitCode = 1;
+  process.exitCode = daBatDauThay ? 3 : 1;
 } finally {
   phien.rl?.close();
 }

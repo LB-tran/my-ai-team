@@ -1,0 +1,13 @@
+# Mẫu cho Caddy 2.6.2 của Ubuntu 24.04. cai-may-chu.sh thay @TEN_MIEN@ và @CONG@ rồi ghi vào /etc/caddy/Caddyfile.
+# Không bật nhật ký truy cập: tránh ghi cookie ra tệp.
+@TEN_MIEN@ {
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:@CONG@ {
+		transport http {
+			keepalive off
+		}
+	}
+}

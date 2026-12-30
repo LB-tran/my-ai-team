@@ -3,6 +3,7 @@ import type { RequestHandler, Response } from 'express';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { validationError } from '@/core/errors';
+import { hienSo } from '@/core/so';
 import type { ValidationIssue } from '@/core/errors';
 
 type Phan = 'params' | 'query' | 'body';
@@ -43,9 +44,9 @@ function sangLoi(ds: readonly LoiZod[]): ValidationIssue[] {
       if (i.code === 'invalid_type') {
         message = /received undefined$/.test(message) ? 'Trường này là bắt buộc.' : 'Giá trị không đúng kiểu dữ liệu.';
       } else if (i.code === 'too_small') {
-        message = i.origin === 'string' ? 'Trường này không được để trống.' : `Giá trị tối thiểu là ${String(i.minimum)}.`;
+        message = i.origin === 'string' ? 'Trường này không được để trống.' : `Giá trị tối thiểu là ${hienSo(Number(i.minimum))}.`;
       } else if (i.code === 'too_big') {
-        message = i.origin === 'string' ? `Tối đa ${String(i.maximum)} ký tự.` : `Giá trị tối đa là ${String(i.maximum)}.`;
+        message = i.origin === 'string' ? `Tối đa ${hienSo(Number(i.maximum))} ký tự.` : `Giá trị tối đa là ${hienSo(Number(i.maximum))}.`;
       } else if (i.code === 'invalid_value') {
         message = 'Giá trị không nằm trong danh sách cho phép.';
       } else {

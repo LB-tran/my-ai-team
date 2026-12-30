@@ -1,6 +1,7 @@
 // Dữ liệu vào của việc, minh chứng, số liệu nền, bản nháp (ARCHITECTURE.md mục 17.5).
 // zod kiểm hình dạng và chặn chuỗi quá dài; quy tắc nghiệp vụ (ngày, độ dài 1.000...) do service kiểm.
 import { z } from 'zod';
+import { hienSo } from '@/core/so';
 import { ID_TOI_DA } from './common';
 
 const SO_NGUYEN_DUONG = /^[1-9]\d{0,8}$/;
@@ -8,7 +9,7 @@ const CHU_TOI_DA = 5000;
 
 const ma = z.string().regex(SO_NGUYEN_DUONG, 'Mã số phải là số nguyên dương.').transform(Number);
 export const phienBan = z.int().min(0).max(ID_TOI_DA);
-export const doanVan = z.string().max(CHU_TOI_DA, `Tối đa ${CHU_TOI_DA} ký tự.`);
+export const doanVan = z.string().max(CHU_TOI_DA, `Tối đa ${hienSo(CHU_TOI_DA)} ký tự.`);
 const ngay = z.string().max(30, 'Ngày không hợp lệ.');
 
 export const nhiemVuParams = z.strictObject({ nhiemVuId: ma });

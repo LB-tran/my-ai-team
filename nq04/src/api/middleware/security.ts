@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
 import helmet from 'helmet';
 
-/** CSP và header theo mục 9.7, 9.8. */
-export function securityHeaders(): RequestHandler[] {
+/** CSP và header theo mục 9.7, 9.8, 22.2, 22.3. `luonHsts`: chế độ Internet. */
+export function securityHeaders(luonHsts = false): RequestHandler[] {
   const chung = helmet({
     contentSecurityPolicy: {
       useDefaults: false,
@@ -26,10 +26,15 @@ export function securityHeaders(): RequestHandler[] {
     xPoweredBy: false,
   });
   const hsts: RequestHandler = (req, res, next) => {
-    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    if (luonHsts || req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
   };
-  return [chung, hsts];
+  // Không trang nào của hệ thống nên hiện trên máy tìm kiếm.
+  const khongGhiNhan: RequestHandler = (_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  };
+  return [chung, hsts, khongGhiNhan];
 }
 
 export const noStore: RequestHandler = (_req, res, next) => {

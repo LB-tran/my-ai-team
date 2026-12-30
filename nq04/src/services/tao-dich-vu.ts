@@ -34,7 +34,7 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
   const phieuGiao = taoPhieuGiaoService(db, cauHinh);
   const xacThuc = taoAuthService(db, cauHinh);
   const danhMuc = taoDanhMucService(db);
-  const tep = taoTepService(db, cauHinh);
+  const tep = taoTepService(db, cauHinh, cauHinh.TEP_TAI_CUNG_LUC);
   const viec = taoViecService(db, tep);
   const soLieuNen = taoSoLieuNenService(db);
   const baoCao = taoBaoCaoService(db, tep);

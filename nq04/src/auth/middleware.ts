@@ -19,6 +19,8 @@ declare global {
     interface Request {
       /** Có giá trị khi yêu cầu mang phiên hợp lệ (do `authenticate` gắn). */
       auth?: NguCanhXacThuc;
+      /** Chế độ Internet: nguồn duy nhất được gửi lệnh ghi, `https://<Host>` với Host đã qua ALLOWED_HOSTS (do `kiemHost` gắn). */
+      nguonInternet?: string;
     }
   }
 }
@@ -47,12 +49,13 @@ export function requirePermission(...quyenHan: [QuyenHan, ...QuyenHan[]]): Reque
 /**
  * Cùng nguồn: so với Host của chính yêu cầu, vì máy trong mạng nội bộ vào bằng nhiều địa chỉ.
  * Proxy đứng trước (nếu có) phải giữ nguyên header Host.
+ * Chế độ Internet (mục 22.2): bên ngoài luôn là https, không dựa req.protocol vì có đường hầm không gửi X-Forwarded-Proto.
  */
 function cungNguon(req: Request): boolean {
   const origin = req.get('origin');
   if (origin !== undefined) {
     const host = req.get('host');
-    if (!host || origin.toLowerCase() !== `${req.protocol}://${host}`.toLowerCase()) return false;
+    if (!host || origin.toLowerCase() !== (req.nguonInternet ?? `${req.protocol}://${host}`).toLowerCase()) return false;
   }
   const site = req.get('sec-fetch-site');
   return site === undefined || site === 'same-origin';
@@ -93,9 +96,13 @@ export function taoMiddlewareXacThuc(db: Db, cauHinh: CauHinhXacThuc) {
 
   /** ALLOWED_HOSTS ghi "ten-may" thì nhận mọi cổng; ghi "ten-may:3004" thì chỉ nhận đúng cổng đó. */
   const kiemHost: RequestHandler = (req, _res, next) => {
-    if (hostChoPhep.size === 0) return next();
+    // Chế độ Internet mà danh sách trống thì không nhận Host nào (máy chủ vốn đã từ chối khởi động).
+    if (hostChoPhep.size === 0 && !cauHinh.CHAY_TREN_INTERNET) return next();
     const host = (req.get('host') ?? '').toLowerCase();
-    if (hostChoPhep.has(host) || hostChoPhep.has(host.replace(/:\d+$/, ''))) return next();
+    if (hostChoPhep.has(host) || hostChoPhep.has(host.replace(/:\d+$/, ''))) {
+      if (cauHinh.CHAY_TREN_INTERNET) req.nguonInternet = `https://${host}`;
+      return next();
+    }
     return next(new AppError('VALIDATION_ERROR', 'Địa chỉ truy cập này không được phép. Dùng địa chỉ do quản trị cung cấp.'));
   };
 

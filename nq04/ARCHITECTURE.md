@@ -2467,3 +2467,130 @@ Cổng chạy thử như các đợt trước (Leader 3104, `frontend` 3105, `ba
     - **Để sang đợt 7** (`ui-layout`, mức ghi nhận, không tính vào trạng thái): INFO-114 (trang Danh mục nhiệm vụ `/nhiem-vu`, mép phải bảng thò ra ngoài viền khối nhóm 11 px ở màn hình 768 đến 1280 px và bản in; thuần thẩm mỹ); INFO-115 (bản in cắt chuỗi liền từ 100 ký tự ở mép giấy; chỉ với chuỗi liền bất thường); INFO-116, INFO-117 (điểm dừng Tab của khung bảng dưới 720 px; chỗ đặt tiêu điểm sau một số thao tác).
     - **Tên dài ở thanh trên cùng (INFO-113):** tên bị cắt còn hai dòng vẫn nằm đủ trong nội dung chữ của phần tử và trong `title`; trang Tài khoản hiện đủ tên. Chấp nhận.
     - **Chưa kiểm được trong đợt 6** (báo người dùng): mọi bước trên máy Windows thật (năm tệp `.bat`); Excel và Word thật; máy in và giấy thật; trình duyệt khác Chromium; trình đọc màn hình thật; điện thoại thật; sao lưu tự động lúc 1 giờ sáng thật; lùi về đợt 4, 3, 2; ổ mạng, ổ rời, cơ sở dữ liệu hàng trăm MB, mất điện đúng lúc đổi tên tệp.
+
+## 22. ĐỢT 7: đưa lên Internet (gia cố, tệp cài cho máy chủ, ba bản hướng dẫn đặt máy)
+
+Mọi quy định ở các mục trước vẫn có hiệu lực. Mục này chỉ ghi phần thêm và phần sửa. Đợt này **không** thêm tính năng nghiệp vụ, không đổi nhiệm vụ, số liệu, quyền hay quy tắc của đặc tả.
+
+### 22.1. Phạm vi và điều kiện đạt
+
+**Một phần mềm, ba cách đặt máy.** Mã không phụ thuộc nhà cung cấp nào (đặc tả mục 13): phần mềm chỉ cần Node.js 22 và một lớp HTTPS đứng trước (máy chủ chuyển tiếp hoặc đường hầm) chuyển yêu cầu về `127.0.0.1:PORT`.
+
+| Cách | Máy | HTTPS và tên | Dùng cho |
+|---|---|---|---|
+| A | Máy chủ ảo Ubuntu thuê miễn phí | Caddy tự lấy chứng chỉ; tên miền miễn phí | Bản thử đầy đủ trên Internet, **chỉ dữ liệu mẫu** |
+| B | Máy Windows của Ban | Đường hầm có sẵn HTTPS | Bản thử đầy đủ trên Internet, **chỉ dữ liệu mẫu** |
+| C | Hạ tầng Văn phòng Tỉnh ủy (tên miền do bộ phận CNTT cấp; tài liệu chỉ dùng tên ví dụ `nq04.vi-du.vn` vì kho mã công khai) | Do bộ phận CNTT cấp | Bản chính, sau khi có ý kiến bộ phận CNTT (đặc tả mục 13) |
+
+**Giới hạn của Leader và các agent:** không đăng ký tài khoản, không thuê máy, không chạm vào máy chủ thật nào. Đợt này dừng ở: mã đã gia cố, tệp cài, hướng dẫn từng bước, và mọi phép thử làm được trong máy thử. Người dùng tự làm theo hướng dẫn.
+
+**Cách A và B chỉ dùng dữ liệu mẫu.** Máy thuê ở nước ngoài hoặc đường hầm của bên thứ ba không phải nơi đặt số liệu thật của cơ quan Đảng. Cả hai bản hướng dẫn ghi điều này ngay đầu trang và ở bước nạp dữ liệu. Số liệu thật chỉ nhập sau khi có ý kiến của bộ phận CNTT Tỉnh ủy và có HTTPS (đặc tả mục 13).
+
+**Đạt khi:**
+
+1. Phần mềm chạy sau một máy chủ HTTPS thật (Caddy, chứng chỉ nội bộ) trong máy thử: đăng nhập, gửi báo cáo, tải tệp, xuất tệp, sao lưu đều chạy; cookie có `Secure`; có HSTS; nhật ký ghi đúng địa chỉ mạng của người dùng chứ không phải `127.0.0.1`; giả mạo `X-Forwarded-For` không đổi được địa chỉ ghi nhật ký; tên máy lạ trong `Host` bị từ chối.
+2. Bật chế độ Internet mà cấu hình thiếu thì phần mềm **không khởi động** và nói rõ thiếu gì (22.2).
+3. Các giới hạn ở 22.3 có test; bộ test cũ vẫn xanh.
+4. Tệp cài cho Ubuntu chạy được từ đầu trong máy thử ở những bước máy thử cho phép; bước nào không thử được thì ghi rõ trong `AUDIT.md` và trong báo cáo cho người dùng.
+5. Ba bản hướng dẫn được `security-qa` làm theo từng bước (bước nào làm được trong máy thử), mọi câu chữ màn hình trích trong hướng dẫn khớp với phần mềm.
+6. `AUDIT.md` ghi `PASSED` cho đợt 7.
+
+### 22.2. Chế độ Internet (`backend`: `src/models/env.ts`, `src/api/server.ts`, `.env.example`)
+
+Biến mới `CHAY_TREN_INTERNET` (`0` mặc định, `1` là bật). Mục đích: người không rành kỹ thuật không thể vô tình mở một bản cấu hình thiếu ra Internet.
+
+Khi bật, lúc khởi động phần mềm kiểm và **từ chối chạy** (thoát mã khác 0, in câu tiếng Việt nêu đúng biến cần sửa) nếu:
+
+1. `ALLOWED_HOSTS` rỗng. (Phải ghi tên miền, ví dụ `nq04.vi-du.vn`.)
+2. `TRUST_PROXY` bằng 0. Ở chế độ Internet luôn phải có ít nhất một lớp chuyển tiếp đứng trước, nên giá trị 0 luôn sai. (`backend` đã chạy thử: để 0 sau lớp HTTPS thì không ai đăng nhập được.) Nếu lớp đứng trước không chuyển địa chỉ mạng thật của người dùng (có thể gặp ở cách B) thì vẫn đặt `TRUST_PROXY=1` và đặt `API_GIOI_HAN_IP=0`, `LOGIN_SAI_GIOI_HAN_IP=0`; câu báo và hướng dẫn B ghi rõ. Giới hạn theo tài khoản và quy tắc sai 5 lần khóa 15 phút vẫn chạy trong mọi trường hợp.
+3. `COOKIE_SECURE` là `false`.
+4. `HOST` không phải `127.0.0.1` hoặc `::1`. Khi bật chế độ Internet mà không đặt `HOST` thì mặc định là `127.0.0.1` (không phải `0.0.0.0`), để không ai vào thẳng cổng của phần mềm mà bỏ qua lớp HTTPS.
+5. `NGAY_GIA_LAP` có đặt mà hệ thống **không** có dữ liệu mẫu thì giữ hành vi hiện có (đã cấm từ đợt 3); không thêm quy tắc mới.
+
+Khi bật: phần mềm coi giao thức bên ngoài luôn là `https`, không phụ thuộc lớp đứng trước có gửi `X-Forwarded-Proto` hay không: phép kiểm nguồn yêu cầu (`src/auth/middleware.ts`, `core-lead`) đòi `Origin` đúng bằng `https://<Host>` với `Host` thuộc `ALLOWED_HOSTS`. Lý do: ở chế độ này phần mềm chỉ nghe ở `127.0.0.1`, mọi yêu cầu đều đi qua lớp HTTPS; có đường hầm không gửi tiêu đề giao thức, khi đó cách so cũ (`req.protocol`) làm mọi lệnh ghi bị từ chối. Cookie phiên luôn có `Secure`; luôn gửi `Strict-Transport-Security: max-age=31536000` (không `includeSubDomains`, vì tên miền là tên con của cơ quan khác quản lý). Dòng đầu khi khởi động ghi: `Chế độ Internet: bật. Tên miền cho phép: <danh sách>.`
+
+Không bật thì mọi thứ như đợt 6 (chạy trong mạng nội bộ, máy cá nhân dùng thử).
+
+### 22.3. Gia cố mã
+
+1. **Giới hạn số lần gọi chung** (`backend`, `src/api/middleware/rate-limit.ts`, `src/api/app.ts`). Trả `429 RATE_LIMITED`, có `Retry-After`, câu "Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại."
+   - Theo địa chỉ mạng, trước khi xét đăng nhập, cho mọi `/api/*`: `API_GIOI_HAN_IP`, mặc định 3.000 yêu cầu mỗi 5 phút. Để rộng vì nhiều đơn vị có thể đi chung một địa chỉ mạng; mục đích chỉ là chặn dội yêu cầu.
+   - Theo tài khoản, sau khi đăng nhập: `API_GIOI_HAN_TAI_KHOAN`, mặc định 600 yêu cầu mỗi 5 phút.
+   - Sáu đường dẫn tổng hợp (INFO-87): theo tài khoản, 120 yêu cầu mỗi 5 phút, không cấu hình.
+   - Giá trị `0` là tắt giới hạn đó (bộ test dùng). Giới hạn của sáu đường dẫn tổng hợp tắt cùng khi `API_GIOI_HAN_TAI_KHOAN=0`. `.env.example` ghi rõ không nên tắt ở bản chạy thật.
+   - Các giới hạn đã có (đăng nhập, tệp Excel, xuất tệp, sao lưu) giữ nguyên.
+2. **Đăng nhập sai theo địa chỉ mạng** (`backend`, cùng tệp): thêm giới hạn chỉ đếm lần **thất bại**: `LOGIN_SAI_GIOI_HAN_IP`, mặc định 100 lần sai mỗi 15 phút cho một địa chỉ mạng; vượt thì địa chỉ đó nhận `429` cho đăng nhập đến hết cửa sổ. Quy tắc của đặc tả (sai 5 lần khóa tài khoản 15 phút) **giữ nguyên**. Lý do thêm: trên Internet, người ngoài có thể cố tình nhập sai để làm tạm khóa tài khoản của các đơn vị; giới hạn này làm một địa chỉ mạng chỉ khóa được nhiều nhất khoảng 20 tài khoản mỗi 15 phút (đặt 100 chứ không 30 vì vượt mức thì cả người gõ đúng mật khẩu từ địa chỉ đó cũng bị chặn tới 15 phút, mà nhiều đơn vị có thể đi chung một địa chỉ mạng; lượt bị chặn `429` không vào nhật ký), và nhật ký "tạm khóa" đã ghi địa chỉ mạng để Quản trị nhờ bộ phận CNTT chặn.
+   - **Đánh đổi vẫn giữ (báo người dùng và ghi trong hướng dẫn C):** thông báo tạm khóa cho biết tên đăng nhập có tồn tại (6.3 điểm 2); tên đăng nhập suy ra được từ tên đơn vị nên điều này không cho kẻ dò thêm gì. Không thêm mã xác nhận hình ảnh (không có dịch vụ ngoài; tự làm thì không an toàn hơn).
+3. **Tải tệp lên** (`backend`, `src/api/middleware/upload.ts`; INFO-31.2, 31.3): mỗi tài khoản một lượt tải cùng lúc (lượt thứ hai nhận `429`, giữ nguyên câu đã có từ đợt 2 "Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp."); lượt tải không nhận thêm dữ liệu trong 30 giây thì ngắt; lượt bị từ chối sớm thì trả lời kèm `Connection: close` rồi đóng kết nối, không đọc bỏ hết thân. Thời gian tối đa cho một yêu cầu của máy chủ đặt 17 phút (để hạn 15 phút của lượt tải kịp trả câu báo trước khi kết nối bị cắt) để đường truyền chậm ở xã vẫn tải được tệp 20 MB; hạn hủy lượt tải trong `src/services/tep-service.ts` (`core-lead`) cũng nâng từ 5 lên 15 phút, câu báo sửa theo. Số lượt tải PDF cùng lúc của cả hệ thống nâng từ 4 lên 20 và cấu hình được (`TEP_TAI_CUNG_LUC`, 1 đến 200), vì mỗi lượt nay có thể kéo dài 15 phút. Mọi tuyến nhận thân lớn đều qua cùng một lớp chặn (kể cả `PUT /minh-chung/:id/tep`). Lượt tải đứng im 30 giây nhận `400 FILE_INVALID`, câu "Đường truyền ngừng quá 30 giây nên đã hủy lượt tải. Kiểm tra mạng rồi tải lại."
+4. **Không cho máy tìm kiếm ghi nhận** (`backend`: header `X-Robots-Tag: noindex, nofollow, noarchive` cho mọi phản hồi; `GET /robots.txt` trả `User-agent: *` và `Disallow: /`. `frontend`: thẻ `<meta name="robots" content="noindex, nofollow">` trong trang gốc). Hệ thống không có trang công khai; trang đăng nhập cũng không nên hiện trên máy tìm kiếm.
+5. **Trang gốc khi bị giới hạn** (`frontend`): mã `429` không tự gọi lại; hiện đúng câu máy chủ trả ở dải thông báo của trang; nút gửi mở lại sau khi báo lỗi.
+6. **Số trong câu báo lỗi còn sót** (INFO-104 phần còn lại; `backend` cho `src/models/schemas/{tai-san,viec,validate}.ts`, `core-lead` cho `src/core/{viec,bao-cao}.ts`): "1000", "5000" viết thành "1.000", "5.000" qua hàm hiện số sẵn có.
+7. **Quét mã độc tệp tải lên: không làm trong phần mềm.** Tệp chỉ nhận PDF (kiểm chữ ký tệp), tối đa 20 MB, lưu ngoài thư mục công khai, tải về qua kiểm quyền và luôn ở dạng tệp đính kèm. Phần mềm diệt vi-rút do người quản máy chủ đặt quét thẳng thư mục kho tệp. Việc phải kiểm: tệp bị phần mềm diệt vi-rút xóa hay cách ly thì người tải nhận câu báo rõ ràng (không lỗi 500), và trang Sao lưu báo "thiếu tệp" đúng như đợt 6.
+8. **Danh sách mục của chính đơn vị ở mức trần** (INFO-80): không sửa mã. Lớp HTTPS nén phản hồi (Caddy `encode`), 7 đến 8 MB JSON còn dưới 1 MB trên đường truyền. Ghi là chấp nhận; đo lại ở 22.5.
+9. **Giờ:** máy chủ thuê thường chạy giờ UTC. Phần mềm tính ngày theo UTC+7 cố định (`src/core/thoi-gian.ts`), không phụ thuộc múi giờ của máy. `security-qa` thêm test chạy với `TZ=UTC` và `TZ=America/Los_Angeles` cho: hôm nay, hạn nộp, giờ sao lưu tự động, giờ ghi trong tên tệp.
+
+### 22.4. Tệp cài cho máy chủ (`backend`, thư mục mới `scripts/may-chu/`)
+
+1. `cai-may-chu.sh` (chỉ Ubuntu 24.04, bản `amd64` và `arm64`; máy khác thì dừng và nói rõ; chạy bằng `sudo`; chạy lại nhiều lần không hỏng): tạo vùng nhớ tráo 2 GB nếu máy dưới 2 GB RAM; cài Node.js 22 từ `nodejs.org` (kiểm mã băm theo `SHASUMS256.txt`) nếu máy chưa có Node 22; tạo người dùng hệ thống `nq04` không có quyền đăng nhập; đặt mã ở `/opt/nq04`; `npm ci`, dựng, chạy lệnh cài đặt có sẵn (hỏi mật khẩu `quantri` trên màn hình, không ghi ra tệp hay nhật ký); hỏi tên miền rồi ghi `.env` (chế độ Internet bật, `ALLOWED_HOSTS`, `TRUST_PROXY=1`, `HOST=127.0.0.1`), quyền `600`, chủ `nq04`; cài dịch vụ `nq04.service`; cài Caddy bằng `apt-get install caddy` từ kho gói của chính Ubuntu 24.04 (bản 2.6.2, nhận bản vá theo Ubuntu; không thêm kho gói ngoài); ghi `/etc/caddy/Caddyfile` (giữ bản cũ thành tệp `.truoc-nq04` nếu có); mở cổng 80 và 443 ở tường lửa của máy nếu đang có `ufw` hoặc `iptables` chặn. Mọi câu in ra bằng tiếng Việt. Không có mật khẩu hay khóa nào trong tệp. Tệp cài lấy mã từ chính thư mục đã giải nén chứa nó (gói giao có thêm bản `.tar.gz` cho máy chủ, vì Ubuntu có sẵn `tar`). Có **chế độ thử** (`THU=1 GOC=<thư mục>`): mọi đường dẫn hệ thống đặt dưới `GOC`, các bước đụng vào máy (tạo người dùng, systemd, tường lửa, vùng nhớ tráo, `apt-get install`) chỉ in ra chứ không làm; các bước còn lại (tải và kiểm Node, chép mã, `npm ci`, dựng, ghi `.env`, ghi `Caddyfile`, ghi tệp dịch vụ) làm thật. Chế độ thử là để kiểm trong máy thử, không ghi vào hướng dẫn cho người dùng.
+2. `nq04.service`: chạy bằng người dùng `nq04`, tự chạy lại khi hỏng và khi máy khởi động; `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=full`, `ProtectHome=yes`. Việc "chỉ được ghi vào `du-lieu` và thư mục sao lưu" làm bằng **quyền tệp** chứ không bằng tùy chọn của systemd (máy thử không có systemd để kiểm, quyền tệp thì kiểm được): mã ở `/opt/nq04` thuộc `root`, người dùng `nq04` chỉ đọc; `du-lieu`, thư mục sao lưu và `.env` thuộc `nq04`. `backend` soát mọi chỗ phần mềm ghi tệp lúc chạy đều nằm trong `du-lieu` hoặc thư mục sao lưu; có chỗ nào khác thì báo Leader.
+3. `Caddyfile.mau`: một khối cho tên miền; `encode zstd gzip`; `request_body { max_size 25MB }`; `reverse_proxy 127.0.0.1:<cổng>` với `transport http { keepalive off }` (máy chủ Node đóng kết nối rảnh sau 5 giây; tắt dùng lại kết nối để không có lỗi 502 lẻ tẻ khi gửi biểu sau lúc nghỉ); không ghi nhật ký truy cập chứa cookie.
+4. `cap-nhat-may-chu.sh`: dừng dịch vụ, sao lưu (lệnh có sẵn), thay mã (giữ `du-lieu`, thư mục sao lưu, `.env`), `npm ci`, dựng, cập nhật cơ sở dữ liệu (lệnh có sẵn), chạy lại dịch vụ, tự gọi trang trạng thái để báo "đã chạy lại".
+5. `sao-luu`, `phuc-hoi`, `dat-lai-quan-tri`, `du-lieu-mau` trên máy chủ: gọi qua `lenh.sh` (điểm 8), không gõ `npm run …` trực tiếp. Phục hồi vẫn đòi dừng dịch vụ trước (21.7); `lenh.sh` tự làm việc đó.
+6. Windows (cách B): `tu-khoi-dong.bat` tạo một việc hẹn giờ của Windows chạy `chay.bat` **khi người dùng đăng nhập Windows** (không phải khi bật máy: chạy lúc bật máy thì cửa sổ bị ẩn, người dùng không đóng được, mà phục hồi lại đòi đóng `chay.bat`); `go-tu-khoi-dong.bat` gỡ việc đó. Hướng dẫn B ghi rõ: máy khởi động lại thì phải có người đăng nhập Windows hệ thống mới chạy lại. **Chưa ai thử trên Windows thật** (như mọi tệp `.bat` từ đợt 1).
+7. `cap-nhat-may-chu.sh` thay cả thư mục mã, không chép đè (bài học D8-05): dựng bản mới ở `/opt/nq04.moi`, dừng dịch vụ, sao lưu, chuyển `du-lieu`, thư mục sao lưu, `.env` sang, giữ bản cũ ở `/opt/nq04.truoc-<ngày-giờ>` (tối đa 2 bản), cập nhật cơ sở dữ liệu, chạy lại; hỏng ở bước nào thì in rõ trạng thái và cách lùi.
+8. `lenh.sh`: MỘT cách gọi lệnh hằng ngày trên máy chủ cho người không rành kỹ thuật: `sudo bash /opt/nq04/scripts/may-chu/lenh.sh <việc>`, với `<việc>` là `sao-luu`, `phuc-hoi` (gõ thêm được tên bản), `dat-lai-quan-tri`, `du-lieu-mau`. Tệp tự lo người dùng `nq04`, thư mục, biến môi trường. `phuc-hoi` tự tắt rồi bật lại phần mềm; nếu hỏng sau khi đã bắt đầu thay dữ liệu thì ĐỂ TẮT và in câu bảo chụp màn hình gửi người hỗ trợ (để làm được, `scripts/phuc-hoi.ts` thoát mã 3 trong trường hợp đó). Hướng dẫn chỉ dùng cách gọi này.
+9. Khối "CÁCH LÙI VỀ BẢN CŨ" của `cap-nhat-may-chu.sh` in đúng giờ và tên bản sao lưu mà lệnh cập nhật vừa làm (bản đó mang nhãn "Chạy lệnh trên máy chủ"; bản "Trước khi cập nhật phần mềm" chỉ có khi cấu trúc dữ liệu thật sự đổi), để người đọc không phải tự tìm nhãn.
+10. Lệnh hỏi mật khẩu `quantri` lúc cài chạy qua `runuser`: đã thử trên bàn phím giả với một người dùng không phải root (hỏi không hiện chữ, đặt được). Chưa thử qua `sudo` từ phiên SSH thật và với người dùng `nq04`.
+
+### 22.5. Kiểm trong máy thử (`security-qa`)
+
+1. Lấy Caddy đúng bản của Ubuntu 24.04 (`apt-get download caddy`, giải nén bằng `dpkg-deb -x` vào thư mục tạm, không cài vào máy), chạy với `Caddyfile.mau` (cổng cao, `tls internal`), phần mềm ở chế độ Internet: làm đủ điều kiện đạt 1 và 2. Leader đã thử trước: máy thử tải được gói này và tệp cấu hình ở 22.4 điểm 3 hợp lệ với bản 2.6.2; trang phát hành của Caddy ở GitHub thì máy thử không vào được.
+2. Giới hạn 22.3 điểm 1, 2, 3: test tự động cho từng ngưỡng, cả trường hợp nhiều tài khoản chung một địa chỉ mạng không khóa lẫn nhau ở mức dùng thường (192 đơn vị, mỗi đơn vị mở trang báo cáo và lưu nháp).
+3. Gửi biểu sau khi để kết nối rảnh 10 giây, 100 lượt: không có lỗi 502.
+4. Đo qua Caddy: danh sách mục ở mức trần (INFO-80) nặng bao nhiêu sau nén; Tổng quan ở 192 đơn vị × 4 quý (INFO-79).
+5. `cai-may-chu.sh`: chạy `bash -n`, `shellcheck` nếu có; chạy thật trong một thư mục gốc giả những bước làm được (tải và kiểm Node, tải và kiểm Caddy, ghi `.env`, dựng); `systemd-analyze verify nq04.service` nếu có. Ghi rõ bước nào chưa chạy thật.
+6. Rà chuỗi lộ thông tin: phản hồi lỗi không lộ đường dẫn máy chủ, phiên bản; `/api/he-thong/trang-thai` (công khai) chỉ trả những gì trang đăng nhập cần.
+7. `npm audit`, toàn bộ `npm test`, `typecheck`, `build`.
+
+### 22.6. Hướng dẫn (`ops-docs`, thư mục mới `docs/dua-len-internet/`)
+
+Tiếng Việt, từng bước, cho người không rành kỹ thuật (trừ bản C phần dành cho cán bộ CNTT). Mỗi bản ghi rõ ngày viết và câu "Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm." Không ghi mật khẩu, khóa. Không ghi tên thật của đơn vị nào ngoài tên Ban.
+
+1. `00-chon-cach-nao.md`: một trang so ba cách, ai làm được gì, mất bao lâu, rủi ro gì.
+2. `A-may-chu-thue-mien-phi.md`: đăng ký máy chủ ảo miễn phí, tạo máy Ubuntu, mở cổng 80 và 443 ở trang quản lý của nhà cung cấp, lấy tên miền miễn phí trỏ về máy, đưa gói phần mềm lên, chạy `cai-may-chu.sh`, nạp dữ liệu mẫu, mở thử từ điện thoại, cập nhật, sao lưu và chép bản sao lưu về máy của Ban, tắt và xóa máy khi thử xong.
+3. `B-may-cua-ban-qua-duong-ham.md`: cài như hướng dẫn cài đặt có sẵn, bật chế độ Internet, cài đường hầm, lấy địa chỉ HTTPS, tự khởi động cùng máy, tắt đường hầm khi thử xong.
+4. `C-van-phong-tinh-uy.md`: phần đầu một trang cho lãnh đạo Ban (cần xin gì, ai làm gì); phần sau cho cán bộ CNTT: yêu cầu máy, sơ đồ, cổng, yêu cầu với lớp HTTPS đứng trước (chuyển `Host`, `X-Forwarded-For`, `X-Forwarded-Proto`; thân yêu cầu tới 25 MB; chờ tới 15 phút cho tải tệp; không lưu đệm), biến cấu hình, sao lưu, nhật ký, cập nhật, tóm tắt bảo mật và các điểm đánh đổi đang giữ, cách cài khi máy chủ không ra được Internet (nêu là việc phải bàn, chưa làm gói cài không cần mạng).
+5. `cau-hoi-gui-bo-phan-cntt.md`: danh sách câu hỏi anh mang đi hỏi, mỗi câu kèm một dòng "hỏi để làm gì".
+6. `truoc-khi-chay-chinh-thuc.md`: danh sách kiểm trước khi nhập số liệu thật (HTTPS, ý kiến bộ phận CNTT, xóa dữ liệu mẫu, đổi mật khẩu `quantri`, sao lưu ra ngoài máy, thử phục hồi, phân công người trực).
+7. Sửa `README.md`, `docs/HUONG-DAN-CAI-DAT.md` (trỏ sang thư mục mới), `.env.example` (lời chú các biến mới).
+
+### 22.7. Phân công
+
+| Agent | Việc |
+|---|---|
+| `backend` | 22.2; 22.3 điểm 1, 2, 3, 4 (phần máy chủ), 6 (phần của mình); 22.4 |
+| `core-lead` | 22.3 điểm 6 (phần của mình); xác nhận nhật ký "tạm khóa" có địa chỉ mạng |
+| `frontend` | 22.3 điểm 4 (thẻ `meta`), 5 |
+| `ui-layout` | Rà dải thông báo `429` theo `GIAO-DIEN.md`; không có trang mới |
+| `ops-docs` | 22.6 |
+| `security-qa` | 22.5; viết phần đợt 7 trong `AUDIT.md` |
+
+### 22.8. Chưa kiểm được trong đợt này (báo người dùng)
+
+Máy chủ thuê thật; tên miền thật và chứng chỉ thật; đường hầm thật; Windows thật; mạng của Văn phòng Tỉnh ủy; tốc độ đường truyền ở xã; tấn công dội yêu cầu cỡ lớn (cần lớp chắn của nhà mạng hoặc của bộ phận CNTT, phần mềm không tự chống được).
+
+### 22.9. Việc còn mở (Leader ghi ngày 30/12/2026)
+
+1. **Chưa đọc được trang chính thức của nhà cung cấp.** Mạng của phiên làm việc chặn trang tài liệu của nhà cung cấp máy chủ thuê, nhà cung cấp đường hầm, nhà cung cấp tên miền miễn phí và trang tài liệu Windows (cả công cụ đọc trang lẫn lệnh trong máy thử). Hướng dẫn A và B viết theo tóm tắt của công cụ tìm kiếm, mỗi chỗ như vậy ghi "chưa xác minh". Việc phải làm: khi người dùng có mặt, đề nghị cho phép đúng các tên máy đó (người dùng bấm duyệt); được thì đọc lại trang chính thức và gỡ dần các dấu "chưa xác minh"; không được thì giữ nguyên các dấu đó và nói rõ trong báo cáo.
+2. **Cách B và địa chỉ mạng thật.** Chưa biết đường hầm có chuyển địa chỉ mạng thật của người dùng cho phần mềm phía sau không. Nếu không: mọi người dùng hiện ra chung một địa chỉ, hai giới hạn theo địa chỉ mạng (22.3 điểm 1 và 2) sẽ tính gộp mọi người, và cột "Địa chỉ mạng" của nhật ký chỉ ghi `127.0.0.1`. Khi đó giữ `TRUST_PROXY=1`, đặt `API_GIOI_HAN_IP=0` và `LOGIN_SAI_GIOI_HAN_IP=0` (giới hạn theo tài khoản và quy tắc sai 5 lần khóa 15 phút vẫn chạy); hướng dẫn B ghi rõ điểm yếu này và cách kiểm bằng điện thoại. Chốt khi người dùng thử thật.
+
+### 22.10. Bổ sung của Leader trong lúc thực thi
+
+1. **Tên miền thật dự kiến không ghi vào mã hay tài liệu.** Kho mã là kho công khai và hệ thống không có trang xem công khai. Mọi chỗ cần ví dụ dùng `nq04.vi-du.vn`; tờ câu hỏi gửi bộ phận CNTT để chỗ trống cho người gửi tự điền. `security-qa` thêm phép quét canh điều này.
+2. **`TRUST_PROXY=0` ở chế độ Internet luôn bị từ chối** (không có ngoại lệ "đã tắt giới hạn theo địa chỉ"). `core-lead` đã thử: với phép kiểm nguồn mới, lệnh ghi qua được cả khi lớp đứng trước không gửi tiêu đề giao thức; `Origin` kiểu `http`, tên miền khác, `Origin: null` đều bị từ chối; thiếu `Origin` thì xét `Sec-Fetch-Site` và vẫn đòi mã CSRF như cũ.
+3. **Đăng nhập sai theo địa chỉ mạng: 100, không phải 30.** Vượt mức thì cả người gõ đúng mật khẩu từ địa chỉ đó cũng bị chặn tới 15 phút; ngày đầu nhiều đơn vị gõ mật khẩu tạm và có thể đi chung một địa chỉ. Lượt bị chặn `429` không vào nhật ký (số dòng nhật ký thấp hơn số lần thử thật); nhật ký "tạm khóa" có cột "Địa chỉ mạng".
+4. **Tải tệp:** cả hệ thống nhận 20 lượt cùng lúc (`TEP_TAI_CUNG_LUC`, 1 đến 200; trước là hằng 4), vì mỗi lượt nay có thể kéo dài 15 phút. `core-lead` đo: 20 lượt 19 MB cùng lúc làm bộ nhớ tiến trình tăng nhiều nhất khoảng 30 MB, tệp tạm dọn sạch cả khi xong lẫn khi bị ngắt; lúc cao điểm thư mục tạm chiếm tới 400 MB đĩa (đặt 200 thì tới 4 GB, ghi cạnh biến). Hết hạn 15 phút thì máy chủ trả câu báo rồi mới đóng kết nối (trước đây cắt luôn, người dùng không nhận được câu nào); máy chủ cho một yêu cầu tối đa 17 phút. Mọi tuyến nhận tệp (bốn tuyến PDF, hai tuyến Excel) đều qua cùng lớp chặn.
+5. **Lệnh nạp dữ liệu mẫu trên máy chủ:** giữ trong `lenh.sh` vì cách A và B là bản thử. Lệnh tự từ chối khi hệ thống đã có đơn vị thật (câu có sẵn từ đợt 2); máy mới còn trống thì câu này không chặn được, nên hướng dẫn C và danh sách "trước khi chạy chính thức" ghi: bản chính không chạy lệnh này, không đặt `NGAY_GIA_LAP`; còn dòng "Số liệu minh họa" là chưa phải bản chính.
+6. **Thứ tự đưa vào kho:** phần `backend`, `core-lead`, `frontend` của đợt 7 làm trên một bản sao tách từ commit `c361a89` trong lúc đợt 6 chờ kiểm toán, rồi gộp vào kho sau khi đợt 6 chốt (`ce1f294`). Từ `c361a89` đến `ce1f294` kho chỉ đổi tệp kiểu dáng, hai thành phần hiển thị, tài liệu và test, không trùng tệp nào của đợt 7.
+7. **Việc của `ui-layout` trong đợt này** ngoài rà dải thông báo `429`: bốn ghi nhận để lại từ đợt 6 (INFO-114 đến INFO-117, xem 21.14 điểm 16).
+8. **Test đổi vì đợt 7** (`security-qa`): `tests/setup/moi-truong.ts` đặt `API_GIOI_HAN_IP`, `API_GIOI_HAN_TAI_KHOAN`, `LOGIN_SAI_GIOI_HAN_IP` bằng `0`, để trống `CHAY_TREN_INTERNET`, xóa `TEP_TAI_CUNG_LUC`; mỗi giới hạn có test riêng bật lại đúng ngưỡng. Test đòi `/robots.txt` trả 404, test "tối đa bốn tệp một lúc", test ghim câu "1000", ba test quét tệp tĩnh (tệp `.sh`, `.service`, `.mau` và các biến mới của `.env.example`) sửa theo thiết kế này.

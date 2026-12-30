@@ -54,7 +54,7 @@ export function createApiRouter(nc: NguCanhUngDung): Router {
   r.post('/quan-tri/phieu-giao/:token/tai', tk, validate({ params: tokenParams }), quanTri.taiPhieu);
 
   const nds = requirePermission('nhap_danh_sach.thuc_hien');
-  r.post('/quan-tri/nhap-danh-sach/xem-truoc', nds, validate({ body: false }), nhanTepExcel, nhap.xemTruoc);
+  r.post('/quan-tri/nhap-danh-sach/xem-truoc', nds, validate({ body: false }), nc.chanTaiLen, nhanTepExcel, nhap.xemTruoc);
   r.get('/quan-tri/nhap-danh-sach/:id', nds, validate({ params: loParams }), nhap.lay);
   r.post('/quan-tri/nhap-danh-sach/:id/thuc-hien', nds, validate({ params: loParams }), nhap.thucHien);
   r.post('/quan-tri/nhap-danh-sach/:id/huy', nds, validate({ params: loParams }), nhap.huy);

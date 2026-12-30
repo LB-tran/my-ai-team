@@ -14,13 +14,15 @@ import type { Db, Tx } from './giao-dich';
 const MB = 1024 * 1024;
 export const TEP_TOI_DA = 20 * MB;
 const TEP_TOI_THIEU = 100;
-const THOI_GIAN_TOI_DA = 5 * PHUT;
-const SO_LUOT_TOI_DA = 4;
+/** Đường truyền chậm ở xã vẫn phải tải được tệp 20 MB (mục 22.3). */
+const THOI_GIAN_TOI_DA = 15 * PHUT;
+const SO_LUOT_MAC_DINH = 20;
 const TEN_GOC_TOI_DA = 150;
 const DAU_PDF = '%PDF-';
 const CUOI_PDF = '%%EOF';
 const DOAN_CUOI = 1024;
 
+const QUA_GIO = 'Tải tệp quá 15 phút chưa xong nên đã hủy. Kiểm tra mạng rồi tải lại.';
 const QUA_LON = 'Tệp vượt quá 20 MB.';
 const KHONG_PHAI_PDF =
   'Tệp này không phải PDF hợp lệ. Mở tệp rồi lưu hoặc in lại thành PDF, sau đó tải lên lại.';
@@ -55,7 +57,12 @@ interface TepDaKiem {
   bam: string;
 }
 
-export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP' | 'TEP_MOI_DON_VI_MB' | 'TEP_TONG_GB'>) {
+export function taoTepService(
+  db: Db,
+  cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP' | 'TEP_MOI_DON_VI_MB' | 'TEP_TONG_GB'>,
+  /** Số lượt tải lên cùng lúc của cả hệ thống. Đường truyền chậm giữ một lượt tới 15 phút nên không để quá thấp. */
+  soLuotTaiCungLuc = SO_LUOT_MAC_DINH,
+) {
   const goc = cauHinh.THU_MUC_TEP;
   const thuMucTam = path.join(goc, 'tam');
   /** Tài khoản đang có một lượt tải lên. */
@@ -76,11 +83,10 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
 
   /** Ghi thân yêu cầu vào tệp tạm, vừa ghi vừa đếm, băm và kiểm. Không đạt thì ném lỗi; người gọi xóa tệp tạm. */
   async function ghiTam(luong: Readable, tam: string): Promise<{ kichThuoc: number; bam: string }> {
-    // Quá giờ thì hủy hẳn kết nối: phía gửi đang treo, chờ thêm chỉ giữ chỗ của người khác.
-    const henGio = setTimeout(
-      () => luong.destroy(fileInvalid('Tải tệp quá 5 phút chưa xong nên đã hủy. Kiểm tra mạng rồi tải lại.')),
-      THOI_GIAN_TOI_DA,
-    );
+    // Quá giờ mà dữ liệu còn tới thì từ chối ở vòng đọc bên dưới, để người gửi nhận được câu báo. Phía gửi treo hẳn thì
+    // chốt cuối là hủy kết nối: chờ thêm chỉ giữ chỗ của người khác.
+    const hanCuoi = performance.now() + THOI_GIAN_TOI_DA;
+    const henGio = setTimeout(() => luong.destroy(fileInvalid(QUA_GIO)), THOI_GIAN_TOI_DA + PHUT);
     const tep = await open(tam, 'wx', 0o600).catch((e: unknown) => {
       clearTimeout(henGio);
       throw e;
@@ -95,6 +101,7 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
         const khoi = x as Buffer;
         kichThuoc += khoi.length;
         if (kichThuoc > TEP_TOI_DA) throw payloadTooLarge(QUA_LON);
+        if (performance.now() > hanCuoi) throw fileInvalid(QUA_GIO);
         if (dau.length < DAU_PDF.length) {
           dau = Buffer.concat([dau, khoi.subarray(0, DAU_PDF.length - dau.length)]);
           if (!DAU_PDF.startsWith(dau.toString('latin1'))) throw fileInvalid(KHONG_PHAI_PDF);
@@ -131,7 +138,7 @@ export function taoTepService(db: Db, cauHinh: Pick<CauHinhXacThuc, 'THU_MUC_TEP
     cauHetCho = DON_VI_DAY,
   ): Promise<T> {
     if (dangTai.has(nguoi.taiKhoanId)) throw rateLimited('Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp.');
-    if (dangTai.size >= SO_LUOT_TOI_DA) {
+    if (dangTai.size >= soLuotTaiCungLuc) {
       throw rateLimited('Hệ thống đang nhận nhiều tệp cùng lúc. Chờ ít phút rồi tải lại.');
     }
     dangTai.add(nguoi.taiKhoanId);

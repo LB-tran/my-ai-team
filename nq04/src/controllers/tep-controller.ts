@@ -33,14 +33,9 @@ function tepGuiLen(req: Request): TepGuiLen {
   };
 }
 
-/** Bị từ chối giữa chừng: đọc bỏ phần còn lại để phía gửi nhận được câu báo và kết nối không bị treo. */
-export async function nhanTep<T>(req: Request, viec: (vao: TepGuiLen) => Promise<T>): Promise<T> {
-  try {
-    return await viec(tepGuiLen(req));
-  } catch (e) {
-    if (!req.readableEnded && !req.destroyed) req.resume();
-    throw e;
-  }
+/** Bị từ chối giữa chừng thì errorHandler trả câu báo rồi đóng kết nối (INFO-31.3). */
+export function nhanTep<T>(req: Request, viec: (vao: TepGuiLen) => Promise<T>): Promise<T> {
+  return viec(tepGuiLen(req));
 }
 
 /** encodeURIComponent bỏ sót ' ( ) * mà filename* không cho phép. */

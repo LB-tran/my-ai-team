@@ -41,7 +41,7 @@ export function ganTuyenDot4(r: Router, nc: NguCanhUngDung, xuatTep: ChanXuatTep
   r.post(goc, cm, validate({ body: taoTaiSanBody }), ts.tao);
   r.put(`${goc}/khong-co`, cm, validate({ body: khongCoBody }), ts.datKhongCo);
   r.get(`${goc}/tep-mau`, cm, chiNhanGet, validate(), ts.tepMau);
-  r.post(`${goc}/nhap/xem-truoc`, cm, validate({ body: false }), gioiHanTepExcel(), nhanTepExcelDanhMuc, ts.xemTruoc);
+  r.post(`${goc}/nhap/xem-truoc`, cm, validate({ body: false }), gioiHanTepExcel(), nc.chanTaiLen, nhanTepExcelDanhMuc, ts.xemTruoc);
   r.get(`${goc}/nhap/:loId`, cm, validate({ params: loNhapParams }), ts.layLo);
   r.post(`${goc}/nhap/:loId/thuc-hien`, cm, validate({ params: loNhapParams }), ts.thucHien);
   r.delete(`${goc}/nhap/:loId`, cm, validate({ params: loNhapParams }), ts.huyLo);

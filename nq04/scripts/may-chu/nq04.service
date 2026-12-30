@@ -1,0 +1,25 @@
+# Dịch vụ chạy hệ thống theo dõi NQ 04 và CTr 27 (ARCHITECTURE.md mục 22.4). cai-may-chu.sh chép vào /etc/systemd/system.
+[Unit]
+Description=He thong theo doi NQ 04 va CTr 27
+After=network-online.target
+Wants=network-online.target
+# Cấu hình sai thì dừng hẳn sau vài lần, không chạy lại mãi.
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+User=nq04
+Group=nq04
+WorkingDirectory=/opt/nq04
+ExecStart=/usr/local/bin/node /opt/nq04/dist/server/index.js
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

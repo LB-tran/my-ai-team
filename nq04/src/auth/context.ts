@@ -18,7 +18,12 @@ export type CauHinhXacThuc = Pick<
   | 'TEP_MOI_DON_VI_MB'
   | 'TEP_TONG_GB'
   | 'NGAY_GIA_LAP'
->;
+> &
+  /** Không có là tắt: các lệnh trên máy chủ và test không cần khai. */
+  Partial<Pick<Env, 'CHAY_TREN_INTERNET'>> & {
+    /** Không có thì dùng mặc định của tep-service. */
+    TEP_TAI_CUNG_LUC?: number;
+  };
 
 /** Lấy từ CSDL ở mỗi yêu cầu, không bao giờ từ dữ liệu trình duyệt gửi lên. */
 export interface NguoiThucHien {

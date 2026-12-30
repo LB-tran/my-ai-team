@@ -171,7 +171,7 @@ export function kiemLuuBaoCao(
   const gon = (path: string, s: string | null, toiDa: number, motDong = false): string | null => {
     const chu = chuanHoaDoanVan(s ?? '');
     const ket = (motDong ? chuanHoaTen(chu) : chu) || null;
-    if (ket !== null && ket.length > toiDa) loi.push({ path, message: `Chỉ viết tối đa ${toiDa} ký tự.` });
+    if (ket !== null && ket.length > toiDa) loi.push({ path, message: `Chỉ viết tối đa ${hienSo(toiDa)} ký tự.` });
     return ket;
   };
 
