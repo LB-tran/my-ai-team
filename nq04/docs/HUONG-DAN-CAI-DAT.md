@@ -326,7 +326,7 @@ Từ bản đợt 6, máy có sao lưu tự động mỗi ngày và các lệnh 
 
 ## Phần 8. Cập nhật phiên bản mới
 
-Khi có bản mới, làm theo [Hướng dẫn cập nhật phần mềm](HUONG-DAN-CAP-NHAT.md) (từ bản đợt 2 lên đợt 3, và từ bản đợt 1 lên đợt 2). Tóm tắt:
+Khi có bản mới, làm theo [Hướng dẫn cập nhật phần mềm](HUONG-DAN-CAP-NHAT.md). Hướng dẫn đó có một phần cho mỗi lần cập nhật (từ bản đợt 1 đến bản mới nhất); đọc phần ứng với bản đang dùng. Tóm tắt:
 
 1. **Sao lưu** cả thư mục `du-lieu` (Phần 7).
 2. **Tắt hệ thống:** đóng cửa sổ `chay.bat` (Bước 9).

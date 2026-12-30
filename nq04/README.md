@@ -2,7 +2,7 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 6** (đang làm, chưa kiểm toán). Trạng thái kiểm toán: xem dòng đầu tệp `AUDIT.md`.
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 6**. Đợt 6 đã qua kiểm toán nội bộ của nhóm làm phần mềm (xem dòng đầu tệp `AUDIT.md`). Bản này **chưa được thử trên máy Windows thật** và **chưa phải bản chạy chính thức**.
 
 ## Đợt 6 có gì
 

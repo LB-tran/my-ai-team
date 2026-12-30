@@ -68,7 +68,7 @@ Nếu cài đặt dừng và báo lỗi, làm theo mục "Sự cố khi cập nh
 | `canbo_mau1` (Phòng 2) | Thanh mục có **Số liệu**, ngay sau **Chờ xác nhận**. Trang **Tổng quan** mở được |
 | `lanhdao_mau1` (Lãnh đạo Ban) | Thanh mục có **Số liệu**. Không có **Chờ xác nhận** |
 | `xa_mau01` (đơn vị) | Thanh mục **không** có **Số liệu**. Các mục cũ (**Việc của đơn vị**, **Số liệu nền**, **Dự án, nhà đất**, **Báo cáo quý**) vẫn có |
-| `quantri` | Thanh mục có **Sao lưu**. Mục **Quản trị** vẫn mở được. Trang **Sao lưu** có nút **Sao lưu ngay** và bảng **Các bản sao lưu** |
+| `quantri` | Mục **Quản trị** mở được, và khi mở ra có mục con **Sao lưu**. Trang **Sao lưu** có nút **Sao lưu ngay** và bảng **Các bản sao lưu** |
 
 Với tài khoản `quantri`, bấm **Sao lưu ngay** một lần để chắc chắn tự sao lưu mới hoạt động. Trang báo "Đã sao lưu xong. Bản mới nằm đầu bảng." là đúng.
 
@@ -138,7 +138,7 @@ Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi ch
 ### Bước 4. Chạy cài đặt
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
-2. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có, giữ nguyên.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
+2. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
 3. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
 
 ### Bước 5. Mở hệ thống và kiểm tra
@@ -213,7 +213,7 @@ Làm theo đúng thứ tự. Mục này dùng cho cả bản chính và bản th
 
 ### Bước 5. Chỉ trên bản thử: xóa dữ liệu mẫu đợt 3 và nạp lại
 
-Trình tự này đã chốt: xóa trong giao diện, đóng **chay.bat**, chạy **nap-du-lieu-mau.bat**, rồi mở lại **chay.bat**.
+Trình tự này: xóa trong giao diện, đóng **chay.bat**, chạy **nap-du-lieu-mau.bat**, rồi mở lại **chay.bat**.
 
 1. Bấm đúp **chay.bat** để mở hệ thống (cửa sổ có chữ `DANG CHAY HE THONG`). Đăng nhập `quantri`, bấm **Quản trị**, rồi bấm **Dữ liệu mẫu**, rồi bấm **Xóa toàn bộ dữ liệu mẫu**.
 2. Trong hộp, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp.
@@ -307,7 +307,7 @@ Làm như Bước 1 của Phần 1: đóng cửa sổ **chay.bat** và đợi ch
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
 2. Khi xong, cửa sổ hiện `CAI DAT XONG. Chay tep chay.bat de mo he thong.`. Bấm phím bất kỳ để đóng.
-3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có, giữ nguyên.` Đây là đúng. Không phải đặt lại mật khẩu `quantri`.
+3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không phải đặt lại mật khẩu `quantri`.
 
 Bước này thêm các bảng của báo cáo quý và tạo bốn kỳ quý năm 2027 ở trạng thái **chưa mở**. Quản trị mở từng kỳ khi cần (xem bản hướng dẫn thử đợt 3).
 
@@ -417,7 +417,7 @@ Nếu Windows hỏi "Có muốn thay thế thư mục `du-lieu`?", chọn **Bỏ
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**.
 2. Cửa sổ chạy lần lượt các bước: cài thư viện (cần mạng Internet), tạo mã kết nối cơ sở dữ liệu, **cập nhật cơ sở dữ liệu** (thêm các bảng của đợt 2), dựng giao diện, và bước tạo tài khoản quản trị.
-3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có, giữ nguyên.` Đây là đúng. **Không** phải đặt lại mật khẩu `quantri`.
+3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. **Không** phải đặt lại mật khẩu `quantri`.
 4. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
 
 Ghi chú: danh mục 79 nhiệm vụ được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.

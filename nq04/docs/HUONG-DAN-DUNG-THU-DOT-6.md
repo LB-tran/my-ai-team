@@ -260,9 +260,9 @@ Ghi chú: nếu quý I/2027 thay đổi số, đó là lỗi cần báo.
 - Nhập một tệp Excel thật có dòng lỗi chưa thử.
 - Hộp "Về mặc định" chưa xác nhận trên bản đo, chỉ mở hộp hỏi.
 
-## Phần D. Những điểm đã tự chọn, cần anh chị xem (các giả định đợt 6) (Leader đã chọn; người dùng đã đồng ý ngày 30/12/2026)
+## Phần D. Những điểm đã tự chọn, cần anh chị xem (các giả định đợt 6)
 
-Đây là các điều đã thống nhất, mô tả bằng lời thường.
+Đây là các điểm người làm phần mềm đã tự chọn khi chưa hỏi được ý anh chị. Riêng phần cuối của điểm 8 (đơn vị đã có báo cáo đã gửi hoặc đã xác nhận thì không đổi được việc có nhập số chung hay không và không đổi được biểu số riêng), anh chị đã đồng ý. Các điểm còn lại chờ anh chị xem; chưa đúng ý thì báo để sửa.
 
 1. Không thêm, xóa hay đổi tên 14 nhóm việc. Chỉ thêm, sửa và ẩn việc trong từng nhóm.
 2. Ẩn một ô số liệu hay một việc lặp lại: các quý đã kết thúc vẫn giữ nguyên. Từ quý đang diễn ra trở đi thì không còn.
