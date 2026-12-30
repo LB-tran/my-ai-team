@@ -82,11 +82,21 @@ export function BonSoTaiSan({
     { ma: "DA_CO_PHUONG_AN", nhan: "Đã có phương án", gia: daCoPhuongAn },
     { ma: "DA_XU_LY_XONG", nhan: "Đã xử lý xong", gia: xongXuLy },
   ];
+  /* Không có onLoc: bốn số chỉ đọc (không phải nút, không nhận tiêu điểm). */
+  const chiDoc = !onLoc;
   return (
     <section className="bon-so-ts" aria-label={tieu}>
       <h2 className="bon-so-ts__tieu">{tieu}</h2>
       <ul className="bon-so-ts__ds">
-        {so.map((s) => (
+        {so.map((s) =>
+          chiDoc ? (
+            <li key={s.ma}>
+              <div className="bon-so-ts__nut bon-so-ts__nut--chi-doc">
+                <span className="bon-so-ts__so">{s.gia === null ? "–" : soVi(s.gia)}</span>
+                <span className="bon-so-ts__nhan">{s.nhan}</span>
+              </div>
+            </li>
+          ) : (
           <li key={s.ma}>
             <button
               type="button"
@@ -98,7 +108,8 @@ export function BonSoTaiSan({
               <span className="bon-so-ts__nhan">{s.nhan}</span>
             </button>
           </li>
-        ))}
+          ),
+        )}
       </ul>
     </section>
   );
@@ -115,6 +126,8 @@ export interface DongTaiSanProps {
   daGop?: boolean;
   daBo?: boolean;
   gopVaoMa?: string | null;
+  /* Câu riêng, ví dụ "Phòng 2 đã gộp mục này vào DA-0002."; thay cho dòng "Đã gộp vào …" nếu có. */
+  ghiChuGop?: string | null;
   onMo?: () => void;
 }
 
@@ -131,7 +144,7 @@ export function DongTaiSan(p: DongTaiSanProps) {
         <div className="dong-ts__nhan">
           <NhanTinhTrangTaiSan tinhTrang={p.tinhTrang} quaHan={p.quaHan} daGop={p.daGop} daBo={p.daBo} />
         </div>
-        {p.gopVaoMa && <p className="dong-ts__han">Đã gộp vào {p.gopVaoMa}.</p>}
+        {p.ghiChuGop ? <p className="dong-ts__han">{p.ghiChuGop}</p> : p.gopVaoMa && <p className="dong-ts__han">Đã gộp vào {p.gopVaoMa}.</p>}
       </div>
       {p.onMo && <Nut onClick={p.onMo}>Mở mục</Nut>}
     </li>
@@ -146,6 +159,8 @@ export interface ChonDiaBanProps {
   tenTim: string;
   onTim: (chuoi: string) => void;
   toiDa?: number;
+  /* Địa bàn thêm vào khi gộp (diaBanThemKhiGop): hiện "(thêm khi gộp)", không có nút Gỡ. */
+  diaBanDoGop?: number[];
 }
 
 /* Bỏ dấu tiếng Việt để tìm (ví dụ "Ha Noi" tìm được "Hà Nội"). */
@@ -153,7 +168,7 @@ export function boDau(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLocaleLowerCase("vi");
 }
 
-export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa = 30 }: ChonDiaBanProps) {
+export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa = 30, diaBanDoGop = [] }: ChonDiaBanProps) {
   const sinh = useId();
   const [dangMo, setDangMo] = useState(false);
   const tim = boDau(tenTim.trim());
@@ -180,16 +195,25 @@ export function ChonDiaBan({ nhieu, tuyChon, chon, onDoi, tenTim, onTim, toiDa =
       <legend>Địa bàn (xã, phường), từ 1 đến {toiDa}</legend>
       {daChon.length > 0 && (
         <ul className="chon-dia-ban__chip" aria-label="Các xã, phường đã chọn">
-          {daChon.map((x) => (
-            <li key={x.id}>
-              <span>{x.ten}</span>
-              <Nut onClick={() => onDoi(chon.filter((c) => c !== x.id))} aria-label={`Gỡ ${x.ten}`}>
-                Gỡ
-              </Nut>
-            </li>
-          ))}
+          {daChon.map((x) => {
+            const doGop = diaBanDoGop.includes(x.id);
+            return (
+              <li key={x.id}>
+                <span>
+                  {x.ten}
+                  {doGop ? " (thêm khi gộp)" : ""}
+                </span>
+                {!doGop && (
+                  <Nut onClick={() => onDoi(chon.filter((c) => c !== x.id))} aria-label={`Gỡ ${x.ten}`}>
+                    Gỡ
+                  </Nut>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
+      {diaBanDoGop.length > 0 && <p className="chon-dia-ban__ghi-chu">Địa bàn thêm khi gộp chỉ bỏ được khi Phòng 2 hủy gộp.</p>}
       <OChu
         nhan="Tìm xã, phường"
         goiY="Gõ có dấu hoặc không dấu đều được."
@@ -244,12 +268,19 @@ export function KhoiDonViKhongCo({ loai, trangThai, onDoi }: KhoiDonViKhongCoPro
 
 export interface LichSuTaiSanProps {
   dong: { luc: string; nguoi: string; viec: string; tuTinhTrang?: string; denTinhTrang?: string; ghiChu?: string }[];
+  /* Tiền tố id (không trùng khi một trang có nhiều khối lịch sử); mặc định tự sinh. */
+  tienTo?: string;
+  /* Cấp tiêu đề "Lịch sử": 2, 3 hoặc 4 (mặc định 2). */
+  capTieuDe?: 2 | 3 | 4;
 }
 
-export function LichSuTaiSan({ dong }: LichSuTaiSanProps) {
+export function LichSuTaiSan({ dong, tienTo, capTieuDe = 2 }: LichSuTaiSanProps) {
+  const sinh = useId();
+  const id = `${tienTo ?? sinh}-lich-su`;
+  const Tieu = `h${capTieuDe}` as "h2" | "h3" | "h4";
   return (
-    <section className="lich-su-ts" aria-labelledby="lich-su-ts-tieu">
-      <h2 id="lich-su-ts-tieu">Lịch sử</h2>
+    <section className="lich-su-ts" aria-labelledby={`${id}-tieu`}>
+      <Tieu id={`${id}-tieu`}>Lịch sử</Tieu>
       {dong.length === 0 ? (
         <p className="bang-rong">Chưa có lịch sử.</p>
       ) : (
@@ -289,9 +320,11 @@ export interface BangXemTruocTaiSanProps {
   onThem: () => void;
   nhanNut: string;
   lyDoKhoa?: string;
+  /* Đang gửi lệnh thêm: nút mờ, chữ "Đang thêm…". */
+  dangThem?: boolean;
 }
 
-export function BangXemTruocTaiSan({ dong, tomTat, coLoi, onThem, nhanNut, lyDoKhoa }: BangXemTruocTaiSanProps) {
+export function BangXemTruocTaiSan({ dong, tomTat, coLoi, onThem, nhanNut, lyDoKhoa, dangThem = false }: BangXemTruocTaiSanProps) {
   return (
     <div className="xem-truoc-ts">
       <p className="xem-truoc-ts__tom-tat">{tomTat}</p>
@@ -313,8 +346,8 @@ export function BangXemTruocTaiSan({ dong, tomTat, coLoi, onThem, nhanNut, lyDoK
           },
         ]}
       />
-      <Nut bien="chinh" khoa={coLoi} lyDoKhoa={coLoi ? lyDoKhoa : undefined} onClick={onThem}>
-        {nhanNut}
+      <Nut bien="chinh" khoa={coLoi} lyDoKhoa={coLoi ? lyDoKhoa : undefined} dangXuLy={dangThem} onClick={onThem}>
+        {dangThem ? "Đang thêm…" : nhanNut}
       </Nut>
     </div>
   );
@@ -354,13 +387,20 @@ export function DongCoTheTrung({ a, b, onSoSanh }: { a: { ma: string; ten: strin
 
 export function KhoiMucDaGop({
   dong,
+  tienTo,
+  capTieuDe = 2,
 }: {
   dong: { ma: string; ten: string; donViKhai: string; noiDung: ReactNode; minhChung: ReactNode; lichSu: ReactNode }[];
+  tienTo?: string;
+  capTieuDe?: 2 | 3;
 }) {
+  const sinh = useId();
+  const id = `${tienTo ?? sinh}-da-gop`;
+  const Tieu = `h${capTieuDe}` as "h2" | "h3";
   if (dong.length === 0) return null;
   return (
-    <section className="khoi khoi-da-gop" aria-labelledby="da-gop-tieu">
-      <h2 id="da-gop-tieu">Mục đã gộp vào đây</h2>
+    <section className="khoi khoi-da-gop" aria-labelledby={`${id}-tieu`}>
+      <Tieu id={`${id}-tieu`}>Mục đã gộp vào đây</Tieu>
       {dong.map((d) => (
         <article className="da-gop-ts" key={d.ma}>
           <h3>
@@ -411,13 +451,17 @@ export interface SoSanhTaiSanProps {
   onGop?: () => void;
   onGiuRieng?: () => void;
   lyDoKhongGop?: string;
+  /* anTieuDe: true khi trang đã có tiêu đề "So sánh hai mục" (tránh hai lần). capTieuDe: cấp của tiêu đề trong thành phần. */
+  anTieuDe?: boolean;
+  capTieuDe?: 2 | 3;
 }
 
 export function SoSanhTaiSan(p: SoSanhTaiSanProps) {
   const sinh = useId();
+  const Tieu = `h${p.capTieuDe ?? 2}` as "h2" | "h3";
   return (
-    <section className="so-sanh-ts" aria-labelledby={`${sinh}-tieu`}>
-      <h2 id={`${sinh}-tieu`}>So sánh hai mục</h2>
+    <section className="so-sanh-ts" aria-labelledby={p.anTieuDe ? undefined : `${sinh}-tieu`} aria-label={p.anTieuDe ? "So sánh hai mục" : undefined}>
+      {!p.anTieuDe && <Tieu id={`${sinh}-tieu`}>So sánh hai mục</Tieu>}
       <div className="so-sanh-ts__tieu-cot" aria-hidden="true">
         <span>{p.tieuA}</span>
         <span>{p.tieuB}</span>

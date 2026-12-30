@@ -72,6 +72,17 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     });
   }, [duong, khoa]);
 
+  /** Máy chủ đã tự xóa bản nháp: chỉ quên nó ở trình duyệt, không gọi xóa, không gửi nốt. */
+  const quen = useCallback(() => {
+    clearTimeout(hen.current);
+    chuaGui.current = null;
+    daGui.current = null;
+    coTrenMayChu.current = false;
+    boNhoBanNhap(khoa);
+    setGioLuu(null);
+    setGioKhoiPhuc(null);
+  }, [khoa]);
+
   // Mở biểu: có bản nháp thì điền lại, trừ khi người dùng đã kịp gõ.
   const daDoc = useRef(false);
   useEffect(() => {
@@ -131,5 +142,5 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     [gui],
   );
 
-  return { gioLuu, gioKhoiPhuc, xoa, luuNgay };
+  return { gioLuu, gioKhoiPhuc, xoa, quen, luuNgay };
 }

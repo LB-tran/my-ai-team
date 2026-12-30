@@ -3,11 +3,16 @@ import type {
   BieuSoRieng,
   DauHieuBaoCao,
   DeNghiViec,
+  HanhDongTaiSan,
   LoaiDonVi,
   LoaiKy,
   LoaiMinhChung,
+  LoaiTaiSan,
   MaSoTuTinh,
+  PhuongAnXuLy,
   Quyen,
+  TinhTrangKhai,
+  TinhTrangTaiSan,
   TinhTrangViec,
   TrangThaiBaoCao,
   TrangThaiDong,
@@ -115,13 +120,54 @@ export const TEN_DAU_HIEU_BAO_CAO: Readonly<Record<DauHieuBaoCao, string>> = {
   NOP_SAU_HAN: 'Nộp sau hạn',
 };
 
+// ---------- Dự án, nhà đất (mục 19) ----------
+
+/** Đồng thời là chữ hợp lệ ở cột "Loại" của tệp Excel. */
+export const TEN_LOAI_TAI_SAN: Readonly<Record<LoaiTaiSan, string>> = {
+  NHA_DAT: 'Nhà, đất dôi dư',
+  DU_AN: 'Dự án, công trình tồn đọng',
+};
+
+/** Đồng thời là chữ hợp lệ ở cột "Phương án xử lý" của tệp Excel. */
+export const TEN_PHUONG_AN: Readonly<Record<PhuongAnXuLy, string>> = {
+  CHUA_CO: 'Chưa có phương án',
+  CHUYEN_CONG_NANG: 'Chuyển công năng',
+  DIEU_CHUYEN: 'Điều chuyển',
+  DAU_GIA_THANH_LY: 'Đấu giá, thanh lý',
+  KHAC: 'Phương án khác',
+};
+
+export const TEN_TINH_TRANG_TAI_SAN: Readonly<Record<TinhTrangTaiSan, string>> = {
+  CHUA_CO_PHUONG_AN: 'Chưa có phương án',
+  DA_CO_PHUONG_AN: 'Đã có phương án',
+  DA_XU_LY_XONG: 'Đã xử lý xong',
+};
+
+export const TEN_HANH_DONG_TAI_SAN: Readonly<Record<HanhDongTaiSan, string>> = {
+  TAO: 'Thêm mục',
+  SUA: 'Sửa nội dung',
+  DOI_TINH_TRANG: 'Đổi tình trạng',
+  BO: 'Bỏ mục',
+  KHOI_PHUC: 'Khôi phục mục',
+  GOP: 'Gộp mục',
+  HUY_GOP: 'Hủy gộp',
+  GIU_RIENG: 'Giữ riêng',
+  BO_GIU_RIENG: 'Bỏ quyết định giữ riêng',
+};
+
+export const TEN_TINH_TRANG_KHAI: Readonly<Record<TinhTrangKhai, string>> = {
+  CO_MUC: 'Đã khai',
+  KHONG_CO: 'Đơn vị không có',
+  CHUA_KHAI: 'Chưa khai',
+};
+
 /** "Số liệu nền đến 31/12/2026", "Quý I/2027". */
 export function tenKy(k: { loai: LoaiKy; nam: number; quy: number; denNgay: string }): string {
   if (k.loai === 'SO_LIEU_NEN') return `Số liệu nền đến ${hienNgay(k.denNgay)}`;
   return `Quý ${['I', 'II', 'III', 'IV'][k.quy - 1] ?? k.quy}/${k.nam}`;
 }
 
-/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8). */
+/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8, 19.3.11). */
 export const TEN_HANH_DONG = {
   'dang_nhap.thanh_cong': 'Đăng nhập',
   'dang_nhap.that_bai': 'Đăng nhập không thành công',
@@ -157,6 +203,12 @@ export const TEN_HANH_DONG = {
   'ky.sua_han': 'Sửa hạn nộp của kỳ báo cáo',
   'tep.tai_len': 'Tải tệp lên',
   'tep.xoa': 'Xóa tệp',
+  'tai_san.gop': 'Gộp hai mục dự án, nhà đất',
+  'tai_san.huy_gop': 'Hủy gộp mục dự án, nhà đất',
+  'tai_san.giu_rieng': 'Giữ riêng hai mục dự án, nhà đất',
+  'tai_san.bo_giu_rieng': 'Bỏ quyết định giữ riêng hai mục dự án, nhà đất',
+  'tai_san.nhap_excel': 'Nhập dự án, nhà đất từ Excel',
+  'tai_san.xuat_excel': 'Xuất Excel danh mục dự án, nhà đất',
   'quan_tri.khoi_tao': 'Tạo tài khoản quản trị trên máy chủ',
   'quan_tri.dat_lai_tu_may_chu': 'Đặt lại mật khẩu quản trị trên máy chủ',
 } as const satisfies Record<string, string>;

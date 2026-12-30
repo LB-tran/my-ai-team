@@ -414,5 +414,5 @@ Nếu không còn ai đăng nhập được quản trị:
 - **Chưa có sao lưu tự động.** Phải sao lưu thủ công theo Phần 7.
 - **Tệp PDF minh chứng** nằm trong thư mục `du-lieu\tep`, cùng với cơ sở dữ liệu. Vì vậy sao lưu và phục hồi phải làm với cả thư mục `du-lieu`.
 - **Danh mục 79 nhiệm vụ** được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.
-- **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md), [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md) và [Hướng dẫn tự thử đợt 3: báo cáo quý](HUONG-DAN-DUNG-THU-DOT-3.md).
+- **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md), [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md) và [Hướng dẫn tự thử đợt 3: báo cáo quý](HUONG-DAN-DUNG-THU-DOT-3.md) và [Hướng dẫn tự thử đợt 4: dự án, nhà đất](HUONG-DAN-DUNG-THU-DOT-4.md).
 - **Các phần việc còn lại** (kết quả từng quý, báo cáo quý, dự án và nhà đất, tổng hợp, biểu đồ, xuất Word và Excel, quản trị danh mục) sẽ có ở các đợt sau.

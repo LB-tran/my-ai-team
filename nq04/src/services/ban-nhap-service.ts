@@ -1,7 +1,8 @@
-// Nội dung đang nhập dở, tự lưu (ARCHITECTURE.md mục 17.3.10, 17.11.7). Máy chủ không hiểu nội dung, chỉ cất và trả lại
+// Nội dung đang nhập dở, tự lưu (ARCHITECTURE.md mục 17.3.10, 17.11.7, 19.12). Máy chủ không hiểu nội dung, chỉ cất và trả lại
 // cho đúng tài khoản đã gửi.
 import type { NguoiThucHien } from '@/auth/context';
-import { kyCuaKhoa, laKhoaBanNhap, nhiemVuCuaKhoa } from '@/core/ban-nhap';
+import { doiHoiQuyen } from '@/auth/context';
+import { kyCuaKhoa, laKhoaBanNhap, laKhoaTaiSanMoi, nhiemVuCuaKhoa, taiSanCuaKhoa } from '@/core/ban-nhap';
 import { fieldError, notFound, payloadTooLarge } from '@/core/errors';
 import type { BanNhap } from '@/core/kieu';
 import { coQuyen } from '@/core/permissions';
@@ -9,7 +10,7 @@ import { bayGio } from '@/core/thoi-gian';
 import type { Prisma } from '@/models/db';
 import { docPhamViDonVi } from './danh-muc-service';
 import { giaoDich } from './giao-dich';
-import type { Db } from './giao-dich';
+import type { Db, Tx } from './giao-dich';
 import { sangBanNhap } from './mappers';
 
 export const BAN_NHAP_TOI_DA_BYTE = 64 * 1024;
@@ -30,10 +31,23 @@ function kiemCay(v: unknown, tang: number): void {
   }
 }
 
+/** Mục phải của đơn vị người gọi và còn sửa được. Mọi trường hợp khác cùng một câu, để không lộ mục có tồn tại hay không. */
+async function doiHoiMucSuaDuoc(kho: Tx, id: number, nguoi: NguoiThucHien): Promise<void> {
+  const { donViId } = nguoi;
+  const co = donViId !== null && (await kho.mucTaiSan.count({ where: { id, donViId, boLuc: null, gopVaoId: null } })) > 0;
+  if (!co) throw notFound('Không tìm thấy mục này.');
+}
+
 export function taoBanNhapService(db: Db) {
-  /** Khóa đúng dạng, và việc (hoặc kỳ báo cáo quý) trong khóa phải là của đơn vị mình; ngoài phạm vi coi như không có. */
+  /** Khóa đúng dạng, và việc (kỳ báo cáo quý, mục dự án, nhà đất) trong khóa phải là của đơn vị mình; ngoài phạm vi coi như không có. */
   async function doiHoiKhoa(khoa: string, nguoi: NguoiThucHien): Promise<void> {
     if (!laKhoaBanNhap(khoa)) throw fieldError('khoa', 'Mã bản nháp không hợp lệ.');
+    const mucId = taiSanCuaKhoa(khoa);
+    if (mucId !== null || laKhoaTaiSanMoi(khoa)) {
+      doiHoiQuyen(nguoi, 'tai_san.cua_minh');
+      if (mucId !== null) await doiHoiMucSuaDuoc(db, mucId, nguoi);
+      return;
+    }
     const laDonVi = nguoi.donViId !== null && coQuyen(nguoi.quyen, 'viec.cua_minh');
     const kyId = kyCuaKhoa(khoa);
     if (kyId !== null) {
@@ -63,7 +77,10 @@ export function taoBanNhapService(db: Db) {
     if (Buffer.byteLength(JSON.stringify(duLieu)) > BAN_NHAP_TOI_DA_BYTE) throw payloadTooLarge('Bản nháp vượt quá 64 KB.');
     const { taiKhoanId } = nguoi;
     const noiDung = { duLieu: duLieu as Prisma.InputJsonObject, capNhatLuc: bayGio() };
+    const mucId = taiSanCuaKhoa(khoa);
     return giaoDich(db, async (tx) => {
+      // Mục vừa bị bỏ hoặc bị gộp thì nháp đã xóa; không được ghi lại.
+      if (mucId !== null) await doiHoiMucSuaDuoc(tx, mucId, nguoi);
       const b = await tx.banNhap.upsert({
         where: { taiKhoanId_khoa: { taiKhoanId, khoa } },
         create: { taiKhoanId, khoa, ...noiDung },

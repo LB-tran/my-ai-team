@@ -29,11 +29,13 @@ const SO_DINH_DANG_TOI_DA = 500;
 export const SO_DONG_TOI_DA = 2000;
 /** Ô dài hơn thế này chắc chắn không phải dữ liệu hợp lệ; luồng phụ cắt để không lưu và trả lại cả khối chữ. */
 export const O_DAI_TOI_DA = 1000;
+/** Danh mục dự án, nhà đất: ô địa bàn của một dự án có thể ghi 30 tên, mỗi tên tới 200 ký tự. */
+export const O_TAI_SAN_DAI_TOI_DA = 7000;
 
 export const CAU_KHONG_PHAI_XLSX =
   'Tệp không phải Excel dạng .xlsx, hoặc có đặt mật khẩu. Mở tệp bằng Excel, chọn "Lưu thành" loại "Excel Workbook (.xlsx)", không đặt mật khẩu, rồi tải lên lại.';
 export const CAU_TEP_HONG = 'Tệp Excel bị hỏng, không đọc được. Mở tệp bằng Excel, lưu lại rồi tải lên lại.';
-const CAU_QUA_LON = 'Nội dung tệp Excel quá lớn. Chỉ để lại trang tính "Danh sách đơn vị" rồi tải lên lại.';
+export const CAU_QUA_LON = 'Nội dung tệp Excel quá lớn. Chỉ để lại trang tính "Danh sách đơn vị" rồi tải lên lại.';
 const CAU_QUA_XA =
   'Tệp có dòng hoặc cột nằm quá xa bảng danh sách. Xóa các dòng, cột thừa ở cuối bảng và các trang tính không cần, lưu rồi tải lên lại.';
 const CAU_NHIEU_TRANG = 'Tệp có quá nhiều trang tính (tối đa 20). Xóa các trang tính không cần rồi tải lên lại.';

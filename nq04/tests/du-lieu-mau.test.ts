@@ -97,16 +97,20 @@ describe('Nội dung thư mục mocks/ (mục 11, 17.3.13)', () => {
     ]);
   });
 
-  it('mocks/ chỉ gồm tám tệp đã biết; không có mật khẩu hay khóa bí mật nào trong mọi tệp văn bản của mocks/', async () => {
+  it('mocks/ chỉ gồm chín tệp đã biết; không có mật khẩu hay khóa bí mật nào trong mọi tệp văn bản của mocks/', async () => {
     // Danh sách ghi cứng có chủ ý: thêm tệp mới vào mocks/ thì phải rà nội dung rồi mới thêm tên vào đây.
     // Đợt 3 (mục 18.10) thêm bao-cao-mau.json và tep-minh-hoa-2.pdf (đã rà; hai tệp PDF được kiểm chặt ở tests/quet-tinh.test.ts).
+    // Đợt 4 (mục 19.9) thêm tai-san-mau.json (đã rà từng mục: tên mục, hiện trạng, lý do đều là chữ mẫu; kiểm chặt ở
+    // tests/dot4-du-lieu-mau.test.ts).
     const tep = readdirSync(path.join(GOC, 'mocks')).sort();
+    expect(tep).toHaveLength(9);
     expect(tep).toEqual([
       'README.md',
       'bao-cao-mau.json',
       'don-vi-mau.json',
       'so-lieu-nen-mau.json',
       'tai-khoan-ban-mau.json',
+      'tai-san-mau.json',
       'tep-minh-hoa-2.pdf',
       'tep-minh-hoa.pdf',
       'viec-mau.json',
@@ -243,12 +247,14 @@ describe('Nạp dữ liệu mẫu', () => {
     // Từ đợt 2 kết quả có thêm số việc và số liệu nền đã nạp (mục 17.3.13). Ở đây chỉ nạp đơn vị và tài khoản nên cả hai là 0;
     // nạp đủ việc, minh chứng, tệp, số liệu nền mẫu được thử ở tests/dot2-du-lieu-mau.test.ts.
     // Từ đợt 3 thêm số báo cáo quý đã nạp và ngày giả lập cần đặt (mục 18.10, 18.15 điểm 13); không nạp báo cáo thì 0 và null.
+    // Từ đợt 4 thêm số mục dự án, nhà đất đã nạp (mục 19.9); không truyền tai-san-mau.json thì 0.
     expect(lai).toEqual({
       soDonViDaTao: 0,
       soTaiKhoanDaTao: 0,
       soViecDaNap: 0,
       soSoLieuNenDaNap: 0,
       soBaoCaoDaNap: 0,
+      soMucTaiSanDaNap: 0,
       canDatNgayGiaLap: null,
       soDaCo: SO_TAI_KHOAN,
       taiKhoanThu: [],

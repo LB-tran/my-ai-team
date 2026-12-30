@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
+import { Phan2 } from '@/components/tai-san/phan-2';
 import { DanhSachViec, DauHieuViec, DongHuyXacNhan, KhoiThongTin, NhanTrangBaoCao, NhanTrangThai, ThongBao } from '@/components/ui';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import type { SoLieuNen } from '@/core/kieu';
@@ -66,6 +67,7 @@ export function SoLieuCuaBan({
               ]}
             />
           </section>
+          <Phan2 phan2={d.phan2} />
           {thongBao && (
             <div ref={oXong} tabIndex={-1}>
               <ThongBao loai="dat">{thongBao}</ThongBao>

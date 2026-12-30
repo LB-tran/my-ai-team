@@ -1,5 +1,6 @@
 // Đợt 3: dữ liệu mẫu có báo cáo quý (ARCHITECTURE.md mục 18.10, 18.3.7, 18.15; đặc tả mục 14, 15 đợt 3).
-// Nạp bằng ĐÚNG bảy tệp trong mocks/ như lệnh `npm run du-lieu-mau`, vào CSDL tạm và kho tệp tạm ngoài kho mã.
+// Nạp bằng ĐÚNG tám tệp trong mocks/ như lệnh `npm run du-lieu-mau` (từ đợt 4 có thêm tai-san-mau.json: số liệu nền mẫu chỉ
+// gửi được khi phần 2 đã khai, mục 19.3.5), vào CSDL tạm và kho tệp tạm ngoài kho mã.
 // Số đối chiếu (số tồn chuyển quý, dấu hiệu của từng đơn vị) chép tay từ bảng trong mocks/README.md, không lấy từ mã.
 // Mật khẩu tạm chỉ tồn tại trong bộ nhớ lúc chạy.
 import { createHash, randomUUID } from 'node:crypto';
@@ -9,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vi
 import type { BaoCaoChoXacNhan, BaoCaoQuy, BaoCaoQuyTomTat, DonViTomTat, MaSoTuTinh } from '@/core/kieu';
 import { homNay } from '@/core/ngay';
 import { gioThat } from '@/core/thoi-gian';
-import type { KetQuaNapMau, VaoBaoCaoMau, VaoNapMau } from '@/services/du-lieu-mau-service';
+import type { KetQuaNapMau, VaoBaoCaoMau, VaoNapMau, VaoTaiSanMau } from '@/services/du-lieu-mau-service';
 import { doi } from './helpers/dot-2';
 import { veNgayThat, xemBaoCao } from './helpers/dot-3';
 import { matKhauMoi, taoTaiKhoan } from './helpers/du-lieu';
@@ -20,8 +21,8 @@ import type { BoThu } from './helpers/ung-dung';
 const GOC = path.resolve(import.meta.dirname, '..');
 const docTho = (ten: string): Buffer => readFileSync(path.join(GOC, 'mocks', ten));
 const docJson = (ten: string): unknown => JSON.parse(docTho(ten).toString('utf8'));
-type VaoDu = Required<VaoNapMau> & Required<VaoBaoCaoMau>;
-/** Đủ bảy tệp mà scripts/du-lieu-mau.ts đọc. */
+type VaoDu = Required<VaoNapMau> & Required<VaoBaoCaoMau> & Required<VaoTaiSanMau>;
+/** Đủ tám tệp mà scripts/du-lieu-mau.ts đọc. */
 const docMocks = (): VaoDu => ({
   donVi: docJson('don-vi-mau.json'),
   taiKhoanBan: docJson('tai-khoan-ban-mau.json'),
@@ -30,6 +31,7 @@ const docMocks = (): VaoDu => ({
   tepMinhHoa: docTho('tep-minh-hoa.pdf'),
   baoCao: docJson('bao-cao-mau.json'),
   tepMinhHoa2: docTho('tep-minh-hoa-2.pdf'),
+  taiSan: docJson('tai-san-mau.json'),
 });
 const sha256 = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
 const NGAY_MAU = '2027-07-15';
@@ -105,6 +107,8 @@ describe('Nạp đủ bảy tệp mẫu, máy chủ đã đặt NGAY_GIA_LAP=202
       soViecDaNap: 56,
       soSoLieuNenDaNap: 11,
       soBaoCaoDaNap: 17,
+      // Đợt 4: 24 mục dự án, nhà đất của tai-san-mau.json (kể cả 1 mục đã bỏ).
+      soMucTaiSanDaNap: 24,
       canDatNgayGiaLap: null,
       soDaCo: 0,
       taiKhoanThu: TAI_KHOAN_THU,
@@ -137,9 +141,10 @@ describe('Nạp đủ bảy tệp mẫu, máy chủ đã đặt NGAY_GIA_LAP=202
     expect(coTep).toHaveLength(16);
     expect(new Set(coTep.map((b) => b.tep!.maLuu)).size).toBe(16);
     for (const b of coTep) expect(b.tep!.bam, b.donVi.ten).toBe(b.kyId === ky[0]!.id ? bamI : bamII);
-    // 12 tệp minh chứng của đợt 2 cộng 16 tệp báo cáo.
-    expect(await bo.db.tep.count()).toBe(28);
-    expect(tepTrongKho(bo)).toHaveLength(28);
+    // 12 tệp minh chứng của việc (đợt 2), 2 tệp minh chứng của mục dự án (đợt 4) cộng 16 tệp báo cáo.
+    expect(await bo.db.tep.count()).toBe(30);
+    expect(tepTrongKho(bo)).toHaveLength(30);
+    expect(await bo.db.minhChung.count({ where: { mucTaiSanId: { not: null }, tepId: { not: null } } })).toBe(2);
     expect(bo.env.THU_MUC_TEP.startsWith(GOC + path.sep)).toBe(false);
 
     const mau = (docJson('bao-cao-mau.json') as { baoCao: { donVi: string; quy: number; guiLuc?: string; xacNhanLuc?: string; traLaiLuc?: string }[] }).baoCao;
@@ -300,7 +305,17 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
     // Lần hai.
     const truoc = { nk: await bo.db.nhatKy.count(), tep: await bo.db.tep.count(), dia: tepTrongKho(bo).length, bc: await bo.db.baoCaoKy.count(), so: await bo.db.soLieu.count() };
     const lan2 = await bo.dv.duLieuMau.nap(docMocks());
-    expect(lan2).toEqual({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soViecDaNap: 0, soSoLieuNenDaNap: 0, soBaoCaoDaNap: 0, canDatNgayGiaLap: NGAY_MAU, soDaCo: 25, taiKhoanThu: [] });
+    expect(lan2).toEqual({
+      soDonViDaTao: 0,
+      soTaiKhoanDaTao: 0,
+      soViecDaNap: 0,
+      soSoLieuNenDaNap: 0,
+      soBaoCaoDaNap: 0,
+      soMucTaiSanDaNap: 0,
+      canDatNgayGiaLap: NGAY_MAU,
+      soDaCo: 25,
+      taiKhoanThu: [],
+    });
     expect({ nk: await bo.db.nhatKy.count(), tep: await bo.db.tep.count(), dia: tepTrongKho(bo).length, bc: await bo.db.baoCaoKy.count(), so: await bo.db.soLieu.count() }).toEqual(truoc);
     expect(await trangThaiKy(bo)).toEqual(['DA_KHOA', 'DANG_MO', 'CHUA_MO', 'CHUA_MO']);
     expect(homNay()).toBe(ngayThat());
@@ -319,19 +334,26 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
     // Nhật ký không mất dòng nào; dòng xóa ghi số kỳ trả về.
     expect(await bo.db.nhatKy.count({ where: { hanhDong: 'bao_cao.gui' } })).toBe(16);
     const dongXoa = await bo.db.nhatKy.findFirstOrThrow({ where: { hanhDong: 'du_lieu_mau.xoa' }, orderBy: { id: 'desc' } });
-    expect(dongXoa.chiTiet).toEqual({ soDonViDaXoa: 23, soTaiKhoanDaXoa: 25, soKyTraVe: 2 });
+    // Từ đợt 4 ghi thêm số mục dự án, nhà đất đã xóa.
+    expect(dongXoa.chiTiet).toEqual({ soDonViDaXoa: 23, soTaiKhoanDaXoa: 25, soKyTraVe: 2, soMucTaiSan: 24 });
+    expect([await bo.db.mucTaiSan.count(), await bo.db.mucTaiSanDiaBan.count(), await bo.db.lichSuTaiSan.count(), await bo.db.khaiKhongCo.count()]).toEqual([0, 0, 0, 0]);
 
     // Nạp lại sau khi xóa: lại đủ 17 báo cáo, hai kỳ lại được mở.
     const lan3 = await bo.dv.duLieuMau.nap(docMocks());
     expect([lan3.soDonViDaTao, lan3.soBaoCaoDaNap, lan3.taiKhoanThu.length]).toEqual([23, 17, 8]);
     expect(await demBaoCao(bo)).toEqual(DEM_MAU);
     expect(await trangThaiKy(bo)).toEqual(['DA_KHOA', 'DANG_MO', 'CHUA_MO', 'CHUA_MO']);
-    expect(tepTrongKho(bo)).toHaveLength(28);
+    expect(tepTrongKho(bo)).toHaveLength(30);
+    expect([lan3.soMucTaiSanDaNap, await bo.db.mucTaiSan.count(), await bo.db.khaiKhongCo.count()]).toEqual([24, 24, 8]);
   }, 300_000);
 
   it('hướng dẫn thử đợt 3, Bài 14: tài khoản đơn vị ghi ở bước gõ địa chỉ /api/tep/<số> không mở được tệp đó, cả khi nạp lần đầu lẫn khi xóa rồi nạp lại (D5-08)', async () => {
-    // Mã tệp là số tăng dần. Lời dặn ở đầu hướng dẫn bảo người thử xóa và nạp lại dữ liệu mẫu, khi đó tệp mẫu nhận mã mới
-    // (29 đến 56 nếu trước đó chưa tải tệp nào). Bước của hướng dẫn phải cho đúng kết quả ghi ở cột "Sẽ thấy" trong cả hai trường hợp.
+    // Mã tệp là số tăng dần. Lời dặn ở đầu hướng dẫn bảo người thử xóa và nạp lại dữ liệu mẫu, khi đó tệp mẫu nhận mã mới.
+    // Bước của hướng dẫn phải cho đúng kết quả ghi ở cột "Sẽ thấy" trong cả hai trường hợp.
+    // Đợt 4: bộ mẫu có thêm 2 tệp minh chứng của mục dự án nên có 30 tệp (trước là 28): nạp lần đầu mang mã 1 đến 30, xóa rồi
+    // nạp lại mang mã 31 đến 60 (trước là 29 đến 56). Không mã nào có tệp ở cả hai trường hợp, nên phép thử dưới đây đòi:
+    // (1) trong CẢ HAI trường hợp tài khoản của bước không mở được; (2) ở trường hợp mã đó có tệp thì tệp thuộc đơn vị khác
+    // và chủ của nó mở được (đối chứng); (3) có ít nhất một trường hợp mà mã đó có tệp.
     const hd = readFileSync(path.join(GOC, 'docs', 'HUONG-DAN-DUNG-THU-DOT-3.md'), 'utf8');
     const bai14 = hd.slice(hd.indexOf('### Bài 14.'), hd.indexOf('## Phần C.'));
     const buoc = [...bai14.matchAll(/Đăng nhập `([a-z0-9_]+)`, gõ địa chỉ `\/api\/tep\/(\d+)`[^|]*\|([^|]*)\|/g)].map((m) => ({ ten: m[1]!, ma: Number(m[2]), thay: m[3]! }));
@@ -343,31 +365,39 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
     };
     const donViCua = async (ten: string): Promise<number> => (await bo.db.taiKhoan.findFirstOrThrow({ where: { tenDangNhap: ten } })).donViId!;
 
+    let soLanCoTep = 0;
+    /** Thử mọi bước trên bộ mẫu vừa nạp; trả khoảng mã tệp. */
+    const thuCacBuoc = async (ket: KetQuaNapMau): Promise<(number | null)[]> => {
+      for (const b of buoc) {
+        expect(b.thay).toContain('Không tìm thấy tệp.');
+        // Tài khoản của bước không có tệp mẫu nào, nên không tệp mẫu nào là "của mình".
+        expect(await bo.db.tep.count({ where: { donViId: await donViCua(b.ten) } })).toBe(0);
+        expect(await mo(await vaoTaiKhoanThu(bo, ket, b.ten), b.ma)).toEqual(KHONG_THAY);
+        const tep = await bo.db.tep.findUnique({ where: { id: b.ma }, select: { donViId: true } });
+        if (tep === null) continue;
+        soLanCoTep++;
+        // Tệp có thật và thuộc đơn vị khác: bước này thật sự thử "không mở được tệp của đơn vị khác".
+        expect(tep.donViId).not.toBe(await donViCua(b.ten));
+        // Đối chứng: người có quyền mở được, nên 404 ở trên là do quyền chứ không phải do tệp hỏng. Dùng tài khoản của chủ tệp
+        // nếu bộ mẫu có in mật khẩu tạm của tài khoản đó; không thì dùng tài khoản Phòng 2 mẫu (xem được tệp của mọi đơn vị).
+        const chu = await bo.db.taiKhoan.findFirstOrThrow({ where: { donViId: tep.donViId, laMau: true } });
+        const coQuyen = ket.taiKhoanThu.some((t) => t.tenDangNhap === chu.tenDangNhap) ? chu.tenDangNhap : 'canbo_mau1';
+        expect(await mo(await vaoTaiKhoanThu(bo, ket, coQuyen), b.ma)).toEqual([200, 'application/pdf']);
+      }
+      const khoang = await bo.db.tep.aggregate({ _min: { id: true }, _max: { id: true } });
+      return [khoang._min.id, khoang._max.id];
+    };
+
     bo = await boMoi();
     const lan1 = await bo.dv.duLieuMau.nap(docMocks());
-    expect((await bo.db.tep.aggregate({ _min: { id: true }, _max: { id: true } }))._max.id).toBe(28);
-    for (const b of buoc) {
-      expect(b.thay).toContain('Không tìm thấy tệp.');
-      // Nạp lần đầu: tài khoản của bước không có tệp mẫu nào, nên không tệp mẫu nào là "của mình".
-      expect(await bo.db.tep.count({ where: { donViId: await donViCua(b.ten) } })).toBe(0);
-      expect(await mo(await vaoTaiKhoanThu(bo, lan1, b.ten), b.ma)).toEqual(KHONG_THAY);
-    }
+    expect(await thuCacBuoc(lan1)).toEqual([1, 30]);
 
-    // Xóa rồi nạp lại, trước đó chưa tải tệp nào: tệp mẫu mang mã 29 đến 56.
+    // Xóa rồi nạp lại, trước đó chưa tải tệp nào: tệp mẫu mang mã 31 đến 60.
     const qt = await quanTriMoi(bo);
     expect((await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA DU LIEU MAU' })).status).toBe(200);
     const lan2 = await bo.dv.duLieuMau.nap(docMocks());
-    const khoang = await bo.db.tep.aggregate({ _min: { id: true }, _max: { id: true } });
-    expect([khoang._min.id, khoang._max.id]).toEqual([29, 56]);
-    for (const b of buoc) {
-      const tep = await bo.db.tep.findUniqueOrThrow({ where: { id: b.ma }, select: { donViId: true } });
-      // Tệp có thật và thuộc đơn vị khác: bước này thật sự thử "không mở được tệp của đơn vị khác".
-      expect(tep.donViId).not.toBe(await donViCua(b.ten));
-      expect(await mo(await vaoTaiKhoanThu(bo, lan2, b.ten), b.ma)).toEqual(KHONG_THAY);
-      // Đối chứng: chủ của tệp mở được, nên 404 ở trên là do quyền chứ không phải do tệp hỏng.
-      const chu = await bo.db.taiKhoan.findFirstOrThrow({ where: { donViId: tep.donViId, laMau: true } });
-      expect(await mo(await vaoTaiKhoanThu(bo, lan2, chu.tenDangNhap), b.ma)).toEqual([200, 'application/pdf']);
-    }
+    expect(await thuCacBuoc(lan2)).toEqual([31, 60]);
+    expect(soLanCoTep).toBeGreaterThan(0);
     // Chưa đăng nhập (bước 6 của bài): luôn 401, với mọi mã.
     const khach = new Khach(bo.app);
     const r6 = await khach.get(`/api/tep/${buoc[0]!.ma}`);
@@ -439,18 +469,31 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
   it('còn dữ liệu mẫu cũ (bộ mẫu đợt 2) mà nạp bộ mẫu đợt 3: dừng, hoàn tác đủ, câu báo mở đầu bằng cách gỡ; xóa dữ liệu mẫu rồi nạp lại thì được', async () => {
     bo = await boMoi();
     const mocks = docMocks();
-    const CON_MAU_CU = 'Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa dữ liệu mẫu rồi nạp lại.';
+    // Đợt 4 (kiến trúc 19.11 điểm 1, INFO-55): câu ghi đúng tên nút trên trang Quản trị, "Xóa toàn bộ dữ liệu mẫu".
+    const CON_MAU_CU = 'Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa toàn bộ dữ liệu mẫu rồi nạp lại.';
     // Bộ mẫu như ở đợt 2: 35 việc đầu, 4 số liệu nền đầu của hai tệp, chưa có báo cáo quý, chưa có tệp PDF thứ hai.
+    // Đợt 4: số liệu nền chỉ gửi được khi phần 2 đã khai, nên bộ cũ kèm dấu "Đơn vị không có" của đúng bốn đơn vị có số liệu
+    // nền đó (không mục nào). Bộ cũ vì thế có ngày giả lập như bộ đầy đủ.
+    const bonDonVi = (mocks.soLieuNen as { donVi: string }[]).slice(0, 4).map((x) => x.donVi);
     const boCu = {
       donVi: mocks.donVi,
       taiKhoanBan: mocks.taiKhoanBan,
       viec: (mocks.viec as unknown[]).slice(0, 35),
       soLieuNen: (mocks.soLieuNen as unknown[]).slice(0, 4),
       tepMinhHoa: mocks.tepMinhHoa,
+      taiSan: {
+        ngayGiaLap: NGAY_MAU,
+        muc: [],
+        khongCo: bonDonVi.flatMap((donVi) => [{ donVi, loai: 'NHA_DAT' }, { donVi, loai: 'DU_AN' }]),
+      },
     };
     const lan1 = await bo.dv.duLieuMau.nap(boCu);
-    expect([lan1.soDonViDaTao, lan1.soTaiKhoanDaTao, lan1.soViecDaNap, lan1.soSoLieuNenDaNap, lan1.soBaoCaoDaNap]).toEqual([23, 25, 35, 4, 0]);
+    expect([lan1.soDonViDaTao, lan1.soTaiKhoanDaTao, lan1.soViecDaNap, lan1.soSoLieuNenDaNap, lan1.soBaoCaoDaNap, lan1.soMucTaiSanDaNap]).toEqual([23, 25, 35, 4, 0, 0]);
     const dem = async (): Promise<number[]> => [
+      await bo.db.mucTaiSan.count(),
+      await bo.db.mucTaiSanDiaBan.count(),
+      await bo.db.lichSuTaiSan.count(),
+      await bo.db.khaiKhongCo.count(),
       await bo.db.donVi.count(),
       await bo.db.taiKhoan.count(),
       await bo.db.viecDonVi.count(),
@@ -462,7 +505,10 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
       tepTrongKho(bo).length,
     ];
     const truoc = await dem();
+    expect(truoc.slice(0, 4)).toEqual([0, 0, 0, 8]);
 
+    // Lần nạp bộ đầy đủ tạo mục dự án, nhà đất cho các đơn vị chưa có phần 2 rồi mới vấp ở số liệu nền: các mục đó cũng phải
+    // được hoàn tác (bốn số đầu của dem()).
     const loi = await bo.dv.duLieuMau.nap(mocks).then(
       () => null,
       (e: unknown) => e as { code?: string; message: string },
@@ -483,7 +529,7 @@ describe('Máy chủ CHƯA đặt NGAY_GIA_LAP: nạp xong phải nhắc đặt 
     const qt = await quanTriMoi(bo);
     expect((await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'XOA DU LIEU MAU' })).status).toBe(200);
     const lan3 = await bo.dv.duLieuMau.nap(docMocks());
-    expect([lan3.soDonViDaTao, lan3.soViecDaNap, lan3.soSoLieuNenDaNap, lan3.soBaoCaoDaNap, lan3.taiKhoanThu.length]).toEqual([23, 56, 11, 17, 8]);
+    expect([lan3.soDonViDaTao, lan3.soViecDaNap, lan3.soSoLieuNenDaNap, lan3.soBaoCaoDaNap, lan3.soMucTaiSanDaNap, lan3.taiKhoanThu.length]).toEqual([23, 56, 11, 17, 24, 8]);
     expect(await demBaoCao(bo)).toEqual(DEM_MAU);
   }, 300_000);
 

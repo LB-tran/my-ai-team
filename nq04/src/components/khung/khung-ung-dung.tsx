@@ -13,16 +13,18 @@ import { NutDangXuat } from './nut-dang-xuat';
 const HO_SO: MucChinh = { nhan: 'Hồ sơ đơn vị', href: '/don-vi' };
 const TONG_QUAN: MucChinh = { nhan: 'Tổng quan', href: '/tong-quan' };
 const DANH_MUC: MucChinh = { nhan: 'Danh mục nhiệm vụ', href: '/nhiem-vu' };
+const TAI_SAN: MucChinh = { nhan: 'Dự án, nhà đất', href: '/du-an-nha-dat' };
 const CHO_XAC_NHAN: MucChinh = { nhan: 'Chờ xác nhận', href: '/cho-xac-nhan' };
 
 const MUC_THEO_QUYEN: Record<Quyen, MucChinh[]> = {
   DON_VI: [
     { nhan: 'Việc của đơn vị', href: '/viec-cua-don-vi' },
     { nhan: 'Số liệu nền', href: '/so-lieu-nen' },
+    { nhan: 'Dự án, nhà đất', href: '/du-an-nha-dat-cua-don-vi' },
     { nhan: 'Báo cáo quý', href: '/bao-cao-quy' },
   ],
-  THAM_DINH: [TONG_QUAN, CHO_XAC_NHAN, HO_SO, DANH_MUC],
-  LANH_DAO: [TONG_QUAN, HO_SO, DANH_MUC],
+  THAM_DINH: [TONG_QUAN, CHO_XAC_NHAN, HO_SO, TAI_SAN, DANH_MUC],
+  LANH_DAO: [TONG_QUAN, HO_SO, TAI_SAN, DANH_MUC],
   QUAN_TRI: [{ nhan: 'Quản trị', href: '/quan-tri' }, HO_SO, DANH_MUC],
 };
 

@@ -14,10 +14,13 @@ import { taoDuLieuMauService } from './du-lieu-mau-service';
 import type { Db } from './giao-dich';
 import { taoKyService } from './ky-service';
 import { taoNhapDanhSachService } from './nhap-danh-sach-service';
+import { taoNhapTaiSanService } from './nhap-tai-san-service';
 import { taoPhieuGiaoService } from './phieu-giao-service';
 import { taoSoLieuNenService } from './so-lieu-nen-service';
+import { taoTaiSanService } from './tai-san-service';
 import { taoTepService } from './tep-service';
 import { taoViecService } from './viec-service';
+import { taoXuatTaiSanService } from './xuat-tai-san-service';
 
 export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
   const phieuGiao = taoPhieuGiaoService(db, cauHinh);
@@ -27,8 +30,9 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
   const viec = taoViecService(db, tep);
   const soLieuNen = taoSoLieuNenService(db);
   const baoCao = taoBaoCaoService(db, tep);
+  const taiSan = taoTaiSanService(db, tep);
   const dongHo = taoDongHoService(cauHinh);
-  const duLieuMau = taoDuLieuMauService(db, { danhMuc, viec, soLieuNen, baoCao, tep, dongHo });
+  const duLieuMau = taoDuLieuMauService(db, { danhMuc, viec, soLieuNen, baoCao, taiSan, tep, dongHo });
   return {
     xacThuc,
     taiKhoan: taoAccountService(db, phieuGiao),
@@ -43,6 +47,9 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
     ky: taoKyService(db),
     chiTieu: taoChiTieuService(db),
     baoCao,
+    taiSan,
+    nhapTaiSan: taoNhapTaiSanService(db),
+    xuatTaiSan: taoXuatTaiSanService(db),
     banNhap: taoBanNhapService(db),
     /**
      * Mọi việc phải làm trước khi máy chủ nhận yêu cầu đầu tiên. Chỉ máy chủ gọi, các lệnh khác thì không:

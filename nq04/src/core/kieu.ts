@@ -307,6 +307,8 @@ export interface SoLieuNen {
   donTon: number | null;
   viecNam2026: ViecHienThi[];
   thieu: DieuKienThieu[];
+  /** Danh mục dự án, nhà đất theo tình trạng khai hiện tại, kể cả khi số liệu nền đã gửi. */
+  phan2: KhaiTaiSan;
   nopSauHan: boolean;
   yKienTraLai: string | null;
   traLaiLuc: string | null;
@@ -461,4 +463,196 @@ export interface BaoCaoChoXacNhan {
   dauHieu: DauHieuBaoCao[];
   coKhoKhan: boolean;
   coDeXuat: boolean;
+}
+
+// ---------- Dự án tồn đọng và nhà, đất dôi dư (mục 19) ----------
+
+export const CAC_LOAI_TAI_SAN = ['NHA_DAT', 'DU_AN'] as const;
+export type LoaiTaiSan = (typeof CAC_LOAI_TAI_SAN)[number];
+export const CAC_PHUONG_AN = ['CHUA_CO', 'CHUYEN_CONG_NANG', 'DIEU_CHUYEN', 'DAU_GIA_THANH_LY', 'KHAC'] as const;
+export type PhuongAnXuLy = (typeof CAC_PHUONG_AN)[number];
+export const CAC_TINH_TRANG_TAI_SAN = ['CHUA_CO_PHUONG_AN', 'DA_CO_PHUONG_AN', 'DA_XU_LY_XONG'] as const;
+export type TinhTrangTaiSan = (typeof CAC_TINH_TRANG_TAI_SAN)[number];
+export type HanhDongTaiSan =
+  | 'TAO'
+  | 'SUA'
+  | 'DOI_TINH_TRANG'
+  | 'BO'
+  | 'KHOI_PHUC'
+  | 'GOP'
+  | 'HUY_GOP'
+  | 'GIU_RIENG'
+  | 'BO_GIU_RIENG';
+/** `CHUA_KHAI` là chưa có số liệu, khác với không có. */
+export type TinhTrangKhai = 'CO_MUC' | 'KHONG_CO' | 'CHUA_KHAI';
+
+/** Một đơn vị loại Xã, phường, dùng làm địa bàn. */
+export interface DiaBan {
+  id: number;
+  ten: string;
+}
+
+/** Bốn số của một loại, kèm số quá hạn (nằm trong `daCoPhuongAn`). */
+export interface DemTaiSan {
+  tong: number;
+  chuaCoPhuongAn: number;
+  daCoPhuongAn: number;
+  daXuLyXong: number;
+  quaHan: number;
+}
+
+/** `soMuc`: mục đơn vị đã khai và chưa bỏ, kể cả mục đã bị gộp. */
+export interface KhaiMotLoai {
+  tinhTrangKhai: TinhTrangKhai;
+  soMuc: number;
+}
+export interface KhaiTaiSan {
+  nhaDat: KhaiMotLoai;
+  duAn: KhaiMotLoai;
+}
+
+export interface TaiSanTomTat {
+  id: number;
+  ma: string;
+  loai: LoaiTaiSan;
+  ten: string;
+  diaBan: DiaBan[];
+  /** Đơn vị phải xử lý. */
+  donVi: DonViTomTat;
+  phuongAn: PhuongAnXuLy;
+  hanXuLy: Ngay | null;
+  ngayXuLyXong: Ngay | null;
+  tinhTrang: TinhTrangTaiSan;
+  quaHanXuLy: boolean;
+  soMinhChung: number;
+  daBo: boolean;
+  daGop: boolean;
+  /** Mã của mục đã nhận gộp. */
+  gopVaoMa: string | null;
+  /** Đơn vị chỉ nhận id khi mục kia cũng là của mình. */
+  gopVaoId: number | null;
+  phienBan: number;
+}
+
+export interface LichSuTaiSan {
+  id: number;
+  luc: string;
+  /** Tên lúc ghi. Đơn vị xem thì cán bộ của Ban hiện là "Phòng 2". */
+  nguoi: string;
+  hanhDong: HanhDongTaiSan;
+  hanhDongTen: string;
+  tuTinhTrang: TinhTrangTaiSan | null;
+  denTinhTrang: TinhTrangTaiSan | null;
+  lienQuanId: number | null;
+  lienQuanMa: string | null;
+  ghiChu: string | null;
+}
+
+export interface TaiSanChiTiet extends TaiSanTomTat {
+  hienTrang: string;
+  phuongAnKhac: string | null;
+  boLuc: string | null;
+  lyDoBo: string | null;
+  gopLuc: string | null;
+  /** id các địa bàn có thêm do gộp; đơn vị không bỏ được khi chưa hủy gộp. */
+  diaBanDoGop: number[];
+  duocSua: boolean;
+  minhChung: MinhChung[];
+  /** Mới nhất đứng đầu. */
+  lichSu: LichSuTaiSan[];
+  taoLuc: string;
+  capNhatLuc: string;
+}
+
+/** Trang chi tiết của Ban. */
+export interface TaiSanChiTietBan extends TaiSanChiTiet {
+  mucDaGop: TaiSanChiTiet[];
+  coTheTrung: TaiSanTomTat[];
+  /** Các mục Phòng 2 đã quyết định giữ riêng với mục này. */
+  giuRiengVoi: TaiSanTomTat[];
+}
+
+/** Câu nhắc cho đơn vị, chỉ về mục của chính đơn vị. */
+export interface NhacTrung {
+  id: number;
+  ma: string;
+  ten: string;
+  thongBao: string;
+}
+export interface KetQuaLuuTaiSan {
+  muc: TaiSanChiTiet;
+  coTheTrung: NhacTrung[];
+}
+
+export interface KhoiTaiSan {
+  tinhTrangKhai: TinhTrangKhai;
+  dem: DemTaiSan;
+  muc: TaiSanTomTat[];
+  soDaBo: number;
+}
+export interface TaiSanCuaDonVi {
+  donVi: DonViTomTat;
+  homNay: Ngay;
+  nhaDat: KhoiTaiSan;
+  duAn: KhoiTaiSan;
+}
+
+export interface DemToanTinh {
+  dem: DemTaiSan;
+  khai: { coMuc: number; khongCo: number; chuaKhai: number };
+  donViChuaKhai: DonViTomTat[];
+}
+export interface TaiSanToanTinh {
+  homNay: Ngay;
+  nhaDat: DemToanTinh;
+  duAn: DemToanTinh;
+}
+
+/** Một xã, phường hoặc một đơn vị phải xử lý. Số đếm tính trên mọi mục đúng bộ lọc, không chỉ trang đang xem. */
+export interface NhomTaiSan {
+  id: number;
+  ten: string;
+  nhaDat: DemTaiSan;
+  duAn: DemTaiSan;
+}
+export interface TrangTaiSan {
+  /** Mục nằm trên nhiều xã có một dòng ở mỗi xã khi xem theo xã, phường. */
+  data: { nhomId: number; muc: TaiSanTomTat }[];
+  /** Các nhóm có mặt ở trang này, đúng thứ tự. */
+  nhom: NhomTaiSan[];
+  /** `total`: số dòng; `soMuc`: số mục, mỗi mục tính một lần. */
+  meta: { page: number; pageSize: number; total: number; soMuc: number };
+}
+
+export interface CapCoTheTrung {
+  a: TaiSanTomTat;
+  b: TaiSanTomTat;
+}
+
+// Nhập từ Excel (mục 19.3.9)
+
+export interface DongXemTruocTaiSan {
+  soDong: number;
+  /** Chữ như trong tệp. */
+  loai: string | null;
+  ten: string | null;
+  diaBan: string | null;
+  phuongAn: string | null;
+  hanXuLy: string | null;
+  trangThai: 'SE_TAO' | 'LOI';
+  /** Mỗi câu đã nêu đủ dòng, cột. */
+  loi: { cot: string; thongBao: string }[];
+  /** "mục ND-0003", "dòng 9 của tệp". Không chặn việc thêm. */
+  coTheTrung: string[];
+}
+export interface XemTruocTaiSan {
+  id: string;
+  tenTep: string;
+  taoLuc: string;
+  hetHanLuc: string;
+  trangThai: XemTruoc['trangThai'];
+  dem: { tongDong: number; seTao: number; loi: number; coTheTrung: number; boQua: number };
+  /** Câu báo khi thêm cả tệp thì vượt số mục tối đa của đơn vị; khác null thì không thực hiện được. */
+  vuotSoMuc: string | null;
+  dong: DongXemTruocTaiSan[];
 }

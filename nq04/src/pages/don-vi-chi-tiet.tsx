@@ -6,6 +6,7 @@ import { usePhien } from '@app/lib/phien';
 import { HoSoBaoCao } from '@/components/bao-cao/ho-so-bao-cao';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { NhanTaiKhoan } from '@/components/chung/nhan-tai-khoan';
+import { HoSoTaiSan } from '@/components/tai-san/ho-so-tai-san';
 import { HoSoViec } from '@/components/viec/ho-so-viec';
 import { KhoiThongTin, TieuDeTrang } from '@/components/ui';
 import type { DonVi } from '@/core/kieu';
@@ -34,6 +35,7 @@ function ChiTiet({ id }: { id: string }) {
         <>
           <HoSoViec donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
           <HoSoBaoCao donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
+          <HoSoTaiSan donViId={q.data.id} />
         </>
       )}
     </>

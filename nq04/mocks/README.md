@@ -5,7 +5,7 @@ Thư mục này chứa dữ liệu mẫu cho **bản dùng thử** của hệ th
 - Toàn bộ tên đơn vị và tên đăng nhập ở đây là **tên mẫu** (ví dụ "Xã Mẫu 01", `xa_mau01`), **không phải** đơn vị thật. Số liệu, số văn bản và trích yếu đều là giả; trích yếu có chữ "(mẫu)".
 - Không có mật khẩu trong các tệp này. Mật khẩu tạm của các tài khoản thử được in ra màn hình một lần khi nạp.
 
-Tổng cộng: **23 đơn vị mẫu, 56 việc có thời hạn, 11 số liệu nền, 17 báo cáo quý** (hai kỳ: quý I đã khóa, quý II đang mở; xem mục "Báo cáo quý" bên dưới). Khi nạp, máy in mật khẩu tạm của sáu tài khoản đơn vị và hai tài khoản của Ban (tám tài khoản).
+Tổng cộng: **23 đơn vị mẫu, 56 việc có thời hạn, 11 số liệu nền, 17 báo cáo quý, 24 mục dự án và nhà đất** (đợt 4) (hai kỳ: quý I đã khóa, quý II đang mở; xem mục "Báo cáo quý" bên dưới). Khi nạp, máy in mật khẩu tạm của sáu tài khoản đơn vị và hai tài khoản của Ban (tám tài khoản).
 
 Các tệp:
 

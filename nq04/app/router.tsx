@@ -43,6 +43,44 @@ export const router = createBrowserRouter([
                 ],
               },
               {
+                element: <CongQuyen canMot={['tai_san.cua_minh']} />,
+                children: [
+                  {
+                    path: '/du-an-nha-dat-cua-don-vi',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-don-vi')).TaiSanDonViPage }),
+                  },
+                  {
+                    path: '/du-an-nha-dat-cua-don-vi/them',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-don-vi-muc')).TaiSanDonViThemPage }),
+                  },
+                  {
+                    path: '/du-an-nha-dat-cua-don-vi/nhap-excel',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-nhap-excel')).TaiSanNhapExcelPage }),
+                  },
+                  {
+                    path: '/du-an-nha-dat-cua-don-vi/:id',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-don-vi-muc')).TaiSanDonViMucPage }),
+                  },
+                ],
+              },
+              {
+                element: <CongQuyen canMot={['du_lieu.xem_tat_ca']} />,
+                children: [
+                  {
+                    path: '/du-an-nha-dat',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-toan-tinh')).TaiSanToanTinhPage }),
+                  },
+                  {
+                    path: '/du-an-nha-dat/so-sanh',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-so-sanh')).TaiSanSoSanhPage }),
+                  },
+                  {
+                    path: '/du-an-nha-dat/:id',
+                    lazy: async () => ({ Component: (await import('@/pages/tai-san-chi-tiet')).TaiSanChiTietPage }),
+                  },
+                ],
+              },
+              {
                 element: <CongQuyen quyen={['THAM_DINH']} />,
                 children: [
                   {

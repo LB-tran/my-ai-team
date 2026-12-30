@@ -1,10 +1,10 @@
-// Phân quyền (ARCHITECTURE.md mục 4, 9.5, 17.4, 17.7 điểm 4, 18.4, 18.8 điểm 1; đặc tả 3.1, 12, 13):
-// MỌI endpoint mục 7.3, 17.5 và 18.5 × bốn quyền × người chưa đăng nhập; đơn vị A không đọc được đơn vị B; không tin dữ liệu từ ngoài.
+// Phân quyền (ARCHITECTURE.md mục 4, 9.5, 17.4, 17.7 điểm 4, 18.4, 18.8 điểm 1, 19.4, 19.8; đặc tả 3.1, 12, 13):
+// MỌI endpoint mục 7.3, 17.5, 18.5 và 19.5 × bốn quyền × người chưa đăng nhập; đơn vị A không đọc được đơn vị B; không tin dữ liệu từ ngoài.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CAC_QUYEN } from '@/core/kieu';
 import { CAC_QUYEN_HAN, coQuyen, quyenHanCua, trangDauCua } from '@/core/permissions';
 import { giaoDich } from '@/services/giao-dich';
-import { BANG, CAC_VAI_TRO, SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, khachMoi, khachMoiCoMatKhau, lietKeRoute, mucTieuMoi } from './helpers/bang-endpoint';
+import { BANG, CAC_VAI_TRO, SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, khachMoi, khachMoiCoMatKhau, lietKeRoute, mucTieuMoi } from './helpers/bang-endpoint';
 import type { NguCanhBang } from './helpers/bang-endpoint';
 import { dungDanCu, taoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
@@ -32,12 +32,42 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     expect([...new Set(route)]).toEqual(BANG.map((d) => d.ten).sort());
   });
 
-  it('bảng có đủ 23 endpoint của mục 7.3, 28 endpoint của mục 17.5 và 19 endpoint của mục 18.5, không dòng nào trùng', () => {
-    expect([SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3]).toEqual([23, 28, 19]);
-    expect(BANG).toHaveLength(70);
-    expect(new Set(BANG.map((d) => d.ten)).size).toBe(70);
+  it('bảng có đủ 23 endpoint của mục 7.3, 28 của mục 17.5, 19 của mục 18.5 và 26 của mục 19.5, không dòng nào trùng', () => {
+    expect([SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4]).toEqual([23, 28, 19, 26]);
+    expect(BANG).toHaveLength(96);
+    expect(new Set(BANG.map((d) => d.ten)).size).toBe(96);
+    // 26 dòng đợt 4. 25 dòng chép tay từ bảng mục 19.5 của kiến trúc (không sinh từ mã); dòng "GET .../nhap/:loId" có trong
+    // mã mà bảng 19.5 không ghi (ghi chú INFO-61 trong AUDIT.md), vẫn phải nằm trong bảng này để được kiểm quyền.
+    expect(BANG.slice(70).map((d) => d.ten)).toEqual([
+      'GET /api/dia-ban',
+      'GET /api/tai-san-cua-toi',
+      'POST /api/tai-san-cua-toi',
+      'PUT /api/tai-san-cua-toi/khong-co',
+      'GET /api/tai-san-cua-toi/tep-mau',
+      'POST /api/tai-san-cua-toi/nhap/xem-truoc',
+      'GET /api/tai-san-cua-toi/nhap/:loId',
+      'POST /api/tai-san-cua-toi/nhap/:loId/thuc-hien',
+      'DELETE /api/tai-san-cua-toi/nhap/:loId',
+      'GET /api/tai-san-cua-toi/:id',
+      'PUT /api/tai-san-cua-toi/:id',
+      'POST /api/tai-san-cua-toi/:id/bo',
+      'POST /api/tai-san-cua-toi/:id/khoi-phuc',
+      'POST /api/tai-san-cua-toi/:id/minh-chung',
+      'PUT /api/tai-san-cua-toi/:id/minh-chung/tep',
+      'DELETE /api/tai-san-cua-toi/:id/minh-chung/:minhChungId',
+      'GET /api/tai-san',
+      'GET /api/tai-san/dem',
+      'GET /api/tai-san/co-the-trung',
+      'GET /api/tai-san/xuat-excel',
+      'GET /api/tai-san/:id',
+      'GET /api/don-vi/:id/tai-san',
+      'POST /api/tham-dinh/tai-san/gop',
+      'POST /api/tham-dinh/tai-san/giu-rieng',
+      'DELETE /api/tham-dinh/tai-san/giu-rieng',
+      'POST /api/tham-dinh/tai-san/:id/huy-gop',
+    ]);
     // 19 dòng đợt 3, chép tay từ bảng mục 18.5 của kiến trúc (không sinh từ mã).
-    expect(BANG.slice(51).map((d) => d.ten)).toEqual([
+    expect(BANG.slice(51, 70).map((d) => d.ten)).toEqual([
       'GET /api/ky',
       'POST /api/quan-tri/ky',
       'PUT /api/quan-tri/ky/:id',
@@ -122,7 +152,7 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
   });
 
   it('đợt 3: quyền của từng dòng đúng với cột "Quyền" ở mục 18.5 và ma trận mục 18.4', () => {
-    const DOT_3 = BANG.slice(51);
+    const DOT_3 = BANG.slice(51, 70);
     const cot = (ten: string) => BANG.find((d) => d.ten === ten)!.kyVong.map((m) => (m < 300 ? 'được' : String(m))).join(' ');
     const theoQuyen: Record<string, string[]> = {
       // ky.xem: cả bốn quyền.
@@ -143,6 +173,29 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     expect(thuc).toEqual(theoQuyen);
     expect(Object.values(theoQuyen).flat()).toHaveLength(19);
     expect([theoQuyen['401 403 403 403 được']!.length, theoQuyen['401 được 403 403 403']!.length, theoQuyen['401 403 được 403 403']!.length]).toEqual([5, 6, 3]);
+  });
+
+  it('đợt 4: quyền của từng dòng đúng với cột "Quyền" ở mục 19.5 và ma trận mục 19.4', () => {
+    const DOT_4 = BANG.slice(70);
+    const cot = (ten: string) => BANG.find((d) => d.ten === ten)!.kyVong.map((m) => (m < 300 ? 'được' : String(m))).join(' ');
+    const theoQuyen: Record<string, string[]> = {
+      // tai_san.cua_minh hoặc du_lieu.xem_tat_ca: Đơn vị, Thẩm định, Lãnh đạo. KHÔNG có Quản trị.
+      '401 được được được 403': ['GET /api/dia-ban'],
+      // tai_san.cua_minh: chỉ Đơn vị.
+      '401 được 403 403 403': DOT_4.map((d) => d.ten).filter((t) => t.includes('/api/tai-san-cua-toi')),
+      // du_lieu.xem_tat_ca: Thẩm định, Lãnh đạo. Quản trị KHÔNG xem được danh mục.
+      '401 403 được được 403': DOT_4.map((d) => d.ten).filter((t) => /^GET \/api\/(tai-san(\/|$)|don-vi\/:id\/tai-san$)/.test(t)),
+      // tham_dinh.thuc_hien: chỉ Thẩm định. Lãnh đạo không gộp, không hủy gộp, không giữ riêng.
+      '401 403 được 403 403': DOT_4.map((d) => d.ten).filter((t) => t.includes('/api/tham-dinh/tai-san/')),
+    };
+    const thuc: Record<string, string[]> = {};
+    for (const d of DOT_4) (thuc[cot(d.ten)] ??= []).push(d.ten);
+    expect(thuc).toEqual(theoQuyen);
+    expect(Object.values(theoQuyen).flat()).toHaveLength(26);
+    expect([theoQuyen['401 được 403 403 403']!.length, theoQuyen['401 403 được được 403']!.length, theoQuyen['401 403 được 403 403']!.length]).toEqual([15, 6, 4]);
+    // Không dòng nào của đợt 4 cho Quản trị vào, không dòng ghi nào cho Lãnh đạo vào.
+    expect(DOT_4.filter((d) => d.kyVong[4] < 400).map((d) => d.ten)).toEqual([]);
+    expect(DOT_4.filter((d) => !d.ten.startsWith('GET ') && d.kyVong[3] < 400).map((d) => d.ten)).toEqual([]);
   });
 });
 
@@ -331,7 +384,8 @@ describe('Không tin quyền và đơn vị gửi từ trình duyệt', () => {
 });
 
 describe('Bốn quyền đúng như đặc tả 3.1, 3.2', () => {
-  it('ma trận quyền hạn: 6 quyền của đợt 1 (mục 4), 4 quyền của đợt 2 (mục 17.4) và 2 quyền của đợt 3 (mục 18.4)', () => {
+  it('ma trận quyền hạn: 6 quyền của đợt 1 (mục 4), 4 của đợt 2 (mục 17.4), 2 của đợt 3 (mục 18.4) và 1 của đợt 4 (mục 19.4)', () => {
+    expect(CAC_QUYEN_HAN).toHaveLength(13);
     expect([...CAC_QUYEN_HAN]).toEqual([
       'don_vi.xem_cua_minh',
       'don_vi.xem_tat_ca',
@@ -340,13 +394,14 @@ describe('Bốn quyền đúng như đặc tả 3.1, 3.2', () => {
       'nhat_ky.xem',
       'du_lieu_mau.xoa',
       'viec.cua_minh',
+      'tai_san.cua_minh',
       'du_lieu.xem_tat_ca',
       'tham_dinh.thuc_hien',
       'danh_muc.xem',
       'ky.xem',
       'ky.quan_ly',
     ]);
-    expect(quyenHanCua('DON_VI')).toEqual(['don_vi.xem_cua_minh', 'viec.cua_minh', 'ky.xem']);
+    expect(quyenHanCua('DON_VI')).toEqual(['don_vi.xem_cua_minh', 'viec.cua_minh', 'tai_san.cua_minh', 'ky.xem']);
     expect(quyenHanCua('THAM_DINH')).toEqual(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'tham_dinh.thuc_hien', 'danh_muc.xem', 'ky.xem']);
     expect(quyenHanCua('LANH_DAO')).toEqual(['don_vi.xem_tat_ca', 'du_lieu.xem_tat_ca', 'danh_muc.xem', 'ky.xem']);
     expect(quyenHanCua('QUAN_TRI')).toEqual([
@@ -365,6 +420,8 @@ describe('Bốn quyền đúng như đặc tả 3.1, 3.2', () => {
     // Đặc tả 3.1: chỉ Thẩm định xác nhận, trả lại; Lãnh đạo chỉ xem; Quản trị không xem số liệu, minh chứng, tệp của đơn vị.
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'tham_dinh.thuc_hien'))).toEqual(['THAM_DINH']);
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'viec.cua_minh'))).toEqual(['DON_VI']);
+    // Mục 19.4: quyền thứ 13 chỉ của Đơn vị; Ban xem danh mục bằng du_lieu.xem_tat_ca nên Quản trị không xem được.
+    expect(CAC_QUYEN.filter((q) => coQuyen(q, 'tai_san.cua_minh'))).toEqual(['DON_VI']);
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'du_lieu.xem_tat_ca'))).toEqual(['THAM_DINH', 'LANH_DAO']);
     expect(CAC_QUYEN.filter((q) => coQuyen(q, 'danh_muc.xem'))).toEqual(['THAM_DINH', 'LANH_DAO', 'QUAN_TRI']);
     // Quyền lạ, quyền hạn lạ: đóng mặc định.

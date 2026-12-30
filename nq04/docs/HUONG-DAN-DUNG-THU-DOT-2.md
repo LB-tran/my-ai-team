@@ -64,12 +64,12 @@ Mỗi bài có: **đăng nhập bằng** tài khoản nào, **bấm gì**, và *
 
 | Bước | Làm gì | Kết quả đúng là |
 |---|---|---|
-| 1 | Đăng nhập `canbo_mau1`. Đổi mật khẩu lần đầu nếu được hỏi | Thanh mục có **Tổng quan**, **Chờ xác nhận**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** |
+| 1 | Đăng nhập `canbo_mau1`. Đổi mật khẩu lần đầu nếu được hỏi | Thanh mục có **Tổng quan**, **Chờ xác nhận**, **Hồ sơ đơn vị**, **Dự án, nhà đất**, **Danh mục nhiệm vụ** |
 | 2 | Bấm **Danh mục nhiệm vụ** | Trang có dòng **Có 79 nhiệm vụ trong 14 nhóm.** Các nhóm nằm ngay trên trang, mỗi nhóm là một bảng. Không cần bấm để mở |
 | 3 | Xem nhóm **Việc chung** | Bảng có các mã CHUNG-01 đến CHUNG-10. CHUNG-01 có thời hạn **30/06/2026** (hai chữ số, đúng dạng) |
 | 4 | Tìm dòng CHUNG-02 | Cột **Cần nộp** ghi: "Danh mục từng mục (dự án tồn đọng và nhà, đất dôi dư)" |
 | 5 | Bấm **Đăng xuất**. Đăng nhập `lanhdao_mau1`, bấm **Danh mục nhiệm vụ** | Trang có dòng **Có 79 nhiệm vụ trong 14 nhóm.** Không có nút sửa nào |
-| 6 | Bấm **Đăng xuất**. Đăng nhập `xa_mau01` | Thanh mục chỉ có **Việc của đơn vị**, **Số liệu nền** và **Báo cáo quý**. Không có **Danh mục nhiệm vụ**|
+| 6 | Bấm **Đăng xuất**. Đăng nhập `xa_mau01` | Thanh mục chỉ có **Việc của đơn vị**, **Số liệu nền**, **Dự án, nhà đất** và **Báo cáo quý**. Không có **Danh mục nhiệm vụ**|
 
 ### Bài 2. Mỗi loại đơn vị chỉ thấy việc của mình
 
@@ -133,7 +133,7 @@ Dùng `phuong_mau01`. Trang là **Số liệu nền**. Phần 3 "Hai số đến
 | 5 | Xem khung **Kiểm tra trước khi gửi** | Có dòng **Lỗi chặn gửi** và chữ liệt kê lỗi, ví dụ "Còn 2 việc năm 2026 chưa khai tình trạng: CHUNG-03, CHUNG-05." Nút **Gửi số liệu nền** **mờ**, dưới chữ có dòng **Còn mục chưa đạt** |
 | 6 | Xóa hết ô số tiền, bấm **Lưu nháp** | Không gửi được (nút **Gửi số liệu nền** mờ). Trong khung **Kiểm tra trước khi gửi** hiện câu: "Chưa nhập số tiền còn phải thu hồi. Không còn khoản nào thì nhập 0." kèm liên kết **Đi tới ô số tiền**. Dưới chính ô số tiền không có câu nào |
 
-Ghi chú: `phuong_mau01` chưa khai CHUNG-03 và CHUNG-05 nên nút **Gửi số liệu nền** không bấm được cho đến khi khai xong. Muốn thấy gửi thành công, dùng `xa_mau05` (số liệu đã gửi) hoặc `xa_mau01` (đã được xác nhận). Không cần khai lại.
+Ghi chú: `phuong_mau01` chưa khai CHUNG-03 và CHUNG-05 nên nút **Gửi số liệu nền** không bấm được cho đến khi khai xong. Từ đợt 4, để gửi được còn phải khai phần 2 (dự án, nhà đất): tích **Đơn vị không có** cho từng loại, hoặc thêm mục (Bài 4 của hướng dẫn đợt 4). Muốn thấy gửi thành công, dùng `xa_mau05` (số liệu đã gửi) hoặc `xa_mau01` (đã được xác nhận). Hai đơn vị này đã khai phần 2 trong dữ liệu mẫu đợt 4, nên không cần khai lại.
 
 ### Bài 7. Tải tệp PDF
 

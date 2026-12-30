@@ -1,8 +1,9 @@
-// Ba tuyến nhận PDF, gắn TRƯỚC bộ đọc JSON để không gì đọc thân trước service (ARCHITECTURE.md mục 17.5, 18.5).
+// Bốn tuyến nhận PDF, gắn TRƯỚC bộ đọc JSON để không gì đọc thân trước service (ARCHITECTURE.md mục 17.5, 18.5).
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { requireAuth, requirePermission } from '@/auth/middleware';
 import { taoBaoCaoController } from '@/controllers/bao-cao-controller';
+import { taoTaiSanController } from '@/controllers/tai-san-controller';
 import type { NguCanhUngDung } from '@/controllers/ngu-canh';
 import { taoTepController } from '@/controllers/tep-controller';
 import { fileInvalid } from '@/core/errors';
@@ -34,6 +35,14 @@ export function createTepRouter(nc: NguCanhUngDung): Router {
     validate({ params: kyParams, body: false }),
     chiNhanPdf,
     taoBaoCaoController(nc).ganTep,
+  );
+  r.put(
+    '/tai-san-cua-toi/:id/minh-chung/tep',
+    requireAuth,
+    requirePermission('tai_san.cua_minh'),
+    validate({ params: idParams, body: false }),
+    chiNhanPdf,
+    taoTaiSanController(nc).themTep,
   );
   return r;
 }

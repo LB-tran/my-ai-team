@@ -6,6 +6,7 @@ import type {
   DeNghiViec,
   DieuKienThieu,
   LoaiMinhChung,
+  LoaiTaiSan,
   Ngay,
   NhiemVu,
   NhomHienThi,
@@ -263,7 +264,14 @@ export interface SoLieuNenXet {
   viec: readonly { ma: string; trangThai: TrangThaiViec | null; daQuaHan: boolean; lyDoCham: string | null; ngayDuKien: Ngay | null }[];
   conPhaiThuHoiNghin: number | null;
   donTon: number | null;
+  /** Loại chưa có mục nào và cũng chưa đánh dấu "Đơn vị không có" (mục 19.3.5). */
+  taiSanChuaKhai: readonly LoaiTaiSan[];
 }
+
+const CAU_CHUA_KHAI_TAI_SAN: Readonly<Record<LoaiTaiSan, string>> = {
+  NHA_DAT: 'Chưa khai nhà, đất dôi dư: thêm mục hoặc đánh dấu Đơn vị không có.',
+  DU_AN: 'Chưa khai dự án, công trình tồn đọng: thêm mục hoặc đánh dấu Đơn vị không có.',
+};
 
 /** Mảng rỗng là gửi được. */
 export function dieuKienGuiSoLieuNen(x: SoLieuNenXet): DieuKienThieu[] {
@@ -284,5 +292,6 @@ export function dieuKienGuiSoLieuNen(x: SoLieuNenXet): DieuKienThieu[] {
   if (x.nhapSo && x.donTon === null) {
     thieu.push({ ma: 'THIEU_DON_TON', thongBao: 'Chưa nhập số đơn còn tồn. Không còn đơn nào thì nhập 0.' });
   }
+  for (const l of x.taiSanChuaKhai) thieu.push({ ma: `CHUA_KHAI_${l}`, thongBao: CAU_CHUA_KHAI_TAI_SAN[l] });
   return thieu;
 }

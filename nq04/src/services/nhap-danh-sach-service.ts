@@ -55,7 +55,7 @@ export async function chupHeThong(kho: Tx): Promise<AnhChupHeThong> {
 }
 
 /** Tên tệp chỉ để hiện lại và ghi nhật ký: bỏ đường dẫn và ký tự điều khiển. */
-function lamSachTenTep(s: string): string {
+export function lamSachTenTep(s: string): string {
   const ten = s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').split(/[\\/]/).pop()!.trim();
   if (!/\.xlsx$/i.test(ten)) throw fileInvalid('Chỉ nhận tệp Excel có đuôi .xlsx.');
   return [...ten].slice(-200).join('');
@@ -83,7 +83,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
   async function layLo(id: string, nguoi: NguoiThucHien): Promise<LoNhap> {
     doiHoiQuyen(nguoi, 'nhap_danh_sach.thuc_hien');
     const lo = await db.loNhap.findUnique({ where: { id } });
-    if (!lo || lo.taoBoiId !== nguoi.taiKhoanId) throw notFound(KHONG_CO_LO);
+    if (!lo || lo.loai !== 'DON_VI' || lo.taoBoiId !== nguoi.taiKhoanId) throw notFound(KHONG_CO_LO);
     return lo;
   }
 
@@ -104,7 +104,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
     const lo = await giaoDich(db, async (tx) => {
       // Mỗi quản trị chỉ giữ một lô chờ: tải tệp mới là bỏ bản xem trước cũ.
       await tx.loNhap.updateMany({
-        where: { taoBoiId: nguoi.taiKhoanId, trangThai: 'CHO_XAC_NHAN' },
+        where: { taoBoiId: nguoi.taiKhoanId, loai: 'DON_VI', trangThai: 'CHO_XAC_NHAN' },
         data: { trangThai: 'DA_HUY' },
       });
       return tx.loNhap.create({

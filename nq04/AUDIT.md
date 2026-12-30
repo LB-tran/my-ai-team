@@ -1,3 +1,264 @@
+Trạng thái: `FAILED` (đợt 4 đang kiểm, chưa có kết luận cuối: phần 1, phía máy chủ, đã kiểm xong và còn 3 phát hiện chưa sửa; phần 2, trang và hướng dẫn, chưa kiểm). Đợt 3: `PASSED` ở commit `2c79ab4`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 4 (danh mục dự án, công trình tồn đọng và nhà, đất dôi dư), phần 1: phía máy chủ
+
+- **Trạng thái:** `FAILED`, và đây **chưa phải kết luận cuối của đợt 4**. Phần 1 (lõi, dịch vụ, API, migration, dữ liệu mẫu, lệnh máy chủ) đã kiểm xong: không có phát hiện mức Nghiêm trọng; có **2 phát hiện mức Cao** (D6-01, D6-03: một tài khoản đơn vị làm cả hệ thống đứng hàng chục giây và làm cơ sở dữ liệu phình hàng trăm MB bằng tệp vài KB) và **1 phát hiện mức Trung bình** (D6-02: hủy gộp để lại dự án không thuộc xã, phường nào); 10 ghi chú INFO (INFO-61 đến INFO-70). Không tìm được đường nào làm lộ dữ liệu của đơn vị khác hay vượt quyền. Phần 2 (các trang, hướng dẫn, đi lại trên bản dựng thật, lượt chạy cuối) chưa kiểm, vì `frontend` và `ops-docs` còn đang sửa. Dòng trạng thái đầu tệp chỉ đổi thành `PASSED` sau phần 2 và sau khi ba phát hiện dưới đây đã sửa và đã kiểm lại.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại lời khai của agent khác, kể cả 115 phép thử qua HTTP của Leader).
+- **Phạm vi phần 1:** mã phía máy chủ của `nq04/` ở trạng thái làm việc hiện có: commit dở `e478958` của đợt 4 (Leader ghi rõ "đang làm, chưa kiểm toán"; gồm thiết kế, bảng dữ liệu, migration, dữ liệu mẫu) cộng các thay đổi chưa ghi vào kho (lõi, dịch vụ, tuyến, bộ điều khiển). Các thư mục đã kiểm: `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, migration `dot_4`, `mocks/tai-san-mau.json`; chuẩn so sánh là `ARCHITECTURE.md` mục 19 (nhất là 19.3, 19.4, 19.5, 19.8, 19.12) và đặc tả mục 7, 12, 15. Mã băm ở mục Đ4.11.
+- **Ngoài phạm vi phần 1:** `src/pages`, `src/components`, `src/hooks`, `src/styles`, `app` (đang sửa), các tệp hướng dẫn trong `docs/`, `README.md`, `mocks/README.md` (đang sửa). Báo cáo này không kết luận gì về trang và tài liệu.
+- **`npm test` hiện tại (lượt chạy trọn cuối của phần 1):** 54 tệp, **2.064 test: 2.058 đạt, 6 hỏng, 0 bỏ qua**, mã thoát 1 (548 giây; chạy sau khi báo cáo này đã ghi). Sáu test hỏng gồm **3 test giữ đỏ có chủ đích**, mỗi test ghim một phát hiện (D6-01, D6-02, D6-03), và **3 test chờ phần 2** (hai phép quét mã giao diện, một phép đếm ô của phiếu hướng dẫn thử; xem Đ4.6). `tsc --noEmit` đạt (mã thoát 0). `npm run build` trên bản sao tạm đạt (mã thoát 0; chưa kết luận gì về trang). `npm audit`: 0 lỗ hổng.
+- **Cách đọc báo cáo:** phần "ĐỢT 4, PHẦN 1" ngay dưới đây là kết quả hiện hành. Toàn bộ hồ sơ đợt 3, đợt 2, đợt 1 giữ nguyên văn ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 3". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 4, PHẦN 1
+
+## Đ4.1 Kết luận phần 1
+
+1. **Phân quyền, phạm vi dữ liệu, kênh phụ: đạt.** Mục của đơn vị khác cho phản hồi y hệt mục không tồn tại (cùng mã 404, cùng thân, thời gian không phân biệt được), kể cả khi mục nằm trên địa bàn của mình hoặc đã gộp vào mục của mình. Lô nhập Excel của tài khoản khác: 404. Phản hồi cho đơn vị (thêm, sửa, xem trước Excel, danh sách, số liệu nền, câu lỗi) không đổi một byte khi dữ liệu của đơn vị khác đổi. Quản trị không đọc được danh mục; Lãnh đạo chỉ xem; chỉ Phòng 2 gộp, hủy gộp, giữ riêng; đơn vị không tự đặt được `donViId`, `loai` khi sửa, `ma`, `tinhTrang`, `gopVaoId`, `laMau`, lịch sử.
+2. **Hai điều kiện đạt của đặc tả mục 15 cho đợt 4: phía máy chủ đạt.** Dự án nằm trên hai xã chỉ tính một lần trong tổng của tỉnh (số đếm, danh sách, tệp xuất khớp nhau; thêm địa bàn không làm đổi tổng). Gộp hai mục không mất lịch sử: không dòng nào bị xóa, ngoài các cột nêu ở 19.3.8 không cột nào đổi, lịch sử, minh chứng, tệp còn nguyên, hủy gộp trả lại đúng địa bàn (trừ trường hợp của D6-02).
+3. **Chưa đạt, mức Cao:** D6-01 và D6-03 là hai lỗi về tính sẵn sàng. Một tài khoản đơn vị, chỉ dùng chức năng được cấp và nằm trong giới hạn tần suất, làm tiến trình máy chủ không trả lời ai trong 20 đến 85 giây mỗi lần (D6-01), hoặc ghi khoảng 300 MB vào cơ sở dữ liệu bằng một tệp 8 KB (D6-03). Cả hai đã đo trên tiến trình máy chủ thật.
+4. **Chưa đạt, mức Trung bình:** D6-02. Một chuỗi bốn lệnh hợp lệ (gộp, đơn vị sửa địa bàn, hủy gộp) để lại một dự án đang tính mà không có địa bàn nào: vẫn nằm trong tổng nhưng mất khỏi màn xem theo xã, phường, không bao giờ được dò trùng, dòng xuất Excel trống cột địa bàn.
+5. **Migration và đường nâng cấp: đạt.** Cơ sở dữ liệu đợt 3 có dữ liệu (dựng bằng chính mã của commit `2c79ab4`) nâng lên đợt 4 không đổi một dòng cũ nào; mã đợt 3 gặp cơ sở dữ liệu đợt 4 thì dừng với câu tiếng Việt và không ghi gì; migration hỏng giữa chừng không để lại bảng hay cột mới (ghi chú INFO-68 về câu báo và cách gỡ).
+6. **Nhật ký: đạt.** Sáu hành động mới ghi đúng, đủ, không chứa tên mục, hiện trạng, lý do; lệnh bị từ chối không để lại dòng nào; nhật ký hệ thống và lịch sử mục không sửa, không xóa được qua API lẫn qua CSDL (trigger).
+7. **Dữ liệu mẫu: đạt.** 24 mục mẫu, đúng các con số của `mocks/README.md` khi đọc qua API; mẫu và thật không trộn; xóa dữ liệu mẫu sạch và không đụng dữ liệu thật; nạp lại không tạo trùng.
+
+## Đ4.2 Bảng phát hiện
+
+| Mã | Mức | Tệp, dòng | Tóm tắt | Người sửa |
+|---|---|---|---|---|
+| D6-01 | Cao | `src/core/tai-san.ts:298` (hàm `timCapCoTheTrung`, vòng lặp dòng 319 đến 346); nơi gọi: `src/services/tai-san-service.ts:793`, `src/core/tai-san.ts:493` (qua `src/services/nhap-tai-san-service.ts:61`) | Công dò "có thể trùng" không có trần thật: trần công sức chỉ chặn phép tính khoảng cách sửa, còn số cặp phải xét thì không. Một đơn vị cấp tỉnh có 2.000 dự án cùng nằm trên 30 xã làm máy chủ đứng 10 giây mỗi lần Ban mở màn "có thể trùng"; 5.000 dự án: 84 giây, và mỗi lần chính đơn vị xem trước một tệp Excel một dòng: 23 giây. Trong lúc đó không ai dùng được hệ thống. Test `tests/dot4-loi.test.ts` đỏ. | `core-lead` |
+| D6-02 | Trung bình | `src/services/tai-san-service.ts:903` (hàm `huyGop`), `:547` (hàm `diaBanSauSua`, dòng 550, 551 và 557 đến 560) | Mục giữ lại có thể rơi về không còn địa bàn nào sau khi hủy gộp, nếu trước đó đơn vị đã bỏ hết địa bàn gốc và chỉ giữ địa bàn do gộp thêm. Sau đó lưu mục với danh sách địa bàn rỗng cũng được nhận. Test `tests/dot4-gop.test.ts` đỏ. | `core-lead` |
+| D6-03 | Cao | `src/services/nhap-tai-san-service.ts:161` đến `:163` (lô lưu nguyên mọi dòng thô và mọi dòng đã kiểm); `src/services/doc-tep-xlsx-quet.ts:29`, `:33` và `src/services/doc-tep-xlsx-luong.ts:121` (trần tính theo từng ô và số dòng, không có trần cho tổng) | Tệp Excel 8 KB (2.000 dòng ví dụ, mọi ô cùng trỏ một chuỗi dùng chung 7.000 chữ) tạo một lô nhập nặng khoảng 294 MB trong CSDL, máy chủ đứng khoảng 9 giây (29 giây trên tiến trình thật đang có nhiều mục), bộ nhớ tăng khoảng 570 MB. Mỗi tài khoản đơn vị được tải 30 tệp mỗi 15 phút; lô cũ chỉ được dọn khi khởi động lại. Test `tests/dot4-excel.test.ts` đỏ. | `core-lead` |
+
+## Đ4.3 Chi tiết từng phát hiện và cách tái hiện
+
+### D6-01. Dò "có thể trùng" làm máy chủ đứng
+
+- **Chuẩn so sánh:** `ARCHITECTURE.md` 19.12 điểm 3: "Dò trùng: ngoài mức 500 mục một nhóm còn trần công sức tính và trần 20.000 cặp; vượt trần thì chỉ so tên bằng nhau và chứa trọn." Mục 19.8 điểm 5 và mục 9 (tệp tải lên không làm máy chủ treo).
+- **Cơ chế:** `timCapCoTheTrung` chia mục theo từng cặp (loại, xã) rồi xét mọi cặp trong từng nhóm. Hai trần `O_MOI_NHOM`, `O_TAT_CA` (dòng 40, 41) chỉ tính vào phép khoảng cách sửa. Khi hết trần hoặc nhóm quá 500 mục, hàm vẫn đi hết mọi cặp của mọi nhóm để so "bằng nhau" và "chứa trọn". Dự án nằm trên nhiều xã có mặt ở nhiều nhóm; cặp đã so ở xã trước được bỏ qua, nhưng chính bước bỏ qua (tạo khóa chuỗi và tra bảng, dòng 328) vẫn chạy đủ số cặp nhân số xã. Với N dự án trên 30 xã: khoảng 15 N² lần. Hàm chạy trên luồng chính của máy chủ.
+- **Ai kích hoạt được:** (a) cán bộ Ban, chỉ bằng việc mở màn "có thể trùng" (`GET /api/tai-san/co-the-trung`); (b) chính đơn vị, mỗi lần xem trước tệp Excel (`POST /api/tai-san-cua-toi/nhap/xem-truoc`), vì bước kiểm tệp so các dòng với mọi mục đã khai của đơn vị. Điều kiện: một đơn vị không phải xã, phường (được chọn tới 30 xã cho một dự án) có nhiều dự án cùng địa bàn. Trần hiện có cho phép 5.000 mục một đơn vị, 30 xã một dự án. Tài khoản xã, phường chỉ có một địa bàn nên chỉ gây được mức nhẹ (dòng 1 của bảng đo hàm thuần).
+- **Đo hàm thuần** (không CSDL, tên khác hẳn nhau dài 40 ký tự trừ khi ghi khác):
+
+| Đầu vào | Thời gian |
+|---|---|
+| 5.000 mục trên 1 xã | 1,2 giây (tên dài 300 ký tự gần giống nhau: 3,1 giây) |
+| 1.000 dự án trên 30 xã | 2,8 giây |
+| 2.000 dự án trên 30 xã | 9,9 giây (tên dài 300 ký tự gần giống nhau: 20,2 giây) |
+| 5.000 dự án trên 30 xã | 76,3 giây |
+
+- **Đo qua HTTP trong tiến trình test** (một đơn vị cấp tỉnh mẫu có N dự án trên cùng 30 xã mẫu; cột là thời gian phản hồi, cũng là thời gian vòng lặp sự kiện đứng):
+
+| Lệnh | N = 1.000 | N = 2.000 | N = 5.000 |
+|---|---|---|---|
+| Ban: `GET /api/tai-san/co-the-trung` | 2,4 giây | 10,7 giây | 84,7 giây |
+| Đơn vị: xem trước tệp Excel một dòng | 0,9 giây | 3,2 giây | 19,0 giây |
+| Ban: danh sách theo xã; xuất Excel; hồ sơ đơn vị | 0,3 giây | 0,6 giây | 3,0 giây |
+| Ban: `GET /api/tai-san/dem` | 9 ms | 8 ms | 18 ms |
+
+- **Đo trên tiến trình máy chủ thật** (cổng 3110, CSDL và kho tệp tạm, 5.000 dự án mẫu trên 30 xã mẫu; một người dùng thứ hai gọi một lệnh nhẹ đều đặn để đo độ trễ): lúc không ai làm gì, lệnh nhẹ chờ lâu nhất 5 ms. Đơn vị xem trước tệp một dòng (1.855 byte): 201 sau 22,8 giây; người thứ hai chờ 22,6 giây, một kết nối của người thứ hai bị ngắt. Ban mở "có thể trùng": 200 sau 84,4 giây; người thứ hai chờ 84,4 giây. Máy chủ còn sống sau đó.
+- **Đường tới chỉ qua API (đã chạy thử):** một tài khoản đơn vị cấp tỉnh mẫu tải bốn tệp 500 dòng (mỗi tệp 28 KB, mỗi dòng một dự án trên 30 xã mẫu), mỗi tệp xem trước rồi thực hiện: cả tám lệnh đều được nhận (xem trước 1,9 đến 6,1 giây; thực hiện 2,4 đến 6,9 giây, mỗi lệnh cũng làm máy chủ đứng chừng ấy). Sau bốn tệp đơn vị có 2.000 dự án; Ban mở "có thể trùng": 10,7 giây; đơn vị xem trước một dòng: 3,2 giây. Mười tệp (20 lệnh, trong giới hạn 30 lần tải mỗi 15 phút) thì tới 5.000. Ở các phép đo với N = 5.000 ở trên, người kiểm chèn thẳng 5.000 mục vào CSDL tạm cho nhanh.
+- **Vì sao mức Cao:** người gây chỉ cần một tài khoản đơn vị; hậu quả là toàn hệ thống (mọi đơn vị, mọi cán bộ Ban) không dùng được trong lúc tính; tình trạng **tồn tại lâu dài**: mục không xóa được, Ban và Quản trị không sửa được mục của đơn vị, chỉ chính đơn vị đó bỏ từng mục thì mới hết; và người kích hoạt nặng nhất lại là cán bộ Ban làm việc bình thường. Không lộ dữ liệu, không sai số liệu. So với D2-01 đến D2-03 của đợt 1 (mức Trung bình, chỉ Quản trị gây được): ở đây người gây có quyền thấp hơn và hậu quả còn lại sau lệnh.
+- **Gợi ý sửa (để `core-lead` và Leader chọn):** (1) đặt trần cho **số cặp được xét**, không chỉ cho phép khoảng cách sửa; quá trần thì dùng cách không so từng cặp: gom theo tên so sánh bằng nhau bằng bảng băm (quy tắc 1), và chỉ so "chứa trọn" trong phần trần còn lại; (2) với dự án nhiều xã, xét mỗi cặp mục một lần (gom theo mục, không lặp lại theo từng xã); (3) không tính trên luồng chính, hoặc lưu kết quả và chỉ tính lại khi danh mục đổi; (4) cân nhắc hạ trần 5.000 mục một đơn vị hoặc trần 500 dòng nhân 30 xã của một tệp. Sửa (1) và (2) là đủ để test đạt.
+- **Test giữ đỏ:** `tests/dot4-loi.test.ts`, "D6-01: 2.000 dự án tên khác nhau cùng nằm trên 30 xã: phải xong dưới 3 giây" (hiện 9,9 đến 11,1 giây). Ba test cùng nhóm về trần 20.000 cặp, tên dài, 5.000 mục một xã đang đạt.
+
+### D6-02. Hủy gộp để lại dự án không có địa bàn
+
+- **Chuẩn so sánh:** đặc tả mục 7 (địa bàn là trường bắt buộc); `ARCHITECTURE.md` 19.3.2 (dự án từ 1 đến 30 xã), 19.8 điểm 4 ("gộp rồi hủy gộp trả lại đúng địa bàn"), 19.12 điểm 3 (đơn vị không gỡ được địa bàn do gộp thêm).
+- **Tái hiện** (bốn lệnh, đều trả 200; dùng đơn vị mẫu):
+  1. Sở Mẫu S thêm dự án K trên Xã Mẫu A. Một đơn vị cấp tỉnh khác thêm dự án G trên Xã Mẫu A và Xã Mẫu C.
+  2. Phòng 2 gộp G vào K. K nay có hai địa bàn; Xã Mẫu C được ghi là "có thêm khi gộp".
+  3. Sở Mẫu S sửa K, chỉ để lại Xã Mẫu C (bỏ Xã Mẫu A là địa bàn gốc của mình). Máy nhận: quy tắc chỉ cấm gỡ địa bàn do gộp thêm.
+  4. Phòng 2 hủy gộp G. Máy gỡ Xã Mẫu C khỏi K (địa bàn do gộp thêm, không mục nào khác còn cần).
+- **Kết quả đo:** K còn `diaBan: []`, vẫn là mục đang tính. `GET /api/tai-san/dem` vẫn đếm K; danh sách lọc theo đơn vị có K; danh sách lọc theo từng xã không có K ở xã nào; K không bao giờ vào cặp "có thể trùng"; tệp xuất có dòng K với cột địa bàn trống. Đơn vị mở K và bấm lưu mà không đổi địa bàn: 200; gửi hẳn `diaBanIds: []`: cũng 200 (dòng 550, 551: danh sách gửi lên giống danh sách đang có thì bỏ qua phép kiểm "ít nhất một"). Đơn vị chọn lại một xã thì mục trở lại bình thường.
+- **Vì sao mức Trung bình:** dữ liệu ở trạng thái mà quy tắc nghiệp vụ cấm, do lệnh hợp lệ của hai bên tạo ra, không ai được báo; số liệu theo xã lệch với tổng của tỉnh cho tới khi đơn vị sửa lại. Không mất dữ liệu, không lộ gì, đơn vị tự gỡ được.
+- **Gợi ý sửa (chọn một):** (a) khi đơn vị sửa địa bàn của mục đang nhận gộp, đòi còn ít nhất một địa bàn không do gộp thêm; (b) khi hủy gộp, nếu gỡ xong sẽ không còn địa bàn nào thì giữ lại địa bàn đó và bỏ dấu "có thêm khi gộp" (hoặc từ chối hủy gộp với câu nói rõ). Ngoài ra `diaBanSauSua` không nên nhận danh sách rỗng trong mọi trường hợp.
+- **Test giữ đỏ:** `tests/dot4-gop.test.ts`, "D6-02: mục giữ lại không bao giờ được rơi về KHÔNG có địa bàn nào sau khi hủy gộp". Test nhận cả hai cách sửa: hoặc lệnh ở bước 3 bị từ chối với 400, hoặc sau bước 4 mục còn ít nhất một địa bàn và có mặt ở danh sách.
+
+### D6-03. Tệp Excel vài KB tạo lô nhập hàng trăm MB
+
+- **Chuẩn so sánh:** `ARCHITECTURE.md` 19.8 điểm 5 ("tệp `.xlsx` tải lên theo mục 9: kích thước, zip bomb, công thức, ô chữ độc"), 19.3.9 (tối đa 500 dòng); đặc tả mục 12 (giới hạn dữ liệu).
+- **Cơ chế:** ba điều cộng lại. (1) Bộ đọc giới hạn từng ô (7.000 ký tự, `doc-tep-xlsx-quet.ts:33`) và số dòng (2.000, dòng 29), không giới hạn **tổng** số chữ sau khi bung; trong tệp `.xlsx` mọi ô có thể cùng trỏ một chuỗi dùng chung, nên tệp nén rất nhỏ mà bung ra rất lớn, không cần đến thủ thuật zip bomb (các phép chặn zip bomb đang có không bắt trường hợp này). (2) Trần 500 dòng của 19.3.9 không tính dòng ví dụ (`doc-tep-xlsx-luong.ts:121`): tệp toàn dòng có chữ "(ví dụ, xóa dòng này)" được nhận tới 2.000 dòng. (3) `xemTruoc` lưu vào cột `duLieu` của lô cả dòng thô (`tho`) lẫn dòng đã kiểm (`dong`), không cắt (`nhap-tai-san-service.ts:161` đến `:163`), kể cả dòng lỗi và dòng ví dụ.
+- **Đo trong tiến trình test** (tài khoản một xã mẫu; cột cuối là cỡ cột `duLieu` của riêng lô đó):
+
+| Tệp tải lên | Cỡ tệp | Phản hồi | Máy chủ đứng | Lô trong CSDL |
+|---|---|---|---|---|
+| 500 dòng bình thường, ô ngắn | 3,6 KB | 201 sau 0,3 giây | 0,07 giây | 0,6 MB |
+| 500 dòng, mỗi ô 7.000 ký tự không dấu | 3,6 KB | 201 sau 1,1 giây | 0,8 giây | 25,8 MB |
+| 500 dòng, mỗi ô 7.000 chữ có dấu | 3,7 KB | 201 sau 4,4 giây | 3,5 giây | 76 MB |
+| 2.000 dòng ví dụ, mỗi ô 7.000 ký tự không dấu | 8,3 KB | 201 sau 4,9 giây | 3,5 giây | 98 MB |
+| 2.000 dòng ví dụ, mỗi ô 7.000 chữ có dấu | 8,3 KB | 201 sau 12,2 giây | 8,9 giây | 294 MB |
+
+  Bộ nhớ của tiến trình tăng 150 đến 600 MB ở bốn dòng dưới. Phản hồi của hai dòng cuối chỉ 282 byte (dòng ví dụ bị bỏ qua nên bảng xem trước không có dòng nào), nên người gửi không phải nhận về gì đáng kể.
+- **Đo trên tiến trình máy chủ thật** (cổng 3110): tệp 8.345 byte: 201 sau 28,6 giây; người dùng thứ hai chờ 25,0 giây và bị ngắt một kết nối; tệp CSDL cùng tệp WAL tăng 562 MB. (Lượt đo này chạy trên CSDL đang có 5.000 mục của D6-01, nên thời gian gồm cả phần của D6-01; phần phình CSDL là của riêng D6-03.)
+- **Ai gây được:** mọi tài khoản đơn vị (quyền `tai_san.cua_minh`), tức hầu hết tài khoản của hệ thống. Giới hạn tần suất là 30 lần tải mỗi 15 phút cho một tài khoản (đã thử: lần 31, 32 bị 429): một tài khoản ghi được tới khoảng 9 GB mỗi 15 phút. Lô bị thay, bị hủy, hết hạn vẫn giữ nguyên `duLieu`; lô chỉ được dọn lúc khởi động máy chủ và chỉ khi đã quá hạn 7 ngày (INFO-67). Đĩa đầy thì cả hệ thống ngừng ghi; bản sao lưu cũng phình theo.
+- **Vì sao mức Cao:** quyền thấp nhất trong hệ thống, công sức gần như không (một tệp 8 KB), hậu quả cho mọi người dùng và còn lại trên đĩa. Không lộ dữ liệu, không sai số liệu.
+- **Gợi ý sửa:** (1) bộ đọc đếm tổng số ký tự sau khi bung và dừng ở một trần (ví dụ vài MB) với 400 `FILE_INVALID`; (2) dòng ví dụ không đưa vào lô, và tính vào trần số dòng đọc; (3) lô chỉ giữ thứ cần cho bước thực hiện và cho bảng xem trước: mỗi ô cắt theo trần của trường (tên 300, hiện trạng 1.000), dòng lỗi chỉ giữ câu lỗi; không lưu hai bản; (4) xóa `duLieu` khi lô chuyển sang đã thực hiện, đã hủy, bị thay, hết hạn; (5) dọn lô định kỳ, không chỉ lúc khởi động.
+- **Test giữ đỏ:** `tests/dot4-excel.test.ts`, "D6-03: tệp chỉ vài KB (một chuỗi dùng chung cho mọi ô, hoặc toàn dòng ví dụ) không được tạo lô nặng hàng chục MB trong CSDL". Test gửi hai tệp dưới 16 KB (500 dòng ô 7.000 ký tự; 800 dòng ví dụ) và đòi: máy trả 201, 400 hoặc 413, và lô lưu lại không quá 4 MiB. Hiện đo được 25.825.831 byte và 39.318.474 byte.
+
+## Đ4.4 Ghi chú INFO (không tính vào trạng thái)
+
+| Mã | Tệp | Nội dung | Gợi ý |
+|---|---|---|---|
+| INFO-61 | `src/api/routes/dot-4.ts:43`; `ARCHITECTURE.md` bảng 19.5 | Tuyến `GET /api/tai-san-cua-toi/nhap/:loId` (xem lại lô xem trước) có trong mã mà bảng 19.5 không ghi. Tuyến được bảo vệ đúng (quyền `tai_san.cua_minh`; lô của tài khoản khác 404; đã đưa vào bảng 96 dòng của `tests/helpers/bang-endpoint.ts`). | Leader: thêm vào bảng 19.5 |
+| INFO-62 | `src/services/tai-san-service.ts:938` (`datGiuRieng`) | Gộp một mục mẫu với một mục thật bị từ chối (409, đúng 19.9), nhưng **giữ riêng** một mục mẫu với một mục thật thì được nhận (200). Sau khi xóa dữ liệu mẫu, cặp bị xóa theo, mục thật còn một dòng lịch sử "giữ riêng" không còn mã mục liên quan; các màn xem vẫn chạy. | `core-lead`: từ chối như lệnh gộp, hoặc Leader ghi là chấp nhận |
+| INFO-63 | `src/services/du-lieu-mau-service.ts` (xóa mẫu); bảng `muc_tai_san`, `lich_su_tai_san` | Tài khoản Phòng 2 mẫu được gộp, giữ riêng **mục thật**. Xóa dữ liệu mẫu xong, các cột `gopBoiId`, `taiKhoanId` của mục thật trỏ tới tài khoản không còn (các cột này không có khóa ngoại, tên người đã chụp lại trong `tenNguoiLuc`). Đã thử: xem mục, xem lịch sử, hủy gộp bằng tài khoản thật vẫn chạy đúng; mã tài khoản không dùng lại. | Ghi vào hướng dẫn: xóa dữ liệu mẫu trước khi nhập dữ liệu thật |
+| INFO-64 | `src/services/doc-tep-xlsx.ts:106` đến `:122` | Bộ đọc Excel chỉ đọc một tệp một lúc cho cả máy chủ; người đến sau nhận 429 "đang bận". Đợt 1 chỉ Quản trị dùng; từ đợt 4 mọi tài khoản đơn vị dùng, nên giờ cao điểm đơn vị sẽ gặp câu này, và một tài khoản tải liên tục làm các đơn vị khác không nhập được (trong 30 lần mỗi 15 phút của mình). | Leader: chấp nhận và ghi vào hướng dẫn, hoặc xếp hàng ngắn |
+| INFO-65 | `mocks/tai-san-mau.json`; `scripts/du-lieu-mau.ts` | Từ đợt 4, số liệu nền mẫu chỉ gửi được khi phần 2 đã khai, nên nạp mẫu phải kèm `tai-san-mau.json`, và các bước nạp đi theo ngày giả lập 15/07/2027 của tệp này. Hai test cũ đã đổi theo (Đ4.6). | Không cần sửa mã |
+| INFO-66 | `docs/HUONG-DAN-DUNG-THU-DOT-3.md` (Bài 14) | Bộ mẫu nay có 30 tệp (trước là 28): nạp lần đầu tệp mang mã 1 đến 30, xóa rồi nạp lại mang mã 31 đến 60. Bước thử "mở tệp số 30" của Bài 14 chỉ gặp tệp có thật ở lần nạp đầu. Test `tests/dot3-du-lieu-mau.test.ts` đã đổi để đòi bước này cho đúng kết quả ở cả hai trường hợp (đang đạt). | `ops-docs`; người kiểm đi lại bước này ở phần 2 |
+| INFO-67 | `src/services/nhap-tai-san-service.ts`; phần dọn lô lúc khởi động | Lô nhập tích lại giữa hai lần khởi động: mỗi lần xem trước thêm một dòng `lo_nhap` giữ nguyên dữ liệu, kể cả lô đã thực hiện, đã hủy, bị thay, hết hạn. Với tệp bình thường (500 dòng ô ngắn) mỗi lô nặng khoảng 0,6 MB. Là điều làm D6-03 nặng thêm. | `core-lead`: xóa dữ liệu của lô đã xong; dọn định kỳ |
+| INFO-68 | `scripts/cai-dat.ts`; `docs/HUONG-DAN-CAP-NHAT.md` | Migration `dot_4` hỏng giữa chừng (người kiểm tạo bằng một dòng minh chứng mồ côi chèn tay; phần mềm không bao giờ ghi ra dòng như vậy): `cai-dat` thoát mã 1, không bảng hay cột mới nào còn lại, dữ liệu cũ nguyên vẹn, máy chủ đợt 4 từ chối chạy. Nhưng: câu báo có một dòng tiếng Việt rồi đến nguyên văn lỗi tiếng Anh của Prisma kèm đường dẫn tệp CSDL; bảng `_prisma_migrations` còn một dòng dở, nên chạy lại `cai-dat` vẫn hỏng (kể cả khi đã gỡ nguyên nhân) cho tới khi phục hồi bản sao lưu. | `ops-docs`: ghi cách gỡ (phục hồi bản sao lưu rồi cập nhật lại); `backend`: câu báo tiếng Việt trọn vẹn |
+| INFO-69 | `src/services/nhap-tai-san-service.ts` (`lamSachTenTep`) | Tên tệp ở tiêu đề `X-Ten-Tep` được bỏ phần đường dẫn, ký tự điều khiển, cắt còn 200 ký tự, bắt buộc đuôi `.xlsx`; các dấu `<`, `>` được giữ. Tên chỉ trả về trong JSON. Vô hại nếu trang hiện nó dạng chữ. | Kiểm cách trang hiện tên tệp ở phần 2 |
+| INFO-70 | `src/services/nhap-tai-san-service.ts` (`thucHien`); `src/api/routes/dot-4.ts` và `src/services/tai-san-service.ts` | Ghi nhận tốt từ lượt thử đột biến: "một lô chỉ thực hiện một lần" và "chỉ người có `du_lieu.xem_tat_ca` xem danh mục toàn tỉnh" đều có hai lớp chặn độc lập; gỡ một lớp thì test vẫn đạt, gỡ cả hai thì test bắt được (Đ4.7). | Không |
+
+## Đ4.5 Tám điểm của mục 19.8 và điều kiện đạt của đặc tả
+
+| Điểm | Kết quả phần 1 | Test |
+|---|---|---|
+| 1. Phạm vi (đơn vị A với mục, minh chứng, tệp, lô của đơn vị B) | Đạt | `dot4-pham-vi`, `phan-quyen` (26 tuyến mới nhân bốn quyền và người chưa đăng nhập) |
+| 2. Không lộ qua kênh phụ | Đạt: phản hồi cho đơn vị so từng byte trước và sau khi đơn vị khác thêm mục trùng tên cùng địa bàn; thời gian không tăng theo dữ liệu của đơn vị khác (đo với 3.000 mục chèn thêm); 404 của "mục đơn vị khác" và "mục không có" không phân biệt được qua thời gian; lịch sử đơn vị xem chỉ ghi "Phòng 2", không có lý do hủy gộp, không có mã, tên, đơn vị của mục thuộc đơn vị khác | `dot4-pham-vi` |
+| 3. Quyền ở máy chủ, zod strict | Đạt: trường ngoài hợp đồng bị 400 khi thêm lẫn khi sửa; kiểu dữ liệu lạ ở từng trường luôn 400, không bao giờ 500 | `dot4-muc`, `dot4-pham-vi`, `dot4-nhat-ky`, `phan-quyen`, `phien-csrf` |
+| 4. Toàn vẹn | **Chưa đạt một điểm: D6-02.** Các điểm còn lại đạt: không đường nào xóa hẳn mục hay sửa lịch sử; gộp không xóa, không đổi cột ngoài 19.3.8; hủy gộp theo mọi thứ tự về đúng địa bàn gốc; tổng của tỉnh không đổi khi thêm địa bàn; 20 lệnh thêm cùng lúc không trùng mã; hai lệnh gộp chéo, gộp cùng lúc với sửa: đúng một lệnh thành | `dot4-gop`, `dot4-muc`, `dot4-nhat-ky` |
+| 5. Tệp và Excel | **Chưa đạt: D6-01, D6-03.** Các điểm còn lại đạt: tệp trên 5 MB 413; zip bomb 400; tệp hỏng 400 không lộ chữ của thư viện; ô bắt đầu bằng `=`, `+`, `-`, `@` chỉ là chữ, ô công thức thật chỉ lấy giá trị đã lưu, không tính; tệp mẫu và tệp xuất chỉ có ô chuỗi, không có công thức; ký tự điều khiển bị bỏ | `dot4-excel`, `dot4-loi` |
+| 6. Không xếp hạng | Phía máy chủ đạt: thứ tự trả về theo loại đơn vị, tên, mã; không nhận tham số sắp xếp; tệp xuất cùng thứ tự. Các trang: phần 2 | `dot4-gop`, `dot4-excel` |
+| 7. Nhật ký không chứa tên mục, hiện trạng | Đạt: chữ đánh dấu của người dùng có trong bảng nghiệp vụ, vắng ở mọi cột của `nhat_ky` và ở API của Quản trị | `dot4-nhat-ky`, `bi-mat` |
+| 8. Các trang mới đúng `GIAO-DIEN.md` | Chưa kiểm (phần 2) | |
+| Đặc tả mục 15: dự án trên hai xã chỉ tính một lần | Phía máy chủ đạt | `dot4-gop`, `dot4-du-lieu-mau` |
+| Đặc tả mục 15: gộp hai mục không mất lịch sử | Phía máy chủ đạt | `dot4-gop`, `dot4-nhat-ky`, `dot4-du-lieu-mau` |
+
+Rà thêm theo nhiệm vụ thường trực: không có khóa bí mật, mật khẩu ghi cứng trong mã mới; không có câu SQL ghép chuỗi (mã chỉ có bảy câu SQL thô, đều là câu cố định không nhận dữ liệu người dùng, ở `src/models/db.ts` và `src/models/migration.ts`, không đổi từ các đợt trước); tên, hiện trạng chứa thẻ HTML, câu SQL, ký tự công thức được lưu và trả nguyên văn dạng chữ trong JSON (cách trang hiện: phần 2).
+
+## Đ4.6 Test tự động
+
+- **Số test:** trước khi người kiểm sửa gì (mã đợt 4, test của đợt 3): 46 tệp, 1.768 test: 1.666 đạt, **66 hỏng**, 36 không chạy (hai tệp hỏng ngay bước chuẩn bị), 438 giây. **Sau phần 1: 54 tệp, 2.064 test: 2.058 đạt, 6 hỏng, 0 bỏ qua**, 548 giây (hai lượt chạy trọn liên tiếp cho cùng kết quả). Thêm 8 tệp test, 124 test, và tệp dùng chung `tests/helpers/dot-4.ts`.
+- **66 test hỏng lúc đầu:** người kiểm rà từng nhóm. 64 cái hỏng vì hợp đồng đổi có chủ đích theo mục 19 (thêm bảng, tuyến, quyền, hành động nhật ký, tệp mẫu; số liệu nền nay đòi khai phần 2); đã sửa test theo hợp đồng mới và **không nới phép kiểm nào**: mỗi chỗ sửa đều thêm điều phải kiểm, không bớt. 2 cái còn lại là phép quét mã giao diện, để phần 2.
+- **6 test đang hỏng:**
+
+| Test | Vì sao đỏ | Xử lý |
+|---|---|---|
+| `dot4-loi`: D6-01 | Lỗi của mã | Giữ đỏ tới khi sửa |
+| `dot4-gop`: D6-02 | Lỗi của mã | Giữ đỏ tới khi sửa |
+| `dot4-excel`: D6-03 | Lỗi của mã | Giữ đỏ tới khi sửa |
+| `quet-tinh`: `XMLHttpRequest` chỉ ở một hàm `taiTepLen` | Trang đợt 4 có nơi gọi mới; `frontend` đang sửa | Phần 2: soát từng nơi gọi rồi mới cập nhật danh sách cho phép |
+| `quet-tinh`: tải tệp về chỉ qua một hàm `taiXuong` | Như trên | Phần 2 |
+| `dot3-tai-lieu`: phiếu ghi kết quả để trống (D5-07) | `ops-docs` thêm `docs/HUONG-DAN-DUNG-THU-DOT-4.md`, số ô của phiếu từ 27 thành 37; tài liệu đang sửa | Phần 2: đọc bản hướng dẫn mới rồi cập nhật số đếm |
+
+- **Tệp test cũ đã sửa và lý do** (12 tệp; 613 dòng thêm, 101 dòng bớt):
+
+| Tệp | Sửa gì, vì sao |
+|---|---|
+| `tests/helpers/bang-endpoint.ts` | Thêm 26 tuyến của đợt 4 (25 tuyến chép tay từ bảng 19.5 và tuyến của INFO-61) vào bảng dùng chung, nay 96 dòng. Nhờ đó `phan-quyen`, `phien-csrf`, `mat-khau` tự kiểm cả tuyến mới (ba test của `mat-khau` hỏng lúc đầu được chữa ở đây: bước chuẩn bị gửi số liệu nền nay phải khai phần 2). |
+| `tests/helpers/dot-2.ts` | Thêm `khaiPhan2KhongCo` và hai câu "còn thiếu" của phần 2 (19.3.5: số liệu nền chỉ gửi được khi đã khai cả hai loại). |
+| `tests/phan-quyen.test.ts` | Bảng 70 thành 96 tuyến; quyền thứ 13 `tai_san.cua_minh`; ghim tên 26 tuyến mới để thêm tuyến mà quên bảng thì test đỏ. |
+| `tests/phien-csrf.test.ts` | Số lệnh ghi phải có CSRF từ 41 thành 56 (9 POST, 3 PUT, 3 DELETE mới); ghim tên bảy tuyến ghi tiêu biểu của đợt 4. |
+| `tests/nhat-ky.test.ts` | Bảng hành động 36 thành 42 mã, ghim tên hiển thị của sáu mã mới; bước chuẩn bị khai phần 2. Sáu mã mới có kịch bản riêng ở `dot4-nhat-ky`; ba tệp cộng lại vẫn phủ hết bảng hành động. |
+| `tests/bi-mat.test.ts` | Kịch bản quét bí mật nay tạo dữ liệu ở cả năm bảng mới (mục, địa bàn, lịch sử, cặp giữ riêng, dấu "không có"), lô nhập, bản nháp, rồi quét từng cột; thêm các tuyến đọc mới vào danh sách phản hồi phải quét. |
+| `tests/dot2-khoi-dong.test.ts` | Bốn migration thay vì ba; CSDL đợt 1 nâng lên có đủ năm bảng mới và rỗng; lô nhập cũ nhận `loai` mặc định, không gắn đơn vị. |
+| `tests/dot2-so-lieu-nen.test.ts` | Gửi số liệu nền nay bị chặn khi chưa khai phần 2: danh sách "còn thiếu" từ ba điều thành năm điều; thêm phép kiểm khai từng loại thì danh sách ngắn dần đúng từng điều, và bị chặn thì không sinh bản ghi. |
+| `tests/dot2-du-lieu-mau.test.ts` | Nạp mẫu đợt 2 nay phải kèm `tai-san-mau.json` (INFO-65): số minh chứng 30 thành 35, số tệp 12 thành 14, thêm 24 mục và 8 dấu "không có"; mốc ngày so theo ngày giả lập của bộ mẫu. |
+| `tests/dot3-du-lieu-mau.test.ts` | Nạp bằng đúng tám tệp của lệnh thật; số tệp 28 thành 30; kết quả xóa mẫu có thêm số mục đã xóa; phép thử "không mở được tệp của đơn vị khác" viết lại để đúng cả khi nạp lần đầu lẫn nạp lại (INFO-66), có thêm đối chứng chủ tệp mở được. |
+| `tests/du-lieu-mau.test.ts` | `mocks/` có chín tệp đã biết thay vì tám; kết quả nạp có thêm số mục dự án, nhà đất. |
+| `tests/lenh-may-chu.test.ts` | Lệnh nạp mẫu in thêm số mục đã nạp; mọi mục mẫu thuộc đơn vị mẫu và mang cờ mẫu; nạp lần hai in 0. |
+
+- **Tệp test mới:**
+
+| Tệp | Số test | Nội dung |
+|---|---|---|
+| `dot4-loi.test.ts` | 33 (1 đỏ: D6-01) | Hàm thuần của lõi: bảng tình trạng 19.3.4 đủ mọi ô; ngày, tên, hiện trạng, minh chứng khi xong; quá hạn và đếm; địa bàn theo loại đơn vị; tên so sánh và ba quy tắc "tên gần giống" (kể cả tính đối xứng); cặp có thể trùng, giữ riêng, trần 500 một nhóm, trần 20.000 cặp; đầu vào ác ý; đọc ngày Excel và kiểm cả tệp với câu lỗi nêu dòng, cột |
+| `dot4-muc.test.ts` | 22 | Thêm, sửa, tình trạng, minh chứng, bỏ, khôi phục qua HTTP; mã tăng dần không dùng lại; trường ngoài hợp đồng và kiểu dữ liệu lạ; chữ HTML, SQL, công thức lưu nguyên văn; `phienBan` cũ và hai lệnh sửa cùng lúc; đồng hồ của hệ thống; không có đường xóa hẳn; "Đơn vị không có" khác "chưa khai" và số liệu nền phần 2; 20 lệnh thêm cùng lúc; trần 5.000 mục; id lạ |
+| `dot4-pham-vi.test.ts` | 12 | Điểm 1, 2, 3 của 19.8: mục, minh chứng, tệp, lô, bản nháp của đơn vị khác; quyền của bốn vai; 401 và CSRF; kênh phụ theo nội dung và theo thời gian; lịch sử đơn vị xem; câu lỗi |
+| `dot4-gop.test.ts` | 12 (1 đỏ: D6-02) | Đếm toàn tỉnh, dự án hai xã tính một lần; gộp và hủy gộp so từng cột; nhiều mục gộp vào một mục; điều kiện gộp; trần 30 xã; đồng thời; cặp có thể trùng và giữ riêng; không xếp hạng; bộ lọc và tham số lạ |
+| `dot4-excel.test.ts` | 20 (1 đỏ: D6-03) | Tệp mẫu cho xã và cho đơn vị cấp tỉnh; xem trước không ghi gì; thực hiện một lần, hai lệnh thực hiện cùng lúc; câu lỗi từng dòng; công thức, ký tự vô hình, ô ngày; lô đã hủy, bị thay, hết hạn; tệp hỏng, thiếu cột, trùng cột; 5 MB, zip bomb, 501 dòng, đúng 500 dòng; trần 5.000 ở cả hai bước; tên tệp; giới hạn 30 lần mỗi 15 phút; tệp xuất (tiêu đề, tên tệp, mọi ô là chuỗi, tổng khớp số đếm, bộ lọc, dòng "Số liệu minh họa", quá 20.000 dòng thì 409) |
+| `dot4-nhat-ky.test.ts` | 10 | Sáu hành động mới: số dòng đúng cho từng lệnh, lệnh bị từ chối không ghi; lệnh của đơn vị không ghi nhật ký hệ thống nhưng đủ lịch sử mục; nội dung dòng không có chữ của người dùng, không có bí mật; Quản trị xem nhật ký nhưng 403 ở mọi tuyến danh mục; nhật ký và lịch sử không sửa, không xóa được |
+| `dot4-migration.test.ts` | 5 | CSDL đợt 3 có dữ liệu: máy chủ đợt 4 từ chối trước khi cập nhật; `cai-dat` thật nâng cấp, dòng cũ nguyên vẹn từng cột, chạy lại không đổi gì; ràng buộc "minh chứng thuộc đúng một chủ" chặn cả hai phía, cả khi ghi qua Prisma; migration hỏng giữa chừng không để lại gì |
+| `dot4-du-lieu-mau.test.ts` | 10 | Tệp mẫu chỉ có tên mẫu; các số của bảng trong `mocks/README.md` đọc lại qua API; mẫu và thật không trộn; xóa mẫu bị chặn đúng câu khi còn vướng, xóa được thì sạch và không đụng dòng thật; mã đánh tiếp sau mục còn lại lớn nhất; nạp vào CSDL đợt 3 đã nâng cấp; nạp lần ba thêm 0 |
+
+## Đ4.7 Thử bằng đột biến mã
+
+Để biết test có thật sự bắt lỗi, người kiểm sửa hỏng từng chỗ của mã **trên một bản sao tạm ngoài kho** rồi chạy các tệp test liên quan. Bản trong kho không bị đụng; bản sao đã xóa.
+
+| Đột biến | Kết quả |
+|---|---|
+| Bỏ điều kiện "mục của đơn vị mình" khi đọc mục | Bắt được |
+| Hiện họ tên cán bộ Phòng 2 trong lịch sử đơn vị xem | Bắt được |
+| Hiện lý do hủy gộp cho đơn vị | Bắt được |
+| Cho gộp mục mẫu với mục thật | Bắt được |
+| Bỏ điều kiện "lô của tài khoản mình" | Bắt được |
+| Gỡ ràng buộc CHECK của `minh_chung` | Bắt được |
+| Cho xóa minh chứng cuối của mục đã xong | Bắt được |
+| Ghi tên mục vào nhật ký | Bắt được |
+| Bỏ phép chặn khi xóa dữ liệu mẫu còn vướng dữ liệu thật | Bắt được |
+| Bỏ điều kiện chủ của bản nháp | Bắt được |
+| Đếm cả mục đã bị gộp | Bắt được |
+| Hủy gộp không gỡ địa bàn đã thêm | Bắt được |
+| Xuất Excel không ghi nhật ký | Bắt được |
+| Nâng trần 5.000 mục lên 50.000 | Bắt được |
+| Gỡ kiểm CSRF ở tuyến đợt 4 | Bắt được |
+| Gỡ một trong hai lớp chặn "lô chỉ thực hiện một lần" | Không bắt (lớp còn lại vẫn chặn); gỡ cả hai lớp: bắt được |
+| Gỡ kiểm quyền ở tuyến của danh mục toàn tỉnh | Không bắt (dịch vụ kiểm lại); gỡ cả hai lớp: bắt được |
+
+## Đ4.8 Tiến trình thật: nâng cấp, mã cũ gặp CSDL mới, migration hỏng
+
+- **Nâng cấp CSDL đợt 3 có dữ liệu mẫu, bằng lệnh thật.** Người kiểm lấy mã của commit `2c79ab4` ra một thư mục tạm, chạy `cai-dat` và `du-lieu-mau` của bản đó: 23 đơn vị, 26 tài khoản, 56 việc, 11 số liệu nền, 17 báo cáo quý, 30 minh chứng, 28 tệp, 142 dòng nhật ký. Rồi chạy `cai-dat` của bản đợt 4 trên chính CSDL đó: mã thoát 0; **không dòng nào của 18 bảng cũ đổi** (so từng cột cũ); năm bảng mới có mặt và rỗng. Chạy `du-lieu-mau` của bản đợt 4: mã thoát 0; in "Đã tạo 0 đơn vị mẫu, 0 tài khoản mẫu. Đã có sẵn: 25", "Đã nạp 0 việc mẫu, 0 số liệu nền mẫu", "Đã nạp 0 báo cáo quý mẫu", "Đã nạp 24 mục dự án, nhà đất mẫu"; không in mật khẩu tạm nào; thêm 24 mục, 25 dòng địa bàn, 34 dòng lịch sử, 8 dấu "không có", 5 minh chứng, 2 tệp, 2 dòng nhật ký; không dòng cũ nào đổi; số tệp trên đĩa từ 28 thành 30.
+- **Mã đợt 3 gặp CSDL đợt 4.** Máy chủ, `cai-dat`, `dat-lai-quan-tri`, `du-lieu-mau` của bản đợt 3 đều thoát mã 1 với câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này..."; nội dung CSDL trước và sau giống hệt (so bản kết xuất đầy đủ); chỉ chế độ nhật ký ghi trước của tệp đổi.
+- **Máy chủ đợt 4 gặp CSDL đợt 3 chưa cập nhật:** thoát mã 1 với câu "Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.", không đổi gì.
+- **Migration hỏng giữa chừng:** xem INFO-68.
+- **Đo D6-01, D6-03 trên tiến trình thật:** cổng 3110, CSDL và kho tệp trong thư mục tạm; số ở Đ4.3.
+
+## Đ4.9 `npm audit`, kiểm kiểu, dựng
+
+- `npm audit`: 0 lỗ hổng trên 481 gói; `npm audit --omit=dev`: 0 lỗ hổng trên 315 gói chạy thật. `write-excel-file` 4.1.24 nay là phụ thuộc chạy thật (sinh tệp mẫu và tệp xuất); `read-excel-file` 9.3.33.
+- `tsc --noEmit` trên cả kho (gồm cả test): mã thoát 0.
+- `npm run build` trên một bản sao tạm: mã thoát 0. Vì giao diện còn đang sửa, kết quả này chỉ nói mã hiện có dựng được.
+
+## Đ4.10 Những gì chưa kiểm, để sang phần 2
+
+1. Mọi trang của đợt 4 (`src/pages`, `src/components`, `app`): XSS khi hiện tên mục, hiện trạng, lý do, tên tệp (INFO-69); điểm 6 và 8 của 19.8 (không xếp hạng trên trang, đúng `GIAO-DIEN.md`, dải "Số liệu minh họa"); hai test `quet-tinh` đang đỏ.
+2. Tài liệu: `docs/HUONG-DAN-DUNG-THU-DOT-4.md` (đi lại từng bài trên bản dựng thật), các bản hướng dẫn cũ đã sửa, `README.md`, `mocks/README.md`; test `dot3-tai-lieu` đang đỏ; INFO-66, INFO-68.
+3. Đi lại toàn bộ bằng trình duyệt trên bản dựng thật, cổng 3110, với dữ liệu mẫu.
+4. Kiểm lại D6-01, D6-02, D6-03 sau khi sửa (cả test tự động lẫn tiến trình thật).
+5. Tệp xuất và tệp mẫu mở bằng Excel thật: chưa kiểm được trên máy này (không có Excel); đã kiểm cấu trúc tệp: mọi ô là chuỗi, không có công thức.
+6. Windows và các tệp `.bat`: chưa chạy được trên máy này, như các đợt trước.
+7. Lượt chạy trọn cuối, mã băm của bản đóng băng.
+
+## Đ4.11 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh (chỉ dùng lệnh git chỉ đọc). Không cài gói.
+- Cổng 3104: không đụng. Mọi máy chủ người kiểm bật ở cổng 3110 đã được tắt đúng tiến trình; cổng 3110 đang trống. Mọi lượt chạy đặt cả CSDL lẫn kho tệp vào thư mục tạm; các thư mục tạm, bản sao để thử đột biến, bản sao để dựng, bản mã đợt 3 đã xóa. Các tệp test dò tạm đã xóa.
+- `nq04/du-lieu`: người kiểm không ghi gì vào (thư mục đang trống); trong kho không có tệp `.env` (chỉ có `.env.example` như các đợt trước, không đổi ở đợt 4).
+- Ra ngoài mạng: chỉ `npm audit`.
+- Mật khẩu tạm của bản thử không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị mẫu.
+- Mã phía máy chủ đã kiểm ở phần 1: 116 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`, `mocks` (không kể thư mục sinh tự động). Băm SHA-256 của danh sách `sha256sum` các tệp này xếp theo tên, 12 ký tự đầu: `c4bdfa57e20a`. Trong lúc kiểm, các tệp này không đổi, trừ `mocks/README.md` (tài liệu, `ops-docs` đang sửa; thuộc phần 2). Các tệp chính (SHA-256, 12 ký tự đầu):
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/core/tai-san.ts` | 528 | `1951c072de84` |
+| `src/core/permissions.ts` | 65 | `1ed574acb1c1` |
+| `src/services/tai-san-service.ts` | 988 | `861db937c64d` |
+| `src/services/nhap-tai-san-service.ts` | 234 | `802125276441` |
+| `src/services/xuat-tai-san-service.ts` | 102 | `59612a3e84ed` |
+| `src/services/bang-tinh.ts` | 46 | `dc3496e9641a` |
+| `src/services/doc-tep-xlsx.ts` | 136 | `160ab344a94a` |
+| `src/services/doc-tep-xlsx-luong.ts` | 145 | `b7cb9299d297` |
+| `src/services/doc-tep-xlsx-thong-diep.ts` | 57 | `ba9a3b5850b3` |
+| `src/services/du-lieu-mau-service.ts` | 884 | `18223c68bdd4` |
+| `src/services/so-lieu-nen-service.ts` | 273 | `8a60cba66658` |
+| `src/services/ban-nhap-service.ts` | 108 | `f40ffb021f68` |
+| `src/models/schemas/tai-san.ts` | 66 | `488c3b2d10fb` |
+| `src/controllers/tai-san-controller.ts` | 139 | `fab0fb293c1c` |
+| `src/api/routes/dot-4.ts` | 65 | `4f7bbf44148a` |
+| `prisma/schema.prisma` | 574 | `ac2626a9c9ef` |
+| `prisma/migrations/20261229232524_dot_4/migration.sql` | 114 | `1b69efd7a192` |
+| `scripts/du-lieu-mau.ts` | 64 | `129b8fa09baf` |
+| `mocks/tai-san-mau.json` | 433 | `2b70ba42b49c` |
+
+---
+
+# HỒ SƠ ĐỢT 3 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 3 (lượt 1 và lượt 2), hồ sơ đợt 2 và hồ sơ đợt 1, giữ nguyên từng chữ như khi kết thúc đợt 3 (commit `2c79ab4`). Các số và dòng trạng thái trong phần này (ví dụ "46 tệp, 1.768 test", "`PASSED`") là của thời điểm đó; kết quả hiện hành là phần "ĐỢT 4, PHẦN 1" ở trên.
+
 Trạng thái: `PASSED`
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 3 (báo cáo quý, kiểm tra số liệu, gửi, xác nhận, trả lại, khóa kỳ)

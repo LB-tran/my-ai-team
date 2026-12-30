@@ -52,6 +52,8 @@ const lietKeDuLieu = (): string[] =>
 const docMau = (ten: string): unknown[] => JSON.parse(readFileSync(path.join(GOC, 'mocks', ten), 'utf8')) as unknown[];
 const SO_DON_VI = docMau('don-vi-mau.json').length;
 const SO_TAI_KHOAN = SO_DON_VI + docMau('tai-khoan-ban-mau.json').length;
+/** Số mục dự án, nhà đất mẫu (đợt 4), đếm từ mocks/tai-san-mau.json; con số theo quy định ghi cứng ở tests/dot4-du-lieu-mau.test.ts. */
+const SO_MUC_TAI_SAN = (JSON.parse(readFileSync(path.join(GOC, 'mocks', 'tai-san-mau.json'), 'utf8')) as { muc: unknown[] }).muc.length;
 /** QUY ĐỊNH, ghi cứng có chủ ý: lệnh nạp in mật khẩu của đúng sáu tài khoản đơn vị và hai tài khoản của Ban. */
 const TAI_KHOAN_IN_MAT_KHAU = ['canbo_mau1', 'coquan_maua', 'coquan_maud', 'coquan_maue', 'lanhdao_mau1', 'phuong_mau01', 'so_maua', 'xa_mau01'];
 
@@ -211,6 +213,9 @@ describe('npm run du-lieu-mau', () => {
     expect(r.loi).toBe('');
     expect(r.ma).toBe(0);
     expect(r.ra).toContain(`Đã tạo ${SO_DON_VI} đơn vị mẫu, ${SO_TAI_KHOAN} tài khoản mẫu. Đã có sẵn: 0.`);
+    // Đợt 4: lệnh đọc thêm mocks/tai-san-mau.json và in số mục dự án, nhà đất đã nạp (đếm từ chính tệp đó).
+    expect(SO_MUC_TAI_SAN).toBeGreaterThan(0);
+    expect(r.ra).toContain(`Đã nạp ${SO_MUC_TAI_SAN} mục dự án, nhà đất mẫu.`);
     expect(r.ra).toContain('mật khẩu chỉ hiện MỘT lần');
     const dongThu = r.ra.split('\n').map((d) => /^(\S+)\s{2,}(\S+)\s{2,}(.+)$/.exec(d)).filter((m): m is RegExpExecArray => m !== null && /_mau/.test(m[1]!));
     expect(TAI_KHOAN_IN_MAT_KHAU).toHaveLength(8);
@@ -227,6 +232,9 @@ describe('npm run du-lieu-mau', () => {
     expect(await d.donVi.count({ where: { laMau: true } })).toBe(SO_DON_VI);
     expect(await d.taiKhoan.count({ where: { laMau: true } })).toBe(SO_TAI_KHOAN);
     expect(await d.taiKhoan.count({ where: { laMau: false } })).toBe(1);
+    // Mục dự án, nhà đất mẫu đã vào CSDL, mọi mục thuộc đơn vị mẫu và mang cờ mẫu.
+    expect(await d.mucTaiSan.count()).toBe(SO_MUC_TAI_SAN);
+    expect(await d.mucTaiSan.count({ where: { OR: [{ laMau: false }, { donVi: { laMau: false } }] } })).toBe(0);
     await dong();
   });
 
@@ -235,6 +243,8 @@ describe('npm run du-lieu-mau', () => {
     expect(r.ma).toBe(0);
     expect(r.ra).toContain(`Đã tạo 0 đơn vị mẫu, 0 tài khoản mẫu. Đã có sẵn: ${SO_TAI_KHOAN}.`);
     expect(r.ra).toContain('Không tạo tài khoản thử mới.');
+    expect(r.ra).toContain('Đã nạp 0 mục dự án, nhà đất mẫu.');
+    expect(await (await mo()).mucTaiSan.count()).toBe(SO_MUC_TAI_SAN);
     expect(r.ra).not.toMatch(/xa_mau01\s+\S+/);
     expect(await (await mo()).taiKhoan.count()).toBe(SO_TAI_KHOAN + 1);
     await dong();

@@ -86,3 +86,14 @@
 
 /* Việc tồn: nhãn kiểu đa dạng ở thẻ không giãn ra. */
 .xem-truoc-ts .nhan-trang-thai { justify-self: start; }
+
+/* Địa bàn thêm khi gộp: ghi chú dưới khối địa bàn. */
+.chon-dia-ban__ghi-chu { margin: 0; font: 400 16px/1.5 var(--sans); color: var(--chu-phu); }
+
+/* Bốn số chỉ đọc (không có onLoc): không nhận tiêu điểm, không có viền bấm. */
+.bon-so-ts__nut--chi-doc { cursor: default; }
+.bon-so-ts__nut--chi-doc:hover { border-color: var(--duong); }
+
+/* Khoảng cách giữa các thẻ mục đứng liền nhau (thang 12px, GIAO-DIEN.md 5.1). */
+.dong-ts + .dong-ts,
+.dong-co-the-trung + .dong-co-the-trung { margin-top: 12px; }

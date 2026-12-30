@@ -40,9 +40,13 @@ const TEN_KHOA: Record<string, string> = {
   hanNop: 'Hạn nộp',
   hanNopCu: 'Hạn nộp trước đó',
   soKyTraVe: 'Số kỳ trả về chưa mở',
+  soMuc: 'Số mục',
+  maMuc: 'Mã mục',
+  maMucKia: 'Mã mục kia',
+  maDonViKia: 'Đơn vị của mục kia số',
 };
 
-const TEN_DOI_TUONG: Record<string, string> = { viec: 'Việc', tep: 'Tệp', so_lieu_nen: 'Số liệu nền', ky: 'Kỳ báo cáo', bao_cao_quy: 'Báo cáo quý' };
+const TEN_DOI_TUONG: Record<string, string> = { viec: 'Việc', tep: 'Tệp', so_lieu_nen: 'Số liệu nền', ky: 'Kỳ báo cáo', bao_cao_quy: 'Báo cáo quý', tai_san: 'Mục dự án, nhà đất' };
 
 const LY_DO: Record<string, string> = {
   SAI_MAT_KHAU: 'Sai mật khẩu',
@@ -84,7 +88,7 @@ export function chuDoiTuong(doiTuong: string | null): string {
   if (!doiTuong) return '–';
   const so = /^(tai_khoan|don_vi):(\d+)$/.exec(doiTuong);
   if (so) return `${so[1] === 'tai_khoan' ? 'Tài khoản' : 'Đơn vị'} số ${so[2]}`;
-  const khac = /^(viec|tep|so_lieu_nen|ky|bao_cao_quy):(\d+)$/.exec(doiTuong);
+  const khac = /^(viec|tep|so_lieu_nen|ky|bao_cao_quy|tai_san):(\d+)$/.exec(doiTuong);
   if (khac) return `${tra(TEN_DOI_TUONG, khac[1] ?? '')} số ${khac[2]}`;
   const lo = /^lo_nhap:(.+)$/.exec(doiTuong);
   if (lo?.[1]) return `Lượt nhập ${lo[1].slice(0, 8)}`;

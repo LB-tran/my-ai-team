@@ -44,8 +44,11 @@ export function giaTriDat<T>(k: KetQuaKiem<T>): T {
 }
 
 /** Người dùng quyền Đơn vị, chắc chắn có đơn vị. */
-export function doiHoiDonVi(nguoi: NguoiThucHien): NguoiThucHien & { donViId: number } {
-  doiHoiQuyen(nguoi, 'viec.cua_minh');
+export function doiHoiDonVi(
+  nguoi: NguoiThucHien,
+  quyenHan: 'viec.cua_minh' | 'tai_san.cua_minh' = 'viec.cua_minh',
+): NguoiThucHien & { donViId: number } {
+  doiHoiQuyen(nguoi, quyenHan);
   if (nguoi.donViId === null) throw notFound('Không tìm thấy đơn vị.');
   return { ...nguoi, donViId: nguoi.donViId };
 }

@@ -4,6 +4,65 @@ Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: c
 
 ---
 
+## Phần 3. Cập nhật từ bản đợt 3 lên bản đợt 4
+
+Làm theo đúng thứ tự. Mục này dùng cho cả bản chính và bản thử. Phần **Bước 5** chỉ làm trên bản thử.
+
+### Bước 1. Dừng hệ thống
+
+1. Tìm cửa sổ **chay.bat** đang mở (cửa sổ có chữ `DANG CHAY HE THONG`). Đóng cửa sổ đó, đợi cho nó đóng hẳn.
+
+### Bước 2. Sao lưu toàn bộ dữ liệu
+
+1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-4-dd-mm-yyyy`.
+2. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục `du-lieu` như trong `C:\nq04`. Nếu thiếu, dừng lại, không làm tiếp.
+
+### Bước 3. Chép bản mới đè lên bản cũ
+
+1. Lấy bản mới của phần mềm từ người phát triển.
+2. Chép bản mới vào `C:\nq04`, đè lên các tệp cũ.
+3. **Giữ nguyên** thư mục **`du-lieu`** và tệp **`.env`** trong `C:\nq04`. Không chép đè hai thứ này.
+
+### Bước 4. Chạy cài đặt để cập nhật cơ sở dữ liệu
+
+1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
+2. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
+
+Đợt 4 thêm bảng dự án, nhà đất và các mục gộp, giữ riêng. Lệnh cài đặt tự thêm các bảng này, không xóa dữ liệu thật.
+
+### Bước 5. Chỉ trên bản thử: xóa dữ liệu mẫu đợt 3 và nạp lại
+
+Trình tự này đã chốt: xóa trong giao diện, đóng **chay.bat**, chạy **nap-du-lieu-mau.bat**, rồi mở lại **chay.bat**.
+
+1. Bấm đúp **chay.bat** để mở hệ thống (cửa sổ có chữ `DANG CHAY HE THONG`). Đăng nhập `quantri`, bấm **Quản trị**, rồi bấm **Dữ liệu mẫu**, rồi bấm **Xóa toàn bộ dữ liệu mẫu**.
+2. Trong hộp, gõ đúng cụm `XOA DU LIEU MAU`, rồi bấm **Xóa dữ liệu mẫu** trong hộp.
+3. Đóng cửa sổ **chay.bat** (nên đóng trước cho chắc). Bấm đúp **nap-du-lieu-mau.bat**, gõ **C**. Máy báo **Đã nạp 24 mục dự án, nhà đất mẫu.** cùng các dòng về đơn vị và việc mẫu. Ghi lại bảng mật khẩu tạm.
+4. Bấm đúp **chay.bat** để mở lại hệ thống.
+
+### Bước 6. Mở hệ thống và kiểm tra
+
+1. Bấm đúp **chay.bat**. Nếu cửa sổ báo `Cơ sở dữ liệu chưa được cập nhật cho bản mới`, đóng cửa sổ, làm lại Bước 4, rồi mở lại.
+2. Đăng nhập bằng bảng sau và kiểm tra.
+
+| Đăng nhập bằng | Phải thấy |
+|---|---|
+| `xa_mau01` (đơn vị, bản thử) | Thanh mục đầu trang có **Dự án, nhà đất**. Mở mục này có khối **Nhà, đất dôi dư** và **Dự án, công trình tồn đọng** |
+| `canbo_mau1` (Phòng 2) | Thanh mục có **Dự án, nhà đất**. Trang toàn tỉnh ghi **Tính trên 14 đơn vị đã khai; 9 đơn vị chưa khai.** ở mỗi khối |
+| `quantri` | **Không** có mục **Dự án, nhà đất** (Quản trị không xem danh mục này) |
+
+**Cách nhận biết đã lên bản đợt 4:** thanh mục của đơn vị và của Phòng 2 có mục **Dự án, nhà đất**. Trên bản thử có dữ liệu mẫu, mọi trang có dải "Số liệu minh họa. Ngày giả lập: 15/07/2027.".
+
+### Sự cố thường gặp (đợt 4)
+
+- Khi nạp dữ liệu mẫu, nếu máy báo "Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.", máy từ chối nạp. Đó là đúng: bản chính không có dữ liệu mẫu. Bỏ qua Bước 5.
+- Khi nạp dữ liệu mẫu, nếu máy báo "Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa toàn bộ dữ liệu mẫu rồi nạp lại.", làm như Bước 5.
+
+### Quay về bản đợt 3
+
+Làm như mục **Quay về bản cũ** của Phần 2, với bản đợt 3 thay cho bản đợt 2: đóng **chay.bat**, chép lại thư mục `du-lieu` từ bản sao lưu ở Bước 2 vào `C:\nq04`, đổi tên thành `du-lieu`, rồi chép bản đợt 3 đè lên.
+
+---
+
 ## Phần 2. Cập nhật từ bản đợt 2 lên bản đợt 3
 
 Bản đợt 3 thêm phần **báo cáo quý**: đơn vị nhập số và gửi báo cáo, Phòng 2 xác nhận hoặc trả lại, Quản trị mở và khóa kỳ báo cáo. Dữ liệu thật của đợt 2 (đơn vị, tài khoản, việc, số liệu nền, nhật ký) được giữ nguyên.
@@ -61,8 +120,8 @@ Nếu bản thử đang có dữ liệu mẫu của đợt 2 (các đơn vị "X
 
 | Đăng nhập bằng | Phải thấy |
 |---|---|
-| `canbo_mau1` (Phòng 2) | Thanh mục có **Chờ xác nhận**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ**. Trong **Chờ xác nhận** có chip **Báo cáo quý** |
-| `xa_mau01` (đơn vị, bản thử) | Thanh mục đầu trang có **Việc của đơn vị**, **Số liệu nền**, **Báo cáo quý** |
+| `canbo_mau1` (Phòng 2) | Thanh mục có **Chờ xác nhận**, **Hồ sơ đơn vị**, **Dự án, nhà đất**, **Danh mục nhiệm vụ**. Trong **Chờ xác nhận** có chip **Báo cáo quý** |
+| `xa_mau01` (đơn vị, bản thử) | Thanh mục đầu trang có **Việc của đơn vị**, **Số liệu nền**, **Dự án, nhà đất**, **Báo cáo quý** |
 | `quantri` | Mục **Quản trị** có **Kỳ báo cáo**. Trong đó có bốn kỳ quý năm 2027 |
 
 **Cách nhận biết đã lên bản đợt 3:** thanh mục đầu trang của đơn vị có mục **Báo cáo quý**, Phòng 2 thấy chip **Báo cáo quý**, và Quản trị có mục **Kỳ báo cáo**. Trên bản thử có dữ liệu mẫu, mọi trang có dải "Số liệu minh họa. Ngày giả lập: 15/07/2027.".

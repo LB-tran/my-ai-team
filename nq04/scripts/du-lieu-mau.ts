@@ -33,6 +33,7 @@ await chayLenh(async (dv) => {
     tepMinhHoa: await docTepMau('tep-minh-hoa.pdf'),
     baoCao: await docMau('bao-cao-mau.json'),
     tepMinhHoa2: await docTepMau('tep-minh-hoa-2.pdf'),
+    taiSan: await docMau('tai-san-mau.json'),
   };
   const ket = await dv.duLieuMau.nap(vao, { vanNap: thamSo.includes('--van-nap') }).catch((e: unknown) => {
     if (isAppError(e) && e.code === 'INVALID_STATE') {
@@ -45,6 +46,7 @@ await chayLenh(async (dv) => {
   console.log(`Đã tạo ${ket.soDonViDaTao} đơn vị mẫu, ${ket.soTaiKhoanDaTao} tài khoản mẫu. Đã có sẵn: ${ket.soDaCo}.`);
   console.log(`Đã nạp ${ket.soViecDaNap} việc mẫu, ${ket.soSoLieuNenDaNap} số liệu nền mẫu.`);
   console.log(`Đã nạp ${ket.soBaoCaoDaNap} báo cáo quý mẫu.`);
+  console.log(`Đã nạp ${ket.soMucTaiSanDaNap} mục dự án, nhà đất mẫu.`);
   if (ket.canDatNgayGiaLap !== null) {
     console.log(`\nĐể thử báo cáo quý, tệp .env cần có dòng sau (chưa có thì thêm, khác ngày thì sửa), rồi đóng và mở lại chay.bat:`);
     console.log(`NGAY_GIA_LAP=${ket.canDatNgayGiaLap}`);

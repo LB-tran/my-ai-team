@@ -2,7 +2,15 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 3** (báo cáo quý).
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 4** (dự án, nhà đất).
+
+## Đợt 4 có gì
+
+- Trang **Dự án, nhà đất của đơn vị**: khai nhà, đất dôi dư và dự án, công trình tồn đọng; phương án xử lý, hạn, ngày xử lý xong, minh chứng (văn bản hoặc tệp PDF); bỏ mục khai nhầm có lý do và khôi phục; đánh dấu "Đơn vị không có" cho từng loại.
+- Nhập hàng loạt từ tệp Excel (tệp mẫu, xem trước từng dòng, thêm một lần).
+- Trang **Dự án, nhà đất** của Ban: số đếm tình trạng, số đơn vị đã khai và chưa khai, xem theo xã, phường hoặc theo đơn vị, lọc, tìm không dấu, xuất Excel.
+- Cảnh báo có thể trùng; so sánh hai mục; gộp, hủy gộp; giữ riêng.
+- Mục **Hồ sơ đơn vị** có khối số đếm dự án, nhà đất; phần 2 của **Số liệu nền** cho biết đơn vị đã khai hai loại nhà, đất và dự án chưa.
 
 ## Đợt 3 có gì
 
@@ -20,11 +28,10 @@ Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 3** (
 
 Nhật ký các thao tác quan trọng. Phần mềm không có chức năng xóa hay sửa nhật ký. Người có quyền ghi tệp cơ sở dữ liệu trên máy chủ vẫn có thể can thiệp, nên máy chủ cần được đặt ở nơi chỉ người có trách nhiệm mới tiếp cận được.
 
-## Đợt 3 chưa có gì
+## Đợt 4 chưa có gì
 
 Các phần này sẽ làm ở các đợt sau:
 
-- Danh mục dự án, nhà đất dôi dư (đợt 4).
 - Tổng hợp, biểu đồ, xuất Excel và Word (đợt 5).
 - Quản trị danh mục từ giao diện, sao lưu và phục hồi tự động (đợt 6).
 
@@ -39,10 +46,11 @@ Các phần này sẽ làm ở các đợt sau:
 Các tài liệu nằm trong thư mục `docs`:
 
 - [Hướng dẫn cài đặt và chạy hệ thống](docs/HUONG-DAN-CAI-DAT.md): dành cho người cài và người quản trị. Có cách sao lưu và cách dùng bản thử.
-- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
+- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
 - [Hướng dẫn tự thử bản dùng thử, đợt 1](docs/HUONG-DAN-DUNG-THU-DOT-1.md): bảng kiểm các điều kiện nghiệm thu của đợt 1.
 - [Hướng dẫn tự thử bản dùng thử, đợt 2](docs/HUONG-DAN-DUNG-THU-DOT-2.md): mười ba bài thử với dữ liệu mẫu, có bảng ghi kết quả. Đã đổi sang ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 3: báo cáo quý](docs/HUONG-DAN-DUNG-THU-DOT-3.md): mười bốn bài thử về báo cáo quý, dùng ngày giả lập 15/07/2027.
+- [Hướng dẫn tự thử bản dùng thử, đợt 4: dự án, nhà đất](docs/HUONG-DAN-DUNG-THU-DOT-4.md): mười bài thử về danh mục dự án, nhà đất, dùng ngày giả lập 15/07/2027.
 
 ## Các tệp chạy trên Windows
 

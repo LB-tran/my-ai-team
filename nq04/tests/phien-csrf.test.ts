@@ -311,7 +311,8 @@ describe('Hết hạn tuyệt đối 12 giờ', () => {
 });
 
 describe('CSRF', () => {
-  // Mọi endpoint ghi (POST, PUT, DELETE) của mục 7.3, 17.5 và 18.5, kể cả ba tuyến nhận tệp PDF thân thô.
+  // Mọi endpoint ghi (POST, PUT, DELETE) của mục 7.3, 17.5, 18.5 và 19.5, kể cả bốn tuyến nhận tệp PDF thân thô
+  // và tuyến nhận tệp Excel danh mục.
   const GHI = BANG.filter((d) => !d.ten.startsWith('GET ') && d.ten !== 'POST /api/auth/login');
 
   it('có đủ các endpoint ghi để thử', () => {
@@ -319,8 +320,21 @@ describe('CSRF', () => {
     // Đợt 2: 10 POST, 4 PUT, 2 DELETE của mục 17.5.
     // Đợt 3: 8 POST (tạo, mở, khóa, mở lại kỳ; gửi báo cáo; xác nhận, trả lại, hủy xác nhận), 3 PUT (sửa hạn kỳ, lưu nháp,
     // gắn tệp báo cáo), 1 DELETE (xóa tệp báo cáo) của mục 18.5.
+    // Đợt 4: 9 POST (tạo mục, xem trước Excel, thực hiện lô, bỏ, khôi phục, thêm minh chứng, gộp, giữ riêng, hủy gộp),
+    // 3 PUT (sửa mục, "Đơn vị không có", tệp minh chứng), 3 DELETE (hủy lô, xóa minh chứng, bỏ giữ riêng) của mục 19.5.
     const dem = (pt: string) => GHI.filter((d) => d.ten.startsWith(`${pt} `)).length;
-    expect([dem('POST'), dem('PUT'), dem('DELETE'), GHI.length]).toEqual([31, 7, 3, 41]);
+    expect([dem('POST'), dem('PUT'), dem('DELETE'), GHI.length]).toEqual([40, 10, 6, 56]);
+    for (const ten of [
+      'POST /api/tai-san-cua-toi',
+      'POST /api/tai-san-cua-toi/nhap/xem-truoc',
+      'PUT /api/tai-san-cua-toi/:id/minh-chung/tep',
+      'PUT /api/tai-san-cua-toi/khong-co',
+      'POST /api/tham-dinh/tai-san/gop',
+      'POST /api/tham-dinh/tai-san/:id/huy-gop',
+      'DELETE /api/tham-dinh/tai-san/giu-rieng',
+    ]) {
+      expect(GHI.map((d) => d.ten)).toContain(ten);
+    }
     expect(GHI.map((d) => d.ten)).toContain('POST /api/viec-cua-toi/:nhiemVuId/minh-chung/tep');
     expect(GHI.map((d) => d.ten)).toContain('PUT /api/minh-chung/:id/tep');
     expect(GHI.map((d) => d.ten)).toContain('PUT /api/bao-cao-quy/cua-toi/:kyId/tep');

@@ -10,10 +10,14 @@ import {
   guiKhongPhatSinh,
   guiSoLieuNen,
   idNhiemVu,
+  khaiPhan2KhongCo,
   khoiTaoDanhMuc,
   laySoLieuNen,
   luuSoLieuNen,
   luuViec,
+  MA_THIEU_PHAN_2,
+  THIEU_DU_AN,
+  THIEU_PHAN_2,
   themDauMat,
   themVanBan,
   veDongHoThat,
@@ -65,6 +69,8 @@ async function khaiHetViec(k: Khach): Promise<void> {
 async function daGui(them: Parameters<typeof donViMoi>[0] = {}, so: { tien: number | null; don: number | null } = { tien: 1500, don: 3 }) {
   const { k, tk } = await donViMoi(them);
   await khaiHetViec(k);
+  // Đợt 4: phần 2 (nhà, đất và dự án) phải khai xong mới gửi được; ở đây đánh dấu "Đơn vị không có" cho cả hai loại.
+  await khaiPhan2KhongCo(k);
   if (so.tien !== null || so.don !== null) doi(await luuSoLieuNen(k, { conPhaiThuHoiNghin: so.tien, donTon: so.don }));
   const s = doi<SoLieuNen>(await guiSoLieuNen(k));
   return { k, tk, s };
@@ -102,7 +108,7 @@ describe('Trang số liệu nền khi chưa nhập gì (mục 17.3.6)', () => {
     expect(await bo.db.kyBaoCao.count()).toBe(1);
   });
 
-  it('xã mới: hai ô số là null (KHÔNG phải 0), chưa có bản ghi, phiên bản 0, sửa được; danh sách thiếu nêu đủ ba điều', async () => {
+  it('xã mới: hai ô số là null (KHÔNG phải 0), chưa có bản ghi, phiên bản 0, sửa được; danh sách thiếu nêu đủ năm điều (ba của đợt 2, hai của phần 2)', async () => {
     const { k, tk } = await donViMoi();
     const s = await laySoLieuNen(k);
     expect([s.id, s.trangThai, s.phienBan, s.duocSua, s.daKhoa, s.nhapSo, s.laDonViCuaBan]).toEqual([null, null, 0, true, false, true, false]);
@@ -115,7 +121,9 @@ describe('Trang số liệu nền khi chưa nhập gì (mục 17.3.6)', () => {
       { ma: 'VIEC_CHUA_KHAI', thongBao: 'Còn 4 việc năm 2026 chưa khai tình trạng: CHUNG-01, CHUNG-02, CHUNG-03, CHUNG-05.' },
       { ma: 'THIEU_SO_TIEN', thongBao: CAU_THIEU_TIEN },
       { ma: 'THIEU_DON_TON', thongBao: CAU_THIEU_DON },
+      ...THIEU_PHAN_2,
     ]);
+    expect(s.phan2).toEqual({ nhaDat: { tinhTrangKhai: 'CHUA_KHAI', soMuc: 0 }, duAn: { tinhTrangKhai: 'CHUA_KHAI', soMuc: 0 } });
     // Mở trang không tạo bản ghi.
     expect(await dongNen(tk.donViId!)).toBeNull();
   });
@@ -126,12 +134,12 @@ describe('Lưu hai số: ô trống khác số 0 (đặc tả mục 5.1, 14)', (
     const { k, tk } = await donViMoi();
     let s = doi<SoLieuNen>(await luuSoLieuNen(k, { conPhaiThuHoiNghin: 0, donTon: null, phienBan: 0 }));
     expect([s.conPhaiThuHoiNghin, s.donTon, s.trangThai, s.phienBan]).toEqual([0, null, 'NHAP', 1]);
-    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_DON_TON']);
+    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_DON_TON', ...MA_THIEU_PHAN_2]);
     let d = (await dongNen(tk.donViId!))!;
     expect([d.conPhaiThuHoi, d.donTon]).toEqual([0n, null]);
     s = doi<SoLieuNen>(await luuSoLieuNen(k, { conPhaiThuHoiNghin: null, donTon: 0 }));
     expect([s.conPhaiThuHoiNghin, s.donTon, s.phienBan]).toEqual([null, 0, 2]);
-    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_SO_TIEN']);
+    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_SO_TIEN', ...MA_THIEU_PHAN_2]);
     d = (await dongNen(tk.donViId!))!;
     expect([d.conPhaiThuHoi, d.donTon]).toEqual([null, 0]);
     // Xóa trắng lại cả hai ô: về "chưa có số liệu".
@@ -217,8 +225,10 @@ describe('Gửi số liệu nền: chỉ khi đủ điều kiện (mục 17.3.6;
     // Chưa có bản ghi nào.
     let res = await guiSoLieuNen(k, 0);
     expect([res.status, maLoi(res)]).toEqual([409, 'INVALID_STATE']);
-    expect(thieuCua(res).map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_SO_TIEN', 'THIEU_DON_TON']);
-    expect(cauLoi(res)).toBe(`Chưa gửi được số liệu nền. Còn 4 việc năm 2026 chưa khai tình trạng: CHUNG-01, CHUNG-02, CHUNG-03, CHUNG-05. ${CAU_THIEU_TIEN} ${CAU_THIEU_DON}`);
+    expect(thieuCua(res).map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_SO_TIEN', 'THIEU_DON_TON', ...MA_THIEU_PHAN_2]);
+    expect(cauLoi(res)).toBe(
+      `Chưa gửi được số liệu nền. Còn 4 việc năm 2026 chưa khai tình trạng: CHUNG-01, CHUNG-02, CHUNG-03, CHUNG-05. ${CAU_THIEU_TIEN} ${CAU_THIEU_DON} ${THIEU_PHAN_2.map((t) => t.thongBao).join(' ')}`,
+    );
     expect(await dongNen(tk.donViId!)).toBeNull();
     // Khai dần từng việc: danh sách thiếu ngắn dần, đúng mã việc.
     doi(await luuViec(k, nv['CHUNG-01']!, { phienBan: 0, trangThai: 'CHUA_LAM' }));
@@ -229,6 +239,13 @@ describe('Gửi số liệu nền: chỉ khi đủ điều kiện (mục 17.3.6;
     doi(await luuViec(k, nv['CHUNG-05']!, { phienBan: 0 }));
     // Đủ việc, có số tiền 0 nhưng ô đơn còn trống: vẫn chưa gửi được.
     doi(await luuSoLieuNen(k, { conPhaiThuHoiNghin: 0, donTon: null, phienBan: 0 }));
+    // Đợt 4: phần 2 chưa khai cũng chặn gửi; khai từng loại thì danh sách thiếu ngắn dần đúng từng điều.
+    res = await guiSoLieuNen(k);
+    expect([res.status, thieuCua(res)]).toEqual([409, [{ ma: 'THIEU_DON_TON', thongBao: CAU_THIEU_DON }, ...THIEU_PHAN_2]]);
+    await khaiPhan2KhongCo(k, ['NHA_DAT']);
+    res = await guiSoLieuNen(k);
+    expect([res.status, thieuCua(res)]).toEqual([409, [{ ma: 'THIEU_DON_TON', thongBao: CAU_THIEU_DON }, THIEU_DU_AN]]);
+    await khaiPhan2KhongCo(k, ['DU_AN']);
     res = await guiSoLieuNen(k);
     expect([res.status, thieuCua(res)]).toEqual([409, [{ ma: 'THIEU_DON_TON', thongBao: CAU_THIEU_DON }]]);
     doi(await luuSoLieuNen(k, { conPhaiThuHoiNghin: null, donTon: 0 }));
@@ -248,6 +265,7 @@ describe('Gửi số liệu nền: chỉ khi đủ điều kiện (mục 17.3.6;
   it('việc đã quá hạn mà chưa ghi lý do chậm và ngày dự kiến → thiếu VIEC_THIEU_LY_DO_CHAM, nêu đúng mã việc; ghi đủ thì gửi được', async () => {
     const { k } = await donViMoi();
     await khaiHetViec(k);
+    await khaiPhan2KhongCo(k);
     doi(await luuSoLieuNen(k, { conPhaiThuHoiNghin: 0, donTon: 0, phienBan: 0 }));
     // Việc đã gửi chờ xác nhận, việc không phát sinh: không bị đòi lý do chậm dù qua hạn.
     doi(await guiKhongPhatSinh(k, nv['CHUNG-02']!, 'Lý do mẫu'));
@@ -277,6 +295,7 @@ describe('Gửi số liệu nền: chỉ khi đủ điều kiện (mục 17.3.6;
     const sauHan = await donViMoi();
     for (const { k } of [dungHan, sauHan]) {
       await khaiHetViec(k);
+      await khaiPhan2KhongCo(k);
       doi(await luuSoLieuNen(k, { conPhaiThuHoiNghin: 10, donTon: 1, phienBan: 0 }));
       // Việc năm 2026 đều sẽ quá hạn vào năm 2027: gửi hết trước để không vướng điều kiện lý do chậm.
       for (const ma of VIEC_2026_CHUNG) doi(await guiKhongPhatSinh(k, nv[ma]!, 'Lý do mẫu'));
@@ -322,13 +341,19 @@ describe('Đơn vị không nhập số: nhóm UBND tỉnh (mục 17.3.1, 17.3.6
     expect([s.nhapSo, s.conPhaiThuHoiNghin, s.donTon]).toEqual([false, null, null]);
     // Miễn việc chung: chỉ có việc của nhóm UBND có hạn trong năm 2026.
     expect(s.viecNam2026.map((v) => v.nhiemVu.ma)).toEqual(['UBND-02', 'UBND-03', 'UBND-04', 'UBND-08']);
-    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI']);
+    // Đợt 4: đơn vị không nhập số vẫn phải khai phần 2.
+    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', ...MA_THIEU_PHAN_2]);
     for (const [tien, don, truong] of [[0, null, 'conPhaiThuHoiNghin'], [null, 0, 'donTon'], [5, 5, 'conPhaiThuHoiNghin']] as const) {
       const res = await luuSoLieuNen(k, { conPhaiThuHoiNghin: tien, donTon: don, phienBan: 0 });
       expect([res.status, truongLoi(res), cauLoi(res)]).toEqual([400, [truong], 'Đơn vị này không phải nhập số.']);
     }
     expect(await dongNen(tk.donViId!)).toBeNull();
     await khaiHetViec(k);
+    // Đủ việc mà chưa khai phần 2: chưa gửi được, và không sinh bản ghi.
+    const chan = await guiSoLieuNen(k, 0);
+    expect([chan.status, maLoi(chan), thieuCua(chan)]).toEqual([409, 'INVALID_STATE', THIEU_PHAN_2]);
+    expect(await dongNen(tk.donViId!)).toBeNull();
+    await khaiPhan2KhongCo(k);
     s = doi<SoLieuNen>(await guiSoLieuNen(k, 0));
     expect([s.trangThai, s.conPhaiThuHoiNghin, s.donTon, s.phienBan]).toEqual(['DA_GUI', null, null, 1]);
     const d = (await dongNen(tk.donViId!))!;
@@ -342,7 +367,7 @@ describe('Đơn vị không nhập số: nhóm UBND tỉnh (mục 17.3.1, 17.3.6
     const { k } = await donViMoi({ mucViecRieng: 'IV.3,IV.8', loai: 'CO_QUAN_RIENG' });
     const s = await laySoLieuNen(k);
     expect(s.nhapSo).toBe(false);
-    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI']);
+    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', ...MA_THIEU_PHAN_2]);
     // Việc năm 2026 gồm việc của cả hai nhóm riêng, không có việc chung.
     expect(s.viecNam2026.map((v) => v.nhiemVu.ma)).toEqual(['UBND-02', 'UBND-03', 'UBND-04', 'UBND-08', 'BTC-01', 'BTC-02', 'BTC-03', 'BTC-04']);
     expect((await luuSoLieuNen(k, { conPhaiThuHoiNghin: 0, donTon: 0, phienBan: 0 })).status).toBe(400);
@@ -352,7 +377,7 @@ describe('Đơn vị không nhập số: nhóm UBND tỉnh (mục 17.3.1, 17.3.6
     const { k } = await donViMoi({ mucViecRieng: 'IV.8,IV.9', loai: 'CO_QUAN_RIENG' });
     const s = await laySoLieuNen(k);
     expect(s.nhapSo).toBe(true);
-    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_SO_TIEN', 'THIEU_DON_TON']);
+    expect(s.thieu.map((t) => t.ma)).toEqual(['VIEC_CHUA_KHAI', 'THIEU_SO_TIEN', 'THIEU_DON_TON', ...MA_THIEU_PHAN_2]);
     expect(s.viecNam2026.map((v) => v.nhiemVu.ma)).toEqual([...VIEC_2026_CHUNG, 'BTC-01', 'BTC-02', 'BTC-03', 'BTC-04', 'UBKT-01']);
   });
 });
@@ -534,6 +559,7 @@ describe('Kỳ đã khóa hoặc chưa mở (mục 17.3.6)', () => {
       const k = await vao(rieng.app, dc.donViA.tenDangNhap, dc.donViA.matKhau);
       const kB = await vao(rieng.app, dc.donViB.tenDangNhap, dc.donViB.matKhau);
       for (const v of (await laySoLieuNen(k)).viecNam2026) doi(await luuViec(k, v.nhiemVu.id, { phienBan: 0 }));
+      await khaiPhan2KhongCo(k);
       doi(await luuSoLieuNen(k, { conPhaiThuHoiNghin: 5, donTon: 5, phienBan: 0 }));
       const s = doi<SoLieuNen>(await guiSoLieuNen(k));
       doi(await luuSoLieuNen(kB, { conPhaiThuHoiNghin: 1, donTon: 1, phienBan: 0 }));

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cheDuongDan, createLogger } from '@/api/middleware/logger';
 import { ganTepBaoCao, khoiTaoDot3, luuBaoCao } from './helpers/dot-3';
+import { GOC as GOC_TAI_SAN, datKhongCo, giuRieng, gop, taoMucOk, themTepMuc, themVanBanMuc, thucHienLo, xemTruocOk } from './helpers/dot-4';
 import { dungDanCu, matKhauMoi, taoDonViCoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
 import { taoTepDanhSach } from './helpers/excel';
@@ -164,6 +165,37 @@ beforeAll(async () => {
   await td.get(`/api/don-vi/${danCu.donViA.donViId}/bao-cao-quy/${kyDot3.quy[1]}`);
   await td.get(`/api/tham-dinh/bao-cao-quy?kyId=${kyDot3.quy[1]}&trangThai=NHAP`);
 
+  // Đợt 4: đơn vị A (xã) khai mục, minh chứng, nhập Excel, lưu nháp; một sở khai dự án trên hai xã; một đơn vị đánh dấu
+  // "Đơn vị không có"; Phòng 2 gộp (mục giữ nhận thêm một xã, nên cột JSON diaBanThemKhiGop có giá trị) và giữ riêng một cặp;
+  // Phòng 2, Lãnh đạo đọc danh mục, xuất Excel. Nhờ vậy năm bảng mới của đợt 4 đều có dòng khi quét từng bảng ở dưới.
+  const so4 = await taoDonViCoTaiKhoan(bo.db, 'Sở Mẫu bí mật', 'so_bimat', { loai: 'SO_NGANH' });
+  them('mật khẩu sở mẫu', so4.matKhau);
+  const kSo = await vao(bo.app, so4.tenDangNhap, so4.matKhau);
+  nhoPhien('sở mẫu', kSo);
+  const [xaA, xaB] = [danCu.donViA.donViId!, danCu.donViB.donViId!];
+  const duAnA = await taoMucOk(a, { loai: 'DU_AN', ten: 'Dự án Mẫu bí mật 01' });
+  const nhaA1 = await taoMucOk(a, { ten: 'Trụ sở cũ Mẫu bí mật 01', phuongAn: 'KHAC', phuongAnKhac: 'Cho thuê (mẫu)', hanXuLy: '2027-12-31' });
+  const nhaA2 = await taoMucOk(a, { ten: 'TRU SO CU MAU BI MAT 01' });
+  await themVanBanMuc(a, nhaA1.id);
+  await themTepMuc(a, nhaA1.id);
+  const duAnSo = await taoMucOk(kSo, { loai: 'DU_AN', ten: 'Du an Mau bi mat 01', diaBanIds: [xaA, xaB] });
+  await datKhongCo(moi, 'NHA_DAT');
+  await a.goi('PUT', '/api/ban-nhap/tai-san-moi-NHA_DAT', { body: { duLieu: { ten: 'Mục mẫu đang gõ dở' } } });
+  const lo4 = await xemTruocOk(a, [{ ten: 'Kho cũ Mẫu bí mật 02' }, { loai: 'Dự án, công trình tồn đọng', ten: 'Dự án Mẫu bí mật 03' }]);
+  await a.get(`${GOC_TAI_SAN}/nhap/${lo4.id}`);
+  await thucHienLo(a, lo4.id);
+  await gop(td, duAnA.id, duAnSo.id);
+  await giuRieng(td, nhaA1.id, nhaA2.id);
+  for (const duong of ['/api/tai-san', '/api/tai-san/dem', '/api/tai-san/co-the-trung', `/api/tai-san/${duAnA.id}`, `/api/don-vi/${xaA}/tai-san`, '/api/dia-ban']) {
+    await td.get(duong);
+    await ld.get(duong);
+  }
+  await ld.get('/api/tai-san/xuat-excel', { nhiPhan: true });
+  await a.get(GOC_TAI_SAN);
+  await a.get(`${GOC_TAI_SAN}/${duAnA.id}`);
+  await kSo.get(`${GOC_TAI_SAN}/${duAnSo.id}`);
+  await a.get('/api/so-lieu-nen/cua-toi');
+
   await qt.get('/api/quan-tri/tai-khoan?pageSize=100');
   await qt.get('/api/quan-tri/nhat-ky?pageSize=100');
   await qt.get('/api/quan-tri/nhat-ky?pageSize=100&page=2');
@@ -284,16 +316,24 @@ describe('Quét bí mật', () => {
     // minh chứng, tệp, kỳ, số liệu nền, bản nháp; không bảng nào dùng để cất mật khẩu, token hay phiếu giao (hai test dưới kiểm điều đó).
     // Đợt 3 (ARCHITECTURE.md mục 18.2, migration dot_3): thêm 5 bảng: chỉ tiêu, báo cáo quý, số liệu từng ô, kết quả việc,
     // cấu hình (ngưỡng cảnh báo). Đã rà: không bảng nào có cột cất mật khẩu, token; nội dung người dùng viết chỉ là chữ của báo cáo.
+    // Đợt 4 (ARCHITECTURE.md mục 19.2, migration dot_4): thêm 5 bảng: mục dự án, nhà đất; địa bàn của mục; lịch sử của mục;
+    // cặp giữ riêng; dấu "Đơn vị không có". Đã rà từng cột trong migration: chữ người dùng viết chỉ có tên mục, hiện trạng,
+    // phương án khác, lý do bỏ (muc_tai_san) và ghi chú, lý do hủy gộp (lich_su_tai_san.ghiChu); không cột nào cất mật khẩu, token.
     expect(await tenBang()).toEqual([
       'ban_nhap',
       'bao_cao_ky',
+      'cap_giu_rieng',
       'cau_hinh',
       'chi_tieu',
       'don_vi',
       'ket_qua_viec',
+      'khai_khong_co',
       'ky_bao_cao',
+      'lich_su_tai_san',
       'lo_nhap',
       'minh_chung',
+      'muc_tai_san',
+      'muc_tai_san_dia_ban',
       'nhat_ky',
       'nhiem_vu',
       'nhiem_vu_don_vi',
@@ -304,8 +344,9 @@ describe('Quét bí mật', () => {
       'tai_khoan',
       'tep',
     ]);
-    // Kịch bản đã để lại dòng ở cả năm bảng mới, nên phép quét từng bảng ở dưới không quét bảng rỗng.
-    for (const bang of ['bao_cao_ky', 'cau_hinh', 'chi_tieu', 'ket_qua_viec', 'so_lieu']) {
+    expect(await tenBang()).toHaveLength(23);
+    // Kịch bản đã để lại dòng ở cả năm bảng mới của đợt 3 và năm bảng mới của đợt 4, nên phép quét từng bảng ở dưới không quét bảng rỗng.
+    for (const bang of ['bao_cao_ky', 'cau_hinh', 'chi_tieu', 'ket_qua_viec', 'so_lieu', 'cap_giu_rieng', 'khai_khong_co', 'lich_su_tai_san', 'muc_tai_san', 'muc_tai_san_dia_ban']) {
       const [{ n }] = await bo.db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT count(*) AS n FROM "${bang}"`);
       expect(Number(n), bang).toBeGreaterThan(0);
     }
@@ -325,13 +366,34 @@ describe('Quét bí mật', () => {
     ]);
   });
 
-  it('cột chứa nội dung tự do dạng JSON hoặc khối byte (nơi một bí mật có thể lọt vào mà lược đồ không chặn) là đúng bốn cột đã rà', async () => {
+  it('cột chứa nội dung tự do dạng JSON hoặc khối byte (nơi một bí mật có thể lọt vào mà lược đồ không chặn) là đúng năm cột đã rà', async () => {
     const cot = await cotCuaMoiBang();
     // lo_nhap.duLieu: các dòng của tệp Excel chờ nhập. nhat_ky.chiTiet: đã có bộ lọc khóa nhạy cảm (tests/nhat-ky.test.ts).
     // ban_nhap.duLieu (đợt 2): bản nháp do trình duyệt gửi, máy chủ không hiểu nội dung (mục 17.3.10); phải kiểm ở lượt kiểm toán đợt 2
     // rằng biểu có ô mật khẩu không bao giờ được lưu nháp.
     // cau_hinh.giaTri (đợt 3): chỉ máy chủ ghi (dữ liệu gốc và phần nạp dữ liệu mẫu); không tuyến API nào ghi vào bảng này.
-    expect(cot.filter((c) => /JSON|BLOB/.test(c.kieu)).map((c) => c.ten).sort()).toEqual(['ban_nhap.duLieu', 'cau_hinh.giaTri', 'lo_nhap.duLieu', 'nhat_ky.chiTiet']);
+    // muc_tai_san.diaBanThemKhiGop (đợt 4): chỉ máy chủ ghi, lúc gộp và hủy gộp (mục 19.3.8); không thân yêu cầu nào mang trường này
+    // (zod strict). Nội dung chỉ là mã số: { "<mã mục đã gộp vào>": [<mã xã, phường thêm khi gộp>...] }. Kiểm ngay dưới.
+    // lo_nhap.duLieu từ đợt 4 còn chứa các dòng của tệp Excel danh mục do ĐƠN VỊ tải lên (trước chỉ có tệp của Quản trị).
+    expect(cot.filter((c) => /JSON|BLOB/.test(c.kieu)).map((c) => c.ten).sort()).toEqual([
+      'ban_nhap.duLieu',
+      'cau_hinh.giaTri',
+      'lo_nhap.duLieu',
+      'muc_tai_san.diaBanThemKhiGop',
+      'nhat_ky.chiTiet',
+    ]);
+    const them4 = await bo.db.$queryRawUnsafe<{ id: bigint; x: string | null }[]>('SELECT id, json("diaBanThemKhiGop") AS x FROM "muc_tai_san"');
+    const coGiaTri = them4.filter((d) => d.x !== null && d.x !== 'null');
+    // Đúng một mục (mục giữ của lần gộp trong kịch bản) có giá trị; các mục khác là null.
+    expect(coGiaTri).toHaveLength(1);
+    for (const d of coGiaTri) {
+      const o = JSON.parse(d.x!) as Record<string, unknown>;
+      expect(Object.keys(o).every((k) => /^[1-9]\d*$/.test(k)), d.x!).toBe(true);
+      expect(Object.values(o).every((v) => Array.isArray(v) && v.length > 0 && v.every((n) => Number.isInteger(n) && n > 0)), d.x!).toBe(true);
+    }
+    // Các dòng lịch sử do máy chủ tự ghi (gộp, giữ riêng, tạo) không có ghi chú tự do nào ngoài chuỗi cố định "Nhập từ Excel".
+    const ghiChu = await bo.db.lichSuTaiSan.findMany({ where: { ghiChu: { not: null } }, select: { hanhDong: true, ghiChu: true } });
+    expect([...new Set(ghiChu.filter((g) => g.hanhDong === 'TAO').map((g) => g.ghiChu))]).toEqual(['Nhập từ Excel']);
     // Sau cả kịch bản, bảng cấu hình chỉ có sáu ngưỡng cảnh báo, giá trị đều là số.
     const cauHinh = await bo.db.cauHinh.findMany({ orderBy: { khoa: 'asc' } });
     expect(cauHinh.map((c) => [c.khoa, typeof c.giaTri, c.capNhatBoiId])).toEqual([
@@ -346,7 +408,7 @@ describe('Quét bí mật', () => {
     expect(kieu, 'kiểu cột lạ: phải rà xem có cất được nội dung tự do không').toEqual(['BIGINT', 'BOOLEAN', 'DATETIME', 'INTEGER', 'JSONB', 'TEXT']);
   });
 
-  it('đọc thô từng bảng (kể cả 8 bảng của đợt 2 và 5 bảng của đợt 3): không bảng nào chứa mật khẩu dạng rõ, token phiên hay token phiếu giao; token CSRF chỉ ở bảng phiên', async () => {
+  it('đọc thô từng bảng (kể cả 8 bảng của đợt 2, 5 bảng của đợt 3 và 5 bảng của đợt 4): không bảng nào chứa mật khẩu dạng rõ, token phiên hay token phiếu giao; token CSRF chỉ ở bảng phiên', async () => {
     let soDong = 0;
     for (const bang of await tenBang()) {
       expect(bang).toMatch(/^[a-z_]+$/);

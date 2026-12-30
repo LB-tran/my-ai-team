@@ -147,6 +147,18 @@ export async function guiSoLieuNen(k: Khach, phienBan?: number): Promise<Respons
   return k.post('/api/so-lieu-nen/cua-toi/gui', { phienBan: phienBan ?? (await laySoLieuNen(k)).phienBan });
 }
 
+// Đợt 4 (ARCHITECTURE.md mục 19.3.5): số liệu nền chỉ gửi được khi phần 2 đã khai cho cả hai loại.
+/** Hai điều kiện của phần 2 khi đơn vị chưa khai gì, đúng thứ tự trong `thieu` (sau các điều kiện của việc và hai ô số). */
+export const THIEU_NHA_DAT = { ma: 'CHUA_KHAI_NHA_DAT', thongBao: 'Chưa khai nhà, đất dôi dư: thêm mục hoặc đánh dấu Đơn vị không có.' };
+export const THIEU_DU_AN = { ma: 'CHUA_KHAI_DU_AN', thongBao: 'Chưa khai dự án, công trình tồn đọng: thêm mục hoặc đánh dấu Đơn vị không có.' };
+export const THIEU_PHAN_2 = [THIEU_NHA_DAT, THIEU_DU_AN];
+export const MA_THIEU_PHAN_2 = THIEU_PHAN_2.map((t) => t.ma);
+
+/** Khai phần 2 theo cách ít việc nhất: đánh dấu "Đơn vị không có" cho cả hai loại. Không đụng tới bản ghi số liệu nền. */
+export async function khaiPhan2KhongCo(k: Khach, loai: readonly ('NHA_DAT' | 'DU_AN')[] = ['NHA_DAT', 'DU_AN']): Promise<void> {
+  for (const l of loai) doi(await k.goi('PUT', '/api/tai-san-cua-toi/khong-co', { body: { loai: l, khongCo: true } }));
+}
+
 // ---------- Thẩm định ----------
 
 export const xacNhanViec = (

@@ -1,0 +1,516 @@
+// Đợt 4: dữ liệu mẫu của danh mục dự án, nhà đất (ARCHITECTURE.md mục 19.9, 19.12 điểm 2 và 3; đặc tả mục 14).
+// Nạp bằng ĐÚNG các tệp trong mocks/ như lệnh `npm run du-lieu-mau`, vào CSDL tạm và kho tệp tạm ngoài kho mã.
+// Điều phải giữ: tệp mẫu chỉ có tên mẫu; số trong bảng của mocks/README.md đúng (chép tay, không lấy từ mã); mẫu và thật
+// không trộn; xóa dữ liệu mẫu sạch các bảng của đợt 4 mà không đụng một dòng dữ liệu thật; gặp mục thật dính dữ liệu mẫu thì
+// dừng và không xóa gì. Mật khẩu tạm chỉ tồn tại trong bộ nhớ lúc chạy.
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import type { CapCoTheTrung, DiaBan, TaiSanChiTiet, TaiSanCuaDonVi } from '@/core/kieu';
+import type { KetQuaNapMau, VaoBaoCaoMau, VaoNapMau, VaoTaiSanMau } from '@/services/du-lieu-mau-service';
+import { doi } from './helpers/dot-2';
+import { veNgayThat } from './helpers/dot-3';
+import {
+  BANG_DOT_4,
+  boMuc,
+  chupBang,
+  datKhongCo,
+  demToanTinh,
+  dsToanTinh,
+  giuRieng,
+  GOC as GOC_TAI_SAN,
+  gop,
+  layCuaToi,
+  taoDonViThu,
+  taoMuc,
+  taoMucOk,
+  tepTaiSan,
+  taiTepTaiSan,
+  themTepMuc,
+  themVanBanMuc,
+  xemMuc,
+  xuatDanhMuc,
+} from './helpers/dot-4';
+import type { DonViThu } from './helpers/dot-4';
+import { matKhauMoi, taoTaiKhoan } from './helpers/du-lieu';
+import { Khach, cauLoi, maLoi, vao } from './helpers/khach';
+import { dungUngDung } from './helpers/ung-dung';
+import type { BoThu } from './helpers/ung-dung';
+
+const GOC = path.resolve(import.meta.dirname, '..');
+const docTho = (ten: string): Buffer => readFileSync(path.join(GOC, 'mocks', ten));
+const docJson = (ten: string): unknown => JSON.parse(docTho(ten).toString('utf8'));
+type VaoDu = Required<VaoNapMau> & Required<VaoBaoCaoMau> & Required<VaoTaiSanMau>;
+const docMocks = (): VaoDu => ({
+  donVi: docJson('don-vi-mau.json'),
+  taiKhoanBan: docJson('tai-khoan-ban-mau.json'),
+  viec: docJson('viec-mau.json'),
+  soLieuNen: docJson('so-lieu-nen-mau.json'),
+  tepMinhHoa: docTho('tep-minh-hoa.pdf'),
+  baoCao: docJson('bao-cao-mau.json'),
+  tepMinhHoa2: docTho('tep-minh-hoa-2.pdf'),
+  taiSan: docJson('tai-san-mau.json'),
+});
+const NGAY_MAU = '2027-07-15';
+const ENV = { SESSION_IDLE_MINUTES: 1440, SESSION_ABSOLUTE_HOURS: 24 };
+const CUM_XOA = 'XOA DU LIEU MAU';
+const KHONG_GOP_MAU_THAT = 'Không gộp mục của dữ liệu mẫu với mục thật.';
+
+interface MucMau {
+  donVi: string;
+  loai: 'NHA_DAT' | 'DU_AN';
+  ten: string;
+  diaBan: string[];
+  hienTrang: string;
+  phuongAn: string;
+  phuongAnKhac: string | null;
+  hanXuLy: string | null;
+  ngayXuLyXong: string | null;
+  minhChung: Record<string, unknown>[];
+  daBo: { lyDo: string } | null;
+}
+interface TepTaiSanMau {
+  ngayGiaLap: string;
+  ghiChu?: string;
+  muc: MucMau[];
+  khongCo: { donVi: string; loai: 'NHA_DAT' | 'DU_AN' }[];
+}
+
+async function boMoi(them: Record<string, unknown> = {}): Promise<BoThu> {
+  return dungUngDung({ env: { ...ENV, THU_MUC_TEP: path.join(inject('thuMucTam'), `tep-mau4-${randomUUID()}`), ...them } });
+}
+async function dongBo(bo: BoThu): Promise<void> {
+  await bo.dong();
+  rmSync(bo.env.THU_MUC_TEP, { recursive: true, force: true });
+  veNgayThat();
+}
+const tepTrongKho = (bo: BoThu): string[] =>
+  existsSync(bo.env.THU_MUC_TEP)
+    ? (readdirSync(bo.env.THU_MUC_TEP, { recursive: true, withFileTypes: true }) as import('node:fs').Dirent[]).filter((d) => d.isFile()).map((d) => d.name).sort()
+    : [];
+async function vaoTaiKhoanThu(bo: BoThu, ket: KetQuaNapMau, tenDangNhap: string): Promise<Khach> {
+  const t = ket.taiKhoanThu.find((x) => x.tenDangNhap === tenDangNhap);
+  if (!t) throw new Error(`Không có mật khẩu tạm của ${tenDangNhap}`);
+  const k = new Khach(bo.app);
+  expect((await k.dangNhap(tenDangNhap, t.matKhauTam)).status).toBe(200);
+  expect((await k.doiMatKhau(t.matKhauTam, matKhauMoi())).status).toBe(200);
+  return k;
+}
+async function quanTriMoi(bo: BoThu): Promise<Khach> {
+  const qt = await taoTaiKhoan(bo.db, { tenDangNhap: `qt_${randomUUID().slice(0, 8)}`, quyen: 'QUAN_TRI' });
+  return vao(bo.app, qt.tenDangNhap, qt.matKhau);
+}
+const xoaMau = (qt: Khach) => qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: CUM_XOA });
+/** Mọi bảng có thể bị lệnh xóa dữ liệu mẫu đụng tới. */
+const BANG_LIEN_QUAN = [...BANG_DOT_4, 'minh_chung', 'tep', 'ban_nhap', 'lo_nhap', 'don_vi', 'tai_khoan', 'so_lieu_nen', 'nhiem_vu_don_vi', 'bao_cao_ky', 'ky_bao_cao'] as const;
+async function chupLienQuan(bo: BoThu): Promise<Record<string, Record<string, unknown>[]>> {
+  const ket: Record<string, Record<string, unknown>[]> = {};
+  for (const b of BANG_LIEN_QUAN) ket[b] = await chupBang(bo, b);
+  return ket;
+}
+
+describe('mocks/tai-san-mau.json chỉ có tên mẫu, đúng số lượng đã chốt (mục 19.9, 19.12 điểm 2)', () => {
+  const tep = docJson('tai-san-mau.json') as TepTaiSanMau;
+  const donViMau = new Map((docJson('don-vi-mau.json') as { ten: string; loai: string }[]).map((d) => [d.ten, d.loai]));
+
+  it('24 mục (16 dự án, 8 nhà, đất), 8 dòng "không có", 5 minh chứng, 4 mục đã xong, 1 mục đã bỏ; ngày giả lập 15/07/2027; đúng các khóa đã chốt', () => {
+    expect(Object.keys(tep).sort()).toEqual(['ghiChu', 'khongCo', 'muc', 'ngayGiaLap']);
+    expect(tep.ngayGiaLap).toBe(NGAY_MAU);
+    expect([tep.muc.length, tep.muc.filter((m) => m.loai === 'DU_AN').length, tep.muc.filter((m) => m.loai === 'NHA_DAT').length]).toEqual([24, 16, 8]);
+    expect(tep.khongCo).toHaveLength(8);
+    expect(tep.muc.reduce((n, m) => n + m.minhChung.length, 0)).toBe(5);
+    expect([tep.muc.filter((m) => m.ngayXuLyXong).length, tep.muc.filter((m) => m.daBo).length]).toEqual([4, 1]);
+    for (const m of tep.muc) {
+      expect(Object.keys(m).sort(), m.ten).toEqual(['daBo', 'diaBan', 'donVi', 'hanXuLy', 'hienTrang', 'loai', 'minhChung', 'ngayXuLyXong', 'phuongAn', 'phuongAnKhac', 'ten']);
+    }
+  });
+
+  it('mọi tên đơn vị, tên xã là đơn vị mẫu của don-vi-mau.json; mọi tên mục, hiện trạng, phương án khác, lý do, trích yếu đều mang chữ mẫu; không email, số điện thoại, đường dẫn', () => {
+    const laMau = (s: string): boolean => /mẫu|mau/i.test(s);
+    for (const m of tep.muc) {
+      expect(donViMau.has(m.donVi), m.donVi).toBe(true);
+      expect(laMau(m.donVi) && laMau(m.ten) && laMau(m.hienTrang), `${m.donVi}: ${m.ten}`).toBe(true);
+      for (const x of m.diaBan) expect([x, donViMau.get(x)]).toEqual([x, 'Xã, phường']);
+      // Xã, phường mẫu tự là địa bàn của mình; đơn vị cấp tỉnh mẫu phải chọn ít nhất một xã mẫu.
+      if (donViMau.get(m.donVi) === 'Xã, phường') expect(m.diaBan, m.ten).toEqual([m.donVi]);
+      else expect(m.diaBan.length, m.ten).toBeGreaterThan(0);
+      if (m.phuongAnKhac !== null) expect(laMau(m.phuongAnKhac), m.phuongAnKhac).toBe(true);
+      if (m.daBo) expect(laMau(m.daBo.lyDo), m.daBo.lyDo).toBe(true);
+      for (const c of m.minhChung) {
+        // Tệp: chỉ dùng lại tệp PDF minh họa có sẵn trong mocks/. Văn bản: số và trích yếu đều mang chữ mẫu.
+        if (c.loai === 'TEP') expect(c).toEqual({ loai: 'TEP', tep: 'tep-minh-hoa.pdf' });
+        else {
+          expect(Object.keys(c).sort()).toEqual(['loai', 'ngayVanBan', 'soVanBan', 'trichYeu']);
+          expect(laMau(String(c.soVanBan)) && laMau(String(c.trichYeu)), JSON.stringify(c)).toBe(true);
+        }
+      }
+    }
+    for (const k of tep.khongCo) expect(donViMau.has(k.donVi), k.donVi).toBe(true);
+    const tho = docTho('tai-san-mau.json').toString('utf8');
+    expect(tho).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}|https?:\/\/|\b0\d{9,10}\b|[A-Za-z]:\\|\/home\/|\/Users\//);
+    // Đúng một dự án của một đơn vị cấp tỉnh mẫu nằm trên hai xã mẫu; không mục nhà, đất nào có hơn một xã.
+    expect(tep.muc.filter((m) => m.diaBan.length > 1).map((m) => [m.loai, m.diaBan.length, donViMau.get(m.donVi)])).toEqual([['DU_AN', 2, 'Sở, ngành']]);
+  });
+});
+
+describe('Nạp bộ mẫu đầy đủ ở ngày giả lập 15/07/2027 rồi dùng lẫn với đơn vị thật', () => {
+  let bo: BoThu;
+  let ket: KetQuaNapMau;
+  let p2Mau: Khach;
+  let soMauA: Khach;
+  let xaMau01: Khach;
+  let p2: Khach;
+  let qt: Khach;
+  let thatXa: DonViThu;
+  let thatSo: DonViThu;
+  let mucThatXa: TaiSanChiTiet;
+  let mucThatSo: TaiSanChiTiet;
+  let idDonVi: Map<string, number>;
+
+  const mucMau = async (ten: string, donVi: string): Promise<{ id: number; ma: string; phienBan: number }> =>
+    bo.db.mucTaiSan.findFirstOrThrow({ where: { ten, donVi: { ten: donVi } }, select: { id: true, ma: true, phienBan: true } });
+
+  beforeAll(async () => {
+    bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
+    ket = await bo.dv.duLieuMau.nap(docMocks());
+    p2Mau = await vaoTaiKhoanThu(bo, ket, 'canbo_mau1');
+    soMauA = await vaoTaiKhoanThu(bo, ket, 'so_maua');
+    xaMau01 = await vaoTaiKhoanThu(bo, ket, 'xa_mau01');
+    idDonVi = new Map((await bo.db.donVi.findMany({ select: { id: true, ten: true } })).map((d) => [d.ten, d.id]));
+  }, 300_000);
+  afterAll(async () => dongBo(bo));
+
+  it('số trong bảng của mocks/README.md: 9 chưa có phương án, 10 đã có, 4 đã xong; 2 quá hạn; 1 đã bỏ; đơn vị "không có" và "chưa khai" đúng danh sách', async () => {
+    expect([ket.soMucTaiSanDaNap, ket.soDonViDaTao]).toEqual([24, 23]);
+    const d = await demToanTinh(p2Mau);
+    expect(d.homNay).toBe(NGAY_MAU);
+    const cong = (k: 'tong' | 'chuaCoPhuongAn' | 'daCoPhuongAn' | 'daXuLyXong' | 'quaHan'): number => d.nhaDat.dem[k] + d.duAn.dem[k];
+    expect([cong('tong'), cong('chuaCoPhuongAn'), cong('daCoPhuongAn'), cong('daXuLyXong'), cong('quaHan')]).toEqual([23, 9, 10, 4, 2]);
+    // Nhà, đất: 6 đơn vị "không có", 9 chưa khai, còn lại 8 có mục. Dự án: 2 "không có", 9 chưa khai, 12 có mục.
+    expect(d.nhaDat.khai).toEqual({ coMuc: 8, khongCo: 6, chuaKhai: 9 });
+    expect(d.duAn.khai).toEqual({ coMuc: 12, khongCo: 2, chuaKhai: 9 });
+    expect(d.nhaDat.donViChuaKhai.map((x) => x.ten).sort()).toEqual(
+      ['Xã Mẫu 04', 'Xã Mẫu 09', 'Phường Mẫu 01', 'Sở Mẫu B', 'Sở Mẫu E', 'Cơ quan Mẫu A', 'Cơ quan Mẫu C', 'Cơ quan Mẫu D', 'Cơ quan Mẫu E'].sort(),
+    );
+    expect(d.duAn.donViChuaKhai.map((x) => x.ten).sort()).toEqual(
+      ['Xã Mẫu 04', 'Xã Mẫu 09', 'Phường Mẫu 01', 'Phường Mẫu 03', 'Sở Mẫu B', 'Sở Mẫu E', 'Cơ quan Mẫu C', 'Cơ quan Mẫu D', 'Cơ quan Mẫu E'].sort(),
+    );
+    // Hai mục quá hạn đúng tên; mục đã bỏ đúng tên và không nằm trong số đếm.
+    const ds = await dsToanTinh(p2Mau, 'xemTheo=don-vi&pageSize=100');
+    expect(ds.meta.soMuc).toBe(23);
+    expect(ds.data.filter((x) => x.muc.quaHanXuLy).map((x) => [x.muc.ten, x.muc.donVi.ten]).sort()).toEqual(
+      [['Dự án Mẫu 06 (bãi tập kết tạm)', expect.any(String)], ['Trụ sở cũ Mẫu 02', 'Sở Mẫu A']].sort(),
+    );
+    const daBo = await dsToanTinh(p2Mau, 'xemTheo=don-vi&trangThaiMuc=da-bo&pageSize=100');
+    expect(daBo.data.map((x) => [x.muc.ten, x.muc.donVi.ten, x.muc.daBo])).toEqual([['Dự án Mẫu 11 (khai nhầm)', 'Sở Mẫu A', true]]);
+    // Mọi mục, mọi đơn vị của bộ mẫu đều mang dấu mẫu; 5 minh chứng, trong đó 2 tệp PDF.
+    expect(await bo.db.mucTaiSan.count({ where: { OR: [{ laMau: false }, { donVi: { laMau: false } }] } })).toBe(0);
+    expect([await bo.db.minhChung.count({ where: { mucTaiSanId: { not: null } } }), await bo.db.minhChung.count({ where: { mucTaiSanId: { not: null }, tepId: { not: null } } })]).toEqual([5, 2]);
+    expect(await bo.db.khaiKhongCo.count()).toBe(8);
+  });
+
+  it('dự án mẫu nằm trên hai xã mẫu chỉ tính một lần; hai cặp có thể trùng đúng như bảng; tệp xuất có dòng "Số liệu minh họa" và đủ 23 dòng', async () => {
+    const haiXa = await mucMau('Dự án Mẫu 03', 'Sở Mẫu A');
+    const theoXa = await dsToanTinh(p2Mau, 'loai=DU_AN&pageSize=100');
+    const dong = theoXa.data.filter((x) => x.muc.id === haiXa.id);
+    expect(dong.map((x) => theoXa.nhom.find((n) => n.id === x.nhomId)!.ten).sort()).toEqual(['Xã Mẫu 01', 'Xã Mẫu 02']);
+    expect(theoXa.meta.total).toBe(theoXa.meta.soMuc + 1);
+    const d = await demToanTinh(p2Mau);
+    expect(theoXa.meta.soMuc).toBe(d.duAn.dem.tong);
+
+    const cap = ((await p2Mau.get('/api/tai-san/co-the-trung?pageSize=100')).body as { data: CapCoTheTrung[] }).data;
+    const mo = cap.map((c) => [c.a, c.b].map((m) => `${m.ten} / ${m.donVi.ten}`).sort()).sort();
+    expect(mo).toEqual(
+      [
+        ['Dự án Mẫu 05 (chỉnh trang đường) / Xã Mẫu 02', 'Dự án Mẫu 05 (chỉnh trang đường) / Xã Mẫu 02'],
+        ['TRU SO CU MAU 02 / Xã Mẫu 01', 'Trụ sở cũ Mẫu 02 / Sở Mẫu A'],
+      ].sort(),
+    );
+
+    const { dong: xuat } = await xuatDanhMuc(p2Mau);
+    expect(xuat[0]![0]).toBe('Số liệu minh họa');
+    expect(xuat[1]![0]).toBe('Mã');
+    expect(xuat.slice(2)).toHaveLength(23);
+    expect(xuat.slice(2).filter((x) => x[2] === 'Dự án Mẫu 03')).toHaveLength(1);
+    expect(xuat.slice(2).find((x) => x[2] === 'Dự án Mẫu 03')![3]).toBe('Xã Mẫu 01; Xã Mẫu 02');
+    expect(xuat.slice(2).filter((x) => x[10] === 'Có')).toHaveLength(2);
+    expect(xuat.slice(2).find((x) => x[2] === 'Nhà văn hóa cũ Mẫu 03')![6]).toMatch(/^Phương án khác: .*mẫu/i);
+  });
+
+  it('lịch sử của mục mẫu ghi tên đơn vị mẫu, giờ theo đồng hồ giả lập; đơn vị mẫu thấy đúng mục của mình, không thấy mục của đơn vị mẫu khác', async () => {
+    const cuaXa = await layCuaToi(xaMau01);
+    expect(cuaXa.donVi.ten).toBe('Xã Mẫu 01');
+    expect([...cuaXa.nhaDat.muc, ...cuaXa.duAn.muc]).toHaveLength(3);
+    const cuaSo = await layCuaToi(soMauA);
+    // Sở Mẫu A có 3 mục trong tệp, 1 đã bỏ.
+    expect([[...cuaSo.nhaDat.muc, ...cuaSo.duAn.muc].length, cuaSo.nhaDat.soDaBo + cuaSo.duAn.soDaBo]).toEqual([2, 1]);
+    const cuaSoId = [...cuaSo.nhaDat.muc, ...cuaSo.duAn.muc].map((m) => m.id);
+    for (const id of cuaSoId) expect((await xaMau01.get(`${GOC_TAI_SAN}/${id}`)).status).toBe(404);
+    const ls = await bo.db.lichSuTaiSan.findMany({ include: { mucTaiSan: { select: { donVi: { select: { ten: true } } } } } });
+    expect(ls.length).toBeGreaterThanOrEqual(24);
+    for (const l of ls) {
+      expect(l.tenNguoiLuc).toBe(l.mucTaiSan.donVi.ten);
+      expect(l.luc.toISOString() < '2027-07-16').toBe(true);
+    }
+    // Nhật ký hệ thống của lần nạp không chép tên mục, hiện trạng.
+    const nk = JSON.stringify(await chupBang(bo, 'nhat_ky'));
+    expect(nk).not.toMatch(/Dự án Mẫu \d|Trụ sở cũ Mẫu|TRU SO CU MAU|Đất hoang Mẫu|Nhà văn hóa cũ Mẫu|đã bỏ trống \(mẫu\)/);
+  });
+
+  it('mẫu và thật không trộn: danh sách xã để chọn tách riêng; không tạo, không nhập Excel mục thật trên xã mẫu hay ngược lại; không gộp mục mẫu với mục thật (mục 19.12 điểm 3)', async () => {
+    qt = await quanTriMoi(bo);
+    const tkP2 = await taoTaiKhoan(bo.db, { tenDangNhap: 'bnc_p2_rieng', quyen: 'THAM_DINH', hoTen: 'Cán bộ riêng (mẫu)' });
+    p2 = await vao(bo.app, tkP2.tenDangNhap, tkP2.matKhau);
+    thatXa = await taoDonViThu(bo, 'Xã Mẫu Riêng K1', 'dux_riengk1');
+    thatSo = await taoDonViThu(bo, 'Sở Mẫu Riêng K2', 'so_riengk2', 'SO_NGANH');
+    const xaMauIds = (await bo.db.donVi.findMany({ where: { laMau: true, loai: 'XA_PHUONG' }, select: { id: true } })).map((x) => x.id);
+    expect(xaMauIds).toHaveLength(12);
+
+    const diaBan = async (k: Khach): Promise<number[]> => doi<DiaBan[]>(await k.get('/api/dia-ban')).map((x) => x.id).sort((a, b) => a - b);
+    expect(await diaBan(thatSo.k)).toEqual([thatXa.donViId]);
+    expect(await diaBan(soMauA)).toEqual([...xaMauIds].sort((a, b) => a - b));
+    // Ban thấy cả hai nhóm (để lọc).
+    expect(await diaBan(p2)).toEqual([...xaMauIds, thatXa.donViId].sort((a, b) => a - b));
+
+    // Tạo: 400 cả hai chiều, kể cả trộn một xã thật với một xã mẫu.
+    const truoc = await bo.db.mucTaiSan.count();
+    for (const [k, ids] of [
+      [thatSo.k, [xaMauIds[0]!]],
+      [thatSo.k, [thatXa.donViId, xaMauIds[0]!]],
+      [soMauA, [thatXa.donViId]],
+      [soMauA, [xaMauIds[0]!, thatXa.donViId]],
+    ] as const) {
+      const res = await taoMuc(k, { loai: 'DU_AN', ten: 'Đường Mẫu trộn', diaBanIds: [...ids] });
+      expect([res.status, maLoi(res)]).toEqual([400, 'VALIDATION_ERROR']);
+    }
+    // Excel: tên xã mẫu trong tệp của đơn vị thật là dòng lỗi (và ngược lại).
+    for (const [k, tenXa] of [[thatSo.k, 'Xã Mẫu 01'], [soMauA, 'Xã Mẫu Riêng K1']] as const) {
+      const xt = doi<{ dem: { loi: number; seTao: number } }>(await taiTepTaiSan(k, tepTaiSan([{ loai: 'Dự án, công trình tồn đọng', ten: 'Đường Mẫu trộn Excel', diaBan: tenXa }])), 201);
+      expect(xt.dem).toMatchObject({ loi: 1, seTao: 0 });
+    }
+    expect(await bo.db.mucTaiSan.count()).toBe(truoc);
+
+    // Mục thật: trùng tên với một cặp mẫu nhưng nằm trên xã thật, nên không thành cặp có thể trùng với mục mẫu.
+    mucThatXa = await taoMucOk(thatXa.k, { ten: 'Trụ sở cũ Mẫu 02' });
+    doi(await themVanBanMuc(thatXa.k, mucThatXa.id), 201);
+    doi(await themTepMuc(thatXa.k, mucThatXa.id));
+    doi(await datKhongCo(thatXa.k, 'DU_AN'));
+    mucThatSo = await taoMucOk(thatSo.k, { loai: 'DU_AN', ten: 'Dự án Mẫu 03', diaBanIds: [thatXa.donViId] });
+    const dongThat = await bo.db.mucTaiSan.findMany({ where: { id: { in: [mucThatXa.id, mucThatSo.id] } }, select: { laMau: true } });
+    expect(dongThat.map((x) => x.laMau)).toEqual([false, false]);
+    const cap = ((await p2.get('/api/tai-san/co-the-trung?pageSize=100')).body as { data: CapCoTheTrung[] }).data;
+    expect(cap).toHaveLength(2);
+    for (const c of cap) expect([c.a.donVi.laMau, c.b.donVi.laMau]).toEqual([true, true]);
+
+    // Gộp mẫu với thật: 409 đúng câu, cả hai chiều, cả cán bộ thật lẫn cán bộ mẫu; không dòng nào đổi.
+    const mauNd = await mucMau('Trụ sở cũ Mẫu 02', 'Sở Mẫu A');
+    const mauDa = await mucMau('Dự án Mẫu 03', 'Sở Mẫu A');
+    const anh = await chupBang(bo, 'muc_tai_san');
+    for (const k of [p2, p2Mau]) {
+      for (const [giu, bi] of [[mucThatXa.id, mauNd.id], [mauNd.id, mucThatXa.id], [mucThatSo.id, mauDa.id], [mauDa.id, mucThatSo.id]] as const) {
+        const res = await gop(k, giu, bi);
+        expect([res.status, maLoi(res), cauLoi(res)]).toEqual([409, 'INVALID_STATE', KHONG_GOP_MAU_THAT]);
+      }
+    }
+    expect(await chupBang(bo, 'muc_tai_san')).toEqual(anh);
+  });
+
+  it('xóa dữ liệu mẫu gặp mục thật dính dữ liệu mẫu (ghi thẳng vào CSDL): dừng với 409 nêu mã mục, KHÔNG xóa gì; gỡ chỗ dính rồi xóa thì được', async () => {
+    const xaMau = idDonVi.get('Xã Mẫu 05')!;
+    const mauDa = await mucMau('Dự án Mẫu 03', 'Sở Mẫu A');
+    const cau = (ma: string): string => `Chưa xóa gì. Mục ${ma} của đơn vị thật đang dùng xã, phường mẫu hoặc đã gộp với mục mẫu. Đổi địa bàn hoặc hủy gộp các mục đó rồi xóa lại.`;
+    const thu = async (ma: string): Promise<void> => {
+      const truoc = await chupLienQuan(bo);
+      const dia = tepTrongKho(bo);
+      const res = await xoaMau(qt);
+      expect([res.status, maLoi(res), cauLoi(res)]).toEqual([409, 'INVALID_STATE', cau(ma)]);
+      expect(await chupLienQuan(bo)).toEqual(truoc);
+      expect(tepTrongKho(bo)).toEqual(dia);
+    };
+    // 1. Mục thật có thêm địa bàn là xã mẫu.
+    await bo.db.mucTaiSanDiaBan.create({ data: { mucTaiSanId: mucThatSo.id, diaBanId: xaMau } });
+    await thu(mucThatSo.ma);
+    await bo.db.mucTaiSanDiaBan.delete({ where: { mucTaiSanId_diaBanId: { mucTaiSanId: mucThatSo.id, diaBanId: xaMau } } });
+    // 2. Mục thật bị gộp vào mục mẫu.
+    await bo.db.mucTaiSan.update({ where: { id: mucThatSo.id }, data: { gopVaoId: mauDa.id } });
+    await thu(mucThatSo.ma);
+    await bo.db.mucTaiSan.update({ where: { id: mucThatSo.id }, data: { gopVaoId: null } });
+    // 3. Mục mẫu bị gộp vào mục thật.
+    await bo.db.mucTaiSan.update({ where: { id: mauDa.id }, data: { gopVaoId: mucThatSo.id } });
+    await thu(mucThatSo.ma);
+    await bo.db.mucTaiSan.update({ where: { id: mauDa.id }, data: { gopVaoId: null } });
+    // Chỉ quản trị xóa được; cụm xác nhận sai thì 400.
+    for (const k of [p2, p2Mau, thatXa.k, soMauA]) expect((await xoaMau(k)).status).toBe(403);
+    expect((await qt.post('/api/quan-tri/du-lieu-mau/xoa', { xacNhan: 'xoa' })).status).toBe(400);
+  });
+
+  it('xóa dữ liệu mẫu: sạch mọi dòng mẫu ở năm bảng của đợt 4, minh chứng, tệp, bản nháp, lô nhập; KHÔNG dòng dữ liệu thật nào đổi; mã mới đánh tiếp sau mục thật còn lại', async () => {
+    // Người thử tự làm thêm trên dữ liệu mẫu: thêm mục, bản nháp, lô Excel chờ, gộp hai mục mẫu, giữ riêng một cặp mẫu.
+    const themMau = await taoMucOk(xaMau01, { ten: 'Kho Mẫu người thử thêm' });
+    doi(await themTepMuc(xaMau01, themMau.id));
+    expect((await xaMau01.goi('PUT', `/api/ban-nhap/tai-san-${themMau.id}`, { body: { duLieu: { ten: 'đang gõ dở (mẫu)' } } })).status).toBe(200);
+    expect((await taiTepTaiSan(xaMau01, tepTaiSan([{ ten: 'Kho Mẫu trong lô chờ' }]))).status).toBe(201);
+    const a = await mucMau('Trụ sở cũ Mẫu 02', 'Sở Mẫu A');
+    const b = await mucMau('TRU SO CU MAU 02', 'Xã Mẫu 01');
+    doi(await gop(p2Mau, a.id, b.id));
+    const c = await bo.db.mucTaiSan.findMany({ where: { ten: 'Dự án Mẫu 05 (chỉnh trang đường)' }, select: { id: true } });
+    doi(await giuRieng(p2Mau, c[0]!.id, c[1]!.id));
+    // Dữ liệu thật có đủ loại dòng: bản nháp và lô Excel chờ của đơn vị thật, một mục thật đã bỏ.
+    expect((await thatXa.k.goi('PUT', `/api/ban-nhap/tai-san-${mucThatXa.id}`, { body: { duLieu: { ten: 'nháp thật (mẫu)' } } })).status).toBe(200);
+    expect((await taiTepTaiSan(thatXa.k, tepTaiSan([{ ten: 'Kho Mẫu thật trong lô chờ' }]))).status).toBe(201);
+    const thatBo = await taoMucOk(thatXa.k, { ten: 'Lò vôi cũ Mẫu thật đã bỏ' });
+    doi(await boMuc(thatXa.k, thatBo.id));
+
+    const donViThat = [thatXa.donViId, thatSo.donViId];
+    const mucThat = (await bo.db.mucTaiSan.findMany({ where: { donViId: { in: donViThat } }, select: { id: true } })).map((m) => m.id);
+    expect(mucThat).toHaveLength(3);
+    const cuaThat = (anh: Record<string, Record<string, unknown>[]>): Record<string, Record<string, unknown>[]> => ({
+      muc_tai_san: anh.muc_tai_san!.filter((d) => donViThat.includes(d.donViId as number)),
+      muc_tai_san_dia_ban: anh.muc_tai_san_dia_ban!.filter((d) => mucThat.includes(d.mucTaiSanId as number)),
+      lich_su_tai_san: anh.lich_su_tai_san!.filter((d) => mucThat.includes(d.mucTaiSanId as number)),
+      khai_khong_co: anh.khai_khong_co!.filter((d) => donViThat.includes(d.donViId as number)),
+      minh_chung: anh.minh_chung!.filter((d) => mucThat.includes(d.mucTaiSanId as number)),
+      tep: anh.tep!.filter((d) => donViThat.includes(d.donViId as number)),
+      lo_nhap: anh.lo_nhap!.filter((d) => donViThat.includes(d.donViId as number)),
+      ban_nhap: anh.ban_nhap!.filter((d) => [thatXa.id, thatSo.id].includes(d.taiKhoanId as number)),
+      don_vi: anh.don_vi!.filter((d) => donViThat.includes(d.id as number)),
+    });
+    const truoc = cuaThat(await chupLienQuan(bo));
+    // Hai lô của đơn vị thật: lô có dòng lỗi của sở thật ở phép thử "không trộn" và lô chờ của xã thật vừa tải.
+    expect([truoc.muc_tai_san!.length, truoc.minh_chung!.length, truoc.tep!.length, truoc.khai_khong_co!.length, truoc.lo_nhap!.length, truoc.ban_nhap!.length]).toEqual([3, 2, 1, 1, 2, 1]);
+    const tepThat = truoc.tep!.map((x) => String(x.maLuu));
+    const soMauTruoc = await bo.db.mucTaiSan.count({ where: { donVi: { laMau: true } } });
+    expect(soMauTruoc).toBe(25);
+
+    const res = await xoaMau(qt);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ data: { soDonViDaXoa: 23, soTaiKhoanDaXoa: 25 } });
+
+    const sau = await chupLienQuan(bo);
+    // Không còn gì của dữ liệu mẫu.
+    expect([await bo.db.donVi.count({ where: { laMau: true } }), await bo.db.taiKhoan.count({ where: { laMau: true } })]).toEqual([0, 0]);
+    expect(sau.muc_tai_san!.map((d) => d.id).sort()).toEqual([...mucThat].sort());
+    expect(sau.cap_giu_rieng).toEqual([]);
+    expect(sau.minh_chung!.every((d) => d.mucTaiSanId !== null && mucThat.includes(d.mucTaiSanId as number))).toBe(true);
+    expect(sau.lo_nhap!.every((d) => d.donViId === null || donViThat.includes(d.donViId as number))).toBe(true);
+    expect(sau.don_vi!.map((d) => d.id).sort()).toEqual([...donViThat].sort());
+    // Dữ liệu thật: nguyên từng dòng, từng cột.
+    expect(cuaThat(sau)).toEqual(truoc);
+    // Trên đĩa chỉ còn đúng tệp của đơn vị thật.
+    expect(tepTrongKho(bo).map((t) => t.replace(/\.[a-z]+$/, ''))).toEqual(tepThat.sort());
+    // Nhật ký: một dòng xóa, ghi số mục đã xóa, không tên mục.
+    const dongXoa = await bo.db.nhatKy.findFirstOrThrow({ where: { hanhDong: 'du_lieu_mau.xoa' }, orderBy: { id: 'desc' } });
+    expect(dongXoa.chiTiet).toMatchObject({ soDonViDaXoa: 23, soTaiKhoanDaXoa: 25, soMucTaiSan: 25 });
+    expect(JSON.stringify(dongXoa.chiTiet)).not.toMatch(/Mẫu/);
+
+    // Đơn vị thật dùng tiếp bình thường: xem, tải tệp, số đếm của tỉnh chỉ còn mục thật, tệp xuất không còn dòng "Số liệu minh họa".
+    const cuaToi = doi<TaiSanCuaDonVi>(await thatXa.k.get(GOC_TAI_SAN));
+    expect([cuaToi.nhaDat.muc.map((m) => m.id), cuaToi.nhaDat.soDaBo, cuaToi.duAn.tinhTrangKhai]).toEqual([[mucThatXa.id], 1, 'KHONG_CO']);
+    const d = await demToanTinh(p2);
+    expect([d.nhaDat.dem.tong, d.duAn.dem.tong]).toEqual([1, 1]);
+    const { dong } = await xuatDanhMuc(p2);
+    expect(dong[0]![0]).toBe('Mã');
+    expect(dong.slice(1).map((x) => x[0])).toEqual([mucThatXa.ma, mucThatSo.ma]);
+    expect(((await p2.get('/api/tai-san/co-the-trung')).body as { data: unknown[] }).data).toEqual([]);
+    // Mã đánh tiếp sau mục còn lại lớn nhất của từng loại (không quay về 0001, không trùng mã cũ).
+    const soMa = (ma: string): number => Number(ma.replace(/^\D+/, ''));
+    const moiNd = await taoMucOk(thatXa.k, { ten: 'Nhà kho Mẫu sau khi xóa mẫu' });
+    const moiDa = await taoMucOk(thatSo.k, { loai: 'DU_AN', ten: 'Đường Mẫu sau khi xóa mẫu', diaBanIds: [thatXa.donViId] });
+    expect(soMa(moiNd.ma)).toBe(soMa(thatBo.ma) + 1);
+    expect(soMa(moiDa.ma)).toBe(soMa(mucThatSo.ma) + 1);
+    // Xóa lần hai: không còn gì để xóa, không lỗi, dữ liệu thật vẫn nguyên.
+    const lan2 = await xoaMau(qt);
+    expect([200, 409]).toContain(lan2.status);
+    expect((await chupBang(bo, 'muc_tai_san')).length).toBe(5);
+  }, 120_000);
+});
+
+describe('Cán bộ mẫu và cặp giữ riêng dính tới mục thật: xóa dữ liệu mẫu không làm hỏng mục thật', () => {
+  let bo: BoThu;
+  afterAll(async () => dongBo(bo));
+
+  it('cán bộ Phòng 2 mẫu đã gộp hai mục thật, và một cặp giữ riêng gồm một mục mẫu với một mục thật: xóa dữ liệu mẫu xong, mục thật vẫn mở được, lịch sử còn đủ dòng', async () => {
+    bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
+    const ket = await bo.dv.duLieuMau.nap(docMocks());
+    const p2Mau = await vaoTaiKhoanThu(bo, ket, 'canbo_mau1');
+    const qt = await quanTriMoi(bo);
+    const tkP2 = await taoTaiKhoan(bo.db, { tenDangNhap: 'bnc_p2_rieng', quyen: 'THAM_DINH', hoTen: 'Cán bộ riêng (mẫu)' });
+    const p2 = await vao(bo.app, tkP2.tenDangNhap, tkP2.matKhau);
+    const thatXa = await taoDonViThu(bo, 'Xã Mẫu Riêng K3', 'dux_riengk3');
+    const thatSo = await taoDonViThu(bo, 'Sở Mẫu Riêng K4', 'so_riengk4', 'SO_NGANH');
+    const m1 = await taoMucOk(thatXa.k, { loai: 'DU_AN', ten: 'Cầu Mẫu riêng một' });
+    const m2 = await taoMucOk(thatSo.k, { loai: 'DU_AN', ten: 'Cầu Mẫu riêng một', diaBanIds: [thatXa.donViId] });
+    const m3 = await taoMucOk(thatXa.k, { loai: 'DU_AN', ten: 'Kè Mẫu riêng ba' });
+    // Cán bộ mẫu gộp hai mục thật (không bị chặn: cả hai mục đều là thật).
+    doi(await gop(p2Mau, m1.id, m2.id));
+    // Giữ riêng một mục mẫu với một mục thật: lệnh nhận (không có điều kiện "cùng mẫu hoặc cùng thật" như lệnh gộp).
+    const mau = await bo.db.mucTaiSan.findFirstOrThrow({ where: { ten: 'Dự án Mẫu 03', donVi: { laMau: true } }, select: { id: true, ma: true } });
+    const giu = await giuRieng(p2, mau.id, m3.id);
+    expect([200, 409]).toContain(giu.status);
+
+    const truoc = (await chupBang(bo, 'lich_su_tai_san')).filter((d) => [m1.id, m2.id, m3.id].includes(d.mucTaiSanId as number));
+    expect((await xoaMau(qt)).status).toBe(200);
+    expect(await bo.db.mucTaiSan.count()).toBe(3);
+    expect(await bo.db.capGiuRieng.count()).toBe(0);
+    // Lịch sử của mục thật còn nguyên từng dòng (kể cả dòng do cán bộ mẫu làm, dòng nhắc tới mục mẫu đã xóa).
+    const sau = (await chupBang(bo, 'lich_su_tai_san')).filter((d) => [m1.id, m2.id, m3.id].includes(d.mucTaiSanId as number));
+    expect(sau).toEqual(truoc);
+    // Ban và đơn vị vẫn mở được cả ba mục; người làm hiện theo tên đã ghi lúc đó; dòng nhắc tới mục đã xóa không có mã.
+    for (const id of [m1.id, m2.id, m3.id]) expect((await p2.get(`/api/tai-san/${id}`)).status, String(id)).toBe(200);
+    const ct1 = await xemMuc(p2, m1.id);
+    expect(ct1.lichSu.map((l) => l.hanhDong)).toEqual(['GOP', 'TAO']);
+    expect(ct1.lichSu[0]!.nguoi.length).toBeGreaterThan(0);
+    const ct3 = await xemMuc(p2, m3.id);
+    if (giu.status === 200) {
+      expect(ct3.lichSu.map((l) => [l.hanhDong, l.lienQuanMa])).toEqual([['GIU_RIENG', null], ['TAO', null]]);
+    }
+    expect((await thatXa.k.get(`${GOC_TAI_SAN}/${m3.id}`)).status).toBe(200);
+    expect((await thatXa.k.get(`${GOC_TAI_SAN}/${m1.id}`)).status).toBe(200);
+    // Hủy gộp bằng cán bộ thật vẫn chạy được sau khi cán bộ mẫu (người đã gộp) không còn.
+    const res = await p2.post(`/api/tham-dinh/tai-san/${m2.id}/huy-gop`, { phienBan: (await xemMuc(p2, m2.id)).phienBan, lyDo: 'Gộp thử bằng tài khoản mẫu (mẫu).' });
+    expect(res.status).toBe(200);
+  }, 300_000);
+});
+
+describe('CSDL mẫu của đợt 3 vừa cập nhật (đã có đơn vị, việc, số liệu nền, báo cáo mẫu; chưa có mục nào): nạp lại thêm đủ phần đợt 4', () => {
+  let bo: BoThu;
+  afterAll(async () => dongBo(bo));
+
+  it('nạp lại: thêm đủ 24 mục, 8 dòng "không có", 5 minh chứng; không tạo lại đơn vị, tài khoản, việc, số liệu nền, báo cáo; không in lại mật khẩu tạm', async () => {
+    bo = await boMoi({ NGAY_GIA_LAP: NGAY_MAU });
+    const lan1 = await bo.dv.duLieuMau.nap(docMocks());
+    expect(lan1.soMucTaiSanDaNap).toBe(24);
+    // Đưa năm bảng của đợt 4 về rỗng như ngay sau migration (xóa thẳng trong CSDL, kèm minh chứng và tệp của mục).
+    const tepMuc = await bo.db.tep.findMany({ where: { minhChung: { is: { mucTaiSanId: { not: null } } } }, select: { id: true } });
+    await bo.db.minhChung.deleteMany({ where: { mucTaiSanId: { not: null } } });
+    await bo.db.tep.deleteMany({ where: { id: { in: tepMuc.map((t) => t.id) } } });
+    await bo.db.capGiuRieng.deleteMany();
+    await bo.db.lichSuTaiSan.deleteMany();
+    await bo.db.mucTaiSanDiaBan.deleteMany();
+    await bo.db.mucTaiSan.deleteMany();
+    await bo.db.khaiKhongCo.deleteMany();
+    const dem = async (): Promise<number[]> => [
+      await bo.db.donVi.count(),
+      await bo.db.taiKhoan.count(),
+      await bo.db.viecDonVi.count(),
+      await bo.db.soLieuNen.count(),
+      await bo.db.baoCaoKy.count(),
+      await bo.db.soLieu.count(),
+      await bo.db.minhChung.count({ where: { mucTaiSanId: null } }),
+    ];
+    const truoc = await dem();
+    const nenTruoc = await chupBang(bo, 'so_lieu_nen');
+
+    const lan2 = await bo.dv.duLieuMau.nap(docMocks());
+    expect(lan2).toMatchObject({ soDonViDaTao: 0, soTaiKhoanDaTao: 0, soViecDaNap: 0, soSoLieuNenDaNap: 0, soBaoCaoDaNap: 0, soMucTaiSanDaNap: 24, taiKhoanThu: [] });
+    expect(await dem()).toEqual(truoc);
+    expect(await chupBang(bo, 'so_lieu_nen')).toEqual(nenTruoc);
+    expect([await bo.db.mucTaiSan.count(), await bo.db.khaiKhongCo.count(), await bo.db.minhChung.count({ where: { mucTaiSanId: { not: null } } })]).toEqual([24, 8, 5]);
+    expect(await bo.db.mucTaiSan.count({ where: { laMau: false } })).toBe(0);
+    // Lần ba: không thêm gì nữa.
+    const lan3 = await bo.dv.duLieuMau.nap(docMocks());
+    expect(lan3.soMucTaiSanDaNap).toBe(0);
+    expect(await bo.db.mucTaiSan.count()).toBe(24);
+  }, 300_000);
+});

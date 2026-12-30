@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
+import { Phan2 } from '@/components/tai-san/phan-2';
 import {
   DaiGuiDinh,
   DanhSachViec,
@@ -200,10 +201,7 @@ function NoiDung({ d, taiLai }: { d: SoLieuNen; taiLai: () => void }) {
         />
       </section>
 
-      <section className="khoi" aria-labelledby="phan-2">
-        <h2 id="phan-2">Phần 2. Danh mục dự án, nhà đất</h2>
-        <p>Phần này chưa có trong bản dùng thử này.</p>
-      </section>
+      <Phan2 phan2={d.phan2} coLienKet />
 
       {d.nhapSo && (
         <section className="khoi" aria-labelledby="phan-3">
@@ -262,7 +260,9 @@ function NoiDung({ d, taiLai }: { d: SoLieuNen; taiLai: () => void }) {
                   ? { nhan: 'Đi tới ô số tiền', href: '#nen-tien' }
                   : t.ma === 'THIEU_DON_TON'
                     ? { nhan: 'Đi tới ô số đơn', href: '#nen-don' }
-                    : { nhan: 'Đi tới phần 1', href: '#phan-1' },
+                    : t.ma.startsWith('CHUA_KHAI_')
+                      ? { nhan: 'Đi tới phần 2', href: '#phan-2' }
+                      : { nhan: 'Đi tới phần 1', href: '#phan-1' },
             }))}
             canh={thayDoi ? [{ noiDung: "Có nội dung chưa lưu. Bấm 'Lưu nháp' để kiểm tra lại." }] : []}
             dat={d.thieu.length === 0 ? [{ noiDung: 'Đã đủ điều kiện gửi.' }] : []}

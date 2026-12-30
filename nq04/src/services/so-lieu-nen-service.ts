@@ -1,4 +1,4 @@
-// Số liệu nền của đơn vị (ARCHITECTURE.md mục 17.3.6, 17.3.9, 18.3.6).
+// Số liệu nền của đơn vị (ARCHITECTURE.md mục 17.3.6, 17.3.9, 18.3.6, 19.3.5).
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { conflict, fieldError, invalidState, notFound } from '@/core/errors';
@@ -15,6 +15,7 @@ import { docPhamViDonVi } from './danh-muc-service';
 import { DA_DOI_NOI_KHAC, giaoDichPhienBan } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
 import { isoHoacNull, kemMinhChung, laNopSauHan, sangHuyXacNhan, sangKy, sangTien, sangViecHienThi } from './mappers';
+import { docKhaiTaiSan } from './tai-san-service';
 import { dataHuyXacNhan, doiHoiDonVi, giaTriDat } from './viec-service';
 
 const KHONG_CO = 'Không tìm thấy số liệu nền này.';
@@ -66,6 +67,7 @@ export function taoSoLieuNenService(db: Db) {
         await kho.viecDonVi.findMany({ where: { donViId, nhiemVuId: { in: nhiemVu.map((n) => n.id) } }, include: kemMinhChung })
       ).map((v) => [v.nhiemVuId, v]),
     );
+    const { phan2, chuaKhai } = await docKhaiTaiSan(kho, donViId);
     const hn = homNay();
     const viecNam2026 = nhiemVu.map((n) => sangViecHienThi(n, daKhai.get(n.id) ?? null, hn));
     const trangThai = s?.trangThai ?? null;
@@ -91,8 +93,10 @@ export function taoSoLieuNenService(db: Db) {
             viec: viecNam2026.map((v) => ({ ...v, ma: v.nhiemVu.ma })),
             conPhaiThuHoiNghin,
             donTon,
+            taiSanChuaKhai: chuaKhai,
           })
         : [],
+      phan2,
       nopSauHan: laNopSauHan(s?.guiLuc ?? null, ky.hanNop),
       yKienTraLai: s?.yKienTraLai ?? null,
       traLaiLuc: isoHoacNull(s?.traLaiLuc ?? null),

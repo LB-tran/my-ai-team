@@ -1,12 +1,13 @@
-// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng), mục 17.5 (đợt 2, 28 dòng) và mục 18.5 (đợt 3, 19 dòng)
-// kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
+// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng), mục 17.5 (đợt 2, 28 dòng), mục 18.5 (đợt 3, 19 dòng)
+// và mục 19.5 (đợt 4, 26 dòng) kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
 import type { Express } from 'express';
 import type { Response } from 'supertest';
 import type { NguoiThucHien } from '@/auth/context';
-import type { BaoCaoQuy, Quyen, SoLieuNen, ViecChiTiet } from '@/core/kieu';
-import { doi, idNhiemVu, khoiTaoDanhMuc, pdfMau, taiTep, themVanBan, tuyChonPdf } from './dot-2';
+import type { BaoCaoQuy, KetQuaLuuTaiSan, Quyen, SoLieuNen, TaiSanChiTiet, ViecChiTiet, XemTruocTaiSan } from '@/core/kieu';
+import { doi, idNhiemVu, khaiPhan2KhongCo, khoiTaoDanhMuc, pdfMau, taiTep, themVanBan, tuyChonPdf } from './dot-2';
 import { datBaoCaoKhac, datNenDaXacNhan, dienDu, ganTepBaoCao, guiBaoCao, khoiTaoDot3, nguoiCua, voiNgayNghiepVu } from './dot-3';
 import type { KyDot3 } from './dot-3';
+import { GOC, taiTepTaiSan, tepTaiSan, thanTao, themTepMuc, themVanBanMuc } from './dot-4';
 import { matKhauMoi, taoDonViCoTaiKhoan, taoTaiKhoan } from './du-lieu';
 import type { DanCu, TaiKhoanThu } from './du-lieu';
 import { taoTepDanhSach } from './excel';
@@ -153,6 +154,8 @@ export async function soLieuNenDaGuiMoi(nc: NguCanhBang): Promise<{ id: number; 
   for (const v of (await dv.soLieuNen.cuaToi(nguoi)).viecNam2026) {
     await dv.viec.luuTinhTrang(v.nhiemVu.id, { phienBan: 0, trangThai: 'DANG_LAM', lyDoCham: LY_DO_MAU, ngayDuKien: NGAY_XA }, nguoi);
   }
+  // Đợt 4 (mục 19.3.5): phần 2 phải khai cho cả hai loại mới gửi được.
+  for (const loai of ['NHA_DAT', 'DU_AN'] as const) await dv.taiSan.datKhongCo({ loai, khongCo: true }, nguoi);
   const nhap = await dv.soLieuNen.luu({ phienBan: 0, conPhaiThuHoiNghin: 0, donTon: 0 }, nguoi);
   const s = await dv.soLieuNen.gui({ phienBan: nhap.phienBan }, nguoi);
   return { id: s.id!, phienBan: s.phienBan };
@@ -237,6 +240,79 @@ const THAN_BAO_CAO_RONG = {
 const duongBaoCao = async (nc: NguCanhBang, duoi = ''): Promise<string> => `/api/bao-cao-quy/cua-toi/${(await chuanBiDot3(nc)).ky.quy[1]}${duoi}`;
 
 const XOA = 'XOA DU LIEU MAU';
+
+// ---------- Đồ dựng sẵn của đợt 4 ----------
+
+interface DoDot4 {
+  /** Đơn vị mẫu A đã đăng nhập: chủ của các tài nguyên dùng để thử người KHÁC. */
+  kA: Khach;
+  /** Mục nhà, đất của đơn vị mẫu A, có một văn bản và một tệp; không ai sửa, bỏ. */
+  mucA: number;
+  vanBanMucA: number;
+  /** Mục đã bỏ của đơn vị mẫu A (đích của lệnh khôi phục). */
+  mucDaBoA: number;
+  thamDinh: NguoiThucHien;
+}
+
+const doDot4 = new WeakMap<BoThu, Promise<DoDot4>>();
+let soMuc = 0;
+/** Tên mục mẫu không trùng, không gần giống nhau (khác hẳn phần chữ). */
+const tenMucMoi = (): string => {
+  const n = ++soMuc;
+  return `Cơ sở Mẫu bảng ${'abcdefghij'[n % 10]!.repeat(4)} ${n}`;
+};
+
+/** Dựng một lần cho mỗi ứng dụng thử: đơn vị mẫu A có một mục kèm văn bản và tệp, một mục đã bỏ. Đều qua HTTP thật. */
+export function chuanBiDot4(nc: NguCanhBang): Promise<DoDot4> {
+  let d = doDot4.get(nc.bo);
+  if (!d) {
+    d = (async () => {
+      const { bo, danCu } = nc;
+      const kA = await vao(bo.app, danCu.donViA.tenDangNhap, danCu.donViA.matKhau);
+      const muc = doi<KetQuaLuuTaiSan>(await kA.post(GOC, thanTao({ ten: tenMucMoi() })), 201).muc;
+      const coVanBan = doi<TaiSanChiTiet>(await themVanBanMuc(kA, muc.id), 201);
+      doi(await themTepMuc(kA, muc.id));
+      const boDi = doi<KetQuaLuuTaiSan>(await kA.post(GOC, thanTao({ ten: tenMucMoi() })), 201).muc;
+      doi(await kA.post(`${GOC}/${boDi.id}/bo`, { phienBan: boDi.phienBan, lyDo: LY_DO_MAU }));
+      return {
+        kA,
+        mucA: muc.id,
+        vanBanMucA: coVanBan.minhChung[0]!.id,
+        mucDaBoA: boDi.id,
+        thamDinh: { taiKhoanId: danCu.thamDinh.id, tenDangNhap: danCu.thamDinh.tenDangNhap, quyen: 'THAM_DINH', donViId: null, ip: null },
+      };
+    })();
+    doDot4.set(nc.bo, d);
+  }
+  return d;
+}
+
+/** Mục mới của chính `k` (đơn vị), tạo qua HTTP. */
+const mucCuaToiMoi = async (k: Khach): Promise<TaiSanChiTiet> => doi<KetQuaLuuTaiSan>(await k.post(GOC, thanTao({ ten: tenMucMoi() })), 201).muc;
+const tepMotMuc = (): Buffer => tepTaiSan([{ ten: tenMucMoi() }]);
+/** Lô xem trước của `k` (đơn vị), trả mã lô. */
+const loTaiSanMoi = async (k: Khach): Promise<string> => doi<XemTruocTaiSan>(await taiTepTaiSan(k, tepMotMuc()), 201).id;
+
+/** Hai mục nhà, đất mới của MỘT xã mới (cùng địa bàn nên gộp được), tạo qua service thật. */
+async function haiMucMoi(nc: NguCanhBang): Promise<[{ id: number; phienBan: number }, { id: number; phienBan: number }]> {
+  const nguoi = await donViMoi(nc);
+  const tao = async (): Promise<{ id: number; phienBan: number }> => {
+    const { muc } = await nc.bo.dv.taiSan.tao({ loai: 'NHA_DAT', ten: tenMucMoi(), hienTrang: 'Bỏ trống (mẫu).', phuongAn: 'CHUA_CO' }, nguoi);
+    return { id: muc.id, phienBan: muc.phienBan };
+  };
+  return [await tao(), await tao()];
+}
+
+/** Một mục đã bị gộp vào mục khác (đích của lệnh hủy gộp), gộp qua service thật bằng tài khoản thẩm định mẫu. */
+async function mucDaGopMoi(nc: NguCanhBang): Promise<{ id: number; phienBan: number }> {
+  const d = await chuanBiDot4(nc);
+  const [giu, gop] = await haiMucMoi(nc);
+  await nc.bo.dv.taiSan.gop({ giuId: giu.id, gopId: gop.id, phienBanGiu: giu.phienBan, phienBanGop: gop.phienBan }, d.thamDinh);
+  const sau = await nc.bo.db.mucTaiSan.findUniqueOrThrow({ where: { id: gop.id }, select: { phienBan: true } });
+  return { id: gop.id, phienBan: sau.phienBan };
+}
+
+const THAN_SUA_MUC = { ten: 'Cơ sở Mẫu bảng đã sửa', hienTrang: 'Bỏ trống (mẫu).', phuongAn: 'CHUA_CO' };
 
 /** Thứ tự cột: [chưa đăng nhập, DON_VI, THAM_DINH, LANH_DAO, QUAN_TRI]. */
 export const BANG: DongBang[] = [
@@ -425,10 +501,11 @@ export const BANG: DongBang[] = [
     goi: async (k, nc, _tuLam, vaiTro) => {
       await chuanBiDot2(nc);
       if (!laDonVi(vaiTro)) return k.post('/api/so-lieu-nen/cua-toi/gui', { phienBan: 0 });
-      // Đơn vị: khai đủ từng việc năm 2026 và nhập đủ hai số rồi mới gửi được (mục 17.3.6).
+      // Đơn vị: khai đủ từng việc năm 2026, khai phần 2 (mục 19.3.5) và nhập đủ hai số rồi mới gửi được (mục 17.3.6).
       for (const v of doi<SoLieuNen>(await k.get('/api/so-lieu-nen/cua-toi')).viecNam2026) {
         doi(await k.goi('PUT', `/api/viec-cua-toi/${v.nhiemVu.id}`, { body: { phienBan: 0, trangThai: 'DANG_LAM', lyDoCham: LY_DO_MAU, ngayDuKien: NGAY_XA } }));
       }
+      await khaiPhan2KhongCo(k);
       const nhap = doi<SoLieuNen>(await k.goi('PUT', '/api/so-lieu-nen/cua-toi', { body: { phienBan: 0, conPhaiThuHoiNghin: 0, donTon: 0 } }));
       return k.post('/api/so-lieu-nen/cua-toi/gui', { phienBan: nhap.phienBan });
     },
@@ -636,12 +713,159 @@ export const BANG: DongBang[] = [
       return k.post(`/api/tham-dinh/bao-cao-quy/${b.id}/huy-xac-nhan`, { phienBan: b.phienBan, lyDo: LY_DO_MAU });
     },
   },
+
+  // ---------- Đợt 4 (mục 19.5): 26 dòng ----------
+  // tai_san.cua_minh: chỉ Đơn vị. du_lieu.xem_tat_ca: Thẩm định, Lãnh đạo; Quản trị KHÔNG xem danh mục (mục 19.4).
+  // tham_dinh.thuc_hien: chỉ Thẩm định gộp, hủy gộp, giữ riêng; Lãnh đạo chỉ xem.
+  // Đơn vị gọi vào mục, minh chứng, lô của CHÍNH mình; quyền khác gọi vào tài nguyên có thật của đơn vị mẫu A.
+  { ten: 'GET /api/dia-ban', kyVong: [401, 200, 200, 200, 403], goi: (k) => k.get('/api/dia-ban') },
+  { ten: 'GET /api/tai-san-cua-toi', kyVong: [401, 200, 403, 403, 403], goi: (k) => k.get(GOC) },
+  { ten: 'POST /api/tai-san-cua-toi', kyVong: [401, 201, 403, 403, 403], goi: (k) => k.post(GOC, thanTao({ ten: tenMucMoi() })) },
+  {
+    ten: 'PUT /api/tai-san-cua-toi/khong-co',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: (k) => k.goi('PUT', `${GOC}/khong-co`, { body: { loai: 'DU_AN', khongCo: true } }),
+  },
+  {
+    ten: 'GET /api/tai-san-cua-toi/tep-mau',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: (k, _nc, _tuLam, vaiTro) => k.get(`${GOC}/tep-mau`, { nhiPhan: laDonVi(vaiTro) }),
+  },
+  { ten: 'POST /api/tai-san-cua-toi/nhap/xem-truoc', kyVong: [401, 201, 403, 403, 403], goi: (k) => taiTepTaiSan(k, tepMotMuc()) },
+  {
+    // Dòng này không có trong bảng mục 19.5 của kiến trúc nhưng có trong mã: đọc lại lô xem trước của chính mình.
+    ten: 'GET /api/tai-san-cua-toi/nhap/:loId',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => k.get(`${GOC}/nhap/${await loTaiSanMoi(laDonVi(vaiTro) ? k : (await chuanBiDot4(nc)).kA)}`),
+  },
+  {
+    ten: 'POST /api/tai-san-cua-toi/nhap/:loId/thuc-hien',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => k.post(`${GOC}/nhap/${await loTaiSanMoi(laDonVi(vaiTro) ? k : (await chuanBiDot4(nc)).kA)}/thuc-hien`),
+  },
+  {
+    ten: 'DELETE /api/tai-san-cua-toi/nhap/:loId',
+    kyVong: [401, 204, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => k.goi('DELETE', `${GOC}/nhap/${await loTaiSanMoi(laDonVi(vaiTro) ? k : (await chuanBiDot4(nc)).kA)}`),
+  },
+  {
+    ten: 'GET /api/tai-san-cua-toi/:id',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => k.get(`${GOC}/${laDonVi(vaiTro) ? (await mucCuaToiMoi(k)).id : (await chuanBiDot4(nc)).mucA}`),
+  },
+  {
+    ten: 'PUT /api/tai-san-cua-toi/:id',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      if (!laDonVi(vaiTro)) return k.goi('PUT', `${GOC}/${(await chuanBiDot4(nc)).mucA}`, { body: { phienBan: 1, ...THAN_SUA_MUC } });
+      const m = await mucCuaToiMoi(k);
+      return k.goi('PUT', `${GOC}/${m.id}`, { body: { phienBan: m.phienBan, ...THAN_SUA_MUC, ten: tenMucMoi() } });
+    },
+  },
+  {
+    ten: 'POST /api/tai-san-cua-toi/:id/bo',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      if (!laDonVi(vaiTro)) return k.post(`${GOC}/${(await chuanBiDot4(nc)).mucA}/bo`, { phienBan: 1, lyDo: LY_DO_MAU });
+      const m = await mucCuaToiMoi(k);
+      return k.post(`${GOC}/${m.id}/bo`, { phienBan: m.phienBan, lyDo: LY_DO_MAU });
+    },
+  },
+  {
+    ten: 'POST /api/tai-san-cua-toi/:id/khoi-phuc',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      if (!laDonVi(vaiTro)) return k.post(`${GOC}/${(await chuanBiDot4(nc)).mucDaBoA}/khoi-phuc`, { phienBan: 2 });
+      const m = await mucCuaToiMoi(k);
+      const daBo = doi<TaiSanChiTiet>(await k.post(`${GOC}/${m.id}/bo`, { phienBan: m.phienBan, lyDo: LY_DO_MAU }));
+      return k.post(`${GOC}/${m.id}/khoi-phuc`, { phienBan: daBo.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/tai-san-cua-toi/:id/minh-chung',
+    kyVong: [401, 201, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => themVanBanMuc(k, laDonVi(vaiTro) ? (await mucCuaToiMoi(k)).id : (await chuanBiDot4(nc)).mucA),
+  },
+  {
+    ten: 'PUT /api/tai-san-cua-toi/:id/minh-chung/tep',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => themTepMuc(k, laDonVi(vaiTro) ? (await mucCuaToiMoi(k)).id : (await chuanBiDot4(nc)).mucA),
+  },
+  {
+    ten: 'DELETE /api/tai-san-cua-toi/:id/minh-chung/:minhChungId',
+    kyVong: [401, 200, 403, 403, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => {
+      if (!laDonVi(vaiTro)) {
+        const d = await chuanBiDot4(nc);
+        return k.goi('DELETE', `${GOC}/${d.mucA}/minh-chung/${d.vanBanMucA}`);
+      }
+      const m = await mucCuaToiMoi(k);
+      const coVanBan = doi<TaiSanChiTiet>(await themVanBanMuc(k, m.id), 201);
+      return k.goi('DELETE', `${GOC}/${m.id}/minh-chung/${coVanBan.minhChung[0]!.id}`);
+    },
+  },
+
+  { ten: 'GET /api/tai-san', kyVong: [401, 403, 200, 200, 403], goi: async (k, nc) => (await chuanBiDot4(nc), k.get('/api/tai-san')) },
+  { ten: 'GET /api/tai-san/dem', kyVong: [401, 403, 200, 200, 403], goi: async (k, nc) => (await chuanBiDot4(nc), k.get('/api/tai-san/dem')) },
+  {
+    ten: 'GET /api/tai-san/co-the-trung',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot4(nc), k.get('/api/tai-san/co-the-trung')),
+  },
+  {
+    ten: 'GET /api/tai-san/xuat-excel',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc, _tuLam, vaiTro) => (await chuanBiDot4(nc), k.get('/api/tai-san/xuat-excel', { nhiPhan: vaiTro === 'THAM_DINH' || vaiTro === 'LANH_DAO' })),
+  },
+  { ten: 'GET /api/tai-san/:id', kyVong: [401, 403, 200, 200, 403], goi: async (k, nc) => k.get(`/api/tai-san/${(await chuanBiDot4(nc)).mucA}`) },
+  {
+    ten: 'GET /api/don-vi/:id/tai-san',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot4(nc), k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/tai-san`)),
+  },
+
+  // Bốn lệnh của Thẩm định: mỗi lần gọi một cặp mục mới đang ở đúng trạng thái, để lời từ chối không phải do trạng thái.
+  {
+    ten: 'POST /api/tham-dinh/tai-san/gop',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const [giu, gop] = await haiMucMoi(nc);
+      return k.post('/api/tham-dinh/tai-san/gop', { giuId: giu.id, gopId: gop.id, phienBanGiu: giu.phienBan, phienBanGop: gop.phienBan });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/tai-san/giu-rieng',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const [a, b] = await haiMucMoi(nc);
+      return k.post('/api/tham-dinh/tai-san/giu-rieng', { aId: a.id, bId: b.id });
+    },
+  },
+  {
+    ten: 'DELETE /api/tham-dinh/tai-san/giu-rieng',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const d = await chuanBiDot4(nc);
+      const [a, b] = await haiMucMoi(nc);
+      await nc.bo.dv.taiSan.giuRieng({ aId: a.id, bId: b.id }, d.thamDinh);
+      return k.goi('DELETE', '/api/tham-dinh/tai-san/giu-rieng', { body: { aId: a.id, bId: b.id } });
+    },
+  },
+  {
+    ten: 'POST /api/tham-dinh/tai-san/:id/huy-gop',
+    kyVong: [401, 403, 200, 403, 403],
+    goi: async (k, nc) => {
+      const m = await mucDaGopMoi(nc);
+      return k.post(`/api/tham-dinh/tai-san/${m.id}/huy-gop`, { phienBan: m.phienBan, lyDo: LY_DO_MAU });
+    },
+  },
 ];
 
 /** Số dòng của bảng theo từng mục kiến trúc. */
 export const SO_ENDPOINT_DOT_1 = 23;
 export const SO_ENDPOINT_DOT_2 = 28;
 export const SO_ENDPOINT_DOT_3 = 19;
+export const SO_ENDPOINT_DOT_4 = 26;
 
 /** Mật khẩu hiện tại của từng khách do khachMoiCoMatKhau tạo. */
 const matKhauCua = new WeakMap<Khach, string>();

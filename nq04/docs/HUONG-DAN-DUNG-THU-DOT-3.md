@@ -92,9 +92,11 @@ Bài này ghi nhận các điều kiện trước khi gửi, rồi làm đủ c�
 
 **2b. Khai hai việc còn thiếu và gửi số liệu nền.** Số liệu nền phải đã được gửi và Phòng 2 xác nhận. Hai việc có hạn năm 2026 còn thiếu là CHUNG-03 và CHUNG-05.
 
+**Từ đợt 4, trước khi gửi phải khai phần 2 (dự án, nhà đất).** Trên thanh mục bấm **Dự án, nhà đất**. Ở khối **Nhà, đất dôi dư** tích **Đơn vị không có nhà, đất dôi dư**; ở khối **Dự án, công trình tồn đọng** tích **Đơn vị không có dự án, công trình tồn đọng**. Sẽ thấy dòng **Đơn vị đã khai: không có.** ở hai khối. Làm việc này trước hoặc sau khi khai hai việc ở bước 1 đều được, nhưng phải có trước bước 7. Có thể thay bằng cách thêm mục cho từng loại (Bài 4 của hướng dẫn đợt 4).
+
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
-| 1 | Vào **Số liệu nền**. Đọc khung kiểm tra | **Còn 2 việc năm 2026 chưa khai tình trạng: CHUNG-03, CHUNG-05.** Kèm hai dòng **Chưa nhập số tiền còn phải thu hồi...** và **Chưa nhập số đơn còn tồn...** |
+| 1 | Vào **Số liệu nền**. Đọc khung kiểm tra | **Còn 2 việc năm 2026 chưa khai tình trạng: CHUNG-03, CHUNG-05.** Kèm hai dòng **Chưa nhập số tiền còn phải thu hồi...** và **Chưa nhập số đơn còn tồn...**. Kèm hai dòng **Chưa khai nhà, đất dôi dư: thêm mục hoặc đánh dấu Đơn vị không có.** và **Chưa khai dự án, công trình tồn đọng: thêm mục hoặc đánh dấu Đơn vị không có.** Khung ghi **Lỗi chặn gửi (5)** |
 | 2 | Bấm **Việc của đơn vị**, bấm **CHUNG-03** | Trang chi tiết việc, có **Thời hạn gốc 30/09/2026** |
 | 3 | Chọn **Chưa làm**. Ô **Lý do chậm (bắt buộc)** và **Ngày dự kiến hoàn thành (bắt buộc)** hiện ra. Gõ lý do "Chờ ý kiến cấp trên (mẫu)" và ngày **31/07/2027** | Ô lý do hiện đếm "/1.000 ký tự" |
 | 4 | Bấm **Lưu** | Có dòng **Đã lưu tình trạng.** |
@@ -338,7 +340,7 @@ Quản trị **không** xem số liệu của đơn vị. Xem Bài 14.
 
 Cơ quan Mẫu E là đơn vị của Ban. Khi Phòng 2 xác nhận báo cáo của chính Ban, phải có ô cam kết, và người lập không được trùng người xác nhận.
 
-**12a. Khai việc và gửi số liệu nền.** Đăng nhập `coquan_maue`, vào **Việc của đơn vị**. Khai **CHUNG-01**, **CHUNG-02**, **CHUNG-03**, **CHUNG-05** theo cách Bài 2b bước 2 đến 5 (Chưa làm, lý do, ngày dự kiến). Vào **Số liệu nền**, nhập **0** cho tiền và **3** cho đơn, bấm **Lưu nháp**, rồi **Gửi số liệu nền**.
+**12a. Khai việc và gửi số liệu nền.** Đăng nhập `coquan_maue`, vào **Việc của đơn vị**. Khai **CHUNG-01**, **CHUNG-02**, **CHUNG-03**, **CHUNG-05** theo cách Bài 2b bước 2 đến 5 (Chưa làm, lý do, ngày dự kiến). Trước đó, trên thanh mục bấm **Dự án, nhà đất**, tích **Đơn vị không có nhà, đất dôi dư** và **Đơn vị không có dự án, công trình tồn đọng** (Bài 4 của hướng dẫn đợt 4). Vào **Số liệu nền**, nhập **0** cho tiền và **3** cho đơn, bấm **Lưu nháp**, rồi **Gửi số liệu nền**.
 
 **12b. Phòng 2 xác nhận số liệu nền với ô cam kết.** Đăng nhập `canbo_mau1`, vào **Chờ xác nhận**, chip **Số liệu nền**, mở **Cơ quan Mẫu E**.
 
@@ -372,6 +374,7 @@ Cơ quan Mẫu D không có phần số. Đơn vị này vẫn có số báo cá
 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
+| 0 | Đăng nhập `coquan_maud`, trên thanh mục bấm **Dự án, nhà đất**, tích **Đơn vị không có nhà, đất dôi dư** và **Đơn vị không có dự án, công trình tồn đọng** | Hai khối có dòng **Đơn vị đã khai: không có.** (Bài 4 của hướng dẫn đợt 4) |
 | 1 | Đăng nhập `coquan_maud`, vào **Số liệu nền** | Phần 1 có bốn việc UBND. Khung ghi **Đã đủ điều kiện gửi.** |
 | 2 | Bấm **Gửi số liệu nền**. Hộp ghi "Sau khi gửi, không sửa được phần đã khai cho tới khi Phòng 2 trả lại." Bấm **Gửi số liệu nền** trong hộp | **Đã gửi số liệu nền.** |
 | 3 | Đăng nhập `canbo_mau1`, vào **Chờ xác nhận**, chip **Số liệu nền**, mở **Cơ quan Mẫu D**, bấm **Xác nhận**, rồi **Xác nhận** trong hộp | **Đã xác nhận.** |

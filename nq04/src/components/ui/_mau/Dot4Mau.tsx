@@ -45,10 +45,11 @@ export function Dot4Mau() {
       <section className="khoi" aria-labelledby="dot4-tong">
         <h2 id="dot4-tong">Dự án, nhà đất của đơn vị</h2>
         <BonSoTaiSan tieu="Nhà, đất dôi dư" tong={1} chuaCoPhuongAn={1} daCoPhuongAn={0} xongXuLy={0} dangLoc={loc} onLoc={setLoc} />
-        <BonSoTaiSan tieu="Dự án, công trình tồn đọng" tong={null} chuaCoPhuongAn={null} daCoPhuongAn={null} xongXuLy={null} dangLoc={loc} onLoc={setLoc} />
+        <BonSoTaiSan tieu="Dự án, công trình tồn đọng" tong={null} chuaCoPhuongAn={null} daCoPhuongAn={null} xongXuLy={null} />
         <KhoiDonViKhongCo loai="dự án, công trình tồn đọng" trangThai="CHUA_KHAI" onDoi={() => undefined} />
         <ul className="dong-ts-ds">
-          <DongTaiSan ma="ND-0001" ten="Trụ sở cũ Mẫu 01" diaBan={["Xã Mẫu 01"]} tinhTrang="CHUA_CO_PHUONG_AN" onMo={() => undefined} />
+          <DongTaiSan ma="ND-0001" ten="Trụ sở cũ Mẫu 01" diaBan={["Xã Mẫu 01"]} tinhTrang="CHUA_CO_PHUONG_AN" ghiChuGop="Phòng 2 đã gộp mục này vào DA-0002." onMo={() => undefined} />
+          <DongTaiSan ma="DA-0002" ten="Dự án Mẫu 03" diaBan={["Xã Mẫu 01", "Xã Mẫu 02"]} tinhTrang="DA_CO_PHUONG_AN" quaHan han="10/06/2027" onMo={() => undefined} />
         </ul>
       </section>
 
@@ -58,7 +59,7 @@ export function Dot4Mau() {
           loaiMuc="NHA_DAT"
           ten={ten}
           onDoiTen={setTen}
-          diaBan={<ChonDiaBan nhieu={false} tuyChon={XA} chon={diaBan} onDoi={setDiaBan} tenTim={tim} onTim={setTim} />}
+          diaBan={<ChonDiaBan nhieu tuyChon={XA} chon={diaBan} onDoi={setDiaBan} tenTim={tim} onTim={setTim} diaBanDoGop={[2]} />}
           donViPhaiXuLy="Xã Mẫu 01"
           hienTrang={hienTrang}
           onDoiHienTrang={setHienTrang}
@@ -77,6 +78,7 @@ export function Dot4Mau() {
           lichSu={
             <LichSuTaiSan
               dong={[{ luc: "09:15 08/07/2027", nguoi: "Xã Mẫu 01", viec: "Thêm mục", tuTinhTrang: "", denTinhTrang: "Chưa có phương án" }]}
+              tienTo="mau-mot-muc"
             />
           }
         />
@@ -114,9 +116,12 @@ export function Dot4Mau() {
           coGop={false}
           lyDoKhongGop="Hai mục phải cùng loại và chưa bị gộp."
           onGiuRieng={() => undefined}
+          anTieuDe
         />
         <KhoiMucDaGop
           dong={[{ ma: "DA-0007", ten: "Dự án Mẫu 03 (bản khác)", donViKhai: "Xã Mẫu 02", noiDung: <p>Hiện trạng mẫu.</p>, minhChung: <p>Chưa có minh chứng nào.</p>, lichSu: <p>Lịch sử mẫu.</p> }]}
+          tienTo="mau-da-gop"
+          capTieuDe={3}
         />
         <DongDaGopVao maGiu="DA-0002" onHuyGop={() => undefined} />
       </section>
@@ -131,6 +136,7 @@ export function Dot4Mau() {
             { dong: 3, loai: "Dự án", ten: "", diaBan: "Xã Mẫu 02", phuongAn: "Đấu giá, thanh lý", han: "30/09/2027", ketQua: { loai: "loi", chu: "Lỗi: thiếu tên mục" } },
           ]}
           onThem={() => undefined}
+          dangThem={false}
           nhanNut="Thêm 1 mục vào danh mục"
           lyDoKhoa="Còn 1 dòng lỗi phải sửa"
         />

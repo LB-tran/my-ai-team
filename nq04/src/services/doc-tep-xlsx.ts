@@ -5,10 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { AppError, fileInvalid, payloadTooLarge, rateLimited } from '@/core/errors';
 import type { DongTho } from '@/core/nhap-danh-sach';
+import type { DongThoTaiSan } from '@/core/tai-san';
 import { CAU_KHONG_PHAI_XLSX } from './doc-tep-xlsx-quet';
+import type { KetQuaLuong, LoaiTepExcel } from './doc-tep-xlsx-luong';
 import { kiemThongDiep } from './doc-tep-xlsx-thong-diep';
 
-const KICH_THUOC_TEP_TOI_DA = 2 * 1024 * 1024;
+/** MB. Danh mục dự án, nhà đất theo mục 19.6.1. */
+const KICH_THUOC_TOI_DA: Readonly<Record<LoaiTepExcel, number>> = { DON_VI: 2, TAI_SAN: 5 };
 const THOI_GIAN_TOI_DA_MS = 10_000;
 const BO_NHO_TOI_DA_MB = 256;
 const NHIP_CANH_MS = 100;
@@ -67,7 +70,7 @@ function canhBoNho(luong: Worker, quaTran: () => void): () => void {
 }
 
 /** Chờ luồng phụ trả kết quả. Mọi đường ra đều gỡ hẹn giờ và kết thúc luồng trước khi trả về. */
-async function docTrongLuong(tep: Buffer): Promise<DongTho[]> {
+async function docTrongLuong(tep: Buffer, loai: LoaiTepExcel): Promise<Exclude<KetQuaLuong, { loi: unknown }>> {
   let luong: Worker | undefined;
   let hen: NodeJS.Timeout | undefined;
   let ngungCanh: (() => void) | undefined;
@@ -86,33 +89,48 @@ async function docTrongLuong(tep: Buffer): Promise<DongTho[]> {
         else xong(null);
       });
       l.once('exit', () => xong(null));
+      // Loại tệp là hằng của mã nguồn, gửi riêng để dữ liệu mở luồng chỉ gồm các byte của tệp.
+      l.postMessage(loai);
     });
   } finally {
     clearTimeout(hen);
     ngungCanh?.();
     await luong?.terminate();
   }
-  const ket = kiemThongDiep(thongDiep);
+  const ket = kiemThongDiep(thongDiep, loai);
   if (!ket) throw fileInvalid(CAU_KHONG_DOC_DUOC);
   if ('loi' in ket) throw new AppError(ket.loi.code, ket.loi.cau);
-  return ket.dong;
+  return ket;
 }
 
 let dangDoc = false;
 
 /**
- * Đọc danh sách đơn vị. Mọi lỗi của tệp → FILE_INVALID với câu tiếng Việt, không lộ lỗi của thư viện.
+ * Mọi lỗi của tệp → FILE_INVALID với câu tiếng Việt, không lộ lỗi của thư viện.
  * Mỗi lúc chỉ đọc một tệp; lượt đến khi đang bận bị từ chối ngay, để các tệp chờ không chiếm bộ nhớ.
  */
-export async function docDanhSachDonVi(tep: Buffer): Promise<DongTho[]> {
+async function docTep(tep: Buffer, loai: LoaiTepExcel): Promise<Exclude<KetQuaLuong, { loi: unknown }>> {
   if (dangDoc) throw rateLimited(CAU_DANG_BAN);
-  if (tep.length > KICH_THUOC_TEP_TOI_DA) throw payloadTooLarge('Tệp lớn hơn 2 MB.');
+  const toiDa = KICH_THUOC_TOI_DA[loai];
+  if (tep.length > toiDa * 1024 * 1024) throw payloadTooLarge(`Tệp lớn hơn ${toiDa} MB.`);
   if (tep.length === 0) throw fileInvalid('Tệp rỗng.');
   if (tep.length < 22 || tep.readUInt32LE(0) !== 0x04034b50) throw fileInvalid(CAU_KHONG_PHAI_XLSX);
   dangDoc = true;
   try {
-    return await docTrongLuong(tep);
+    return await docTrongLuong(tep, loai);
   } finally {
     dangDoc = false;
   }
+}
+
+/** Danh sách đơn vị (mục 6.5). */
+export async function docDanhSachDonVi(tep: Buffer): Promise<DongTho[]> {
+  const ket = await docTep(tep, 'DON_VI');
+  return 'dong' in ket ? ket.dong : [];
+}
+
+/** Danh mục dự án, nhà đất (mục 19.3.9). */
+export async function docDanhMucTaiSan(tep: Buffer): Promise<DongThoTaiSan[]> {
+  const ket = await docTep(tep, 'TAI_SAN');
+  return 'dongTaiSan' in ket ? ket.dongTaiSan : [];
 }
