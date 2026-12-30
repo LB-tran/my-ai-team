@@ -56,6 +56,19 @@ Trình tự này đã chốt: xóa trong giao diện, đóng **chay.bat**, chạ
 
 - Khi nạp dữ liệu mẫu, nếu máy báo "Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.", máy từ chối nạp. Đó là đúng: bản chính không có dữ liệu mẫu. Bỏ qua Bước 5.
 - Khi nạp dữ liệu mẫu, nếu máy báo "Đang có dữ liệu mẫu cũ. Vào Quản trị, mục Dữ liệu mẫu, bấm Xóa toàn bộ dữ liệu mẫu rồi nạp lại.", làm như Bước 5.
+- Khi chạy `cai-dat.bat` (Bước 4), nếu cửa sổ hiện dòng "Lần cập nhật trước bị dừng giữa chừng và chưa đổi gì trong dữ liệu. Đang làm lại.", đó là bình thường. Máy tự làm lại. Đợi đến khi thấy `CAI DAT XONG`.
+- Nếu cửa sổ hiện một trong hai câu sau, dừng lại và làm theo các bước bên dưới:
+  - **"CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG THÀNH CÔNG. Dữ liệu chưa bị đổi."** Câu này nghĩa là dữ liệu chưa bị đổi.
+  - **"CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG HOÀN TẤT. Chưa xác định được dữ liệu đã đổi đến đâu."** Câu này nghĩa là chưa biết dữ liệu đã đổi đến đâu. Không được chạy lại nhiều lần.
+
+  Sau một trong hai câu trên, cửa sổ còn có dòng `LOI o buoc ...` và `Cai dat CHUA xong.` (ở bước 3, Tạo cơ sở dữ liệu). Đây là cùng một sự cố.
+
+  Các bước:
+  1. Không mở **chay.bat**, không xóa gì. Chụp lại màn hình. Cửa sổ phải có dòng `Mã lỗi: ...`.
+  2. Trong `C:\nq04`, đổi tên thư mục **du-lieu** hiện có thành **du-lieu-loi**. Giữ lại thư mục này, không xóa.
+  3. Chép bản sao lưu **du-lieu** đã làm ở Bước 2 (thư mục đặt tên theo ngày) vào `C:\nq04`, rồi đổi tên thành **du-lieu**. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục **du-lieu** như trong `C:\nq04` (Bước 2).
+  4. Bấm đúp **cai-dat.bat** một lần.
+  5. Nếu vẫn hiện một trong hai câu trên, hoặc không có bản sao lưu ở Bước 2: gửi ảnh chụp màn hình (có dòng "Mã lỗi") cho người hỗ trợ, rồi chờ. Không tự thử cách khác.
 
 ### Quay về bản đợt 3
 

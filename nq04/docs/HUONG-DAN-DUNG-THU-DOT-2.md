@@ -191,7 +191,7 @@ Dùng `xa_mau01`. Gõ từng địa chỉ vào thanh địa chỉ trình duyệt
 
 | Bước | Địa chỉ | Kết quả đúng là |
 |---|---|---|
-| 1 | `/don-vi/3` (mã 3 là **Xã Mẫu 03**, đơn vị khác) | Hiện **Không tìm thấy trang** và nút **Về trang chính**. Hồ sơ Xã Mẫu 03 không hiện ra |
+| 1 | `/don-vi/` cộng số của **Xã Mẫu 03** (đơn vị khác; số này đổi mỗi lần nạp lại dữ liệu mẫu, nên đọc số trên địa chỉ khi đăng nhập `canbo_mau1`, vào **Hồ sơ đơn vị**, mở **Xã Mẫu 03**) | Hiện **Không tìm thấy trang** và nút **Về trang chính**. Hồ sơ Xã Mẫu 03 không hiện ra |
 | 2 | `/don-vi` | Hiện **Không có quyền** và dòng "Bạn không có quyền xem mục này." |
 | 3 | `/nhiem-vu` | Hiện **Không có quyền** |
 | 4 | `/cho-xac-nhan` | Hiện **Không có quyền** |

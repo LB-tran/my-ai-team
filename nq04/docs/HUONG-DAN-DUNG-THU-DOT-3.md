@@ -391,14 +391,15 @@ Bước 1 đến 3 là số liệu nền của đơn vị không nhập số. Đ
 | Bước | Đăng nhập hoặc làm gì | Sẽ thấy |
 |---|---|---|
 | 1 | Đăng nhập `lanhdao_mau1`, vào **Hồ sơ đơn vị**, mở **Phường Mẫu 01** | Có phần **Báo cáo quý**. **Không có** nút **Xác nhận**, **Trả lại**, **Hủy xác nhận** |
-| 2 | Đăng nhập `quantri`, vào **Hồ sơ đơn vị**, mở **Phường Mẫu 01** | Chỉ thấy **Thông tin đơn vị**: tên, loại, mục việc riêng, biểu số riêng. **Không thấy** phần báo cáo quý, số liệu hay tệp |
-| 3 | Đăng nhập `xa_mau01`, gõ địa chỉ `/don-vi/10` trên thanh địa chỉ | Trang **Không tìm thấy trang**. Không thấy hồ sơ đơn vị khác |
-| 4 | Đăng nhập `coquan_maud`, gõ địa chỉ `/api/tep/30` (tệp của một đơn vị khác) | Máy báo **Không tìm thấy tệp.** Không mở được tệp của đơn vị khác |
-| 5 | Không đăng nhập. Gõ địa chỉ `http://localhost:3005/bao-cao-quy` | Máy chuyển về trang **Đăng nhập** |
-| 6 | Không đăng nhập. Gõ địa chỉ `/api/tep/30` | Trang trả về chữ "Chưa đăng nhập hoặc phiên làm việc đã hết." Không tải được tệp |
-| 7 | Đăng nhập `quantri`, vào **Kỳ báo cáo**, bấm **Nhật ký** | Có các dòng **Gửi báo cáo quý**, **Xác nhận báo cáo quý**, **Trả lại báo cáo quý**, **Hủy xác nhận báo cáo quý**, **Mở lại kỳ báo cáo**, **Khóa kỳ báo cáo**, **Tạo kỳ báo cáo** |
+| 2 | Đăng nhập `quantri`, vào **Hồ sơ đơn vị**, mở **Phường Mẫu 01**. Đọc số cuối địa chỉ trên thanh địa chỉ và ghi lại (số này đổi mỗi lần nạp lại dữ liệu mẫu) | Chỉ thấy **Thông tin đơn vị**: tên, loại, mục việc riêng, biểu số riêng. **Không thấy** phần báo cáo quý, số liệu hay tệp |
+| 3 | Đăng nhập `xa_mau01`, gõ địa chỉ `/don-vi/` cộng số đã ghi ở bước 2 (số của **Phường Mẫu 01**) trên thanh địa chỉ | Trang **Không tìm thấy trang**. Không thấy hồ sơ đơn vị khác |
+| 4 | Đăng nhập `canbo_mau1` (Phòng 2 xem được mọi tệp), gõ địa chỉ `/api/tep/30` trên thanh địa chỉ, rồi Enter | Máy tải về một tệp PDF (tên **tep-minh-hoa-2.pdf**). Nếu máy báo **Không tìm thấy tệp.**, gõ `/api/tep/60`, rồi `/api/tep/90`, cho đến khi tải được tệp. Mỗi lần xóa dữ liệu mẫu và nạp lại, số tăng thêm 30. Ghi lại số tải được và dùng số đó ở bước 5 và 7 |
+| 5 | Đăng nhập `coquan_maud`, gõ địa chỉ `/api/tep/` cộng số ghi ở bước 4 (tệp của một đơn vị khác) | Máy báo **Không tìm thấy tệp.** Không mở được tệp của đơn vị khác |
+| 6 | Không đăng nhập. Gõ địa chỉ `http://localhost:3005/bao-cao-quy` | Máy chuyển về trang **Đăng nhập** |
+| 7 | Không đăng nhập. Gõ địa chỉ `/api/tep/` cộng số ghi ở bước 4 | Trang trả về chữ "Chưa đăng nhập hoặc phiên làm việc đã hết." Không tải được tệp |
+| 8 | Đăng nhập `quantri`, vào **Kỳ báo cáo**, bấm **Nhật ký** | Có các dòng **Gửi báo cáo quý**, **Xác nhận báo cáo quý**, **Trả lại báo cáo quý**, **Hủy xác nhận báo cáo quý**, **Mở lại kỳ báo cáo**, **Khóa kỳ báo cáo**, **Tạo kỳ báo cáo** |
 
-Ghi chú: bước 4 và 6 dùng địa chỉ kiểu `/api/tep/...`. Địa chỉ này trả về lỗi khi không có quyền, không trả tệp. Người có quyền (đơn vị chủ, Phòng 2, Lãnh đạo) tải được tệp bằng nút **Tải tệp về** trên giao diện. Quản trị không xem được tệp.
+Ghi chú: bước 5 và 7 dùng địa chỉ kiểu `/api/tep/...`, số lấy ở bước 4. Địa chỉ này trả về lỗi khi không có quyền, không trả tệp. Người có quyền (đơn vị chủ, Phòng 2, Lãnh đạo) tải được tệp bằng nút **Tải tệp về** trên giao diện. Quản trị không xem được tệp.
 
 ---
 
