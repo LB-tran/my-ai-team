@@ -578,10 +578,10 @@ describe('Tệp giao diện: không style nội tuyến, không chèn HTML, khô
   });
 });
 
-// Hai phát hiện mức Thấp của phần 2, đo trên trình duyệt thật (AUDIT.md mục 6.2). Vitest không mở trình duyệt, nên ở
-// đây chỉ ghim dấu hiệu trong CSS. Khi sửa xong (kể cả sửa theo cách khác), người kiểm đo lại trên trình duyệt rồi
-// bỏ `.fails` hoặc viết lại phép ghim cho đúng cách sửa.
-describe('Phát hiện còn mở của phần 2: bảng bị vỡ bố cục khi danh mục đổi', () => {
+// Năm phát hiện của phần 2 (D8-03 đến D8-07 trong AUDIT.md, đợt 6 phần 2). Cả năm ĐÃ SỬA và đã được đo lại trên trình duyệt
+// thật, trên máy đợt 5 thật đã cập nhật lên đợt 6, với bản dựng từ commit cuối. Vitest không mở trình duyệt, nên các test
+// dưới đây chỉ canh dấu hiệu của cách sửa (trong CSS, trong thành phần, trong tài liệu) để lượt sửa sau không vô tình gỡ mất.
+describe('Canh các điểm đã sửa ở phần 2: bảng và thanh trên cùng không làm tràn trang', () => {
   const css = (tep: string): string => boChuThich(doc(tep));
   /** Các luật CSS nằm ngoài mọi khối @media (áp dụng cho màn hình rộng). */
   const luatNgoai = (ma: string): string => {
@@ -601,31 +601,76 @@ describe('Phát hiện còn mở của phần 2: bảng bị vỡ bố cục khi
     }
     return ra;
   };
-  const tatCaCss = (): string => tepDuoi('src/styles', /\.css$/).map((t) => luatNgoai(css(t))).join('\n');
+  /** Nội dung của mọi khối `@media print { ... }`. */
+  const luatIn = (ma: string): string => {
+    let ra = '';
+    for (let m = ma.indexOf('@media print'); m >= 0; m = ma.indexOf('@media print', m + 1)) {
+      let sau = 0;
+      let j = ma.indexOf('{', m);
+      const dau = j + 1;
+      for (; j < ma.length; j++) {
+        if (ma[j] === '{') sau++;
+        else if (ma[j] === '}' && --sau === 0) break;
+      }
+      ra += ma.slice(dau, j) + '\n';
+    }
+    return ra;
+  };
+  const tatCaTep = (): string[] => tepDuoi('src/styles', /\.css$/).map((t) => css(t));
+  const tatCaCss = (): string => tatCaTep().map(luatNgoai).join('\n');
   const luatCua = (ma: string, boChon: RegExp): string[] => [...ma.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => boChon.test(m[1]!)).map((m) => m[2]!);
 
-  it.fails('D8-03: trang Danh mục nhiệm vụ (từ 721 px) không để một chuỗi dài không dấu cách kéo bảng rộng hơn trang', () => {
+  it('D8-03: khối nhóm của trang Danh mục nhiệm vụ co được, bảng dài cuộn trong khung của nó thay vì kéo trang rộng ra', () => {
+    // Trước khi sửa: chuỗi liền 60 ký tự làm trang rộng hơn cửa sổ 768 px; 540 ký tự làm trang rộng 7.294 px.
     const ma = tatCaCss();
-    const nhom = luatCua(ma, /\.bang-nhiem-vu__nhom\b/).join(';');
-    const o = luatCua(ma, /\.bang-du-lieu\s+td\b/).join(';');
-    const giuTrongKhung = /grid-template-columns:\s*minmax\(0/.test(nhom) || /overflow(-x)?:\s*(auto|hidden|clip)/.test(nhom) || /display:\s*block/.test(nhom);
-    const ngatGiuaChu = /overflow-wrap:\s*anywhere|word-break:\s*(break-word|break-all)/.test(o);
-    expect(giuTrongKhung || ngatGiuaChu).toBe(true);
+    expect(luatCua(ma, /\.bang-nhiem-vu__nhom\s*$/).join(';')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    const khung = luatCua(ma, /(^|[\s,])\.bang-wrap\s*$/).join(';');
+    expect(khung).toMatch(/overflow-x:\s*auto/);
+    expect(khung).toMatch(/min-width:\s*0/);
   });
 
-  it.fails('D8-04: Bảng từng đơn vị không bóp cột tên đơn vị xuống mỗi dòng một chữ khi thêm ô số chung; bảng rộng thì cuộn trong khung', () => {
+  it('D8-03 (thanh trên cùng): tên người dùng co được, ngắt được chuỗi liền, tối đa hai dòng; chữ đầy đủ vẫn nằm trong phần tử', () => {
+    // Trước khi sửa: tên đơn vị có đoạn liền từ 120 ký tự làm MỌI trang của tài khoản đó tràn ở 1024 đến 1440 px.
     const ma = tatCaCss();
-    const tenDonVi = luatCua(ma, /\.bang-tong-(ban|hop)[^,{]*(th\[scope="row"\]|tbody\s+th)/).join(';');
-    const khung = luatCua(ma, /\.bang-tong-hop-wrap\b/).join(';');
-    const cotTenGiuRong = /min-width:\s*(\d+)(px|ch|em|rem)/.test(tenDonVi) || /overflow-wrap:\s*(normal|break-word)|white-space:\s*nowrap/.test(tenDonVi);
-    const cuonTrongKhung = /overflow(-x)?:\s*auto/.test(khung);
-    expect(cotTenGiuRong && cuonTrongKhung).toBe(true);
+    const ten = luatCua(ma, /\.nguoi__ten\s*$/).join(';');
+    expect(ten).toMatch(/min-width:\s*0/);
+    expect(ten).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(ten).toMatch(/-webkit-line-clamp:\s*2/);
+    expect(ten).toMatch(/overflow:\s*hidden/);
+    expect(luatCua(ma, /(^|[\s,])\.nguoi\s*$/).join(';')).toMatch(/max-width:\s*100%/);
+    // Cắt chỉ là cắt về mặt nhìn: chữ của phần tử vẫn là tên đầy đủ (trình đọc màn hình đọc đủ), và title cũng là tên đầy đủ.
+    expect(doc('src/components/ui/khung-trang.tsx')).toMatch(/<span className="nguoi__ten" title=\{hoTen\}>\s*\{hoTen\}\s*<\/span>/);
+  });
+
+  it('D8-04: khung Bảng từng đơn vị cuộn ngang trong chính nó, tới được bằng bàn phím, có tên vùng; cột tên đứng yên, rộng tối thiểu 160 px', () => {
+    // Trước khi sửa: thêm ô số chung thì cột tên bị bóp còn 24 px (mỗi dòng một chữ) và trang tràn từ ô thứ 13 ở 768 px.
+    const ma = tatCaCss();
+    const khung = luatCua(ma, /\.bang-tong-hop-wrap\s*$/).join(';');
+    expect(khung).toMatch(/overflow-x:\s*auto/);
+    const cotTen = luatCua(ma, /\.bang-tong-ban\s+th\[scope="row"\]\s*$/).join(';');
+    expect(cotTen).toMatch(/min-width:\s*160px/);
+    expect(cotTen).toMatch(/position:\s*sticky/);
+    expect(cotTen).toMatch(/inset-inline-start:\s*0/);
+    // Nền đặc, để ô số trượt bên dưới không lộ chữ qua cột tên.
+    expect(cotTen).toMatch(/background:\s*var\(--khoi\)/);
+    expect(luatCua(ma, /\.bang-tong-ban\s+td\s*,/).join(';')).toMatch(/min-width:\s*72px/);
+    expect(luatCua(ma, /\.bang-tong-ban\s+thead\s+th:first-child\s*$/).join(';')).toMatch(/position:\s*sticky/);
+    // Chữ "Chưa nộp báo cáo" của dòng không có số đứng yên ngay sau cột tên: cuộn tới đâu vẫn phân biệt được với số 0.
+    expect(luatCua(ma, /\.bang-tong-hop__khong-so-chu\s*$/).join(';')).toMatch(/position:\s*sticky;[^}]*inset-inline-start:\s*160px/);
+    // Bản in: không cuộn, không đứng yên (giấy không cuộn được).
+    const banIn = tatCaTep().map(luatIn).join('\n');
+    expect(luatCua(banIn, /\.bang-tong-hop-wrap\s*$/).join(';')).toMatch(/overflow:\s*visible/);
+    expect(luatCua(banIn, /\.bang-tong-ban\s+th\[scope="row"\]\s*$/).join(';')).toMatch(/position:\s*static/);
+    // Thành phần: khung là vùng có tên, Tab tới được; chữ của dòng không có số nằm trong span riêng.
+    const tsx = doc('src/components/ui/tong-hop.tsx');
+    expect(tsx).toContain('<div className="bang-tong-hop-wrap" role="region" aria-label="Bảng từng đơn vị" tabIndex={0}>');
+    expect(tsx).toContain('<span className="bang-tong-hop__khong-so-chu">{d.khongSo}</span>');
   });
 });
 
-// Hai phát hiện về tài liệu của phần 2, tìm ra khi làm theo từng bước trên một máy đợt 5 thật đã cập nhật lên đợt 6
-// (AUDIT.md mục 6.2). Sửa xong thì người kiểm làm lại đúng các bước rồi bỏ `.fails`.
-describe('Phát hiện còn mở của phần 2: tài liệu không khớp máy thật', () => {
+// Hai phát hiện về tài liệu của phần 2, tìm ra khi làm theo từng bước trên một máy đợt 5 thật đã cập nhật lên đợt 6.
+// ĐÃ SỬA; người kiểm đã làm lại đúng các bước mới trên máy thật (kể cả hai câu máy có thể in sau khi lùi).
+describe('Canh các điểm đã sửa ở phần 2: tài liệu khớp máy thật', () => {
   const mucGiua = (van: string, dau: RegExp, cuoi: RegExp): string => {
     // Tìm điểm kết thúc từ dòng SAU dòng tiêu đề (tiêu đề "### ..." chứa "## " nên không được dò ngay trong nó).
     const d = van.search(dau);
@@ -635,40 +680,85 @@ describe('Phát hiện còn mở của phần 2: tài liệu không khớp máy 
     const c = van.slice(hetDong + 1).search(cuoi);
     return van.slice(d, c < 0 ? undefined : hetDong + 1 + c);
   };
+  const CAU_CHUA_CAP_NHAT = 'Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.';
+  const CAU_MOI_HON = 'Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.';
 
-  it.fails('D8-05: mục "Quay về bản đợt 5" không bảo chép đè chương trình đợt 5 lên thư mục đang có bản đợt 6', () => {
-    // Chép đè để sót thư mục migration của đợt 6; bản đợt 5 thấy vậy thì không mở và bảo chạy cai-dat.bat.
-    const muc = mucGiua(doc('docs/HUONG-DAN-CAP-NHAT.md'), /^### Quay về bản đợt 5/m, /^(---|## )/m);
-    expect(muc).not.toBe('');
-    expect(/chép bản đó đè lên|đè lên `C:\\nq04`/.test(muc)).toBe(false);
-    // Câu máy in thật khi còn sót migration của đợt 6 phải được nhắc, kèm lời dặn không chạy cai-dat.bat.
-    expect(muc).toMatch(/chưa được cập nhật cho bản mới/);
+  it('D8-05: bốn mục "Quay về bản đợt ..." đều bảo đổi tên thư mục rồi chép NGUYÊN thư mục bản cũ, không bước nào bảo chép đè', () => {
+    // Chép đè để sót thư mục migration của bản mới; bản cũ thấy vậy thì không mở và in câu bảo chạy cai-dat.bat, mà chạy
+    // lệnh đó là áp cấu trúc mới lên dữ liệu cũ. Đo thật ở đợt 6: 0 tệp của bản mới còn sót khi làm theo cách mới.
+    const van = doc('docs/HUONG-DAN-CAP-NHAT.md');
+    // Hai câu trong hướng dẫn là đúng từng chữ câu máy in.
+    expect(doc('src/api/server.ts')).toContain(CAU_CHUA_CAP_NHAT);
+    expect(doc('src/models/migration.ts')).toContain(CAU_MOI_HON);
+    for (const dot of [5, 4, 3, 2]) {
+      const muc = mucGiua(van, new RegExp(`^### Quay về bản đợt ${dot}`, 'm'), /^(---|## )/m);
+      expect(muc, `đợt ${dot}`).not.toBe('');
+      const buoc = muc.split('\n').filter((d) => /^\d+\. /.test(d));
+      expect(buoc.length, `đợt ${dot}`).toBe(6);
+      expect(buoc[1], `đợt ${dot}`).toMatch(/đổi tên thư mục `C:\\nq04` thành `nq04-loi`\. \*\*Không xóa\.\*\*/);
+      expect(buoc[2], `đợt ${dot}`).toMatch(/^3\. Chép nguyên thư mục bản đợt \d/);
+      // Chữ "đè" chỉ được xuất hiện trong lời cấm.
+      for (const b of buoc) if (/đè/.test(b)) expect(b, `đợt ${dot}`).toMatch(/\*\*không chép đè\*\*/);
+      expect(buoc[3], `đợt ${dot}`).toMatch(/đổi tên thư mục `du-lieu` thành `du-lieu-loi`/);
+      expect(buoc[5], `đợt ${dot}`).toMatch(/\*\*chay\.bat\*\*/);
+      expect(muc, `đợt ${dot}`).not.toMatch(/chép bản đó đè lên/);
+      // Hai câu máy có thể in sau khi lùi, mỗi câu kèm lời dặn không chạy cai-dat.bat.
+      const hai = muc.split('\n').filter((d) => d.startsWith('- Câu `'));
+      expect(hai.length, `đợt ${dot}`).toBe(2);
+      expect(hai[0], `đợt ${dot}`).toContain(`\`${CAU_CHUA_CAP_NHAT}\``);
+      expect(hai[1], `đợt ${dot}`).toContain(`\`${CAU_MOI_HON}\``);
+      for (const h of hai) expect(h, `đợt ${dot}`).toMatch(/\*\*(KHÔNG|Không) chạy cai-dat\.bat\.\*\*/);
+    }
+    // Bản hướng dẫn cài đặt, chỗ nói về chép đè khi cập nhật lên, chỉ sang mục lùi.
+    const caiDat = doc('docs/HUONG-DAN-CAI-DAT.md');
+    expect(caiDat).toMatch(/Khi cần \*\*lùi về bản cũ\*\*, không chép đè/);
   });
 
-  it.fails('D8-06: bài dùng thử không bảo tìm ô S13 ở trang Tổng quan, và liệt kê đúng lý do của các bản sao lưu sẽ thấy ở bài 9', () => {
+  it('D8-06: bài dùng thử tìm ô S13 ở trang Số liệu (không ở Tổng quan), và liệt kê đúng lý do của các bản sao lưu ở bài 9', () => {
     const van = doc('docs/HUONG-DAN-DUNG-THU-DOT-6.md');
     const bai12 = mucGiua(van, /^### Bài 12\./m, /^---/m);
-    const dongTongQuanQuy2 = bai12.split('\n').find((d) => /\*\*Tổng quan\*\*, Quý II/.test(d)) ?? '';
-    expect(dongTongQuanQuy2).not.toBe('');
-    expect(/S13/.test(dongTongQuanQuy2)).toBe(false);
+    const dongCua = (mau: RegExp): string => bai12.split('\n').find((d) => mau.test(d)) ?? '';
+    const tongQuanQuy2 = dongCua(/\*\*Tổng quan\*\*, Quý II/);
+    expect(tongQuanQuy2).not.toBe('');
+    expect(/S13/.test(tongQuanQuy2)).toBe(false);
+    expect(tongQuanQuy2).toMatch(/CHUNG-11/);
+    expect(dongCua(/\*\*Số liệu\*\*, Quý II/)).toMatch(/\*\*S13\*\*/);
     const bai9 = mucGiua(van, /^### Bài 9\./m, /^### Bài 10\./m);
     const buoc4 = bai9.split('\n').find((d) => /^\|\s*4\s*\|/.test(d)) ?? '';
-    expect(buoc4).toMatch(/Trước khi cập nhật phần mềm/);
-    expect(/Tự động hằng ngày/.test(buoc4)).toBe(false);
+    // Ba lý do có thật trong danh sách lúc làm bài 9 (đã đếm trên máy thật): bản của bài 1, bản bấm trên trang, bản chạy lệnh.
+    for (const lyDo of ['Trước khi cập nhật phần mềm', 'Quản trị bấm sao lưu', 'Chạy lệnh trên máy chủ']) expect(buoc4).toContain(`**${lyDo}**`);
+    expect(/\*\*Tự động hằng ngày\*\*/.test(buoc4)).toBe(false);
   });
 });
 
-// D8-07 (Thấp, AUDIT.md đợt 6 phần 2): ba nhóm chỗ sai của năm bản hướng dẫn so với trang thật.
-describe('Phát hiện còn mở của phần 2: bản hướng dẫn trong hệ thống không khớp trang thật', () => {
-  it.fails('D8-07: câu báo khi sao lưu quá số lượt, mục "Danh mục nhiệm vụ" của Quản trị, và con số của danh mục không viết cứng', () => {
+// D8-07 (Thấp, ĐÃ SỬA): năm bản hướng dẫn hiện trong hệ thống từng có bốn nhóm chỗ sai so với trang thật. Đã nhìn lại tận mắt
+// trên trang của đúng quyền: lần bấm sao lưu thứ 7, ô gõ xác nhận khi sửa đơn vị, sửa việc, thêm việc, hai khối gập của bảng.
+describe('Canh các điểm đã sửa ở phần 2: bản hướng dẫn trong hệ thống khớp trang thật', () => {
+  it('D8-07: câu báo khi sao lưu quá số lượt, mục "Danh mục nhiệm vụ" của Quản trị, chữ phải gõ để xác nhận, hai khối gập của bảng, và con số của danh mục không viết cứng', () => {
     // 1. Câu trang Sao lưu hiện khi bấm quá số lượt là câu của bộ hạn mức sao lưu, không phải câu chung.
     const saoLuu = docBan('sao-luu-phuc-hoi');
     expect(saoLuu).not.toContain('"Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau."');
-    expect(saoLuu).toContain('Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại.');
+    expect(saoLuu).toContain('"Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại."');
     expect(doc('src/api/middleware/rate-limit.ts')).toContain('Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại.');
     // 2. Với Quản trị, mục "Danh mục nhiệm vụ" mở trang chỉ xem /nhiem-vu, không phải trang quản lý /quan-tri/nhiem-vu.
-    expect(docBan('quan-tri')).not.toMatch(/"Danh mục nhiệm vụ" cũng mở trang này/);
-    // 3. Số ô số chung, số việc chung, mã ô cuối, tên kỳ của dữ liệu mẫu: Quản trị đổi được nên hướng dẫn không ghi cứng.
+    const quanTri = docBan('quan-tri');
+    expect(quanTri).not.toMatch(/"Danh mục nhiệm vụ" cũng mở trang này/);
+    expect(quanTri).toMatch(/Mục "Danh mục nhiệm vụ" trên thanh mục là trang chỉ xem/);
+    // 3. Chữ phải gõ để xác nhận: sửa đơn vị thì gõ TÊN đơn vị; thêm việc, sửa việc thì gõ MÃ việc (đúng như trang ghi
+    // 'Gõ đúng "..." để xác nhận' với tên đơn vị và với mã việc).
+    expect(quanTri).not.toMatch(/gõ lại mã xác nhận/);
+    expect(quanTri.match(/gõ lại mã việc để xác nhận/g)?.length).toBe(2);
+    expect(quanTri).toMatch(/gõ lại tên đơn vị để xác nhận/);
+    // 4. Trang Bảng từng đơn vị có HAI khối gập, mỗi khối một việc.
+    const phong2 = docBan('phong-2');
+    expect(phong2).not.toMatch(/"Ý nghĩa các cột" mở giải thích tên đầy đủ/);
+    expect(phong2).toMatch(/Khối gập "Ý nghĩa các cột" giải thích dấu "–"/);
+    expect(phong2).toMatch(/Khối gập "Tên đầy đủ các cột" liệt kê tên đầy đủ/);
+    expect(doc('src/components/ui/tong-hop.tsx')).toContain('<summary>Ý nghĩa các cột</summary>');
+    expect(doc('src/pages/bang-don-vi.tsx')).toContain('<summary>Tên đầy đủ các cột</summary>');
+    // 5. "Mức giữa" là số đứng giữa, không phải trung bình.
+    expect(docBan('lanh-dao')).not.toMatch(/mức trung bình/);
+    // 6. Số ô số chung, số việc chung, mã ô cuối, tên kỳ của dữ liệu mẫu: Quản trị đổi được nên hướng dẫn không ghi cứng.
     const cung = /\b12 số\b|S01 đến S12|\b10 việc chung\b|"Quý II\/2027", "Quý I\/2027" và "Cả năm 2027"/;
     for (const ban of ['don-vi', 'phong-2', 'lanh-dao'] as const) {
       const dong = docBan(ban).split('\n').filter((d) => cung.test(d) && !/ví dụ|lúc mới cài/i.test(d));

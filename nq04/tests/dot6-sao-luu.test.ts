@@ -10,7 +10,7 @@
 //   5. Lịch tự sao lưu không giữ tiến trình; dừng giữa chừng thì không để lại bản dở.
 //   6. Quy tắc đặt THU_MUC_SAO_LUU: không trong thư mục mã, thư mục phục vụ web; không trùng, chứa, nằm trong kho tệp.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -571,7 +571,10 @@ describe('Quy tắc đặt THU_MUC_SAO_LUU (đọc cấu hình trong tiến trì
     const ngoai = thuMucMoi('lk-muoi');
     for (const t of MUOI) {
       const cacDang = [t, `./${t}`, `${t}/`, `./${t}/sao-luu`, `${t}/a/b/c`, path.join(GOC, t), path.join(GOC, t, 'chua-co')];
-      if (existsSync(path.join(GOC, t))) {
+      // Liên kết ở ngoài trỏ vào thư mục của gói cài. Chỉ thử khi thư mục đó là thư mục thật: ở bản chép tạm để chạy
+      // trọn bộ, node_modules là một liên kết trỏ ra ngoài thư mục cài đặt, nên đường dẫn thật của nó không còn nằm
+      // trong thư mục cài đặt (trên máy cài thật, npm ci luôn tạo thư mục thật). Các dạng viết theo tên vẫn thử đủ.
+      if (existsSync(path.join(GOC, t)) && !lstatSync(path.join(GOC, t)).isSymbolicLink()) {
         const lk = path.join(ngoai, `toi-${t}`);
         symlinkSync(path.join(GOC, t), lk, 'dir');
         cacDang.push(lk, path.join(lk, 'chua-co'));

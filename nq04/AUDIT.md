@@ -1,3 +1,195 @@
+Trạng thái: `PASSED` (đợt 6, kết luận sau phần 2, ở commit `31568df` cộng hai tệp test và báo cáo này chưa commit: bảy phát hiện của đợt 6, D8-01 đến D8-07, gồm một mức Trung bình và sáu mức Thấp, đã sửa và người kiểm đo lại đạt; không còn phát hiện từ mức Thấp trở lên; `npm test` trọn bộ một lượt xanh hết). Đợt 5: `PASSED` ở commit `484d139`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 6 (quản trị danh mục, ngưỡng, sửa đơn vị, sao lưu và phục hồi), phần 2: trang trên trình duyệt thật, bộ hiển thị hướng dẫn, năm bản hướng dẫn, bài dùng thử, hướng dẫn cập nhật; kết luận của đợt 6
+
+- **Trạng thái:** `PASSED`. Đợt 6 có bảy phát hiện: D8-01 và D8-02 của phần 1 (mức Thấp); D8-03, D8-04, D8-06, D8-07 của phần 2 (mức Thấp) và D8-05 của phần 2 (mức Trung bình, thuộc tài liệu). Cả bảy đã sửa, người kiểm đo lại đạt trên bản dựng từ commit cuối và đã canh bằng test thường (không còn test ghim nào). Không có phát hiện mức Cao hay Nghiêm trọng. 14 ghi chú INFO mới (INFO-113 đến INFO-126) để Leader cân nhắc; không ghi chú nào tính vào trạng thái.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của các agent khác).
+- **Mốc mã:** commit `31568df`. Ngoài hai tệp `tests/dot6-giao-dien.test.ts`, `tests/dot6-sao-luu.test.ts` và tệp báo cáo này, cây làm việc sạch. Cây `src` (283 tệp) có mã băm gộp `4af637205dcc`; mã phía máy chủ (140 tệp) có mã băm gộp `5dc226b6c541` (cách tính ở 6.2.13). Từ sau phần 1, kho nhận tám commit, từ `e7b482a` đến `31568df`: hai commit đầu sửa các điểm của phần 1 trước khi phần 2 bắt đầu, sáu commit sau sửa các điểm của phần 2; mỗi điểm đã sửa đều được đo lại trên bản dựng từ commit có chỗ sửa, và lượt chạy trọn bộ cuối cùng chạy trên đúng `31568df`.
+- **`npm test`:** 80 tệp, **2.610 test: 2.610 đạt, 0 hỏng, 0 test ghim**, mã thoát 0, một lượt chạy trọn khoảng 1.064 giây. `npm run typecheck` đạt. `npm run build` trên bản sao tạm đạt. `npm audit`: 0 lỗ hổng.
+- **Cách đọc báo cáo:** phần "ĐỢT 6, PHẦN 2" ngay dưới đây là kết luận hiện hành của đợt 6. Báo cáo phần 1 của đợt 6 và toàn bộ hồ sơ đợt 5, đợt 4, đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 6, PHẦN 1". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 6, PHẦN 2
+
+## 6.2.1 Kết luận của đợt 6
+
+Điều kiện nghiệm thu của đợt 6 (đặc tả mục 15): "Thêm một ô số liệu và một nhiệm vụ mà không phải sửa mã; phục hồi được từ bản sao lưu".
+
+1. **Thêm ô và việc không sửa mã:** đạt, đo bằng chính trang quản trị trên trình duyệt. Thêm ô `S13` và việc `CHUNG-11` từ Quý II/2027: đơn vị mẫu thấy ô và việc mới ở biểu báo cáo quý và trang việc của kỳ đó, không thấy ở Quý I; Tổng quan Quý I vẫn ghi "10 việc chung", Quý II thành 11; trang Số liệu ghi 13 số chung; ba tệp xuất có ô và việc mới. Không sửa dòng mã nào, không khởi động lại máy chủ.
+2. **Phục hồi được từ bản sao lưu:** đạt, làm đúng từng bước của bản hướng dẫn sao lưu và phục hồi trên một máy thử nâng cấp từ đợt 5: sao lưu bằng nút trên trang và bằng lệnh, sửa dữ liệu, phục hồi; bảng so sánh của lệnh khớp (23 trên 23 đơn vị, 26 trên 26 tài khoản, 17 trên 17 báo cáo, 30 trên 30 tệp), "Tệp PDF còn thiếu: 0", 30 trên 30 tệp PDF tải lại được, tên đơn vị và việc về đúng lúc chụp (6.2.6).
+3. **Quyền nhìn từ trình duyệt:** ba quyền không phải Quản trị gõ thẳng bảy đường dẫn quản trị: không lời gọi API quản trị nào trả 2xx, trang không hiện dữ liệu quản trị, thanh mục không có mục quản trị. Quản trị gỡ khóa ô bằng tay rồi gửi: máy chủ từ chối 409 (6.2.4).
+4. **Chữ do Quản trị gõ:** chuỗi có thẻ HTML, lệnh kịch bản, công thức bảng tính, chuỗi rất dài không dấu cách đi qua 52 lượt trang của bốn quyền, nhật ký, hai tệp Excel và bản Word: không mã nào chạy, không thẻ lạ, không ô công thức, không trang nào tràn ngang sau khi sửa D8-03 (6.2.4, 6.2.5).
+5. **Tài liệu khớp máy thật:** cả 12 bài của bài dùng thử làm theo thứ tự trên máy đợt 5 nâng cấp ra đúng chữ và số (sau khi sửa D8-06); mục quay về bản đợt 5 làm thật ra đúng kết quả đã hứa (sau khi sửa D8-05); năm bản hướng dẫn trong hệ thống khớp trang thật (sau khi sửa D8-07).
+6. **Bốn nhóm kiểm bắt buộc.** Lộ bí mật: không thấy (hai phép quét kho đạt; trang, bản dựng, năm bản hướng dẫn, màn hình của lệnh không có mật khẩu, đường dẫn máy chủ, tên tệp bản sao lưu trên trang). Chèn lệnh SQL: không thấy (chuỗi có dấu nháy và mệnh đề luôn đúng đi qua tên đơn vị, tên ô, nội dung việc được lưu và hiện như chữ; không tệp nào ghép chuỗi vào câu truy vấn, đã kiểm ở phần 1). Chèn mã vào trang: không thấy (bộ hiển thị hướng dẫn không chèn HTML, chính sách nội dung của trang không đổi so với đợt 5, không thuộc tính `style` nội tuyến). Sai phân quyền, đọc chéo: không thấy (điểm 3 ở trên và phần 1).
+7. **Kết luận:** đợt 6 `PASSED` ở commit `31568df`. Những gì chưa kiểm được ghi thật ở 6.2.12; đáng kể nhất là chưa có máy Windows thật, Excel và Word thật, máy in, trình đọc màn hình và điện thoại thật.
+
+## 6.2.2 Bảng phát hiện của đợt 6
+
+| Mã | Mức | Nội dung ngắn | Thuộc về | Tình trạng |
+|---|---|---|---|---|
+| D8-01 | Thấp | Dịch vụ sao lưu tạo ba thư mục rỗng trong kho tệp trước khi từ chối một thư mục sao lưu nằm sau liên kết tượng trưng trỏ vào kho tệp. Tệp: `src/services/sao-luu-service.ts` | `backend` | Đã sửa (`e7b482a`). Kiểm lại đạt: bị từ chối trước khi tạo bất cứ thư mục nào; test thường trong `tests/dot6-sao-luu.test.ts` |
+| D8-02 | Thấp | Bài dùng thử đợt 6 không có phiếu ghi kết quả như các đợt trước. Tệp: `docs/HUONG-DAN-DUNG-THU-DOT-6.md` | `ops-docs` | Đã sửa (`e7b482a`). Kiểm lại đạt: "Phần E. Kết quả thử" có 12 dòng theo đúng thứ tự 12 bài, hai ô đánh dấu trống, phần thông tin người thử để trống; test thường trong `tests/dot3-tai-lieu.test.ts` |
+| D8-03 | Thấp | Trang Danh mục nhiệm vụ (`/nhiem-vu`) tràn ngang từ 721 px khi nội dung việc hoặc "Cần nộp" có một chuỗi liền không dấu cách (60 ký tự đã tràn ở 768 px; 540 ký tự làm trang rộng 7.294 px). Phần còn sót sau lượt sửa đầu: tên hiển thị dài không dấu cách ở thanh trên cùng làm tràn mọi trang của tài khoản đó ở 1024 đến 1440 px. Tệp: `src/styles/dot-2.css` dòng 115, `src/styles/bang.css` dòng 33, `src/styles/khung.css` dòng 101 đến 108 | `ui-layout` | Đã sửa (`801ed0c`, `332b891`, `31568df`). Kiểm lại đạt ở 6.2.5 |
+| D8-04 | Thấp | Trang Bảng từng đơn vị (`/bang-don-vi`) không co giãn theo số ô số chung: thêm một ô là tràn ngang ở 768 px, thêm bốn ô là vỡ ở 1024 px; cột tên đơn vị bị bóp còn 24 px, tên xuống dòng từng chữ. Tệp: `src/styles/dot-5.css` dòng 64, 65; `src/components/ui/tong-hop.tsx` dòng 352 | `ui-layout` | Đã sửa (`801ed0c`). Kiểm lại đạt ở 6.2.5 |
+| D8-05 | Trung bình | Mục "Quay về bản đợt 5" của hướng dẫn cập nhật bảo chép đè bản cũ lên thư mục chương trình. Làm đúng thì bản đợt 5 không mở được (còn sót thư mục migration của đợt 6), và câu máy in dẫn người dùng chạy lệnh cài đặt, áp cấu trúc đợt 6 lên dữ liệu đợt 5 mà không có bước tự sao lưu. Không mất dữ liệu. Tệp: `docs/HUONG-DAN-CAP-NHAT.md` | `ops-docs` | Đã sửa (`6723bf6`). Diễn tập lại trên máy đợt 5 thật: đạt (6.2.8) |
+| D8-06 | Thấp | Bài dùng thử đợt 6 có hai chỗ "sẽ thấy" không khớp màn hình: bài 12 bảo tìm ô `S13` ở Tổng quan (ô chỉ hiện ở trang Số liệu); bài 9 bước 4 kể lý do "Tự động hằng ngày" khi chưa có bản nào như vậy. Tệp: `docs/HUONG-DAN-DUNG-THU-DOT-6.md` | `ops-docs` | Đã sửa (`6723bf6`). Kiểm lại đạt (6.2.7) |
+| D8-07 | Thấp | Năm bản hướng dẫn trong hệ thống có ba nhóm chỗ sai so với trang thật: câu báo khi sao lưu quá số lượt; mục "Danh mục nhiệm vụ" của Quản trị bị tả là trang quản lý; con số của danh mục viết cứng (12 số, 10 việc chung, S01 đến S12) nay Quản trị đổi được; thêm hai chỗ chữ nhỏ ("mức trung bình", "gõ lại mã xác nhận") và một đoạn tả sai hai khối gập của bảng. Tệp: `docs/huong-dan/*.md` | `ops-docs` | Đã sửa (`16aec3f`, `332b891`). Kiểm lại tận mắt trên trang: đạt (6.2.6) |
+
+Người kiểm không sửa mã tính năng và tài liệu; mọi chỗ sửa do agent phụ trách làm, Leader điều phối.
+
+## 6.2.3 Các điểm của phần 1 đã xử lý, kiểm lại
+
+- **D8-01, D8-02:** như bảng trên. Hai test ghim của phần 1 đã thành test thường và đạt.
+- **INFO-98** (lệnh phục hồi để lại tệp phụ cạnh CSDL): đã sửa. Thêm ba nhóm test trong `tests/dot6-phuc-hoi.test.ts`: người chạy thôi giữa chừng, lệnh bị từ chối, CSDL còn tệp `-wal` có dữ liệu; không còn tệp phụ nào mới, tệp `-wal` có dữ liệu không bị xóa.
+- **INFO-104:** câu báo quá dài của các trường đợt 6 viết "1.000" ở cả hai tầng. Các câu cùng kiểu của đợt trước còn viết "1000", "5000": Leader ghi nhận để lại (kiến trúc 21.14 điểm 13).
+- **INFO-109:** danh sách cấm đặt thư mục sao lưu nay gồm mười thư mục của gói cài (`app`, `dist`, `docs`, `mocks`, `node_modules`, `prisma`, `public`, `scripts`, `src`, `tests`); test thử từng thư mục với bảy cách viết và qua liên kết ở ngoài. `.env.example` và bản hướng dẫn sao lưu và phục hồi ghi đúng mười thư mục.
+- **INFO-111:** màn hình lệnh cài đặt đo lại trên máy thử. Cài mới: "Đã nạp danh mục: 14 nhóm, 79 nhiệm vụ.", "Đã nạp biểu số liệu quý: 20 chỉ tiêu, 4 kỳ quý, 6 ngưỡng cảnh báo.", "Đã cập nhật cơ sở dữ liệu lên bản mới.", "Đã tạo tài khoản quantri.". Chạy lại: "Cơ sở dữ liệu đã ở bản mới nhất.", "Tài khoản quantri đã có, giữ nguyên.". Nâng cấp từ đợt 5: thêm dòng "Đã sao lưu dữ liệu trước khi cập nhật: bản lúc ... ngày ...". Phần 5 của hướng dẫn cập nhật và bài 1 của bài dùng thử chép đúng nguyên văn năm dòng. Bốn tệp test cũ sửa theo câu mới (6.2.11).
+- **INFO-99, INFO-100, INFO-105, INFO-107:** bốn điều người dùng cần biết đều đã có trong bản hướng dẫn sao lưu và phục hồi hoặc bản hướng dẫn Quản trị.
+
+## 6.2.4 Trang trên trình duyệt thật
+
+Cách làm: dựng bản sản xuất từ bản sao tạm ngoài kho bằng đúng năm bước của `cai-dat.bat` (bước cài gói thay bằng liên kết tới thư mục gói đã có), chạy bằng lệnh của `chay.bat` ở cổng 3110, ngày giả lập 15/07/2027, bộ mẫu 23 đơn vị; trình duyệt Chromium không giao diện điều khiển bằng kịch bản; đăng nhập các tài khoản mẫu của bốn quyền. Phần này đo ở `c361a89`; từ đó tới `31568df` mã trang chỉ đổi ba chỗ (tệp kiểu dáng `src/styles/dot-6.css`, khung bọc bảng trong `src/components/ui/tong-hop.tsx`, thuộc tính `title` trong `src/components/ui/khung-trang.tsx`), cả ba đã đo lại trên bản dựng từ `31568df`.
+
+- **Luồng thêm, sửa, ẩn, hiện.** Thêm ô `S13` và việc `CHUNG-11` qua trang, có bước xem trước và bước gõ mã để xác nhận. Sửa tên ô: dòng hiện tên mới, đơn vị thấy tên mới. Ẩn ô: hộp hỏi lại nêu tên ô và số đơn vị đã có số, tiêu điểm ở nút Hủy; sau khi ẩn dòng ghi "Đã ẩn từ 15/07/2027" bằng chữ, có nút "Hiện lại", không có nút xóa; kỳ kết thúc trước ngày ẩn vẫn còn ô. Tám ô hệ thống không có nút Ẩn, có câu lý do; ô Mã, Kiểu, Thuộc biểu của ô hệ thống bị khóa thật và lý do nối bằng `aria-describedby`. Ngưỡng ngoài khoảng: lỗi hiện tại ô, có `aria-invalid`; ngưỡng hợp lệ lưu được; "Về mặc định" trả về 10. Đạt 12 trên 12 phép kiểm.
+- **Sửa đơn vị.** Đổi phần ảnh hưởng tới báo cáo đã chốt phải gõ đúng tên đơn vị; ô bị khóa có lý do ngay dưới. Gỡ khóa bằng tay rồi gửi thẳng lệnh sửa (bỏ biểu số riêng, đổi biểu) với đơn vị đã gửi báo cáo: máy chủ trả 409 với câu "Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được phần này."
+- **Hai người sửa cùng lúc.** Ở bốn biểu (ô số liệu, việc, đơn vị, ngưỡng), người lưu sau nhận 409 và câu "Có người vừa sửa mục này. Trang đã nạp lại dữ liệu mới nhất; xem lại rồi lưu lần nữa."; biểu còn mở và hiện giá trị mới nhất. Đạt 7 trên 7.
+- **Trang Sao lưu.** Bấm "Sao lưu ngay": lệnh trả 202, nút khóa và đổi nhãn thành "Đang sao lưu" kèm dấu ba chấm, câu "Đang sao lưu. Có thể mất vài phút." nằm trong vùng thông báo; trang hỏi lại khoảng 3 giây một lần và dừng hẳn khi xong; rời trang giữa chừng thì không hỏi nữa; hai lệnh cùng lúc: một 202, một 409; lần thứ bảy trong một giờ: 429 với câu "Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại.". Trang và mã HTML không có tên tệp bản sao lưu, đường dẫn, nút tải, nút xóa, nút phục hồi.
+- **Quyền phía trình duyệt.** Như 6.2.1 điểm 3. Bản hướng dẫn mỗi quyền thấy là đúng bản của quyền đó; bản sao lưu và phục hồi chỉ Quản trị thấy.
+- **Chữ xấu.** Tên đơn vị, tên ô, nội dung việc, "Cần nộp" chứa thẻ `img` có `onerror`, thẻ `script`, công thức bắt đầu bằng dấu bằng, mệnh đề luôn đúng của SQL, chuỗi mẫu của bộ dựng trang: 52 lượt trang, 30 lượt có hiện chuỗi; không mã nào chạy, không hộp thoại, không thẻ lạ trong vùng chính, mỗi trang đúng một tiêu đề cấp 1. Ba tệp xuất (hai Excel, một Word): XML hợp lệ, 0 ô công thức; chuỗi bắt đầu bằng dấu bằng được ghi như chữ.
+- **Tiêu chí dễ dùng** (11 trang × 2 bề rộng): chữ trong vùng chính từ 16 px; nút, ô nhập, ô chọn cao và rộng từ 44 px; mọi `aria-describedby`, `aria-labelledby`, `aria-controls` trỏ tới phần tử có thật; không id trùng; cấp tiêu đề không nhảy cóc; `lang="vi"`; tương phản chữ thấp nhất 5,37 trên 1. Hộp hỏi lại giữ tiêu điểm bên trong (bấm Tab bảy lần không ra khỏi hộp), phím Esc đóng hộp và trả tiêu điểm về nút đã bấm.
+- **Con số của danh mục trên trang:** không trang nào của bốn quyền gõ cứng số ô, số việc; mọi số đổi theo danh mục sau khi thêm ô và việc.
+- **Tuyến xóa và tiêu đề bảo mật:** đợt 6 không thêm tuyến xóa nào cho danh mục, nhật ký, bản sao lưu; bộ tiêu đề bảo mật của phản hồi giống hệt đợt 5 (chính sách nội dung chỉ cho nguồn của chính hệ thống, cấm nhúng khung).
+
+## 6.2.5 Bố cục: D8-03, D8-04 và phần còn sót (đo lại trên bản dựng từ `31568df`)
+
+- **D8-03, bảng.** Trang `/nhiem-vu` với chuỗi liền 60, 100, 130, 540, 980 ký tự trong nội dung việc; 60 và 280 ký tự trong "Cần nộp"; 60 ký tự trong tên rút gọn; cả ba cùng lúc; ở mười bề rộng từ 320 đến 1440 px: trang không tràn lần nào, bảng cuộn trong khung của nó (ví dụ khung rộng 676 px, nội dung 4.588 px). Khung có vai trò vùng, có tên lấy từ tên nhóm, tới được bằng phím Tab và cuộn được bằng phím mũi tên.
+- **D8-03, thanh trên cùng (phần còn sót).** Lượt đo trên `16aec3f` đi 42 trang × năm tài khoản × năm bề rộng (210 lượt) với chuỗi liền trong nội dung việc, hai ô số và tên đơn vị (180 ký tự): 27 lượt tràn, tất cả là trang của tài khoản đơn vị ở 1024, 1280, 1440 px, do tên hiển thị ở thanh trên cùng (ngưỡng: chuỗi liền 120 ký tự ở 1024 px, 150 ở 1280, 170 ở 1440). Sau `31568df`: **210 lượt, 0 lượt tràn**. Tên bình thường nằm một dòng; tên 200 ký tự có dấu cách nằm hai dòng, không bị cắt từ 1024 px; chuỗi liền từ ngưỡng trên bị cắt còn hai dòng có dấu ba chấm; nút "Đăng xuất" luôn nằm trong màn hình. Thanh mục dạng điện thoại mở ra ở 320 đến 1023 px: không tràn, tên tối đa hai dòng, "Đăng xuất" cao 48 px. Tiêu đề hồ sơ đơn vị, danh sách đơn vị, trang sửa đơn vị, trang tài khoản với tên dài, ba quyền, sáu bề rộng: không tràn. Về việc tên bị cắt chỉ còn đọc đủ qua `title`: xem INFO-113.
+- **D8-04.** Trang `/bang-don-vi` với 12 đến 24 ô số chung ở 11 bề rộng (175 lượt đo): trang không tràn; cột tên rộng 160 đến 162 px và đứng yên khi cuộn hết sang phải, ô góc cũng vậy; ô số rộng từ 72 px; khung có vai trò vùng, tên "Bảng từng đơn vị", tới được bằng phím Tab, phím mũi tên cuộn được, vòng tiêu điểm 3 px; câu "Chưa nộp báo cáo" đứng yên ngay sau cột tên nên vẫn phân biệt được "chưa có số" với số 0; tương phản 7,51 đến 14,56 trên 1; không thuộc tính `style`. Dưới 720 px bảng thành danh sách khối, có đủ ô mới, không tràn.
+- **Bản in (giả lập khổ A4, lề 14 mm).** `/bang-don-vi` khổ ngang: bảng 24 ô vừa trang với tên bình thường (cột tên 87 px, ô số nhỏ nhất 49 px); khổ dọc dùng bố cục khối. Chuỗi liền rất dài khi in: xem INFO-115.
+- **Thước đo với dữ liệu thật (chỉ ghi số đếm):** danh sách đơn vị thật có 196 tên; tên dài nhất 55 ký tự, trung vị 20, một tên trên 45 ký tự, không tên nào trên 60; đoạn chữ liền dài nhất 6 ký tự. Các ngưỡng gây tràn ở trên xa hơn nhiều so với dữ liệu thật; chúng chỉ tới được khi Quản trị gõ một chuỗi liền bất thường.
+
+## 6.2.6 Bộ hiển thị hướng dẫn, năm bản hướng dẫn (D8-07)
+
+- **Bộ hiển thị** (`src/components/huong-dan/markdown.tsx`): chỉ dựng phần tử của một tập con cố định (tiêu đề ba cấp, đoạn, danh sách, lưu ý, bảng, chữ đậm, chữ nguyên văn). Chữ xấu ở mọi vị trí hiện nguyên văn; cú pháp ngoài tập con (liên kết, ảnh, khối mã, HTML) hiện như chữ thường; bảng lệch cột không vỡ; chuỗi rất dài và chuỗi dễ làm biểu thức chính quy chạy lâu xong trong 2 giây. Mã không dùng `dangerouslySetInnerHTML`, không tạo liên kết ra ngoài, không ảnh. Nguồn chữ chỉ là năm tệp đóng trong bản dựng, không phải chữ người dùng gõ.
+- **Trang `/huong-dan`:** mỗi mục của mục lục trỏ tới đúng một tiêu đề có thật; không id trùng, không đụng id của khung trang; bấm mục lục thì tiêu điểm tới tiêu đề; trên điện thoại mục lục thu gọn sẵn, bảng cuộn trong khung; bản in ẩn thanh mục và mục lục, không tràn.
+- **Nội dung:** 364 chuỗi trong ngoặc kép của năm bản đã đối chiếu với mã; trong đó 71, 88, 25, 101 chuỗi của bốn bản theo quyền đã thấy tận mắt trên trang của đúng quyền đó. Năm bản không có mật khẩu, địa chỉ máy, đường dẫn máy phát triển, tên thật.
+- **Bản sao lưu và phục hồi làm từng bước trên máy thử:** sao lưu bằng trang và bằng lệnh; phục hồi bản thường; phục hồi bản của phần mềm cũ hơn (lệnh tự cập nhật cấu trúc); chọn số sai; gõ sai cụm từ xác nhận; kiểm sau phục hồi; mất tệp CSDL giữa chừng rồi phục hồi lại; chuyển sang máy khác từ máy mới cài. Tất cả đúng như hướng dẫn.
+- **D8-07 sau khi sửa, thấy tận mắt:** lần bấm thứ bảy hiện đúng câu hướng dẫn ghi; sửa loại của một đơn vị đã có báo cáo được xác nhận thì trang ghi 'Gõ đúng "Xã Mẫu 02" để xác nhận'; đổi hạn của `CHUNG-01` (12 đơn vị đã khai) thì trang ghi 'Gõ đúng "CHUNG-01" để xác nhận'; thêm việc có hạn đã qua thì trang ghi "22 đơn vị sẽ thấy việc này quá hạn ngay"; mục "Danh mục nhiệm vụ" của Quản trị mở trang chỉ xem (0 nút thêm, sửa, ẩn), trang quản lý nằm ở mục con "Nhiệm vụ" của "Quản trị" (14 nút "Thêm việc"); bản của Phòng 2 tả đúng hai khối gập của bảng ("Ý nghĩa các cột" là chú giải dấu gạch và độ đậm; "Tên đầy đủ các cột" là tên và đơn vị tính); ba bản theo quyền không còn viết cứng số của danh mục.
+
+## 6.2.7 Bài dùng thử đợt 6 (D8-02, D8-06)
+
+Làm cả 12 bài theo đúng thứ tự trên một máy đợt 5 thật (mã của commit `484d139` tự cài, nạp mẫu) rồi nâng cấp theo Phần 5 của hướng dẫn cập nhật: 53 phép so chữ và số với màn hình, trong đó 51 khớp ngay và hai chỗ lệch là D8-06. Sau khi sửa: bài 12 chỉ đúng trang Số liệu để tìm ô `S13`; bài 9 bước 4 kể đúng ba lý do có thật của các bản sao lưu ("Quản trị bấm sao lưu", "Chạy lệnh trên máy chủ", "Trước khi cập nhật phần mềm"). Phiếu ghi kết quả (Phần E) có đủ 12 dòng. Mục D của bài (mười điểm Leader đã chọn) giống nội dung mục 21.10 của kiến trúc; xem INFO-124 về dòng ghi người dùng đã đồng ý.
+
+## 6.2.8 Hướng dẫn cập nhật và quay về bản cũ (D8-05)
+
+- **Cập nhật lên (Phần 5):** làm trên máy đợt 5 thật với gói của `16aec3f`: màn hình in đúng năm dòng hướng dẫn chép; các phép kiểm ở bước 5 đạt.
+- **Quay về bản đợt 5, làm đúng sáu bước mới** (đổi tên thư mục chương trình, chép nguyên thư mục bản cũ, đổi tên và chép lại `du-lieu`): 0 trên 55 tệp chỉ có ở đợt 6 còn lại trong thư mục chương trình; bản đợt 5 mở được; Tổng quan của Phòng 2 (Quý I: 8 trên 23, "10 việc chung"; Quý II: 1 trên 23) và thanh mục của bốn quyền giống hệt trước khi cập nhật; tệp dữ liệu giống hệt bản chép tay ở bước 2.
+- **Hai câu máy có thể in sau khi lùi, và cách xử lý hướng dẫn ghi:** làm lại lối cũ (chép đè) thì máy in đúng nguyên văn câu "Cơ sở dữ liệu chưa được cập nhật cho bản mới. ..." và cách gỡ trong hướng dẫn chạy được, dữ liệu không bị đụng; để dữ liệu đợt 6 dưới chương trình đợt 5 thì máy in đúng nguyên văn câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. ..." và làm lại bước 4, bước 5 thì mở được. Cả hai chỗ hướng dẫn đều dặn không chạy lệnh cài đặt.
+- Ba mục quay về đợt 4, đợt 3, đợt 2 được viết lại theo cùng mẫu sáu bước; chưa diễn tập thật (INFO-118). Hướng dẫn cài đặt, Phần 8, đã ghi "Khi cần lùi về bản cũ, không chép đè".
+- Chiều cập nhật lên vẫn là chép bản mới đè lên bản cũ. Từ `484d139` đến `31568df` không tệp nào trong `nq04/` bị xóa hay đổi tên (người kiểm chạy lại đúng lệnh `git diff --diff-filter=DR` của kiến trúc 21.14 điểm 15: 0 tệp), nên cách này đúng cho bản này; xem INFO-119.
+
+## 6.2.9 Ghi chú INFO mới (không tính vào trạng thái)
+
+- **INFO-113 (`ui-layout`; Leader hỏi riêng).** Tên hiển thị quá dài ở thanh trên cùng bị cắt còn hai dòng kèm dấu ba chấm. Chữ đầy đủ vẫn là nội dung của phần tử: cây trợ năng của trình duyệt đọc ra đủ tên (không có `aria-hidden`), nên trình đọc màn hình đọc được; thuộc tính `title` cũng mang đủ tên; trang Tài khoản hiện đủ tên trong vùng chính. Người chỉ dùng bàn phím và nhìn màn hình không mở được `title`, họ đọc đủ tên ở trang Tài khoản. Trên màn hình từ 1024 px, tên có dấu cách 200 ký tự không bị cắt. Trong thanh mục dạng điện thoại, tên có dấu cách 75 ký tự chỉ bị cắt ở 320 px, từ 375 px thì không; tên thật dài nhất là 55 ký tự. Người kiểm xếp là ghi nhận, không phải lỗi trợ năng: không mất thông tin, không chặn thao tác nào.
+- **INFO-114 (`ui-layout`).** Trang `/nhiem-vu`: khung bảng trong khối nhóm rộng 100% cộng lề hai bên 12 px (`src/styles/dot-6.css` dòng 96 cùng `src/styles/bang.css` dòng 5), nên mép phải của bảng thò ra ngoài viền khối nhóm 11 px, trên màn hình 768 đến 1280 px và trên bản in. Không chữ nào bị che, trang không cuộn ngang; trên bản in phần thò ra nằm trong lề giấy. Có từ trước lượt sửa D8-03. Gợi ý: cho khung này bề rộng tự tính thay vì 100%.
+- **INFO-115 (`ui-layout`).** Bản in dùng `overflow: visible`, nên chuỗi liền rất dài không cuộn được sẽ bị cắt ở mép giấy. `/bang-don-vi` khổ ngang: vừa trang tới chuỗi liền 60 ký tự trong tên đơn vị; từ 100 ký tự thì rộng hơn trang (1.019 px với 12 ô, 1.250 px với 24 ô, trên trang 1.017 px). `/nhiem-vu` khổ ngang: vừa trang tới 60 ký tự; 100 ký tự rộng 1.052 px, 540 ký tự rộng 4.601 px. Tên có dấu cách 200 ký tự in vừa. Chỉ xảy ra với chuỗi liền bất thường; trên màn hình không tràn.
+- **INFO-116 (`ui-layout`).** Khung "Bảng từng đơn vị" vẫn là một điểm dừng của phím Tab ở bề rộng dưới 720 px, nơi bảng đã thành danh sách khối và không có gì để cuộn.
+- **INFO-117 (`frontend`).** Sau khi bấm "Sao lưu ngay", khi nhận 429 ở trang Sao lưu và khi nhận 409 ở trang Ngưỡng, tiêu điểm rơi về thân trang; câu báo vẫn nằm trong vùng thông báo nên trình đọc màn hình vẫn đọc. Nút "Sửa", "Ẩn", "Hiện lại" của từng dòng danh mục không kèm mã việc, mã ô trong tên đọc của nút; người dùng phân biệt bằng dòng của bảng.
+- **INFO-118 (`ops-docs`).** Ba mục quay về đợt 4, đợt 3, đợt 2 chưa diễn tập thật (kho không giữ gói của các bản đó). Các phần cập nhật của đợt trước (Phần 4, Phần 3, Phần 2) nay ghi câu "Tài khoản quantri đã có, giữ nguyên." là câu của gói đợt 6; gói của các đợt đó in "Tài khoản quantri đã có. Không thay đổi gì.".
+- **INFO-119 (Leader).** Cập nhật lên bằng cách chép đè chỉ đúng khi bản mới không bỏ, không đổi tên tệp nào. Quy tắc phát hành ở kiến trúc 21.14 điểm 15 đã ghi phép kiểm; các đợt sau người kiểm sẽ chạy lại đúng lệnh đó.
+- **INFO-120 (`ops-docs`).** Hướng dẫn cài đặt, Phần 8, câu mở đầu còn kể "từ bản đợt 2 lên đợt 3, và từ bản đợt 1 lên đợt 2", trong khi hướng dẫn cập nhật đã có năm phần tới đợt 6.
+- **INFO-121 (`ops-docs`).** Hướng dẫn cập nhật, bảng ở bước 5 của Phần 5, ghi với Quản trị "Thanh mục có Sao lưu"; trên trang, "Sao lưu" là một mục con của "Quản trị", thấy sau khi mở mục "Quản trị".
+- **INFO-122 (`ops-docs`, Leader).** `README.md` dòng 5 còn ghi "đợt 6 (đang làm, chưa kiểm toán)"; cần sửa sau khi chốt đợt.
+- **INFO-123 (`frontend`).** Trang Sao lưu không có cột lý do của từng bản (lý do chỉ thấy ở danh sách của lệnh phục hồi). Phản hồi JSON của tuyến tình trạng sao lưu, chỉ Quản trị gọi được, có tên tệp của từng bản; trang không hiện tên này.
+- **INFO-124 (Leader).** Tiêu đề mục D của bài dùng thử ghi "(Leader đã chọn; người dùng đã đồng ý ngày 30/12/2026)". Người kiểm không có cách kiểm chứng việc người dùng đồng ý; đây là ghi nhận của Leader.
+- **INFO-125 (`frontend`).** Bộ hiển thị hướng dẫn: chuỗi 100.000 dấu sao liền làm hàm xử lý chữ trong dòng gọi lồng quá sâu; khối mã ba dấu nháy ngược (ngoài tập con) hiện một phần như chữ nguyên văn. Không tới được từ người dùng vì nguồn chỉ là năm tệp của bản dựng, và test canh năm tệp chỉ dùng tập con. Cả năm bản nằm chung một tệp mã tải khi mở trang hướng dẫn, nên trình duyệt của mọi quyền đều nhận chữ của cả năm bản; năm bản không chứa bí mật.
+- **INFO-126 (hạ tầng test, đã xử lý).** Test INFO-109 thử liên kết ở ngoài trỏ vào mười thư mục của gói cài. Ở bản sao tạm dùng để chạy trọn bộ, `node_modules` là một liên kết trỏ ra ngoài thư mục cài đặt nên biến thể này không còn ý nghĩa và làm lượt chạy đầu có 1 test đỏ. Test nay chỉ thử biến thể liên kết khi thư mục là thư mục thật (như trên máy cài thật); các cách viết theo tên vẫn thử đủ. Chạy trong kho (thư mục thật): đạt, có thử biến thể liên kết.
+
+## 6.2.10 Test tự động, kiểm kiểu, dựng, `npm audit`
+
+Tệp test mới của phần 2: `tests/dot6-giao-dien.test.ts` (30 test):
+
+| Nhóm | Số test | Nội dung |
+|---|---|---|
+| Bộ hiển thị hướng dẫn | 7 | Chữ xấu, cú pháp ngoài tập con, tách khối, bảng lệch, chuỗi dài, mã không chèn HTML |
+| Năm bản hướng dẫn và trang `/huong-dan` | 5 | Đủ năm tệp, chỉ dùng tập con, không bí mật, đúng bản theo quyền, mục lục |
+| Nhật ký | 7 | Mười hai mã của đợt 6 có tên tiếng Việt, khóa chi tiết thành nhãn, giá trị có mã thành chữ, không tên tệp bản sao lưu |
+| Tệp giao diện | 5 | Không `style` nội tuyến, không chèn HTML, không gọi ra ngoài, không gõ cứng số của danh mục, không nút xóa |
+| Canh các điểm đã sửa | 6 | D8-03 (hai test), D8-04, D8-05, D8-06, D8-07 |
+
+Tệp test sửa trong phần 2:
+
+| Tệp | Đổi gì |
+|---|---|
+| `tests/dot6-sao-luu.test.ts` | Test ghim D8-01 thành test thường; thêm test mười thư mục của INFO-109 (33 test) |
+| `tests/dot6-phuc-hoi.test.ts` | Thêm nhóm INFO-98 (30 test) |
+| `tests/dot3-tai-lieu.test.ts` | Test ghim D8-02 thành test thường và chặt hơn (12 dòng đúng thứ tự, tiêu đề, ô trống) |
+| `tests/lenh-may-chu.test.ts`, `tests/dot2-khoi-dong.test.ts`, `tests/dot4-migration.test.ts` | Màn hình lệnh cài đặt theo câu mới của INFO-111, so đủ từng dòng |
+| `tests/dot6-noi-dung.test.ts` | Câu báo quá dài viết "1.000" (INFO-104) |
+
+- **`npm test` trọn bộ, trên bản sao tạm của đúng commit `31568df` cộng hai tệp test chưa commit:** 80 tệp, 2.610 test, 2.610 đạt, 0 hỏng, 0 test ghim, mã thoát 0, khoảng 1.064 giây (máy đang chạy chung với lượt test của một agent khác; các lượt trước mất khoảng 900 đến 930 giây). Không test nào bị bỏ qua. Lượt ngay trước đó bị người kiểm dừng giữa chừng khi thấy 1 test đỏ vì lỗi của chính test (INFO-126); đã sửa test rồi chạy lại trọn bộ từ đầu.
+- **`npm run typecheck`:** đạt (gồm cả thư mục `tests`).
+- **`npm run build`:** chạy trên bản sao tạm của `31568df`, đạt; chỉ có lời nhắc cỡ tệp mã của công cụ dựng. Thư mục `dist` của kho không bị đụng.
+- **`npm audit`:** 0 lỗ hổng. `package-lock.json` không đổi từ `484d139`; `package.json` chỉ thêm hai lệnh `sao-luu` và `phuc-hoi`: đợt 6 không thêm gói phụ thuộc.
+- **Phép canh thư mục cài đặt:** test `tests/dot6-canh-kho-ma.test.ts` đạt. Sau mọi lượt chạy, thư mục `du-lieu` của kho không có tệp nào, thư mục `sao-luu` của kho không tồn tại, thư mục `dist` của kho không có tệp nào sửa sau lúc phần 2 bắt đầu; `git status` chỉ còn hai tệp test và tệp báo cáo này.
+
+## 6.2.11 Phạm vi mã đã đổi giữa phần 1 và commit cuối
+
+Từ `5f23524` (mốc của phần 1) đến `31568df`, mã tính năng đổi 11 tệp, 96 dòng thêm, 15 dòng bớt: `src/services/sao-luu-service.ts` (D8-01), `src/services/phuc-hoi-service.ts` (INFO-98), `src/models/duong-dan.ts`, `src/models/env.ts`, `.env.example` (INFO-109), `src/models/schemas/quan-tri-danh-muc.ts` (INFO-104), `scripts/cai-dat.ts` (INFO-111), `src/styles/dot-6.css`, `src/components/ui/tong-hop.tsx`, `src/components/ui/khung-trang.tsx` (D8-03, D8-04) và một tệp mẫu giao diện. Người kiểm đã đọc toàn bộ phần khác biệt. Không tuyến API nào thêm hay đổi; không migration nào thêm; bảng quyền không đổi. Vì vậy các kết quả của phần 1 về quyền, CSRF, nhật ký, sao lưu, phục hồi, nâng cấp vẫn giữ, và được chạy lại trọn trong lượt `npm test` cuối.
+
+## 6.2.12 Những gì chưa kiểm (ghi thật)
+
+1. Máy Windows thật: năm tệp `.bat`, đường dẫn `C:\nq04`, đổi tên thư mục đang bị chương trình khác giữ, quyền thư mục của bản sao lưu. Mọi bước đã làm bằng đúng lệnh bên trong các tệp `.bat`, trên Linux; bước `npm ci` của `cai-dat.bat` không chạy (dùng thư mục gói đã có).
+2. Excel và Word thật: ba tệp xuất chỉ được mở bằng mã đọc gói tệp và kiểm XML, chưa mở bằng phần mềm văn phòng.
+3. Máy in và giấy thật: bản in chỉ đo bằng chế độ giả lập in của Chromium trên khổ A4.
+4. Trình duyệt khác Chromium (Firefox, Safari, Edge bản cũ): chưa đo. Việc cắt tên hai dòng dùng thuộc tính `-webkit-line-clamp`; khung cuộn tới được bằng bàn phím nhờ `tabindex`, không dựa vào hành vi riêng của trình duyệt.
+5. Trình đọc màn hình thật (NVDA, JAWS, VoiceOver): chưa nghe. Chỉ đọc cây trợ năng do Chromium dựng.
+6. Điện thoại thật và thao tác chạm: chỉ đo bằng cửa sổ hẹp 320 đến 430 px trên máy tính.
+7. Sao lưu tự động lúc 1 giờ sáng thật và máy chủ chạy liên tục nhiều ngày: chưa chờ; chỉ có test với đồng hồ của test (phần 1).
+8. Máy thử chạy ở cổng 3110 và nhận cấu hình bằng biến môi trường, không phải cổng mặc định và tệp `.env` như hướng dẫn cài đặt.
+9. Quay về đợt 4, đợt 3, đợt 2 theo cách mới: chưa diễn tập (INFO-118). Diễn tập quay về đợt 5 làm với gói của `16aec3f`; từ đó tới `31568df` chỉ đổi tệp kiểu dáng, một thuộc tính của một thành phần, tài liệu và test, không đổi lệnh hay migration.
+10. Tệp danh sách thật của Ban: chỉ dùng để đếm độ dài tên (6.2.5); không nạp vào máy thử, không chép vào kho.
+11. Các điểm chưa kiểm của phần 1 (ổ mạng, ổ rời bị rút, CSDL hàng trăm MB, mất điện đúng lúc đổi tên tệp) vẫn chưa kiểm.
+
+## 6.2.13 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh; các commit trong lúc kiểm do Leader tạo, có gom các tệp test của người kiểm. Không cài gói.
+- Mọi CSDL, kho tệp, thư mục sao lưu, bản dựng, máy đợt 5 để diễn tập, kịch bản trình duyệt đều nằm trong thư mục tạm ngoài kho và đã xóa. Thư mục `du-lieu`, `sao-luu`, `dist` của kho: không ghi gì vào (số đo ở 6.2.10).
+- Cổng 3104 và tiến trình của các agent khác: không đụng. Máy chủ thử của người kiểm chạy ở cổng 3110 và đã tắt đúng tiến trình mình bật.
+- Ra ngoài mạng: chỉ `npm audit`.
+- Mật khẩu của các lượt thử sinh ngẫu nhiên, chỉ nằm trong tệp nháp ngoài kho (đã xóa); không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị và tài khoản mẫu.
+- Mã băm SHA-256 (12 ký tự đầu) của danh sách `sha256sum` xếp theo tên, ở commit `31568df`: cây `src` (283 tệp): `4af637205dcc`; mã phía máy chủ (140 tệp, cùng phạm vi như 6.1.19): `5dc226b6c541`. Các tệp đổi từ phần 1 và các tài liệu đã đọc:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/styles/dot-6.css` | 153 | `c17a7304428b` |
+| `src/components/ui/khung-trang.tsx` | 232 | `ada921cbf268` |
+| `src/components/ui/tong-hop.tsx` | 788 | `85cfc0582098` |
+| `src/services/sao-luu-service.ts` | 881 | `57eb6edaef55` |
+| `src/services/phuc-hoi-service.ts` | 390 | `453a461cd0bb` |
+| `src/models/duong-dan.ts` | 112 | `2f7bf5af6777` |
+| `src/models/env.ts` | 120 | `58bc54f2e185` |
+| `src/models/schemas/quan-tri-danh-muc.ts` | 80 | `339d961ccc22` |
+| `scripts/cai-dat.ts` | 26 | `0b0b4f1678d8` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | 508 | `94d126b97c00` |
+| `docs/HUONG-DAN-DUNG-THU-DOT-6.md` | 313 | `deb0db19aabe` |
+| `docs/HUONG-DAN-CAI-DAT.md` | 418 | `7cdb211bebeb` |
+| `docs/huong-dan/don-vi.md` | 191 | `ff0fc818d16c` |
+| `docs/huong-dan/phong-2.md` | 180 | `b60ba73efb32` |
+| `docs/huong-dan/lanh-dao.md` | 73 | `bd3871b5f20f` |
+| `docs/huong-dan/quan-tri.md` | 244 | `72c4c320026e` |
+| `docs/huong-dan/sao-luu-phuc-hoi.md` | 211 | `27aab6c5be53` |
+| `GIAO-DIEN.md` | 1116 | `b5cf3d9a628d` |
+| `ARCHITECTURE.md` | 2462 | `02868f2e5fc0` |
+
+---
+
+# HỒ SƠ ĐỢT 6, PHẦN 1 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 6 phần 1 và, sau nó, toàn bộ hồ sơ đợt 5, đợt 4, đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần 2 của đợt 6. Các số và dòng trạng thái trong phần này là của thời điểm đó: dòng `FAILED` ngay dưới đây là tình trạng lúc xong phần 1, khi hai phát hiện D8-01, D8-02 chưa sửa và phần 2 chưa kiểm; kết luận hiện hành của đợt 6 là dòng đầu tệp.
+
 Trạng thái: `FAILED` (đợt 6 đang kiểm, chưa có kết luận cuối: phần 1, gồm dịch vụ, 20 tuyến API mới, lệnh sao lưu, phục hồi và cập nhật, đã kiểm xong ở commit `5f23524` và còn 2 phát hiện mức Thấp chưa sửa, D8-01 và D8-02; không có phát hiện mức Trung bình, Cao hay Nghiêm trọng; phần 2, gồm các trang, bộ hiển thị hướng dẫn, năm bản hướng dẫn và bài dùng thử, chưa kiểm). Đợt 5: `PASSED` ở commit `484d139`.
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 6 (quản trị danh mục, ngưỡng, sửa đơn vị, sao lưu và phục hồi), phần 1: dịch vụ, API, lệnh sao lưu, phục hồi, cập nhật
