@@ -19,7 +19,7 @@
    - KhoiViecKhongConApDung(dong[{id, ma, ten, lyDo, xem?}]): khối thu gọn chỉ đọc; DaiChiXemViec(): dải báo của trang một việc.
    - ThongBaoTuChoiDonVi(): câu từ chối khi đơn vị đã có báo cáo đã gửi hoặc đã xác nhận. */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ghepLop } from "./ghep-lop";
 import { Nut } from "./nut";
 import { HopChon, OChon, OChu, OVietTiep } from "./bieu-mau";
@@ -106,9 +106,29 @@ export function BangDanhMuc({ tieu, cot, dong, rong = "Chưa có dòng nào." }:
 }
 
 /* Khối thu gọn của một nhóm việc: tiêu đề có mã nhóm, tên và số việc. */
-export function KhoiNhomDanhMuc({ ma, ten, soViec, mo = false, children }: { ma: string; ten: string; soViec: number; mo?: boolean; children: ReactNode }) {
+/* Neo là nhom-<ma> (đợt 6 lượt 2): liên kết tới nhóm tự mở khối và không bị thanh đầu trang che (dot-6.css). */
+export function KhoiNhomDanhMuc({
+  ma,
+  ten,
+  soViec,
+  mo = false,
+  children,
+  id,
+}: {
+  ma: string;
+  ten: string;
+  soViec: number;
+  mo?: boolean;
+  children: ReactNode;
+  id?: string;
+}) {
+  const idNhom = id ?? `nhom-${ma}`;
+  const goc = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (window.location.hash.slice(1) === idNhom && goc.current) goc.current.open = true;
+  }, [idNhom]);
   return (
-    <details className="nhom-danh-muc" open={mo}>
+    <details className="nhom-danh-muc" id={idNhom} ref={goc} open={mo}>
       <summary>
         <span className="nhom-danh-muc__ma">{ma}</span>
         <span className="nhom-danh-muc__ten">{ten}</span>
@@ -216,7 +236,7 @@ export interface BieuViecQuanTriProps {
 export function BieuViecQuanTri({ gia, loi = {}, kyChon, onDoi, laThem, thoiHanGhi }: BieuViecQuanTriProps) {
   return (
     <fieldset className="bieu-quan-tri">
-      <legend>{laThem ? "Thêm việc" : "Sửa việc"}</legend>
+      <legend className="sr-only">{laThem ? "Thêm việc" : "Sửa việc"}</legend>
       <OVietTiep
         nhan="Nội dung việc"
         toiDa={1000}
@@ -234,7 +254,7 @@ export function BieuViecQuanTri({ gia, loi = {}, kyChon, onDoi, laThem, thoiHanG
       />
       <ONgay
         nhan="Thời hạn"
-        goiY="Có thể để trống với việc lặp lại không có hạn."
+        goiY="Ghi ngày dạng dd/mm/yyyy. Có thể để trống với việc lặp lại không có hạn."
         value={gia.thoiHan}
         loi={loi.thoiHan}
         onChange={(e) => onDoi("thoiHan", e.target.value)}
@@ -330,7 +350,7 @@ export function BieuOSoLieuQuanTri({
   const khoaDVT = laTien ? LY_KHOA_TIEN : khoaDonViTinh;
   return (
     <fieldset className="bieu-quan-tri">
-      <legend>{laThem ? "Thêm ô số liệu" : "Sửa ô số liệu"}</legend>
+      <legend className="sr-only">{laThem ? "Thêm ô số liệu" : "Sửa ô số liệu"}</legend>
       <OChu
         nhan="Mã ô"
         goiY={khoaMaKieuBieu ?? (maGoiY ? `Mẫu: một chữ cái hoặc hơn, rồi một đến hai chữ số. Gợi ý: ${maGoiY}.` : "Mẫu: một chữ cái hoặc hơn, rồi một đến hai chữ số.")}
@@ -403,6 +423,8 @@ export function BieuOSoLieuQuanTri({
 /* ---------- Ngưỡng cảnh báo ---------- */
 
 export interface NguongMuc {
+  /* Nhóm có tên, ví dụ "Số cao bất thường" hoặc "Tăng giảm so với quý trước"; các ngưỡng cùng nhóm đứng liền nhau. */
+  nhom?: string;
   ma: string;
   nhan: string;
   giaiThich: string;
@@ -416,28 +438,50 @@ export function BieuNguongCanhBao({
   nguong,
   onDoi,
   onVeMacDinh,
+  nutLuu,
 }: {
   nguong: NguongMuc[];
   onDoi: (ma: string, gia: string) => void;
   onVeMacDinh: () => void;
+  /* Nút "Lưu ngưỡng" của frontend: đặt cùng hàng với "Về mặc định". */
+  nutLuu?: ReactNode;
 }) {
+  const nhoms: { ten: string; ds: NguongMuc[] }[] = [];
+  for (const n of nguong) {
+    const ten = n.nhom ?? "";
+    const g = nhoms.find((x) => x.ten === ten);
+    if (g) g.ds.push(n);
+    else nhoms.push({ ten, ds: [n] });
+  }
+  const oNguong = (n: NguongMuc) => (
+    <OChu
+      key={n.ma}
+      nhan={n.nhan}
+      goiY={`${n.giaiThich} Cho phép: ${n.khoang}. Mặc định: ${n.macDinh}.`}
+      inputMode="numeric"
+      value={n.gia}
+      loi={n.loi}
+      onChange={(e) => onDoi(n.ma, e.target.value)}
+    />
+  );
   return (
-    <section className="khoi nguong" aria-labelledby="nguong-tieu">
-      <h2 id="nguong-tieu">Ngưỡng cảnh báo</h2>
+    <section className="khoi nguong" aria-label="Các ngưỡng cảnh báo">
       <p className="nguong__ghi">Cảnh báo tính lại theo ngưỡng mới mỗi lần mở trang.</p>
-      {nguong.map((n) => (
-        <OChu
-          key={n.ma}
-          nhan={n.nhan}
-          goiY={`${n.giaiThich} Cho phép: ${n.khoang}. Mặc định: ${n.macDinh}.`}
-          inputMode="numeric"
-          value={n.gia}
-          loi={n.loi}
-          onChange={(e) => onDoi(n.ma, e.target.value)}
-        />
-      ))}
-      <div className="nhom-nut">
+      {nhoms.map((g) =>
+        g.ten ? (
+          <fieldset className="nguong__nhom" key={g.ten}>
+            <legend>{g.ten}</legend>
+            {g.ds.map(oNguong)}
+          </fieldset>
+        ) : (
+          <div className="nguong__nhom" key="khong-nhom">
+            {g.ds.map(oNguong)}
+          </div>
+        ),
+      )}
+      <div className="nhom-nut nguong__nut">
         <Nut onClick={onVeMacDinh}>Về mặc định</Nut>
+        {nutLuu}
       </div>
     </section>
   );
@@ -452,7 +496,15 @@ export interface BanSaoLuu {
   pdfThieu?: number;
 }
 
-export function DaiCanhBaoSaoLuu({ soNgay }: { soNgay: number }) {
+/* chuaCoBan: hệ thống chưa từng có bản nào (lanGanNhat rỗng); khác với "quá 2 ngày chưa có bản mới". */
+export function DaiCanhBaoSaoLuu({ soNgay = 2, chuaCoBan = false }: { soNgay?: number; chuaCoBan?: boolean }) {
+  if (chuaCoBan) {
+    return (
+      <ThongBao loai="canh" nhan="Chưa có bản">
+        Chưa có bản sao lưu nào. Vào Sao lưu để sao lưu ngay.
+      </ThongBao>
+    );
+  }
   return (
     <ThongBao loai="canh" nhan="Chưa sao lưu">
       Chưa có bản sao lưu nào trong {soNgay} ngày. Vào Sao lưu để sao lưu ngay.
@@ -466,17 +518,21 @@ export function TinhTrangSaoLuu({
   dangChay,
   onSaoLuuNgay,
   ban,
+  dai = true,
 }: {
+  /* dai: đặt false khi trang đã hiện dải cảnh báo ở đầu khu Quản trị (tránh hai dải cùng nội dung). */
+  dai?: boolean;
+  /* Rỗng (null) khi chưa có bản nào: dải "Chưa có bản" và dòng "Chưa có bản nào". */
   lanGanNhat: string | null;
+  /* Quá 2 ngày chưa có bản mới (khi đã có bản cũ). */
   canhBao: boolean;
   dangChay: boolean;
   onSaoLuuNgay: () => void;
   ban: BanSaoLuu[];
 }) {
   return (
-    <section className="khoi sao-luu" aria-labelledby="sao-luu-tieu">
-      <h2 id="sao-luu-tieu">Sao lưu</h2>
-      {canhBao && <DaiCanhBaoSaoLuu soNgay={2} />}
+    <section className="khoi sao-luu" aria-label="Tình trạng và các bản sao lưu">
+      {dai && (canhBao || lanGanNhat === null) && <DaiCanhBaoSaoLuu soNgay={2} chuaCoBan={lanGanNhat === null} />}
       <dl className="sao-luu__tinh-trang">
         <div>
           <dt>Bản gần nhất</dt>
@@ -528,8 +584,8 @@ export function TinhTrangSaoLuu({
 export function HuongDanTrang({ mucLuc, children }: { mucLuc: { id: string; nhan: string }[]; children: ReactNode }) {
   return (
     <div className="huong-dan">
-      <nav className="huong-dan__muc-luc" aria-label="Mục lục">
-        <p className="huong-dan__tieu-muc">Mục lục</p>
+      <details className="huong-dan__muc-luc">
+        <summary>Mục lục ({mucLuc.length} mục)</summary>
         <ol>
           {mucLuc.map((m) => (
             <li key={m.id}>
@@ -537,7 +593,7 @@ export function HuongDanTrang({ mucLuc, children }: { mucLuc: { id: string; nhan
             </li>
           ))}
         </ol>
-      </nav>
+      </details>
       <div className="huong-dan__noi">{children}</div>
     </div>
   );
@@ -610,7 +666,7 @@ export function BieuDonViQuanTri({
   const idNhom = "bieu-don-vi-nhom";
   return (
     <fieldset className="bieu-quan-tri">
-      <legend>Sửa đơn vị</legend>
+      <legend className="sr-only">Sửa đơn vị</legend>
       <OChu nhan="Tên đơn vị" maxLength={200} value={ten} loi={loi.ten} onChange={(e) => onDoiTen(e.target.value)} />
       <OChon
         nhan="Loại đơn vị"

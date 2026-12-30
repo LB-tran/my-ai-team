@@ -28,12 +28,12 @@ interface O {
 const { cao, tangGiam } = GIOI_HAN_NGUONG;
 /** `ma` trùng đường dẫn lỗi của máy chủ. */
 const CAC_O: O[] = [
-  { ma: 'cao.boiSo', nhan: 'Gấp bao nhiêu lần mức giữa', giaiThich: 'Số của đơn vị lớn hơn chừng này lần mức giữa thì bị đánh dấu cao bất thường.', gioiHan: cao.boiSo, doc: (n) => n.cao.boiSo },
-  { ma: 'cao.tyTrong', nhan: 'Chiếm bao nhiêu phần trăm tổng', giaiThich: 'Một đơn vị chiếm từ mức này trong tổng thì được xét.', gioiHan: { tu: cao.tyTrong.tu * 100, den: cao.tyTrong.den * 100 }, doc: (n) => Math.round(n.cao.tyTrong * 100) },
-  { ma: 'cao.soDonViToiThieu', nhan: 'Ít nhất bao nhiêu đơn vị có số liệu', giaiThich: 'Ít đơn vị hơn thì chưa xét.', gioiHan: cao.soDonViToiThieu, doc: (n) => n.cao.soDonViToiThieu },
-  { ma: 'cao.giaTriToiThieu', nhan: 'Số từ bao nhiêu trở lên mới xét', giaiThich: 'Số nhỏ hơn không bị đánh dấu.', gioiHan: cao.giaTriToiThieu, doc: (n) => n.cao.giaTriToiThieu },
-  { ma: 'tangGiam.boiSo', nhan: 'Tăng giảm gấp bao nhiêu lần so với quý trước', giaiThich: 'Thay đổi từ mức này thì được đánh dấu.', gioiHan: tangGiam.boiSo, doc: (n) => n.tangGiam.boiSo },
-  { ma: 'tangGiam.giaTriToiThieu', nhan: 'Số từ bao nhiêu trở lên mới xét tăng giảm', giaiThich: 'Số nhỏ hơn không xét tăng giảm.', gioiHan: tangGiam.giaTriToiThieu, doc: (n) => n.tangGiam.giaTriToiThieu },
+  { ma: 'cao.boiSo', nhan: 'Gấp bao nhiêu lần mức giữa', giaiThich: 'Số của đơn vị gấp từ chừng này lần mức giữa của các đơn vị cùng loại trở lên thì bị đánh dấu cao bất thường.', gioiHan: cao.boiSo, doc: (n) => n.cao.boiSo },
+  { ma: 'cao.tyTrong', nhan: 'Chiếm bao nhiêu phần trăm tổng', giaiThich: 'Số của đơn vị chiếm từ chừng này phần trăm tổng của các đơn vị cùng loại thì bị đánh dấu cao bất thường.', gioiHan: { tu: cao.tyTrong.tu * 100, den: cao.tyTrong.den * 100 }, doc: (n) => Math.round(n.cao.tyTrong * 100) },
+  { ma: 'cao.soDonViToiThieu', nhan: 'Ít nhất bao nhiêu đơn vị có số liệu', giaiThich: 'Có ít đơn vị có số liệu hơn mức này thì chưa xét cao bất thường.', gioiHan: cao.soDonViToiThieu, doc: (n) => n.cao.soDonViToiThieu },
+  { ma: 'cao.giaTriToiThieu', nhan: 'Số từ bao nhiêu trở lên mới xét', giaiThich: 'Số nhỏ hơn mức này không bị đánh dấu cao bất thường. Ô tiền tính bằng triệu đồng.', gioiHan: cao.giaTriToiThieu, doc: (n) => n.cao.giaTriToiThieu },
+  { ma: 'tangGiam.boiSo', nhan: 'Tăng giảm gấp bao nhiêu lần so với quý trước', giaiThich: 'Số quý này gấp từ chừng này lần số quý trước trở lên, hoặc giảm còn từ một phần chừng này trở xuống (kể cả về 0), thì bị đánh dấu. Quý trước bằng 0 thì không xét.', gioiHan: tangGiam.boiSo, doc: (n) => n.tangGiam.boiSo },
+  { ma: 'tangGiam.giaTriToiThieu', nhan: 'Số từ bao nhiêu trở lên mới xét tăng giảm', giaiThich: 'Cả hai quý đều nhỏ hơn mức này thì không xét tăng giảm. Ô tiền tính bằng triệu đồng.', gioiHan: tangGiam.giaTriToiThieu, doc: (n) => n.tangGiam.giaTriToiThieu },
 ];
 
 const sangChu = (n: NguongCanhBao): Record<string, string> => Object.fromEntries(CAC_O.map((o) => [o.ma, String(o.doc(n))]));
@@ -110,6 +110,7 @@ function Bieu({ d }: { d: NguongQuanTri }) {
       <BieuNguongCanhBao
         nguong={CAC_O.map((o) => ({
           ma: o.ma,
+          nhom: o.ma.startsWith('cao.') ? 'Số cao bất thường' : 'Tăng giảm so với quý trước',
           nhan: o.nhan,
           giaiThich: o.giaiThich,
           khoang: `${hienSo(o.gioiHan.tu)} đến ${hienSo(o.gioiHan.den)}`,
@@ -122,10 +123,12 @@ function Bieu({ d }: { d: NguongQuanTri }) {
           setThongBao(null);
         }}
         onVeMacDinh={() => setHoi(true)}
+        nutLuu={
+          <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={luu}>
+            Lưu ngưỡng
+          </Nut>
+        }
       />
-      <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={luu}>
-        Lưu ngưỡng
-      </Nut>
       {thongBao && (
         <div ref={oXong} tabIndex={-1}>
           <ThongBao loai="dat">{thongBao}</ThongBao>

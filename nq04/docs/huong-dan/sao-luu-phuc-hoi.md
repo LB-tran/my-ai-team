@@ -21,7 +21,7 @@ Hệ thống tự sao lưu mỗi ngày lúc 1 giờ sáng. Tự sao lưu chạy 
 
 - Mỗi lần giữ lại 30 bản cơ sở dữ liệu gần nhất. Bản cũ hơn bị xóa. Tệp PDF không bị xóa theo số bản.
 - Nếu một lượt lỗi, hệ thống thử lại sau 30 phút, tối đa 3 lần trong một ngày.
-- Nếu quá 2 ngày không có bản nào, trang Quản trị hiện cảnh báo "Chưa có bản sao lưu nào trong 2 ngày. Vào Sao lưu để sao lưu ngay."
+- Nếu quá 2 ngày không có bản nào, trang Quản trị hiện cảnh báo chưa sao lưu. Khi chưa từng có bản nào, trang ghi "Chưa có bản sao lưu nào" và nhắc vào mục Sao lưu để sao lưu ngay.
 
 Muốn tắt tự sao lưu, mở tệp `.env` bằng Notepad, tìm dòng `SAO_LUU_TU_DONG_GIO`, và để trống sau dấu bằng, như sau:
 
@@ -45,7 +45,7 @@ Bấm "Sao lưu ngay" để chụp một bản mới. Trong lúc chạy, trang h
 - Khi chưa tạo được: "Chưa tạo được bản mới. Thử lại sau ít phút."
 - Khi lượt trước lỗi: "Lượt sao lưu lúc ... không thành công." kèm lý do.
 
-Nếu bấm "Sao lưu ngay" quá nhiều lần trong một giờ, hệ thống từ chối. Chờ một lúc rồi bấm lại.
+Nếu bấm "Sao lưu ngay" quá nhiều lần trong một giờ, hệ thống từ chối với dòng "Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau." Chờ một lúc rồi bấm lại.
 
 Trang Sao lưu không tải, không xóa và không phục hồi bản sao lưu. Việc phục hồi chỉ làm trên máy chủ, theo mục "Phục hồi từng bước" bên dưới.
 
@@ -167,6 +167,7 @@ Có thể tạm thời không còn tệp `nq04.db`. Đây không phải mất d�
 | Không gõ đúng PHUC HOI. Không thay đổi gì. | Cụm từ xác nhận sai. | Chạy lại và gõ đúng PHUC HOI. |
 | Đã hủy. Không thay đổi gì. | Bạn đã hủy. | Không cần làm gì. |
 | Chưa có bản sao lưu nào trong thư mục sao lưu. Không thay đổi gì. | Thư mục sao lưu trống, hoặc đặt sai đường dẫn. | Kiểm tra dòng THU_MUC_SAO_LUU trong `.env`. |
+| Đang có một lượt sao lưu hoặc phục hồi khác chạy. Chờ xong rồi thử lại. | Một lượt khác đang chạy, trên trang hoặc trên máy chủ. | Chờ vài phút rồi bấm lại. |
 | Hệ thống đang chạy nên chưa phục hồi được. Đóng cửa sổ chay.bat rồi chạy lại. | Hệ thống vẫn đang mở. | Đóng chay.bat. Nếu vẫn thấy câu này, khởi động lại máy rồi làm lại. |
 | Cổng ... đang có chương trình chạy, có thể là hệ thống này. Đóng cửa sổ chay.bat rồi chạy lại. | Có chương trình khác đang dùng cổng của hệ thống. | Đóng chay.bat. Nếu không phải hệ thống của mình, báo người hỗ trợ. |
 | Tên bản sao lưu chưa đúng. Chỉ nhận tên có trong danh sách. | Tên gõ vào không có trong danh sách bản sao lưu. | Chạy lại phuc-hoi.bat, chọn bản theo số thứ tự. |

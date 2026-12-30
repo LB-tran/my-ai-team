@@ -117,18 +117,18 @@ const G = '/api/quan-tri';
 export const dsViec = async (k: Khach): Promise<DanhMucQuanTri> => data(await k.get(`${G}/nhiem-vu`));
 export const dsO = async (k: Khach): Promise<BieuSoLieuQuanTri> => data(await k.get(`${G}/chi-tieu`));
 export const goiThemViec = (k: Khach, than: unknown): Promise<Response> => k.post(`${G}/nhiem-vu`, than);
-export const goiSuaViec = (k: Khach, id: number, than: unknown): Promise<Response> => k.put(`${G}/nhiem-vu/${id}`, than);
+export const goiSuaViec = (k: Khach, id: number, than: unknown): Promise<Response> => k.goi('PUT', `${G}/nhiem-vu/${id}`, { body: than });
 export const goiAnViec = (k: Khach, id: number, phienBan: number): Promise<Response> => k.post(`${G}/nhiem-vu/${id}/an`, { phienBan });
 export const goiHienViec = (k: Khach, id: number, phienBan: number): Promise<Response> => k.post(`${G}/nhiem-vu/${id}/hien`, { phienBan });
 export const goiThemO = (k: Khach, than: unknown): Promise<Response> => k.post(`${G}/chi-tieu`, than);
-export const goiSuaO = (k: Khach, id: number, than: unknown): Promise<Response> => k.put(`${G}/chi-tieu/${id}`, than);
+export const goiSuaO = (k: Khach, id: number, than: unknown): Promise<Response> => k.goi('PUT', `${G}/chi-tieu/${id}`, { body: than });
 export const goiAnO = (k: Khach, id: number, phienBan: number): Promise<Response> => k.post(`${G}/chi-tieu/${id}/an`, { phienBan });
 export const goiHienO = (k: Khach, id: number, phienBan: number): Promise<Response> => k.post(`${G}/chi-tieu/${id}/hien`, { phienBan });
 export const docNguong = async (k: Khach): Promise<NguongQuanTri> => data(await k.get(`${G}/nguong`));
-export const goiSuaNguong = (k: Khach, than: unknown): Promise<Response> => k.put(`${G}/nguong`, than);
+export const goiSuaNguong = (k: Khach, than: unknown): Promise<Response> => k.goi('PUT', `${G}/nguong`, { body: than });
 export const docDonViSua = async (k: Khach, id: number): Promise<DonViDeSua> => data(await k.get(`${G}/don-vi/${id}`));
 export const goiXemTruocDonVi = (k: Khach, id: number, than: unknown): Promise<Response> => k.post(`${G}/don-vi/${id}/xem-truoc-sua`, than);
-export const goiSuaDonVi = (k: Khach, id: number, than: unknown): Promise<Response> => k.put(`${G}/don-vi/${id}`, than);
+export const goiSuaDonVi = (k: Khach, id: number, than: unknown): Promise<Response> => k.goi('PUT', `${G}/don-vi/${id}`, { body: than });
 
 /** Thêm một việc qua API, đòi 201. `nhom`: mã nhóm ("CHUNG", "HDND"...). */
 export async function themViec(bo: BoThu, k: Khach, nhom: string, them: Partial<ThanViec> & Record<string, unknown> = {}): Promise<NhiemVuQuanTri> {
@@ -202,21 +202,8 @@ export function chupCsdl(tep: string, tru: readonly string[] = []): Record<strin
     db.close();
   }
 }
-/** Như chupCsdl nhưng qua kết nối đang mở của bộ thử (thấy cả phần còn nằm trong WAL). */
-export async function chupBo(bo: BoThu, tru: readonly string[] = []): Promise<Record<string, unknown[]>> {
-  const bang = (
-    await bo.db.$queryRawUnsafe<{ name: string }[]>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-  )
-    .map((b) => b.name)
-    .filter((b) => !tru.includes(b));
-  const ra: Record<string, unknown[]> = {};
-  for (const b of bang) {
-    ra[b] = (await bo.db.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${b}" ORDER BY rowid`)).map((d) =>
-      Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'bigint' ? `${v}n` : v instanceof Uint8Array ? `hex:${Buffer.from(v).toString('hex')}` : v instanceof Date ? v.toISOString() : v])),
-    );
-  }
-  return ra;
-}
+/** Mọi bảng của CSDL của bộ thử, đọc qua một kết nối riêng chỉ đọc (thấy cả phần còn nằm trong WAL). */
+export const chupBo = (bo: BoThu, tru: readonly string[] = []): Promise<Record<string, unknown[]>> => Promise.resolve(chupCsdl(bo.csdl.tep, tru));
 
 export const bam = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
 

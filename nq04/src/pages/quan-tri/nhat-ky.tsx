@@ -140,7 +140,7 @@ export function NhatKyPage() {
                   { khoa: 'ten', tieu: 'Tên đăng nhập', hienThi: (d) => d.tenDangNhap ?? '–' },
                   { khoa: 'quyen', tieu: 'Quyền', hienThi: (d) => (d.quyen ? TEN_QUYEN[d.quyen] : '–') },
                   { khoa: 'hd', tieu: 'Hành động', hienThi: (d) => d.hanhDongTen },
-                  { khoa: 'dt', tieu: 'Đối tượng', hienThi: (d) => chuDoiTuong(d.doiTuong) },
+                  { khoa: 'dt', tieu: 'Đối tượng', hienThi: (d) => chuDoiTuong(d.doiTuong, d.chiTiet) },
                   { khoa: 'ct', tieu: 'Chi tiết', hienThi: (d) => <ChiTietNhatKy chiTiet={d.chiTiet} /> },
                   { khoa: 'ip', tieu: 'Địa chỉ mạng', hienThi: (d) => d.ip ?? '–' },
                 ]}

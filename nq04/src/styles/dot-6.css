@@ -97,3 +97,26 @@
 .bang-nhiem-vu__so { color: var(--chu-phu); font-weight: 400; }
 .bieu-quan-tri__nhom { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .bieu-quan-tri__nhom > legend { font: 600 16px/1.4 var(--sans); color: var(--chu); padding: 0 0 4px; }
+
+/* Lượt 2 (đợt 6, bổ sung): danh sách có dấu và số; mục lục thu gọn, hai cột từ 768px; nhóm ngưỡng; chỉ đọc cho legend. */
+.huong-dan__noi ul { display: block; list-style: disc outside; }
+.huong-dan__noi ol { display: block; list-style: decimal outside; }
+.huong-dan__noi li { display: list-item; margin: 0 0 6px; }
+.huong-dan__noi ul ul { list-style: circle outside; }
+.huong-dan__muc-luc { padding: 0; }
+.huong-dan__muc-luc > summary { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; list-style: none; cursor: pointer; font: 600 16px/1.4 var(--sans); color: var(--chu); }
+.huong-dan__muc-luc > summary::-webkit-details-marker { display: none; }
+.huong-dan__muc-luc > summary:focus-visible { outline: 3px solid var(--nhan); outline-offset: 2px; }
+.huong-dan__muc-luc > ol { padding: 0 12px 12px 32px; }
+@media (min-width: 768px) {
+  .huong-dan__muc-luc > ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+}
+.nguong__nhom { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.nguong__nhom > legend { font: 700 18px/1.35 var(--sans); color: var(--chu); padding: 0 0 4px; }
+.nguong__nut { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+/* Mục lục: thu gọn trên điện thoại; từ 768px hiện luôn (khối thu gọn in như đang mở ở trình duyệt hỗ trợ ::details-content). */
+@media (min-width: 768px) {
+  .huong-dan__muc-luc::details-content { content-visibility: visible; display: block; }
+}
+.nguong__nut { flex-wrap: nowrap; }
+.nguong__nut > .nut, .nguong__nut > button, .nguong__nut > a { flex: 1 1 0; min-width: 0; white-space: normal; }

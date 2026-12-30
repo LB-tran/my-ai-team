@@ -1025,7 +1025,7 @@ export const BANG: DongBang[] = [
     kyVong: [401, 403, 403, 403, 200],
     goi: async (k, nc, _tuLam, vaiTro) => {
       const v = await viecDeGhi(nc, vaiTro);
-      return k.put(`/api/quan-tri/nhiem-vu/${v.id}`, { ...thanViecQuanTri({ canNop: 'Báo cáo mẫu đã sửa.' }), phienBan: v.phienBan });
+      return k.goi('PUT', `/api/quan-tri/nhiem-vu/${v.id}`, { body: { ...thanViecQuanTri({ canNop: 'Báo cáo mẫu đã sửa.' }), phienBan: v.phienBan } });
     },
   },
   {
@@ -1055,7 +1055,7 @@ export const BANG: DongBang[] = [
     kyVong: [401, 403, 403, 403, 200],
     goi: async (k, nc, _tuLam, vaiTro) => {
       const o = await oDeGhi(nc, vaiTro);
-      return k.put(`/api/quan-tri/chi-tieu/${o.id}`, { ...thanOQuanTri(), phienBan: o.phienBan });
+      return k.goi('PUT', `/api/quan-tri/chi-tieu/${o.id}`, { body: { ...thanOQuanTri(), phienBan: o.phienBan } });
     },
   },
   {
@@ -1082,7 +1082,7 @@ export const BANG: DongBang[] = [
       // Đổi thật một ngưỡng (10 thành 11 hoặc ngược lại), gửi kèm sáu giá trị đang có như trang vẫn làm.
       const dangCo = await nguongDangCo(nc);
       const giaTriToiThieu = dangCo.tangGiam.giaTriToiThieu === 10 ? 11 : 10;
-      return k.put('/api/quan-tri/nguong', { dangCo, nguong: { ...dangCo, tangGiam: { ...dangCo.tangGiam, giaTriToiThieu } } });
+      return k.goi('PUT', '/api/quan-tri/nguong', { body: { dangCo, nguong: { ...dangCo, tangGiam: { ...dangCo.tangGiam, giaTriToiThieu } } } });
     },
   },
   {
@@ -1110,7 +1110,7 @@ export const BANG: DongBang[] = [
       // Mỗi lần gọi sửa tên một đơn vị mới tinh: không đụng đơn vị mẫu A, B của các dòng khác.
       const dich = await mucTieuMoi(nc.bo);
       const { loai, mucViecRieng, bieuSoRieng, phienBan } = await nc.bo.dv.quanTriDonVi.doc(dich.donViId!, (await chuanBiDot6(nc)).quanTri);
-      return k.put(`/api/quan-tri/don-vi/${dich.donViId}`, { ten: `Xã Mẫu đã sửa ${soMoi()}`, loai, mucViecRieng, bieuSoRieng, phienBan });
+      return k.goi('PUT', `/api/quan-tri/don-vi/${dich.donViId}`, { body: { ten: `Xã Mẫu đã sửa ${soMoi()}`, loai, mucViecRieng, bieuSoRieng, phienBan } });
     },
   },
   { ten: 'GET /api/quan-tri/sao-luu', kyVong: [401, 403, 403, 403, 200], goi: async (k, nc) => (await chuanBiDot6(nc), k.get('/api/quan-tri/sao-luu')) },

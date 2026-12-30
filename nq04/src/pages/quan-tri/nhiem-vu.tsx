@@ -83,7 +83,7 @@ export function NhiemVuQuanTriPage() {
 
   return (
     <>
-      <TieuDeTrang tieu="Nhiệm vụ" />
+      <TieuDeTrang tieu="Nhiệm vụ" phu={sua ? undefined : 'Bấm vào một nhóm để xem việc, thêm việc, sửa hoặc ẩn việc của nhóm đó.'} />
       <ThanhQuanTri />
       {thongBao && (
         <div ref={oXong} tabIndex={-1}>
@@ -173,6 +173,9 @@ const O_CUA: Record<string, keyof GiaTriViec> = {
   tenRutGon: 'tenRutGon',
   hanNgay: 'thoiHan',
   canNop: 'canNop',
+  tuKyId: 'kyBatDau',
+  batBuocBanPdf: 'coPdf',
+  chiDanhDauMat: 'vanBanMat',
 };
 
 function BieuViec({

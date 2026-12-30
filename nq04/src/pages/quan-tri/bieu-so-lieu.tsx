@@ -183,8 +183,6 @@ function BieuO({
   function doi<K extends keyof GiaTriOSo>(truong: K, giaTri: GiaTriOSo[K]) {
     setGia((g) => {
       const moi = { ...g, [truong]: giaTri };
-      // Ô tiền luôn tính theo triệu đồng.
-      if (moi.kieu === 'TIEN') moi.donViTinh = DON_VI_TINH_TIEN;
       // Đổi biểu thì đổi mã gợi ý, nếu người dùng chưa gõ mã riêng.
       if (truong === 'bieu' && g.ma === (d.maKeTiep[g.bieu] ?? '')) moi.ma = d.maKeTiep[moi.bieu] ?? '';
       return moi;
@@ -196,7 +194,8 @@ function BieuO({
     const kq = kiemChiTieu({
       ma: gia.ma,
       ten: gia.ten,
-      donViTinh: gia.donViTinh,
+      // Ô tiền luôn tính theo triệu đồng (biểu cũng khóa ô ở chữ này).
+      donViTinh: gia.kieu === 'TIEN' ? DON_VI_TINH_TIEN : gia.donViTinh,
       kieu: gia.kieu,
       bieuSoRieng,
       canCu: gia.canCu,
@@ -248,10 +247,12 @@ function BieuO({
       <h2 ref={oDau} tabIndex={-1}>
         {o ? `Sửa ô ${o.ma}` : 'Thêm ô số liệu'}
       </h2>
-      {o?.laHeThong && <ThongBao loai="luu-y">{CAU_O_HE_THONG}</ThongBao>}
       <BieuOSoLieuQuanTri
         gia={gia}
-        loi={loi}
+        loi={{ ...loi, bieu: loi.bieuSoRieng, kyBatDau: loi.tuKyId }}
+        suaDuocMaKieuBieu={o?.suaDuocMaKieuBieu}
+        // Ô đã có số liệu thì biểu dùng câu lý do sẵn có.
+        lyDoKhoaMaKieuBieu={o?.laHeThong ? CAU_O_HE_THONG : undefined}
         kyChon={[
           ...(d.kyBatDau.macDinhId === null ? [{ id: '', nhan: 'Chọn kỳ' }] : []),
           ...d.kyBatDau.cacKy.map((k) => ({ id: String(k.id), nhan: k.ten })),
@@ -260,14 +261,6 @@ function BieuO({
         maGoiY={o ? undefined : (d.maKeTiep[gia.bieu] ?? undefined)}
         onDoi={doi}
       />
-      {/* Các ô chọn của biểu không hiện được lỗi ngay tại ô. */}
-      {Object.entries(loi)
-        .filter(([k]) => !['ma', 'ten', 'donViTinh', 'canCu', 'aiBao'].includes(k))
-        .map(([k, v]) => (
-          <ThongBao key={k} loai="loi">
-            {v}
-          </ThongBao>
-        ))}
       <LoiQuanTri loi={ghi.loi} />
       {o ? (
         <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={luu}>

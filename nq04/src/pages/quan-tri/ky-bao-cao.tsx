@@ -119,6 +119,10 @@ export function KyBaoCaoPage() {
     return `${tenKy(truoc)} chưa mở. Mở ${tenKyTrongCau(ky)} trước thì số tồn đầu quý ${SO_LA_MA[ky.quy - 1]} lấy từ quý gần nhất đã mở.`;
   }
 
+  /** Tiêu đề hộp là câu hỏi có tên kỳ, để không nhầm số liệu nền với kỳ quý. */
+  const cauHoi = (loai: Exclude<Hop['loai'], 'tao'>, ky: KyBaoCao): string =>
+    loai === 'sua-han' ? `Sửa hạn nộp kỳ ${tenKy(ky)}` : `${tieuHop[loai][0]} ${tenKy(ky)}?`;
+
   const tieuHop: Record<Hop['loai'], [string, string]> = {
     tao: ['Tạo kỳ quý', 'Tạo kỳ quý'],
     'sua-han': ['Sửa hạn nộp', 'Sửa hạn nộp'],
@@ -152,7 +156,7 @@ export function KyBaoCaoPage() {
               />
               <HopXacNhan
                 mo={hop !== null}
-                tieu={hop ? `${tieuHop[hop.loai][0]}${'ky' in hop ? `: ${tenKy(hop.ky)}` : ''}` : ''}
+                tieu={!hop ? '' : hop.loai === 'tao' ? tieuHop.tao[0] : cauHoi(hop.loai, hop.ky)}
                 nhanNutNguyHiem={hop ? tieuHop[hop.loai][1] : ''}
                 bienXacNhan={hop?.loai === 'khoa' ? 'nguy' : 'chinh'}
                 dangXuLy={ghi.dangGui}
@@ -183,11 +187,26 @@ export function KyBaoCaoPage() {
                 )}
                 {hop?.loai === 'mo' && (
                   <>
-                    <p>Đơn vị bắt đầu nhập và gửi báo cáo của kỳ này.</p>
+                    <p>Đơn vị bắt đầu nhập và gửi báo cáo của {tenKyTrongCau(hop.ky)}.</p>
                     {canh && <ThongBao loai="canh">{canh}</ThongBao>}
                   </>
                 )}
-                {hop?.loai === 'khoa' && <p>Kỳ đã khóa thì không ai sửa, gửi hay xác nhận được gì thuộc kỳ này.</p>}
+                {hop?.loai === 'khoa' && (
+                  <>
+                    <p>Khóa {tenKyTrongCau(hop.ky)} rồi thì không ai sửa, gửi hay xác nhận được gì thuộc kỳ này.</p>
+                    {hop.ky.loai === 'SO_LIEU_NEN' && (
+                      <ThongBao loai="canh">
+                        Đây là kỳ số liệu nền, không phải kỳ quý. Khóa kỳ này thì đơn vị không sửa được số liệu nền.
+                      </ThongBao>
+                    )}
+                  </>
+                )}
+                {hop?.loai === 'mo-lai' && (
+                  <p>
+                    Mở lại {tenKyTrongCau(hop.ky)} để sửa, gửi và xác nhận được trở lại.
+                    {hop.ky.loai === 'SO_LIEU_NEN' && ' Đây là kỳ số liệu nền, không phải kỳ quý.'}
+                  </p>
+                )}
                 {hop?.loai === 'mo-lai' && (
                   <OVietMuc12
                     nhan="Lý do mở lại (bắt buộc)"

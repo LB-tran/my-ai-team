@@ -49,6 +49,8 @@ const TEN_KHOA: Record<string, string> = {
   hanNopCu: 'Hạn nộp trước đó',
   soKyTraVe: 'Số kỳ trả về chưa mở',
   soMuc: 'Số mục',
+  soMucTaiSan: 'Số mục dự án, nhà đất đã xóa',
+  loaiTep: 'Loại tệp',
   maMuc: 'Mã mục',
   maMucKia: 'Mã mục kia',
   maDonViKia: 'Đơn vị của mục kia số',
@@ -109,6 +111,7 @@ const LY_DO: Record<string, string> = {
 
 const TEN_CHU_KY = { KHONG: 'Không lặp lại', MOI_QUY: 'Mỗi quý', MOI_NAM: 'Mỗi năm' };
 const TEN_KIEU = { DEM: 'Đếm', TIEN: 'Tiền' };
+const TEN_LOAI_TEP = { bao_cao: 'Báo cáo quý (Word)', nhiem_vu: 'Nhiệm vụ (Excel)', so_lieu: 'Số liệu (Excel)' };
 const TEN_KET_QUA = { ...TEN_KET_QUA_BAN, KHONG_THANH_CONG: 'Không thành công' };
 
 function tra(bang: Record<string, string>, chu: string): string {
@@ -136,6 +139,7 @@ function chuGiaTri(khoa: string, v: unknown): string {
   else if (khoa === 'gioChup') giaTri = dinhDangNgayGio(chu);
   else if (khoa === 'chuKy') giaTri = tra(TEN_CHU_KY, chu);
   else if (khoa === 'kieu') giaTri = tra(TEN_KIEU, chu);
+  else if (khoa === 'loaiTep') giaTri = tra(TEN_LOAI_TEP, chu);
   else if (khoa === 'ketQua') giaTri = tra(TEN_KET_QUA, chu);
   else if (khoa === 'loai') giaTri = tra(TEN_LOAI_DON_VI, chu);
   else if (khoa === 'bieuSoRieng') giaTri = tra(TEN_BIEU_SO_RIENG, chu);
@@ -153,7 +157,8 @@ function mucChiTiet(khoa: string, v: unknown): string {
 export function chuChiTiet(chiTiet: MucNhatKy['chiTiet']): string {
   return (
     Object.entries(chiTiet ?? {})
-      .filter(([k]) => k !== 'truoc' && k !== 'sau')
+      // Dòng thêm ô ghi mã hai lần (`maO` và `ma`): chỉ hiện một.
+      .filter(([k, v]) => k !== 'truoc' && k !== 'sau' && !(k === 'ma' && v === chiTiet?.maO))
       .map(([k, v]) => mucChiTiet(k, v))
       .join('; ') || '–'
   );
@@ -186,8 +191,23 @@ export function truongDoi(chiTiet: MucNhatKy['chiTiet']): TruongDoi[] {
     }));
 }
 
-export function chuDoiTuong(doiTuong: string | null): string {
+/** Chi tiết có mã (việc, ô) hoặc tên đơn vị thì dùng chữ đó thay cho số nội bộ. */
+function tenTheoChiTiet(doiTuong: string, chiTiet: MucNhatKy['chiTiet']): string | null {
+  const [loai] = doiTuong.split(':');
+  const chu = (khoa: string): string | null => {
+    const v = chiTiet?.[khoa];
+    return typeof v === 'string' && v !== '' ? v : null;
+  };
+  if (loai === 'nhiem_vu' || loai === 'viec') return chu('maViec') && `Việc ${chu('maViec')}`;
+  if (loai === 'chi_tieu') return chu('maO') && `Ô ${chu('maO')}`;
+  if (loai === 'don_vi') return chu('tenDonVi');
+  return null;
+}
+
+export function chuDoiTuong(doiTuong: string | null, chiTiet: MucNhatKy['chiTiet'] = null): string {
   if (!doiTuong) return '–';
+  const ten = tenTheoChiTiet(doiTuong, chiTiet);
+  if (ten) return ten;
   const so = /^(tai_khoan|don_vi):(\d+)$/.exec(doiTuong);
   if (so) return `${so[1] === 'tai_khoan' ? 'Tài khoản' : 'Đơn vị'} số ${so[2]}`;
   if (doiTuong === 'cau_hinh:nguong') return 'Ngưỡng cảnh báo';

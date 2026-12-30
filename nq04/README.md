@@ -2,7 +2,27 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 5** (tổng quan, số liệu tổng hợp, bảng từng đơn vị, xuất báo cáo).
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 6** (đang làm, chưa kiểm toán). Trạng thái kiểm toán: xem dòng đầu tệp `AUDIT.md`.
+
+## Đợt 6 có gì
+
+- Trang **Quản trị**: tài khoản (cấp tài khoản cho Ban, khóa, mở khóa, đặt lại mật khẩu, cấp lại mật khẩu hàng loạt), nhập danh sách đơn vị từ Excel có xem trước, kỳ báo cáo (tạo kỳ, sửa hạn nộp, mở, khóa, mở lại kỳ có lý do).
+- Trang **Nhiệm vụ** (danh mục): thêm việc vào một trong 14 nhóm, sửa, ẩn và hiện lại việc; xem trước ảnh hưởng trước khi lưu. Ẩn không xóa, các quý đã kết thúc giữ nguyên.
+- Trang **Biểu số liệu**: thêm ô số liệu từ một kỳ, sửa ô, ẩn ô thường. Tám ô dùng trong công thức không ẩn được.
+- Trang **Ngưỡng cảnh báo**: sáu ngưỡng cho cảnh báo số cao bất thường và tăng giảm so với quý trước, có khoảng cho phép và mặc định.
+- **Sửa đơn vị** (từ Hồ sơ đơn vị): tên, loại, mục việc riêng, biểu số riêng; xem trước ảnh hưởng.
+- **Sao lưu và phục hồi**: sao lưu tự động mỗi ngày, nút "Sao lưu ngay", lệnh `sao-luu.bat` và `phuc-hoi.bat` trên máy chủ. Phục hồi giữ nguyên dữ liệu cũ bên cạnh.
+- **Nhật ký** xem được thay đổi trước và sau của các mục sửa danh mục.
+- **Dữ liệu mẫu**: xóa toàn bộ dữ liệu mẫu trước khi dùng thật.
+- Trang **Hướng dẫn** trong hệ thống, hiện đúng bản hướng dẫn của quyền đang đăng nhập.
+- Cập nhật từ đợt 5 tự sao lưu trước khi đổi cơ sở dữ liệu.
+
+## Đợt 6 chưa có gì
+
+- Phục hồi qua trang web: chỉ làm trên máy chủ, bằng `phuc-hoi.bat`.
+- Xóa đơn vị, thêm hay đổi tên nhóm việc, đổi mã việc hay mã ô đã có số liệu.
+- Ảnh chụp màn hình trong hướng dẫn sử dụng.
+- Mẫu thể thức chính thức của Ban cho bản Word (bản hiện tại vẫn là dự thảo).
 
 ## Đợt 5 có gì
 
@@ -18,7 +38,6 @@ Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 5** (
 
 Các phần này sẽ làm ở các đợt sau:
 
-- Quản trị danh mục từ giao diện, chỉnh ngưỡng cảnh báo, sao lưu và phục hồi tự động, hướng dẫn sử dụng (đợt 6).
 - Mẫu thể thức của Ban cho bản Word (bản hiện tại là dự thảo, có chữ DỰ THẢO).
 - Chạy chính thức: cần ý kiến của bộ phận công nghệ thông tin Tỉnh ủy trước khi đưa vào dùng chính thức.
 
@@ -57,11 +76,13 @@ Nhật ký các thao tác quan trọng. Phần mềm không có chức năng xó
 Các tài liệu nằm trong thư mục `docs`:
 
 - [Hướng dẫn cài đặt và chạy hệ thống](docs/HUONG-DAN-CAI-DAT.md): dành cho người cài và người quản trị. Có cách sao lưu và cách dùng bản thử.
-- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 4 lên bản đợt 5, từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
+- [Hướng dẫn cập nhật phần mềm](docs/HUONG-DAN-CAP-NHAT.md): cập nhật từ bản đợt 5 lên bản đợt 6, từ bản đợt 4 lên bản đợt 5, từ bản đợt 3 lên bản đợt 4, từ bản đợt 2 lên bản đợt 3, và từ bản đợt 1 lên bản đợt 2. Cập nhật mà không mất dữ liệu thật, và cách quay về bản cũ.
 - [Hướng dẫn tự thử bản dùng thử, đợt 1](docs/HUONG-DAN-DUNG-THU-DOT-1.md): bảng kiểm các điều kiện nghiệm thu của đợt 1.
 - [Hướng dẫn tự thử bản dùng thử, đợt 2](docs/HUONG-DAN-DUNG-THU-DOT-2.md): mười ba bài thử với dữ liệu mẫu, có bảng ghi kết quả. Đã đổi sang ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 3: báo cáo quý](docs/HUONG-DAN-DUNG-THU-DOT-3.md): mười bốn bài thử về báo cáo quý, dùng ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 4: dự án, nhà đất](docs/HUONG-DAN-DUNG-THU-DOT-4.md): mười bài thử về danh mục dự án, nhà đất, dùng ngày giả lập 15/07/2027.
+- [Hướng dẫn sử dụng theo từng quyền](docs/huong-dan/): năm bản cho Đơn vị (`don-vi.md`), Thẩm định Phòng 2 (`phong-2.md`), Lãnh đạo (`lanh-dao.md`), Quản trị (`quan-tri.md`), và sao lưu, phục hồi (`sao-luu-phuc-hoi.md`). Trang **Hướng dẫn** trong hệ thống hiện đúng bản của quyền đang đăng nhập.
+- [Hướng dẫn tự thử bản dùng thử, đợt 6: ô và việc mới, sửa đơn vị, ngưỡng, sao lưu và phục hồi](docs/HUONG-DAN-DUNG-THU-DOT-6.md): mười hai bài thử, dùng ngày giả lập 15/07/2027.
 - [Hướng dẫn tự thử bản dùng thử, đợt 5: số liệu tổng hợp](docs/HUONG-DAN-DUNG-THU-DOT-5.md): mười bài thử về tổng quan, số liệu, bảng từng đơn vị, hồ sơ Ban, xuất Excel và Word, quyền truy cập, dùng ngày giả lập 15/07/2027.
 
 ## Các tệp chạy trên Windows
@@ -72,6 +93,8 @@ Các tài liệu nằm trong thư mục `docs`:
 | `chay.bat` | Mở hệ thống để dùng |
 | `nap-du-lieu-mau.bat` | Nạp dữ liệu mẫu, chỉ dùng ở bản thử |
 | `dat-lai-quan-tri.bat` | Đặt lại mật khẩu tài khoản quản trị khi quên mật khẩu |
+| `sao-luu.bat` | Sao lưu dữ liệu bằng tay trên máy chủ; có thể chạy khi hệ thống đang mở |
+| `phuc-hoi.bat` | Phục hồi dữ liệu từ một bản sao lưu. Phải đóng `chay.bat` trước |
 
 ## Ai phụ trách
 

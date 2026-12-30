@@ -21,6 +21,7 @@ import {
   ThanhMucCon,
   TieuDeTrang,
   ThongBao,
+  Nut,
   type GiaTriViec,
   type GiaTriOSo,
   type NguongMuc,
@@ -32,11 +33,11 @@ const KY = [
 ];
 
 const NGUONG_MAC_DINH: NguongMuc[] = [
-  { ma: "gap", nhan: "Gấp bao nhiêu lần mức giữa", giaiThich: "Số đơn vị vượt mức này thì bị đánh dấu cao bất thường.", khoang: "2 đến 100", macDinh: "10", gia: "10" },
+  { nhom: "Số cao bất thường", ma: "gap", nhan: "Gấp bao nhiêu lần mức giữa", giaiThich: "Số đơn vị vượt mức này thì bị đánh dấu cao bất thường.", khoang: "2 đến 100", macDinh: "10", gia: "10" },
   { ma: "phan-tram", nhan: "Chiếm bao nhiêu phần trăm tổng", giaiThich: "Một đơn vị chiếm quá tỷ lệ này trong tổng thì được xét.", khoang: "10 đến 100", macDinh: "50", gia: "50" },
   { ma: "so-don-vi", nhan: "Ít nhất bao nhiêu đơn vị có số liệu", giaiThich: "Dưới số này thì chưa xét mức giữa.", khoang: "3 đến 50", macDinh: "5", gia: "5" },
   { ma: "so-tu", nhan: "Số từ bao nhiêu trở lên mới xét", giaiThich: "Số nhỏ hơn không được đánh dấu.", khoang: "1 đến 1.000", macDinh: "10", gia: "10" },
-  { ma: "tang-giam", nhan: "Tăng giảm gấp bao nhiêu lần so với quý trước", giaiThich: "Thay đổi lớn hơn mức này thì được đánh dấu.", khoang: "2 đến 100", macDinh: "5", gia: "5" },
+  { nhom: "Tăng giảm so với quý trước", ma: "tang-giam", nhan: "Tăng giảm gấp bao nhiêu lần so với quý trước", giaiThich: "Thay đổi lớn hơn mức này thì được đánh dấu.", khoang: "2 đến 100", macDinh: "5", gia: "5" },
   { ma: "tang-giam-so-tu", nhan: "Số từ bao nhiêu trở lên mới xét tăng giảm", giaiThich: "Số nhỏ hơn không xét tăng giảm.", khoang: "1 đến 1.000", macDinh: "10", gia: "10" },
 ];
 
@@ -183,6 +184,7 @@ export function Dot6Mau() {
           nguong={nguong}
           onDoi={(ma, gia) => setNguong((ds) => ds.map((n) => (n.ma === ma ? { ...n, gia } : n)))}
           onVeMacDinh={() => setNguong(NGUONG_MAC_DINH)}
+          nutLuu={<Nut bien="chinh">Lưu ngưỡng</Nut>}
         />
       </section>
 

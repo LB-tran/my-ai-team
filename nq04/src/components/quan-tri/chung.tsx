@@ -1,5 +1,5 @@
 /* Phần chung của các trang quản trị danh mục (mục 21.3 đến 21.7). */
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
 import { usePhien } from '@app/lib/phien';
@@ -24,17 +24,20 @@ export function LoiQuanTri({ loi }: { loi: unknown }) {
 /** Dải đầu mọi trang Quản trị khi sao lưu quá hạn hoặc không đọc được thư mục sao lưu. */
 export function CanhBaoSaoLuu() {
   const { coQuyenHan } = usePhien();
+  const { pathname } = useLocation();
   const q = useQuery({ queryKey: KHOA_SAO_LUU, queryFn: docSaoLuu, enabled: coQuyenHan('sao_luu.thuc_hien') });
   const t = q.data;
   if (!t || (t.docDuoc && !t.quaHan)) return null;
   return (
     <>
-      {!t.docDuoc ? <ThongBao loai="loi">{CAU_KHONG_GHI_DUOC}</ThongBao> : <DaiCanhBaoSaoLuu soNgay={SO_NGAY_CANH_BAO} />}
-      <p>
-        <Link className="lien-ket-dong" to="/quan-tri/sao-luu">
-          Mở trang Sao lưu
-        </Link>
-      </p>
+      {!t.docDuoc ? <ThongBao loai="loi">{CAU_KHONG_GHI_DUOC}</ThongBao> : <DaiCanhBaoSaoLuu soNgay={SO_NGAY_CANH_BAO} chuaCoBan={t.banGanNhat === null} />}
+      {pathname !== '/quan-tri/sao-luu' && (
+        <p>
+          <Link className="lien-ket-dong" to="/quan-tri/sao-luu">
+            Mở trang Sao lưu
+          </Link>
+        </p>
+      )}
     </>
   );
 }

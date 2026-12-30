@@ -727,6 +727,18 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 42. Số bấm được là nút; số null là "–" và không bấm; số 0 hiện "0" và vẫn bấm được (mở danh sách trống "Không có đơn vị nào.")?
 43. Biểu đồ theo quý: quý chưa có số không vẽ cột và hiện "–"; trên điện thoại là thanh ngang có số và nhãn; câu so sánh có đủ chữ của máy chủ?
 44. Không có chữ "hạng", "top", "cao nhất", "thấp nhất" trên trang tổng hợp và trong tệp xuất; không có nút sắp theo số?
+45. Đợt 6, trang mới (nhiệm vụ, biểu số liệu, ngưỡng, sao lưu, sửa đơn vị, nhật ký, hướng dẫn, đơn vị, việc của đơn vị) ở 375, 768, 1024, 1280 px: không tràn ngang. Đạt (đo trên trang thật, 0 trang tràn).
+46. Đợt 6, trang mới: chữ dưới 16 px. Đạt (0 chỗ ở cả bốn cỡ).
+47. Đợt 6, trang mới: nút và liên kết dưới 44 px. Đạt; ô đánh dấu 24 px đạt nhờ nhãn bấm được cao 44 px (đo trên trang sửa đơn vị và trên mẫu).
+48. Đợt 6, tương phản chữ trên trang mới: thấp nhất 5,37:1 (nhiệm vụ, hướng dẫn), 5,76:1 (biểu, ngưỡng, sao lưu, sửa đơn vị); không cặp nào dưới 4,5:1. Đạt. Còn chưa đo: trạng thái "Đã ẩn" và ô khóa khi có dữ liệu thật (trang thật chưa có dòng ẩn nào; mẫu có).
+49. Đợt 6, trạng thái không chỉ bằng màu: "Đã ẩn từ dd/mm/yyyy", "Đang dùng", "Không ẩn được. <lý do>", ô khóa có câu lý do đọc được. Đạt (chữ có trong HTML).
+50. Đợt 6, tiêu đề không lặp: trang nhiệm vụ, biểu, ngưỡng, sao lưu, sửa đơn vị không còn hai dòng cùng chữ trong thành phần. Đạt ở thành phần. Chưa đạt ở trang thật: dải "Chưa sao lưu" hiện hai lần trên trang Sao lưu (dải đầu khu Quản trị cộng với dải của khối); đề nghị frontend truyền dai={false} cho TinhTrangSaoLuu khi trang đã có dải.
+51. Đợt 6, trang ngưỡng: sáu ô chia hai nhóm có tên, nút "Về mặc định" và "Lưu ngưỡng" cùng hàng. Đạt trên mẫu (320, 375, 1280 px; nhóm có tiêu đề, hai nút một hàng, 44 px). Chưa đạt trên trang thật: trang chưa truyền nhom và nutLuu; đề nghị frontend truyền.
+52. Đợt 6, trang nhiệm vụ: 14 nhóm là khối thu gọn có số việc ở tiêu đề, neo nhom-<mã> ở mỗi nhóm, nhóm được neo tự mở. Đạt (14 khối, 79 dòng; trang 2.281 px ở 375 px với nhóm đóng).
+53. Đợt 6, trang hướng dẫn: dấu đầu dòng và số thứ tự hiện; mục lục thu gọn ở 375 px (đóng) và hiện ở 1280 px; bảng không tràn ở 375 px; thanh mục ẩn khi in. Đạt (các tệp thật, 17 mục trong mục lục).
+54. Đợt 6, kiểu in trang mới: nền trắng, chữ đen, không tràn ngang, thanh mục chính ẩn. Đạt ở 800 px giả lập; chưa đo việc cắt bảng dài trên giấy thật.
+55. Đợt 6, ô bị khóa (đơn vị, biểu số riêng, mục việc riêng đã có kết quả, mã và kiểu khi ô đã có số liệu): khóa thật, có câu lý do nối bằng aria-describedby, không chỉ bằng màu. Đạt trên mẫu; chưa đo trên trang thật (cần dữ liệu có báo cáo đã gửi).
+56. Đợt 6, thứ tự Tab ở biểu có ô gõ xác nhận: nhãn ô, ô gõ, nút khóa theo thứ tự đọc. Chưa đo bằng máy (ghi để Leader kiểm bằng bàn phím).
 
 **Cập nhật đợt 5 (rà trên trang thật, mục 22):** các mục đã chốt: 2 (số lấy từ trang thật: đạt ở sáu trang), 5 (không dấu chấm than trong nhãn "Cao bất thường"; vạch đứng thay thế), 8 (vùng bấm: chiều cao 44px đạt ở sáu trang; chiều rộng số một chữ số còn mở, xem mục 22), 9 (kiểu in: nội dung khối thu gọn được in; thanh mục chính không in). Mục 13 và 14 đã đo; xem mục 22.
 
@@ -1056,4 +1068,18 @@ Chưa làm và điều còn ngờ:
 - Trang thật (quyền quản trị, nhiệm vụ 14 nhóm, sao lưu thật) chưa dựng; mẫu chỉ có một nhóm mở và hai nhóm thu gọn.
 - Nhãn trạng thái "Cảnh báo" có ký hiệu "!" (dòng 360, đề xuất cũ về nhãn trạng thái); không thuộc INFO-95 (nhãn "Cao bất thường") nên để nguyên.
 - Kiểm tra tĩnh (`quet-tinh`): một test đỏ về `.env.example` (kho mã, đợt 6 của backend), không thuộc tệp ui.
+
+**Lượt 2 (đợt 6) — thuộc tính mới:**
+- `BieuOSoLieuQuanTri`: `suaDuocMaKieuBieu?: boolean` (mở mã, kiểu, thuộc biểu khi ô chưa có số liệu); `lyDoKhoaMaKieuBieu?: string` (câu lý do khi khóa; có mặc định); `khoaDonViTinh?: string` (lý do khóa ô đơn vị tính; kiểu tiền luôn khóa ở "Triệu đồng" với lý do sẵn); lỗi cho kiểu, thuộc biểu, kỳ bắt đầu qua `loi`.
+- `BieuDonViQuanTri`: `khoaNhom?: Record<string, string>` (mã nhóm việc riêng → lý do; ô vẫn hiện, bị khóa, đọc được); `khoaBieu?: string` (lý do khóa biểu số riêng); `loi?: {ten, loai, nhom, bieu}` (lỗi ngay tại ô; mục việc riêng có khối lỗi có `aria-describedby`).
+- `BieuViecQuanTri`: lỗi ngay tại ô cho "Kỳ bắt đầu" (`loi.kyBatDau`), "Phải có bản PDF" (`loi.coPdf`), "Chỉ đánh dấu gửi theo đường văn bản mật" (`loi.vanBanMat`). Gợi ý ô Thời hạn ghi dạng dd/mm/yyyy.
+- `HopChon`: thêm `loi?: string` (lỗi ngay tại ô đánh dấu, cùng kiểu với ô chữ; dùng chung với mọi biểu).
+- `ThongBaoCoNguoiSua()`: câu mới "Có người vừa sửa mục này. Trang đã nạp lại dữ liệu mới nhất; xem lại rồi lưu lần nữa."
+- `DaiCanhBaoSaoLuu({ soNgay?, chuaCoBan? })`: `chuaCoBan` hiện "Chưa có bản sao lưu nào. Vào Sao lưu để sao lưu ngay."; `TinhTrangSaoLuu`: `lanGanNhat` rỗng (null) thì hiện dải "Chưa có bản" và dòng "Chưa có bản nào"; `dai?: boolean` (đặt false khi trang đã có dải cảnh báo ở đầu khu Quản trị).
+- `KhoiNhomDanhMuc`: `id?` (mặc định `nhom-<ma>`); mở khối khi địa chỉ có neo tới nhóm.
+- `BangNhiemVu`: `NhomNhiemVu.ma?` (neo `nhom-<mã>`), `thuGon?: boolean` (mỗi nhóm là khối thu gọn có số việc; nhóm được neo tới thì tự mở). Lớp `[id^="nhom-"]` có `scroll-margin-top: 88px`.
+- `HuongDanTrang`: mục lục là khối thu gọn (`details.huong-dan__muc-luc`); từ 768 px hiện luôn (trình duyệt hỗ trợ `::details-content`).
+- `BieuNguongCanhBao`: `NguongMuc.nhom?` (nhóm có tiêu đề; các ngưỡng cùng nhóm liền nhau); `nutLuu?: ReactNode` (nút "Lưu ngưỡng" đặt cùng hàng với "Về mặc định").
+- Danh sách hướng dẫn: `ul` có dấu đầu dòng, `ol` có số thứ tự (không còn bố cục lưới).
+- Tiêu đề lặp: `BieuNguongCanhBao` và `TinhTrangSaoLuu` không in tiêu đề khối nữa (dùng nhãn trình đọc màn hình); `legend` của ba biểu là chữ chỉ đọc.
 

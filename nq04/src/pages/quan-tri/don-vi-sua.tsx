@@ -22,10 +22,16 @@ import type { NoiDungDonVi } from '@/core/danh-muc';
 import type { BieuSoRieng, DanhMucNhiemVu, LoaiDonVi } from '@/core/kieu';
 import type { DonViDeSua, XemTruocDonVi } from '@/core/kieu-quan-tri';
 import { TEN_BIEU_SO_RIENG, TEN_LOAI_DON_VI } from '@/core/nhan';
+import { phanLoaiDonVi } from '@/core/viec';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
 import { useTrang } from '@/hooks/use-trang';
 import { TrangKhongTimThayPage } from '../trang-loi';
+
+const LY_DO_MUC_CO_KET_QUA = 'Báo cáo quý đã gửi hoặc đã xác nhận có kết quả việc của mục này nên không bỏ được.';
+const LY_DO_MUC_NHAP_SO =
+  'Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được mục này: nó quyết định đơn vị có phải nhập số chung hay không.';
+const LY_DO_BIEU = 'Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được biểu số riêng.';
 
 export function DonViSuaPage() {
   const { id = '' } = useParams();
@@ -147,12 +153,24 @@ function Bieu({
     });
   }
 
-  // Đã có báo cáo gửi hoặc xác nhận: biểu số riêng chỉ còn lựa chọn đang lưu.
-  const bieuDangLuu = d.bieuSoRieng ?? '';
   const cacBieu = [
     { ma: '', nhan: 'Không có' },
     ...(Object.keys(TEN_BIEU_SO_RIENG) as BieuSoRieng[]).map((ma) => ({ ma: ma as string, nhan: TEN_BIEU_SO_RIENG[ma] })),
-  ].filter((b) => !d.khoaPhanSoLieu || b.ma === bieuDangLuu);
+  ];
+
+  // Đã có báo cáo gửi hoặc xác nhận: không được làm đổi việc đơn vị có phải nhập số chung hay không.
+  const nhapSo = (muc: readonly string[]): boolean => phanLoaiDonVi(muc, danhMuc.nhom).nhapSo;
+  const doiNhapSo = (muc: readonly string[]): boolean => d.khoaPhanSoLieu && nhapSo(muc) !== nhapSo(d.mucViecRieng);
+  const khoaNhom: Record<string, string> = {};
+  for (const { muc } of nhomRieng) {
+    if (d.mucViecRiengKhoa.includes(muc)) khoaNhom[muc] = LY_DO_MUC_CO_KET_QUA;
+    else if (doiNhapSo(gia.mucViecRieng.includes(muc) ? gia.mucViecRieng.filter((m) => m !== muc) : [...gia.mucViecRieng, muc])) {
+      khoaNhom[muc] = LY_DO_MUC_NHAP_SO;
+    }
+  }
+  // Đổi khỏi "Cơ quan có việc riêng" là bỏ hết mục và biểu số riêng.
+  const khoaLoai =
+    d.mucViecRiengKhoa.length > 0 || (d.khoaPhanSoLieu && d.bieuSoRieng !== null) || doiNhapSo([]);
 
   const dong = anhHuong
     ? [
@@ -168,29 +186,24 @@ function Bieu({
       {d.tenCanLamSach && (
         <ThongBao loai="canh">Tên đang lưu có ký tự vô hình hoặc khoảng trắng thừa. Lưu lại là sạch.</ThongBao>
       )}
-      {d.khoaPhanSoLieu && (
+      {khoaLoai && (
         <ThongBao loai="luu-y">
-          Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được biểu số riêng, và không đổi được việc đơn vị có
-          phải nhập số chung hay không.
-        </ThongBao>
-      )}
-      {d.mucViecRiengKhoa.length > 0 && (
-        <ThongBao loai="luu-y">
-          Không bỏ được mục {d.mucViecRiengKhoa.join(', ')} và không đổi được loại đơn vị, vì báo cáo quý đã gửi hoặc đã
-          xác nhận có kết quả việc của nhóm này.
+          Không đổi được loại đơn vị, vì đơn vị đã có báo cáo đã gửi hoặc đã xác nhận và đổi loại sẽ làm mất phần đã chốt.
         </ThongBao>
       )}
       <BieuDonViQuanTri
         ten={gia.ten}
         loai={gia.loai}
         cacLoai={(Object.keys(TEN_LOAI_DON_VI) as LoaiDonVi[])
-          .filter((ma) => d.mucViecRiengKhoa.length === 0 || ma === d.loai)
+          .filter((ma) => !khoaLoai || ma === d.loai)
           .map((ma) => ({ ma, nhan: TEN_LOAI_DON_VI[ma] }))}
         nhomRieng={nhomRieng.map((n) => ({ ma: n.muc, nhan: `${n.muc}. ${n.ten}` }))}
         chonNhom={gia.mucViecRieng}
         bieu={gia.bieuSoRieng ?? ''}
         cacBieu={cacBieu}
-        loi={{ ten: loi.ten, loai: loi.loai }}
+        khoaNhom={khoaNhom}
+        khoaBieu={d.khoaPhanSoLieu ? LY_DO_BIEU : undefined}
+        loi={{ ten: loi.ten, loai: loi.loai, nhom: loi.mucViecRieng, bieu: loi.bieuSoRieng }}
         onDoiTen={(ten) => doi({ ten })}
         onDoiLoai={(loai) =>
           doi(
@@ -201,16 +214,10 @@ function Bieu({
           )
         }
         onDoiNhom={(muc, chon) =>
-          (chon || !d.mucViecRiengKhoa.includes(muc)) &&
           doi({ mucViecRieng: chon ? [...gia.mucViecRieng, muc] : gia.mucViecRieng.filter((m) => m !== muc) })
         }
         onDoiBieu={(b) => doi({ bieuSoRieng: b === '' ? null : (b as BieuSoRieng) })}
       />
-      {[loi.mucViecRieng, loi.bieuSoRieng].filter(Boolean).map((c) => (
-        <ThongBao key={c} loai="loi">
-          {c}
-        </ThongBao>
-      ))}
       {ghi.loi instanceof ApiError && ghi.loi.message === CAU_KHONG_DOI_DUOC_PHAN_NAY ? (
         <ThongBaoTuChoiDonVi />
       ) : (

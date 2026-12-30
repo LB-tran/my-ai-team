@@ -70,6 +70,7 @@ export function SaoLuuPage() {
             <KhoiSaoLuu
               lanGanNhat={d.banGanNhat ? dinhDangNgayGio(d.banGanNhat.luc) : null}
               canhBao={false}
+              dai={false}
               dangChay={dangChay || ghi.dangGui}
               onSaoLuuNgay={saoLuu}
               ban={d.ds.map((b) => ({

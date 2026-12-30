@@ -303,7 +303,7 @@ Việc xóa chỉ bỏ dữ liệu mẫu. Dữ liệu thật và nhật ký đư
 
 ## Phần 7. Sao lưu và phục hồi (làm thủ công)
 
-Hiện chưa có lệnh sao lưu tự động. Phải tự sao lưu bằng cách chép cả thư mục `du-lieu`. Lệnh sao lưu và phục hồi tự động sẽ có ở đợt 6.
+Từ bản đợt 6, máy có sao lưu tự động mỗi ngày và các lệnh `sao-luu.bat` và `phuc-hoi.bat`. Xem `docs/huong-dan/sao-luu-phuc-hoi.md`. Cách chép tay dưới đây vẫn dùng được và vẫn nên làm trước khi cập nhật.
 
 **Nên sao lưu:** trước mỗi lần cập nhật phần mềm, và thường xuyên theo quy định của Ban.
 
