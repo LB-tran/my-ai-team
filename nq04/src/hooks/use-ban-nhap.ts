@@ -147,10 +147,12 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
       return;
     }
     if (chuoi === daGui.current) return;
+    // Chưa đọc được thì chưa hẹn lưu; đọc được rồi thì hẹn (phần mang sang từ loại khác không mất lượt lưu).
+    if (chuaDoc) return;
     chuaGui.current = chuoi;
     hen.current = setTimeout(() => gui(chuoi), Math.max(CHO_NGUNG_GO, choDen.current - Date.now()));
     return () => clearTimeout(hen.current);
-  }, [chuoi, gui, xoa]);
+  }, [chuoi, chuaDoc, gui, xoa]);
 
   /** Gửi ngay phần chưa lưu, không đợi đủ 20 giây. Đúng khi nội dung đang nhập dở đã nằm trên máy chủ. */
   const luuNgay = useCallback(async (): Promise<boolean> => {
