@@ -147,7 +147,7 @@ export function KyBaoCaoPage() {
           return (
             <>
               <BangKyQuanTri
-                ky={ds.map((k) => ({ id: k.id, ten: tenKy(k), hanNop: hienNgay(k.hanNop), trangThai: k.trangThai }))}
+                ky={ds.map((k) => ({ id: k.id, ten: tenKy(k), hanNop: hienNgay(k.hanNop), trangThai: k.trangThai, laNen: k.loai === 'SO_LIEU_NEN' }))}
                 onTaoKy={() => mo({ loai: 'tao' })}
                 onSuaHan={(id) => mo({ loai: 'sua-han', ky: tim(id) })}
                 onMo={(id) => mo({ loai: 'mo', ky: tim(id) })}

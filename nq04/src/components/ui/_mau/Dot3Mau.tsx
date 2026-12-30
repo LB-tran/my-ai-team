@@ -148,6 +148,7 @@ export function Dot3Mau() {
             { id: 1, ten: "Quý II/2027", hanNop: "10/07/2027", trangThai: "DANG_MO" },
             { id: 2, ten: "Quý III/2027", hanNop: "10/10/2027", trangThai: "CHUA_MO" },
             { id: 3, ten: "Quý I/2027", hanNop: "10/04/2027", trangThai: "DA_KHOA" },
+            { id: 4, ten: "Số liệu nền đến 31/12/2026", hanNop: "10/01/2027", trangThai: "DANG_MO" },
           ]}
           onTaoKy={() => undefined}
           onSuaHan={() => undefined}

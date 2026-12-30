@@ -31,7 +31,7 @@ Khối "Việc chung" có 10 việc chung cho tất cả đơn vị. Mỗi việ
 
 Các việc mỗi quý (không có thời hạn cố định) chỉ có hai số: "Đã báo cáo" và "Chưa báo cáo hoặc báo cáo chưa được xác nhận".
 
-Khối "Việc giao riêng theo nhóm" có một dòng cho từng nhóm đơn vị. Các cột cho biết số việc, số việc có thời hạn, số việc mỗi quý, số việc mỗi năm, và tình trạng từng việc. Bấm vào các con số để mở trang "Danh mục nhiệm vụ" đúng nhóm đó.
+Khối "Việc giao riêng theo nhóm" có một dòng cho từng nhóm đơn vị. Các cột cho biết số việc, số việc có thời hạn, số việc mỗi quý, số việc mỗi năm, và tình trạng từng việc. Bấm vào các con số để mở trang "Danh mục nhiệm vụ" đúng nhóm đó. Trang này đóng sẵn các nhóm: bấm vào tên nhóm để xem việc của nhóm.
 
 ## Chờ xác nhận
 

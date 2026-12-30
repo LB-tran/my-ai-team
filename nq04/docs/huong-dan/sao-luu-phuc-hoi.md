@@ -21,7 +21,7 @@ Hệ thống tự sao lưu mỗi ngày lúc 1 giờ sáng. Tự sao lưu chạy 
 
 - Mỗi lần giữ lại 30 bản cơ sở dữ liệu gần nhất. Bản cũ hơn bị xóa. Tệp PDF không bị xóa theo số bản.
 - Nếu một lượt lỗi, hệ thống thử lại sau 30 phút, tối đa 3 lần trong một ngày.
-- Nếu quá 2 ngày không có bản nào, trang Quản trị hiện cảnh báo chưa sao lưu. Khi chưa từng có bản nào, trang ghi "Chưa có bản sao lưu nào" và nhắc vào mục Sao lưu để sao lưu ngay.
+- Nếu quá 2 ngày không có bản nào, trang Quản trị hiện dải cảnh báo chưa sao lưu. Khi chưa từng có bản nào, dải đầu trang ghi "Chưa có bản sao lưu nào. Vào Sao lưu để sao lưu ngay."
 
 Muốn tắt tự sao lưu, mở tệp `.env` bằng Notepad, tìm dòng `SAO_LUU_TU_DONG_GIO`, và để trống sau dấu bằng, như sau:
 

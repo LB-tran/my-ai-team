@@ -1083,3 +1083,8 @@ Chưa làm và điều còn ngờ:
 - Danh sách hướng dẫn: `ul` có dấu đầu dòng, `ol` có số thứ tự (không còn bố cục lưới).
 - Tiêu đề lặp: `BieuNguongCanhBao` và `TinhTrangSaoLuu` không in tiêu đề khối nữa (dùng nhãn trình đọc màn hình); `legend` của ba biểu là chữ chỉ đọc.
 
+**Lượt 3 (đợt 6) — kỳ báo cáo và loại đơn vị:**
+- `BangKyQuanTri`: mỗi nút có tên đọc được gắn tên kỳ: "Mở kỳ <tên kỳ>", "Sửa hạn nộp kỳ <tên kỳ>", "Khóa kỳ <tên kỳ>", "Mở lại kỳ <tên kỳ>". Chữ nhìn thấy giữ nguyên. Đo bằng cây trợ năng ở 375 và 1280 px: sáu nút của mẫu có sáu tên khác nhau.
+- Dòng "Số liệu nền" (kỳ có tên bắt đầu bằng "Số liệu nền", hoặc có `laNen: true` ở `KyQuanTri`, tùy chọn): có nhãn chữ "Số liệu nền" màu nhấn và đường kẻ trên 3 px màu nhấn. Cấu trúc dữ liệu không đổi.
+- `BieuDonViQuanTri`: thuộc tính mới `khoaLoai?: string` (lý do khóa ô Loại đơn vị). Ô bị khóa kèm lý do đọc được (`aria-describedby`), như các ô khóa khác. Không còn cần dải "Lưu ý" riêng. Đo ở bản mẫu: ô khóa có `disabled` và lý do.
+- Kiểm: `npm run typecheck` (src/) không lỗi; trang mẫu ở 375 px và 1280 px không tràn ngang.

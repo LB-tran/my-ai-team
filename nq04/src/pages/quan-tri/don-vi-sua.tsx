@@ -31,6 +31,8 @@ import { TrangKhongTimThayPage } from '../trang-loi';
 const LY_DO_MUC_CO_KET_QUA = 'Báo cáo quý đã gửi hoặc đã xác nhận có kết quả việc của mục này nên không bỏ được.';
 const LY_DO_MUC_NHAP_SO =
   'Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được mục này: nó quyết định đơn vị có phải nhập số chung hay không.';
+const LY_DO_LOAI =
+  'Không đổi được loại đơn vị, vì đơn vị đã có báo cáo đã gửi hoặc đã xác nhận và đổi loại sẽ làm mất phần đã chốt.';
 const LY_DO_BIEU = 'Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được biểu số riêng.';
 
 export function DonViSuaPage() {
@@ -186,17 +188,11 @@ function Bieu({
       {d.tenCanLamSach && (
         <ThongBao loai="canh">Tên đang lưu có ký tự vô hình hoặc khoảng trắng thừa. Lưu lại là sạch.</ThongBao>
       )}
-      {khoaLoai && (
-        <ThongBao loai="luu-y">
-          Không đổi được loại đơn vị, vì đơn vị đã có báo cáo đã gửi hoặc đã xác nhận và đổi loại sẽ làm mất phần đã chốt.
-        </ThongBao>
-      )}
       <BieuDonViQuanTri
         ten={gia.ten}
         loai={gia.loai}
-        cacLoai={(Object.keys(TEN_LOAI_DON_VI) as LoaiDonVi[])
-          .filter((ma) => !khoaLoai || ma === d.loai)
-          .map((ma) => ({ ma, nhan: TEN_LOAI_DON_VI[ma] }))}
+        cacLoai={(Object.keys(TEN_LOAI_DON_VI) as LoaiDonVi[]).map((ma) => ({ ma, nhan: TEN_LOAI_DON_VI[ma] }))}
+        khoaLoai={khoaLoai ? LY_DO_LOAI : undefined}
         nhomRieng={nhomRieng.map((n) => ({ ma: n.muc, nhan: `${n.muc}. ${n.ten}` }))}
         chonNhom={gia.mucViecRieng}
         bieu={gia.bieuSoRieng ?? ''}

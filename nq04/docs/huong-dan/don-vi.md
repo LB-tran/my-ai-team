@@ -129,7 +129,7 @@ Mỗi quý đơn vị gửi một báo cáo. Vào mục "Báo cáo quý", chọn
 Trang báo cáo có các phần sau, làm theo thứ tự.
 
 1. "Số liệu trong quý": 12 số, từ S01 đến S12. Mỗi số có tên, đơn vị tính và cách lấy số. Khi khai một số, gõ số thật. Số 0 là số có thật, phải gõ số 0. Trang cho biết số của quý trước ngay bên cạnh để bạn đối chiếu.
-2. "Chưa có số liệu": chỉ tick khi thật sự chưa có số. Khi tick, máy yêu cầu điền "Lý do chưa có số liệu (bắt buộc)".
+2. "Chưa có số liệu": chỉ đánh dấu khi thật sự chưa có số. Khi đánh dấu, máy yêu cầu điền "Lý do chưa có số liệu (bắt buộc)".
 3. "Số hệ thống tự tính": các số này máy tự tính từ số bạn khai. Bạn không sửa được.
 4. "Kết quả việc thường xuyên": mỗi việc mỗi quý có một ô "Kết quả", ghi kết quả đã làm trong quý. Nếu chưa làm, để trạng thái "Chưa báo cáo".
 5. "Khó khăn, vướng mắc" và "Đề xuất, kiến nghị": không bắt buộc, nhưng nên ghi nếu có.

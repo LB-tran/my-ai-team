@@ -204,6 +204,7 @@ export function Dot6Mau() {
           ]}
           chonNhom={donVi.nhom}
           khoaNhom={{ "NHOM-A": "Mục này đã có kết quả trong báo cáo đã gửi, không bỏ được." }}
+          khoaLoai="Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi loại."
           khoaBieu="Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được phần này. Cần đổi thì báo người hỗ trợ."
           bieu={donVi.bieu}
           cacBieu={[

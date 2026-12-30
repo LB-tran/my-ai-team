@@ -24,15 +24,15 @@ Mỗi dòng có các nút:
 
 Các thao tác này đều hỏi lại trước khi làm.
 
-Để cấp lại mật khẩu cho nhiều tài khoản cùng lúc, tick các dòng cần làm, rồi bấm nút "Cấp lại mật khẩu cho ... tài khoản đã chọn". Mật khẩu cũ của các tài khoản đó mất hiệu lực ngay. Danh sách mật khẩu tạm chỉ tải được một lần, nên ghi lại hoặc tải về ngay.
+Để cấp lại mật khẩu cho nhiều tài khoản cùng lúc, đánh dấu các dòng cần làm, rồi bấm nút "Cấp lại mật khẩu cho ... tài khoản đã chọn". Mật khẩu cũ của các tài khoản đó mất hiệu lực ngay. Danh sách mật khẩu tạm chỉ tải được một lần, nên ghi lại hoặc tải về ngay.
 
 ### Cấp tài khoản cho Ban
 
-Bấm "Cấp tài khoản của Ban" để mở form. Điền:
+Bấm "Cấp tài khoản của Ban" để mở phần điền thông tin. Điền các ô sau:
 
-1. "Tên đăng nhập": viết liền, không dấu.
-2. "Họ tên".
-3. "Quyền": chọn Thẩm định, Lãnh đạo hoặc Quản trị.
+- "Tên đăng nhập": viết liền, không dấu.
+- "Họ tên".
+- "Quyền": chọn Thẩm định, Lãnh đạo hoặc Quản trị.
 
 Bấm "Cấp tài khoản". Máy hiện mật khẩu tạm của tài khoản mới. Đây là mật khẩu chỉ hiện một lần. Ghi lại ngay, rồi bấm "Đã ghi lại, ẩn mật khẩu". Khi rời trang, không xem lại được. Người được cấp đổi mật khẩu ngay lần đăng nhập đầu tiên.
 
@@ -57,27 +57,30 @@ Trang "Kỳ báo cáo" liệt kê các kỳ: "Số liệu nền đến 31/12/...
 Các thao tác:
 
 - "Tạo kỳ quý": chọn năm, quý và hạn nộp.
-- "Sửa hạn nộp": đổi ngày hạn của kỳ đang có.
+- "Sửa hạn nộp": đổi ngày hạn của kỳ đang có. Hộp hỏi có tên kỳ trong tiêu đề.
 - "Mở kỳ": đơn vị bắt đầu nhập và gửi báo cáo của kỳ đó.
 - "Khóa kỳ": kỳ đã khóa thì không ai sửa, gửi hay xác nhận được gì thuộc kỳ đó.
 - "Mở lại kỳ": chỉ dùng cho kỳ đã khóa. Phải ghi "Lý do mở lại (bắt buộc)".
 
-Lưu ý khi mở kỳ. Nếu còn một quý trước chưa mở, máy hiện cảnh báo: quý đó chưa mở, và số tồn đầu quý sau sẽ lấy từ quý gần nhất đã mở. Có thể bấm "Hủy" để xem lại.
+Trước khi bấm xác nhận trong mỗi hộp, đọc tên kỳ ở tiêu đề hộp. Tiêu đề có dạng "Khóa kỳ" kèm tên kỳ, ví dụ tên một quý hoặc "Số liệu nền đến 31/12/2026".
 
-Dòng "Số liệu nền đến 31/12" cũng là một kỳ, có nút "Khóa kỳ" riêng. Đừng bấm nhầm nút của dòng này khi định khóa một quý.
+Dòng "Số liệu nền đến 31/12" là một kỳ, không phải một quý. Dòng này có nút "Khóa kỳ" riêng, đứng ngay trên các dòng quý. Hộp khóa của kỳ này có thêm dòng cảnh báo: khóa kỳ này thì đơn vị không sửa được số liệu nền. Đừng bấm nhầm nút của dòng này khi định khóa một quý.
+
+Lưu ý khi mở kỳ. Nếu còn một quý trước chưa mở, máy hiện cảnh báo: quý đó chưa mở, và số tồn đầu quý sau sẽ lấy từ quý gần nhất đã mở. Có thể bấm "Hủy" để xem lại.
 
 ## Nhiệm vụ
 
-Trang "Nhiệm vụ" (mục "Danh mục nhiệm vụ" cũng mở trang này) chia danh mục thành 14 nhóm. Các nhóm đóng sẵn. Bấm vào tên nhóm để mở danh sách việc của nhóm đó. Chỉ khi nhóm đã mở mới thấy nút "Thêm việc vào nhóm ...".
+Trang "Nhiệm vụ" (mục "Danh mục nhiệm vụ" cũng mở trang này) chia danh mục thành 14 nhóm. Trang có câu: "Bấm vào một nhóm để xem việc, thêm việc, sửa hoặc ẩn việc của nhóm đó." Các nhóm đóng sẵn. Bấm vào tên nhóm để mở danh sách việc của nhóm đó. Chỉ khi nhóm đã mở mới thấy nút "Thêm việc vào nhóm ...".
 
 Mỗi việc có mã, nội dung, thời hạn, và hai số đếm: số đơn vị có việc này, và số đơn vị đã khai.
 
 ### Thêm việc
 
 1. Bấm vào tên nhóm, ví dụ "Việc chung".
-2. Bấm "Thêm việc vào nhóm ..." (có mã nhóm trong ngoặc, ví dụ CHUNG-11).
+2. Bấm nút "Thêm việc vào nhóm CHUNG" (tên nhóm đúng với nhóm đang mở).
+3. Khi phần thêm việc mở ra, tiêu đề ghi mã việc mới, ví dụ "Thêm việc vào nhóm CHUNG (mã CHUNG-11)". Mã do máy tự cấp. Không cần gõ mã.
 
-Điền form như sau:
+Điền các ô sau:
 
 - "Nội dung việc" (đến 1.000 ký tự).
 - "Tên rút gọn". Bắt buộc với việc chung, vì trang Tổng quan dùng tên này.
@@ -85,7 +88,8 @@ Mỗi việc có mã, nội dung, thời hạn, và hai số đếm: số đơn 
 - "Chu kỳ": "Không lặp lại", "Mỗi quý" hoặc "Mỗi năm". Phải có ít nhất một trong hai: thời hạn hoặc chu kỳ.
 - "Kỳ bắt đầu" (khi việc lặp lại): chọn kỳ đầu tiên việc này áp dụng. Việc lặp lại chỉ tính từ kỳ được chọn, nên các quý trước không bị thiếu.
 - "Cần nộp" (đến 300 ký tự).
-- Hai hộp "Phải có bản PDF" và "Chỉ đánh dấu gửi theo đường văn bản mật". Không tick cả hai cùng lúc.
+- Hai hộp "Phải có bản PDF" và "Chỉ đánh dấu gửi theo đường văn bản mật". Không đánh dấu cả hai cùng lúc.
+
 Bấm "Xem trước ảnh hưởng". Máy nêu việc sẽ hiện ở bao nhiêu đơn vị. Nếu thời hạn đã qua, máy nêu số đơn vị sẽ thấy việc quá hạn ngay, và phải gõ lại mã xác nhận.
 
 Bấm "Lưu".
@@ -102,7 +106,11 @@ Không đổi được mã của việc và không chuyển việc sang nhóm kh
 
 Hệ thống không xóa việc. Bấm "Ẩn" để ẩn một việc. Hộp hỏi lại có ghi số đơn vị đã khai việc này. Nội dung đã khai được giữ nguyên.
 
-Việc đã ẩn không còn tính từ quý đang diễn ra. Các quý đã kết thúc trước ngày ẩn vẫn giữ nguyên việc và số đã nhập. Việc đã ẩn không cần xóa, và có thể bấm "Hiện lại" để đưa lại. Việc hiện lại thì các quý nằm trong khoảng đã ẩn sẽ có việc đó ở tình trạng "chưa có số liệu".
+Ẩn việc có hiệu lực từ quý đang diễn ra trở đi. Các quý đã kết thúc trước ngày ẩn vẫn giữ việc đó và số đã nhập.
+
+Ví dụ: ẩn việc vào ngày 15/07/2027. Quý đang diễn ra là Quý III/2027, nên việc không còn ở Quý III và các quý sau. Quý II/2027 kết thúc ngày 30/06/2027, trước ngày ẩn, nên việc vẫn còn ở Quý II. Vì vậy, sau khi ẩn, mở Quý II vẫn thấy việc đó. Đây là điều đúng, không phải lỗi.
+
+Muốn đưa việc lại, bấm "Hiện lại". Các quý nằm trong khoảng đã ẩn sẽ có việc đó ở tình trạng "chưa có số liệu".
 
 ## Biểu số liệu
 
@@ -112,47 +120,59 @@ Trang "Biểu số liệu" liệt kê các ô số liệu. Có một biểu "S�
 
 1. Bấm "Thêm ô số liệu".
 
-Điền form như sau:
+Điền các ô sau:
 
 - "Mã ô": một chữ cái hoặc hơn, rồi một đến hai chữ số. Máy gợi ý mã kế tiếp, ví dụ S13.
 - "Tên ô", "Đơn vị tính", "Căn cứ" (đến 300 ký tự) và "Ai báo".
 - "Kiểu đếm": "Đếm (số nguyên)" hoặc "Tiền (có hai chữ số lẻ)". Ô tiền có đơn vị tính là Triệu đồng và không đổi được.
 - "Thuộc biểu": biểu chung hoặc một biểu riêng.
-- "Kỳ bắt đầu": ô chỉ tính từ kỳ này trở đi. Máy đặt sẵn Quý III/2027. Muốn ô hiện ngay từ Quý II/2027, phải chọn Quý II/2027. Ô chỉ hiện từ kỳ bắt đầu, không hiện ở các quý trước.
+- "Kỳ bắt đầu": ô chỉ tính từ kỳ này trở đi. Máy đặt sẵn kỳ quý sớm nhất chưa có báo cáo nào đã gửi hoặc đã xác nhận. Muốn ô hiện từ một kỳ khác, chọn lại kỳ đó. Không chọn được kỳ đã khóa.
+
 Bấm "Xem trước ảnh hưởng". Máy nêu số đơn vị phải nhập ô này. Nếu có đơn vị đã gửi báo cáo của kỳ đó, máy nêu thêm: ô mới ở các báo cáo đó là "chưa có số liệu". Muốn có số, Phòng 2 trả lại báo cáo để đơn vị bổ sung.
 
-Bấm "Lưu". Máy báo đã thêm ô.
+Bấm "Lưu". Máy báo đã thêm ô. Ô mới xếp cuối biểu của nó.
 
 ### Sửa ô
 
-Bấm "Sửa" trên dòng ô. Có thể đổi tên và các chữ mô tả mà không mất số liệu đã có. Với ô hệ thống, không đổi được mã, kiểu và biểu.
+Bấm "Sửa" trên dòng ô. Tên, đơn vị tính, căn cứ và ai báo sửa tự do. Số liệu của các kỳ trước vẫn giữ nguyên.
+
+Mã, kiểu và thuộc biểu chỉ sửa được khi ô chưa có số liệu nào, và ô đó không phải ô hệ thống.
 
 ### Ẩn ô
 
-Bấm "Ẩn" để ẩn một ô, không xóa. Ô mới chỉ tính từ kỳ bắt đầu. Các ô hệ thống (ví dụ S03 đến S11 của biểu số chung) không ẩn được. Trang ghi rõ: ô này dùng trong công thức và quy tắc kiểm tra nên không ẩn được và không đổi được mã, kiểu, biểu.
+Bấm "Ẩn" để ẩn một ô, không xóa. Ô chỉ tính từ kỳ bắt đầu. Quy tắc quý đã kết thúc giữ nguyên như ở mục "Ẩn và hiện lại việc".
+
+Tám ô hệ thống không ẩn được và không đổi kiểu: S03, S04, S05, S07, S08, S09, S10 và S11. Các ô này dùng trong công thức và quy tắc kiểm tra. Dưới mỗi ô như vậy, trang có dòng ghi lý do.
+
+Khi một ô không sửa hoặc không ẩn được vì đã có số liệu, lý do cũng hiện ngay dưới các ô "Mã ô", "Kiểu đếm" hoặc "Thuộc biểu".
 
 ## Ngưỡng cảnh báo
 
-Trang "Ngưỡng cảnh báo" có sáu ô, chia thành hai nhóm: nhóm "Số cao bất thường" và nhóm "Tăng giảm so với quý trước". Mỗi ô có khoảng cho phép và giá trị mặc định ngay dưới ô.
+Trang "Ngưỡng cảnh báo" có sáu ô, chia thành hai nhóm: "Số cao bất thường" và "Tăng giảm so với quý trước". Mỗi ô có khoảng cho phép và giá trị mặc định ngay dưới ô.
 
 Đọc sáu ô theo lời thường như sau.
 
-- "Gấp bao nhiêu lần mức giữa": nếu số của một đơn vị lớn hơn chừng này lần mức giữa của các đơn vị cùng loại, số đó bị đánh dấu cao bất thường. Mặc định 10.
-- "Chiếm bao nhiêu phần trăm tổng": một đơn vị chiếm từ mức này trong tổng số thì được xét. Mặc định 50.
-- "Ít nhất bao nhiêu đơn vị có số liệu": nếu có ít đơn vị hơn số này có số, máy chưa xét. Mặc định 5.
-- "Số từ bao nhiêu trở lên mới xét": số nhỏ hơn mức này không bị đánh dấu cao bất thường. Mặc định 10.
-- "Tăng giảm gấp bao nhiêu lần so với quý trước": thay đổi từ mức này trở lên thì bị đánh dấu. Mặc định 5.
-- "Số từ bao nhiêu trở lên mới xét tăng giảm": số nhỏ hơn mức này không xét tăng giảm. Mặc định 10.
+Nhóm "Số cao bất thường":
 
-Mỗi ô chỉ nhận số nguyên trong khoảng cho phép. Bấm "Lưu ngưỡng" để lưu. Muốn đưa cả sáu ô về mặc định, bấm "Về mặc định" rồi xác nhận trong hộp hỏi.
+- "Gấp bao nhiêu lần mức giữa": số của một đơn vị gấp từ chừng này lần mức giữa của các đơn vị cùng loại trở lên thì bị đánh dấu. Mặc định 10. Ví dụ: mức giữa của các xã là 3, một xã báo 30. 30 gấp 10 lần mức giữa, bằng đúng mức 10 nên bị đánh dấu.
+- "Chiếm bao nhiêu phần trăm tổng": số của đơn vị chiếm từ chừng này phần trăm tổng của các đơn vị cùng loại thì bị đánh dấu. Mặc định 50.
+- "Ít nhất bao nhiêu đơn vị có số liệu": nếu có ít đơn vị có số liệu hơn mức này thì chưa xét cao bất thường. Mặc định 5.
+- "Số từ bao nhiêu trở lên mới xét": số nhỏ hơn mức này không bị đánh dấu cao bất thường. Ô tiền tính bằng triệu đồng. Mặc định 10.
 
-Cảnh báo được tính lại mỗi lần mở trang, nên đổi ngưỡng là thấy kết quả ngay ở trang Phòng 2. Để thử, có thể đổi một ngưỡng rồi xem số dòng bị đánh dấu thay đổi, sau đó lưu lại đúng mặc định.
+Nhóm "Tăng giảm so với quý trước":
+
+- "Tăng giảm gấp bao nhiêu lần so với quý trước": số quý này gấp từ chừng này lần số quý trước trở lên, hoặc giảm còn từ một phần chừng này trở xuống (kể cả về 0), thì bị đánh dấu. Quý trước bằng 0 thì không xét. Mặc định 5. Ví dụ: quý trước là 4, quý này là 20. 20 gấp 5 lần 4, bằng đúng mức 5 nên bị đánh dấu.
+- "Số từ bao nhiêu trở lên mới xét tăng giảm": nếu cả hai quý đều nhỏ hơn mức này thì không xét tăng giảm. Ô tiền tính bằng triệu đồng. Mặc định 10.
+
+Mỗi ô chỉ nhận số nguyên trong khoảng cho phép. Bấm "Lưu ngưỡng" để lưu. Muốn đưa cả sáu ô về mặc định, bấm "Về mặc định" rồi bấm nút xác nhận trong hộp hỏi.
+
+Cảnh báo được tính lại mỗi lần mở trang, nên đổi ngưỡng là thấy kết quả ngay ở trang Phòng 2.
 
 Cảnh báo chỉ là gợi ý. Đổi ngưỡng không sửa số liệu của đơn vị.
 
 ## Hồ sơ đơn vị và sửa đơn vị
 
-Mở "Hồ sơ đơn vị", bấm tên đơn vị, rồi bấm "Sửa đơn vị". Form có:
+Mở "Hồ sơ đơn vị", bấm tên đơn vị, rồi bấm "Sửa đơn vị". Trang có các ô:
 
 - "Tên đơn vị". Tên đăng nhập của tài khoản đơn vị không đổi theo tên mới.
 - "Loại đơn vị": Xã, phường; Sở, ngành; hoặc Cơ quan có việc riêng.
@@ -163,16 +183,18 @@ Bấm "Xem trước ảnh hưởng" để xem số việc sẽ thêm và số vi
 
 Đổi loại đơn vị: số của đơn vị ở mọi kỳ sẽ chuyển sang loại mới trong bảng tổng hợp. Tổng toàn tỉnh không đổi.
 
-Không sửa được những phần sau khi đơn vị đã có báo cáo quý đã gửi hoặc đã được xác nhận:
+Khi đơn vị đã có báo cáo quý đã gửi hoặc đã được xác nhận, một số phần bị khóa. Lý do hiện ngay dưới từng phần:
 
-- Biểu số riêng, và việc đơn vị có phải nhập số chung hay không. Trang ghi rõ điều này và chỉ để lại lựa chọn đang lưu.
-- Bỏ một mục việc riêng, hoặc đổi loại đơn vị, khi báo cáo đã gửi hoặc đã xác nhận có kết quả của nhóm việc đó. Trang nêu tên mục không bỏ được.
+- Dưới "Mục việc riêng" có mục đã có kết quả: báo cáo quý đã gửi hoặc đã xác nhận có kết quả việc của mục này nên không bỏ được.
+- Dưới mục quyết định việc nhập số chung: đơn vị không đổi được mục này, vì nó quyết định đơn vị có phải nhập số chung hay không.
+- Dưới "Biểu số riêng": không đổi được biểu số riêng.
+- Nếu đổi loại làm mất mục việc riêng đã chốt, một dải "Lưu ý" hiện ở đầu trang: không đổi được loại đơn vị.
 
 Nếu cần đổi những phần này, báo người hỗ trợ kỹ thuật.
 
 ## Sao lưu
 
-Trang "Sao lưu" cho bấm "Sao lưu ngay" và xem danh sách các bản sao lưu. Cách sao lưu, sao lưu tự động, phục hồi và các câu máy báo được ghi trong bản hướng dẫn "Sao lưu và phục hồi dữ liệu". Đọc bản đó trước khi phục hồi. Phục hồi không làm trên trang web, chỉ làm trên máy chủ.
+Trang "Sao lưu" cho bấm "Sao lưu ngay" và xem danh sách các bản sao lưu. Khi chưa có bản nào, đầu trang có dòng "Chưa có bản sao lưu nào. Vào Sao lưu để sao lưu ngay." Cách sao lưu, sao lưu tự động, phục hồi và các câu máy báo được ghi trong bản hướng dẫn "Sao lưu và phục hồi dữ liệu". Đọc bản đó trước khi phục hồi. Phục hồi không làm trên trang web, chỉ làm trên máy chủ.
 
 ## Nhật ký
 
@@ -181,6 +203,8 @@ Trang "Nhật ký" ghi các việc đã làm: đăng nhập, cấp và khóa tà
 Lọc theo khoảng ngày, theo hành động, hoặc theo tên đăng nhập. Bấm "Bỏ lọc" để xem lại tất cả.
 
 Dòng sửa danh mục có nút "Xem thay đổi". Bấm để xem phần "Trước" (giá trị cũ) và phần "Sau" (giá trị mới).
+
+Dòng xuất tệp ghi loại tệp, ví dụ "Loại tệp: Báo cáo quý (Word)", "Nhiệm vụ (Excel)" hoặc "Số liệu (Excel)". Cột "Đối tượng" ghi mã của việc hoặc ô, ví dụ "Việc CHUNG-11" hoặc "Ô S13", hoặc tên đơn vị.
 
 Không ai xóa được nhật ký, kể cả quản trị.
 
@@ -209,6 +233,6 @@ Khi cần một thao tác trên báo cáo của đơn vị, báo Phòng 2.
 Đơn vị cần sửa báo cáo của kỳ đã khóa thì báo Phòng 2. Phòng 2 báo Quản trị. Chỉ Quản trị mở lại được kỳ. Trình tự:
 
 1. Mở "Kỳ báo cáo", tìm kỳ có trạng thái "Đã khóa".
-2. Bấm "Mở lại kỳ", ghi "Lý do mở lại (bắt buộc)", rồi xác nhận.
+2. Bấm "Mở lại kỳ", đọc tên kỳ trong tiêu đề hộp, ghi "Lý do mở lại (bắt buộc)", rồi xác nhận.
 3. Báo Phòng 2 để đơn vị làm tiếp.
-4. Khi xong, Phòng 2 báo Quản trị. Quản trị bấm "Khóa kỳ" lại.
+4. Khi xong, Phòng 2 báo Quản trị. Quản trị bấm "Khóa kỳ" lại, và đọc tên kỳ trong hộp trước khi xác nhận.

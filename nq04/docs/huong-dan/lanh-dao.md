@@ -40,7 +40,7 @@ Mở mục "Dự án, nhà đất" để xem toàn bộ mục nhà, đất dôi 
 
 Một dự án nằm trên nhiều xã được tính một lần trong tổng của tỉnh.
 
-Mục "Danh mục nhiệm vụ" cho xem các việc của 14 nhóm đơn vị, chỉ để tra cứu.
+Mục "Danh mục nhiệm vụ" cho xem các việc của 14 nhóm đơn vị, chỉ để tra cứu. Các nhóm đóng sẵn: bấm vào tên nhóm để xem việc của nhóm.
 
 ## Xuất báo cáo
 

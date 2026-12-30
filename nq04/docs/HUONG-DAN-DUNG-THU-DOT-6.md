@@ -69,7 +69,7 @@ Làm như Phần 5 của hướng dẫn cập nhật (`docs/HUONG-DAN-CAP-NHAT.m
 |---|---|---|
 | 1 | Ô **Mã ô**: gõ `S13`. Ô **Tên ô**: gõ "Số thử nghiệm đợt 6". **Đơn vị tính**: "Lần". **Căn cứ**: "Thử nghiệm". **Ai báo**: "Cơ quan chủ trì" | Máy gợi ý mã kế tiếp là S13 |
 | 2 | Ô **Thuộc biểu**: để **Số chung** | Ô chọn có các biểu riêng bên dưới |
-| 3 | Ô **Kỳ bắt đầu**: **mặc định là Quý III/2027**. Phải chọn **Quý II/2027** để ô hiện ngay từ quý II | Các lựa chọn là Quý II, Quý III và Quý IV/2027 |
+| 3 | Ô **Kỳ bắt đầu**: máy đặt sẵn kỳ quý sớm nhất chưa có báo cáo nào đã gửi (trên dữ liệu mẫu là **Quý III/2027**, vì Quý II đã có báo cáo gửi). Phải chọn **Quý II/2027** để ô hiện ngay từ quý II | Các lựa chọn là Quý II, Quý III và Quý IV/2027 |
 | 4 | Bấm **Xem trước ảnh hưởng** | **22 đơn vị phải nhập ô này.** Có ghi chú về các đơn vị đã gửi báo cáo của kỳ đó |
 | 5 | Bấm **Lưu** | Chữ **Đã thêm ô S13.** |
 
@@ -86,11 +86,11 @@ Kiểm tra:
 
 ### Bài 3. Thêm một việc CHUNG-11
 
-Đăng nhập `quantri`, mở **Nhiệm vụ**. Bấm vào nhóm **Việc chung** để mở danh sách. Chỉ khi nhóm đã mở mới thấy nút **Thêm việc vào nhóm CHUNG (mã CHUNG-11)**.
+Đăng nhập `quantri`, mở **Nhiệm vụ**. Bấm vào nhóm **Việc chung** để mở danh sách. Trang có câu "Bấm vào một nhóm để xem việc, thêm việc, sửa hoặc ẩn việc của nhóm đó." Các nhóm đóng sẵn, chỉ khi nhóm đã mở mới thấy nút **Thêm việc vào nhóm CHUNG**. Mã **CHUNG-11** do máy tự cấp và hiện trên tiêu đề phần thêm việc.
 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
-| 1 | Bấm **Thêm việc vào nhóm CHUNG (mã CHUNG-11)** | Form **Thêm việc** |
+| 1 | Bấm nút **Thêm việc vào nhóm CHUNG** | Phần **Thêm việc** mở ra, tiêu đề ghi **Thêm việc vào nhóm CHUNG (mã CHUNG-11)** |
 | 2 | **Nội dung việc**: gõ "Việc thử nghiệm đợt 6 (chỉ để thử hướng dẫn)". **Tên rút gọn**: "Việc thử nghiệm đợt 6" (bắt buộc với việc chung) | Bộ đếm ký tự cập nhật |
 | 3 | **Chu kỳ**: chọn **Mỗi quý**. **Cần nộp**: "Ghi kết quả thử". **Kỳ bắt đầu**: chọn **Quý II/2027** | Mục **Kỳ bắt đầu** xuất hiện khi chọn chu kỳ lặp lại |
 | 4 | Bấm **Xem trước ảnh hưởng** | **Việc này sẽ hiện ở 22 đơn vị.** |
@@ -128,13 +128,13 @@ Ghi chú: tên đăng nhập của `xa_mau01` **không đổi**. Trang sửa đ�
 
 Ghi chú: Quý II/2027 đã kết thúc ngày 30/06/2027, nên việc ẩn hôm nay vẫn áp dụng cho quý đó. Việc ẩn chỉ bỏ khỏi các quý từ quý đang diễn ra trở đi.
 
-**4c. Thử một trường hợp bị từ chối.** Mở **Hồ sơ đơn vị**, bấm **Cơ quan Mẫu B**, bấm **Sửa đơn vị**. Bỏ tick **IV.4. Đảng ủy Công an tỉnh** (mục việc riêng duy nhất của đơn vị này), rồi bấm **Xem trước ảnh hưởng**.
+**4c. Thử một trường hợp bị từ chối.** Mở **Hồ sơ đơn vị**, bấm **Cơ quan Mẫu B**, bấm **Sửa đơn vị**. Bỏ đánh dấu **IV.4. Đảng ủy Công an tỉnh** (mục việc riêng duy nhất của đơn vị này), rồi bấm **Xem trước ảnh hưởng**.
 
 | Sẽ thấy |
 |---|
 | Dòng lỗi: **Cơ quan có việc riêng phải chọn ít nhất một mục việc riêng.** Không lưu được |
 
-Ghi chú: đơn vị này cũng có dòng lưu ý: đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được biểu số riêng. Lúc đó ô **Biểu số riêng** chỉ còn lựa chọn đang lưu.
+Ghi chú: đơn vị này đã có báo cáo đã gửi hoặc đã xác nhận, nên dưới ô **Biểu số riêng** có dòng ghi không đổi được biểu số riêng. Thử đổi biểu sẽ không làm thay đổi biểu đã lưu.
 
 ### Bài 5. Ô hệ thống không ẩn được
 
@@ -167,7 +167,7 @@ Vẫn đăng nhập `quantri`. Mở **Hồ sơ đơn vị**, bấm **Xã Mẫu 0
 
 | Sẽ thấy |
 |---|
-| Dòng lưu ý: đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được biểu số riêng, và không đổi được việc đơn vị có phải nhập số chung hay không |
+| Dưới ô **Biểu số riêng** và dưới mục quyết định việc nhập số chung có dòng ghi lý do không đổi được, vì đơn vị đã có báo cáo đã gửi hoặc đã xác nhận |
 | Ô **Biểu số riêng** là **Không có** |
 
 Trả tên về **Xã Mẫu 01** và lưu lại để chuẩn bị cho bài 9, hoặc để nguyên nếu muốn giữ tên mới.
@@ -279,7 +279,7 @@ Ghi chú: nếu quý I/2027 thay đổi số, đó là lỗi cần báo.
 Trả lời các câu này trước khi đưa bản đợt 6 vào dùng thật:
 
 1. Việc ẩn hôm nay có cần áp dụng ngay cho quý đang diễn ra không, hay chỉ từ quý sau? Hiện tại, quý đã kết thúc vẫn giữ việc đó.
-2. Ô mới có mặc định kỳ bắt đầu là Quý III/2027 có đúng ý không? Nếu đơn vị đang nhập quý II thì ô mới không hiện ngay, trừ khi người thêm chọn Quý II.
+2. Ô mới có mặc định kỳ bắt đầu là kỳ quý sớm nhất chưa có báo cáo nào đã gửi có đúng ý không? Nếu đơn vị đang nhập quý II thì ô mới không hiện ngay, trừ khi người thêm chọn Quý II.
 3. Sáu ngưỡng cảnh báo có mặc định như bảng trên trang đã ghi (10, 50, 5, 10, 5, 10) có đúng không?
 4. Khi sửa một việc đã có đơn vị khai, có cần gõ lại mã xác nhận mỗi lần, hay chỉ khi thay đổi lớn?
 5. Lượng sao lưu giữ 30 bản có đủ không, hay cần nhiều hơn?

@@ -60,9 +60,12 @@ async function chupKy(k: Khach, kyId: number): Promise<Record<string, unknown>> 
     const x = docXlsxCoKieu(await taiTepXuat(k, tep, { kyId }));
     return x.tenTrang.map((t) => [t, x.trang.get(t)!.filter((d) => d[0] !== 'Giờ xuất')]);
   };
+  const bang = await bangDonVi(k, { kyId });
   return {
     tongQuan: await tongQuan(k, { kyId }),
-    bang: await bangDonVi(k, { kyId }),
+    // Khóa bấm của "đơn vị không phải nhập N số chung" đổi tên khi số ô của kỳ này khác kỳ mặc định (`mien` thành
+    // `mienky:<kỳ>`): là tên của con số, không phải con số; giá trị vẫn được so.
+    bang: { ...bang, khongNhapSo: { giaTri: bang.khongNhapSo.giaTri } },
     soLieu: await Promise.all(MUOI_HAI_SO.map((ma) => soLieu(k, { kyId, chiTieu: ma }))),
     khoKhan: await khoKhan(k, { kyId }),
     excelSoLieu: await xlsx('so-lieu.xlsx'),
@@ -102,7 +105,12 @@ describe('Sửa danh mục không làm đổi số đã chốt của kỳ đã k
     expect(v.soDonViDaKhai).toBe(1);
     expect((await goiAnViec(qt, v.id, v.phienBan)).status).toBe(200);
 
-    expect(choKhac(JSON.parse(truoc), JSON.parse(JSON.stringify(await chupKy(b.thamDinh.k, q1))))).toEqual([]);
+    // Khác biệt duy nhất được phép: Excel nhiệm vụ ghi "(đã ẩn từ 15/07/2027)" sau thời hạn của việc đã ẩn (21.14 điểm 5).
+    const sau = JSON.stringify(await chupKy(b.thamDinh.k, q1));
+    const DA_AN = ' (đã ẩn từ 15/07/2027)';
+    // Một dòng ở trang "Danh mục" và 13 dòng ở trang "Từng đơn vị" (13 đơn vị có việc chung).
+    expect(sau.split(DA_AN)).toHaveLength(1 + 1 + 13);
+    expect(choKhac(JSON.parse(truoc), JSON.parse(sau.replaceAll(DA_AN, '')))).toEqual([]);
     // Quý II kết thúc trước ngày ẩn nên vẫn có S12; thêm S14 (bắt đầu từ quý II), chưa có S13 (bắt đầu từ quý III).
     const bang2 = await bangDonVi(b.thamDinh.k, { kyId: q2 });
     expect(bang2.cot.map((c) => c.ma)).toEqual([...MUOI_HAI_SO, 'S14']);
