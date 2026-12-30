@@ -405,8 +405,7 @@ Ghi chú: bước 5 và 7 dùng địa chỉ kiểu `/api/tep/...`, số lấy �
 
 ## Phần C. Chưa có ở đợt này
 
-- Tổng hợp và biểu đồ báo cáo quý (đợt sau).
-- Xuất Excel báo cáo quý.
+- Tổng hợp và biểu đồ báo cáo quý, xuất Excel và Word báo cáo quý: có từ bản đợt 5, xem Hướng dẫn đợt 5. Bản đợt 3 không có.
 - Sao lưu và phục hồi tự động (đợt 6).
 - Trang sửa ngưỡng cảnh báo (đợt 6). Hiện ngưỡng là ngưỡng mặc định.
 - Kiểm tra chữ ký số trong tệp PDF. Hệ thống không kiểm chữ ký số, chỉ kiểm tệp và số báo cáo.

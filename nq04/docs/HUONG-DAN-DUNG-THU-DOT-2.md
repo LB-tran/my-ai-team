@@ -41,8 +41,8 @@ Quy tắc nhãn khi việc đã qua hạn mà chưa làm:
 | `coquan_maua` | Cơ quan Mẫu A | 1 | CHUNG-01 **Chờ xác nhận**, đề nghị hoàn thành, có tệp; CHUNG-02 **Hoàn thành đúng hạn**; BTC-01 **Hoàn thành chậm**; BTC-02 **Quá hạn, đang làm**; CHUNG-03, CHUNG-05, BTC-03, BTC-04 **Cần xử lý trước**, nhãn **Chưa có số liệu, đã qua thời hạn** | 2 |
 | `coquan_maud` | Cơ quan Mẫu D | 1 | Chỉ có việc nhóm UBND. UBND-02 **Hoàn thành đúng hạn**; UBND-03 **Quá hạn, chưa làm**; UBND-04 **Chờ xác nhận**, đề nghị hoàn thành, **thiếu minh chứng**; UBND-08 **Chờ xác nhận**, đề nghị "Không phát sinh" | 2, 3, 5 |
 | `coquan_maue` | Cơ quan Mẫu E | 1 | BCD-04 và BNC-01 **Hoàn thành đúng hạn**; BNC-02 **Quá hạn, đang làm**, bị Phòng 2 **trả lại** (nằm ở "Cần xử lý trước"); CHUNG-01, 02, 03, 05 **Cần xử lý trước**, nhãn **Chưa có số liệu, đã qua thời hạn** | 2, 8 |
-| `canbo_mau1` | Cán bộ Phòng 2 | 1 | Thẩm định: mục **Chờ xác nhận**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** | 1, 5, 8, 11, 13 |
-| `lanhdao_mau1` | Lãnh đạo Ban | 1 | Chỉ xem: **Tổng quan**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** | 1, 11 |
+| `canbo_mau1` | Cán bộ Phòng 2 | 1 | Thẩm định: mục **Chờ xác nhận**, **Số liệu**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** (đợt 5 thêm **Số liệu**) | 1, 5, 8, 11, 13 |
+| `lanhdao_mau1` | Lãnh đạo Ban | 1 | Chỉ xem: **Tổng quan**, **Số liệu**, **Hồ sơ đơn vị**, **Danh mục nhiệm vụ** (đợt 5 thêm **Số liệu**) | 1, 11 |
 | `xa_mau02` | Xã Mẫu 02 | 2 | CHUNG-01 **Đang làm**, **thiếu bản kế hoạch** PDF; CHUNG-02 **Quá hạn, chưa làm**; CHUNG-03 **Hoàn thành đúng hạn**; CHUNG-05 **Quá hạn, chưa làm** (có lý do chậm ghi sẵn), chưa chọn tình trạng nào khác | 4, 13 |
 | `xa_mau05` | Xã Mẫu 05 | 2 | CHUNG-01 **Hoàn thành**, bằng dấu "Gửi theo đường văn bản mật"; CHUNG-02 **Hoàn thành**, chỉ có tệp. Số liệu nền **Đã gửi** | 4 |
 | `xa_mau06` | Xã Mẫu 06 | 2 | CHUNG-01 **Chờ xác nhận** có tệp; CHUNG-02 **Chờ xác nhận** thiếu minh chứng. Số liệu nền **bị trả lại** | (xem Phần C) |
@@ -64,7 +64,7 @@ Mỗi bài có: **đăng nhập bằng** tài khoản nào, **bấm gì**, và *
 
 | Bước | Làm gì | Kết quả đúng là |
 |---|---|---|
-| 1 | Đăng nhập `canbo_mau1`. Đổi mật khẩu lần đầu nếu được hỏi | Thanh mục có **Tổng quan**, **Chờ xác nhận**, **Hồ sơ đơn vị**, **Dự án, nhà đất**, **Danh mục nhiệm vụ** |
+| 1 | Đăng nhập `canbo_mau1`. Đổi mật khẩu lần đầu nếu được hỏi | Thanh mục có **Tổng quan**, **Chờ xác nhận**, **Số liệu** (từ đợt 5), **Hồ sơ đơn vị**, **Dự án, nhà đất**, **Danh mục nhiệm vụ** |
 | 2 | Bấm **Danh mục nhiệm vụ** | Trang có dòng **Có 79 nhiệm vụ trong 14 nhóm.** Các nhóm nằm ngay trên trang, mỗi nhóm là một bảng. Không cần bấm để mở |
 | 3 | Xem nhóm **Việc chung** | Bảng có các mã CHUNG-01 đến CHUNG-10. CHUNG-01 có thời hạn **30/06/2026** (hai chữ số, đúng dạng) |
 | 4 | Tìm dòng CHUNG-02 | Cột **Cần nộp** ghi: "Danh mục từng mục (dự án tồn đọng và nhà, đất dôi dư)" |

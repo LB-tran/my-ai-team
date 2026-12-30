@@ -259,7 +259,7 @@ Vẫn đăng nhập `canbo_mau1`, ở trang **Dự án, nhà đất**.
 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
-| 1 | Đọc thanh mục | **Tổng quan**, **Hồ sơ đơn vị**, **Dự án, nhà đất**, **Danh mục nhiệm vụ** |
+| 1 | Đọc thanh mục | **Tổng quan**, **Số liệu** (từ đợt 5), **Hồ sơ đơn vị**, **Dự án, nhà đất**, **Danh mục nhiệm vụ** |
 | 2 | Bấm **Dự án, nhà đất** | Trang **Dự án, nhà đất toàn tỉnh**, giống trang của Phòng 2, có nút **Xuất Excel** và thẻ **Có thể trùng (2)** |
 | 3 | Bấm **Có thể trùng (2)**, rồi **So sánh** của một cặp | Hai mục cạnh nhau, chỉ có liên kết **Về danh sách có thể trùng**. Không có **Giữ mục nào?**, **Gộp hai mục** hay **Giữ riêng** |
 
@@ -307,7 +307,7 @@ Ghi chú: không dòng nào trong nhật ký ghi tên mục, hiện trạng hay 
 | Bước | Làm gì | Sẽ thấy |
 |---|---|---|
 | 1 | Đọc phần **Phần 2. Danh mục dự án tồn đọng và nhà, đất dôi dư** trong khối **Số liệu nền** | Dòng **Nhà, đất dôi dư: 2 mục** và **Dự án, công trình tồn đọng: 3 mục** |
-| 2 | Kéo xuống cuối trang, đọc khối **Dự án, nhà đất** | Khối nhà, đất: 2 **Tổng số**, 1 **Chưa có phương án**, 0 **Đã có phương án**, 1 **Đã xử lý xong**, dòng **Nhà, đất dôi dư: Đã khai**, và hai mục **ND-0001**, **ND-0009**, mỗi mục có **Mở mục**. Khối dự án: 3 **Tổng số**, 1, 1, 1, dòng **Dự án, công trình tồn đọng: Đã khai**, và ba mục **DA-0001**, **DA-0002**, **DA-0017** |
+| 2 | Kéo xuống cuối trang, đọc khối **Dự án, nhà đất** | Khối nhà, đất: 2 **Tổng số**, 1 **Chưa có phương án**, 0 **Đã có phương án**, 1 **Đã xử lý xong**, dòng **Nhà, đất dôi dư: Đã khai**, và dưới mỗi loại có liên kết **Xem các mục: nhà, đất dôi dư** và **Xem các mục: dự án, công trình tồn đọng** (từ đợt 5, trang này không liệt kê từng mục; bấm liên kết để mở danh sách đã lọc theo đơn vị). Khối dự án: 3 **Tổng số**, 1, 1, 1, dòng **Dự án, công trình tồn đọng: Đã khai**. Bấm **Xem các mục: dự án, công trình tồn đọng** thì thấy ba mục **DA-0001**, **DA-0002**, **DA-0017** |
 | 3 | Bấm **Hồ sơ đơn vị**, rồi bấm tên **Phường Mẫu 01**. Đọc phần **Phần 2** và khối **Dự án, nhà đất** cuối trang | Phần 2 ghi **Nhà, đất dôi dư: Chưa khai** và **Dự án, công trình tồn đọng: Chưa khai**. Khối cuối trang ghi các số là dấu **–**, và **Nhà, đất dôi dư: Chưa khai**, **Dự án, công trình tồn đọng: Chưa khai** |
 
 ---
@@ -325,7 +325,7 @@ Ghi chú: không dòng nào trong nhật ký ghi tên mục, hiện trạng hay 
 
 ## Phần C. Chưa có ở đợt này
 
-- Đợt 5: tổng quan, biểu đồ, bảng từng đơn vị, xuất báo cáo Excel và Word.
+- Đợt 5 (tổng quan, số liệu, bảng từng đơn vị, xuất Excel và Word): có từ bản đợt 5, xem Hướng dẫn đợt 5. Bản đợt 4 không có.
 - Đợt 6: quản trị danh mục từ giao diện, lệnh sao lưu và phục hồi, hướng dẫn sử dụng.
 - Không có trong bản này: chia cụm địa bàn, bản đồ.
 

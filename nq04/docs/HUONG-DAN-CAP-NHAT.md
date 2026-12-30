@@ -1,6 +1,63 @@
 # Hướng dẫn cập nhật phần mềm (Windows)
 
-Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có ba phần: cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3, dùng cho bản hiện tại), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có bốn phần: cập nhật từ bản đợt 4 lên bản đợt 5 (Phần 4, dùng cho bản hiện tại), cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+
+---
+
+## Phần 4. Cập nhật từ bản đợt 4 lên bản đợt 5
+
+Bản đợt 5 **không thay đổi cơ sở dữ liệu**: không có bảng mới, không có cột mới. Đo thật trên bản sao có dữ liệu đợt 4: số bước dựng cơ sở dữ liệu vẫn là 4 trước và sau khi cập nhật, số báo cáo quý (17) và số mục dự án, nhà đất (24) vẫn y nguyên, và số liệu tổng hợp quý I vẫn ra 18. Vì vậy các bước dưới đây không xóa và không nạp lại gì.
+
+**Lưu ý trước khi bắt đầu:**
+
+- Làm đúng thứ tự. Bước 2 là bản sao lưu để quay về nếu có sự cố.
+- Bước 4 (chạy `cai-dat.bat`) vẫn cần **mạng Internet**.
+- Không cần thêm biến môi trường mới trong `.env`.
+
+### Bước 1. Dừng hệ thống
+
+Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi cho cửa sổ đóng hẳn.
+
+### Bước 2. Sao lưu toàn bộ dữ liệu
+
+1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-5-dd-mm-yyyy`.
+2. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục `du-lieu` như trong `C:\nq04`. Nếu thiếu, dừng lại, không làm tiếp.
+
+### Bước 3. Chép bản mới đè lên bản cũ
+
+1. Lấy bản mới của phần mềm từ người phát triển.
+2. Chép bản mới vào `C:\nq04`, đè lên các tệp cũ.
+3. **Giữ nguyên** thư mục **`du-lieu`** và tệp **`.env`** trong `C:\nq04`. Không chép đè hai thứ này.
+
+### Bước 4. Chạy cài đặt
+
+1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
+2. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
+3. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
+
+### Bước 5. Mở hệ thống và kiểm tra
+
+1. Bấm đúp **chay.bat**. Nếu cửa sổ báo `Cơ sở dữ liệu chưa được cập nhật cho bản mới`, đóng cửa sổ, làm lại Bước 4, rồi mở lại.
+2. Mở trình duyệt, vào `http://localhost:3004` (bản thử: `http://localhost:3005`).
+3. Kiểm tra theo bảng sau.
+
+| Đăng nhập bằng | Phải thấy |
+|---|---|
+| `canbo_mau1` (Phòng 2) | Thanh mục có **Số liệu**, ngay sau **Chờ xác nhận**. Trang **Tổng quan** mở được |
+| `lanhdao_mau1` (Lãnh đạo Ban) | Thanh mục có **Số liệu**. Không có **Chờ xác nhận** |
+| `xa_mau01` (đơn vị) | Thanh mục **không** có **Số liệu**. Các mục cũ (**Việc của đơn vị**, **Số liệu nền**, **Dự án, nhà đất**, **Báo cáo quý**) vẫn có |
+| `quantri` | Thanh mục **không** có **Tổng quan** và **Số liệu**. Mục **Quản trị** vẫn mở được |
+
+**Cách nhận biết đã lên bản đợt 5:** thanh mục của Phòng 2 và Lãnh đạo có mục **Số liệu**; trang **Hồ sơ đơn vị** của Ban có phần số liệu các quý và liên kết dự án, nhà đất (không liệt kê từng mục).
+
+### Sự cố thường gặp (đợt 5)
+
+- Nếu sau bước 5 thanh mục vẫn không có **Số liệu** dù đã đăng nhập đúng tài khoản Phòng 2: đóng **chay.bat**, mở lại, và xóa bộ nhớ đệm của trình duyệt (hoặc bấm F5). Nếu vẫn không có, dừng lại và báo người hỗ trợ.
+- Nếu máy báo `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này`, làm như mục **Quay về bản đợt 4** (dùng bản sao lưu ở Bước 2).
+
+### Quay về bản đợt 4
+
+Làm như mục **Quay về bản cũ** của Phần 3, với bản đợt 4 thay cho bản đợt 3: đóng **chay.bat**, chép lại thư mục `du-lieu` từ bản sao lưu ở Bước 2 vào `C:\nq04`, đổi tên thành `du-lieu`, rồi chép bản đợt 4 đè lên.
 
 ---
 
