@@ -12,11 +12,14 @@ set -Eeuo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/cai-may-chu.sh"
 
 MOI="$DICH.moi"
-CU="$DICH.truoc-$(date +%Y%m%d-%H%M%S)"
+CU="$DICH.truoc-$(gio_ten)"
 SO_BAN_CU=2
-# 0: đang dựng bản mới, bản cũ vẫn chạy; 1: đã dừng dịch vụ, chưa đổi thư mục; 2: đang đổi thư mục;
-# 3: đã đổi thư mục, cơ sở dữ liệu có thể đã đổi.
-MUC=0
+# Cờ từng bước lượt NÀY đã làm: khi hỏng chỉ hoàn tác đúng những bước đó.
+DA_DUNG=0    # đã tắt phần mềm đang chạy
+TEN_CHUYEN=() # các mục dữ liệu đã (đang) chuyển sang $MOI
+DA_DOI_CU=0  # đã đổi $DICH thành $CU
+DA_DOI_MOI=0 # đã đổi $MOI thành $DICH
+DA_CSDL=0    # đã bắt đầu cập nhật cơ sở dữ liệu: không tự lùi
 # Bản sao lưu làm ở bước "Sao lưu dữ liệu": giờ và tên, để in trong cách lùi.
 LUC_BAN=""
 TEN_BAN=""
@@ -27,34 +30,56 @@ la_ma() {
   return 1
 }
 
-# Chuyển mọi thứ không phải mã từ thư mục $1 sang thư mục $2.
+# Chuyển mọi thứ không phải mã từ thư mục đang chạy sang bản mới, ghi lại tên từng mục.
 chuyen_du_lieu() {
   local p ten
-  for p in "$1"/* "$1"/.[!.]*; do
+  for p in "$DICH"/* "$DICH"/.[!.]*; do
     [[ -e "$p" || -L "$p" ]] || continue
     ten="${p##*/}"
     la_ma "$ten" && continue
-    rm -rf -- "${2:?}/${ten:?}"
-    mv -- "$p" "$2/$ten"
+    rm -rf -- "${MOI:?}/${ten:?}"
+    TEN_CHUYEN+=("$ten")
+    mv -T -- "$p" "$MOI/$ten"
   done
 }
 
-# Trả hai thư mục về như trước khi đổi, dù đang dở ở bước nào.
-tra_thu_muc() {
-  if [[ -d "$CU" ]]; then
-    # Đã đổi tên bản cũ. Nếu bản mới đã vào chỗ thì đưa nó về lại chỗ tạm.
-    if [[ -d "$DICH" ]]; then mv -- "$DICH" "$MOI"; fi
-    mv -- "$CU" "$DICH"
+# Hoàn tác theo thứ tự ngược, chỉ những bước lượt này đã làm. Không xóa gì trong lúc trả lại.
+tra_lai() {
+  local ten
+  if ((DA_DOI_MOI)); then mv -T -- "$DICH" "$MOI" || return 1; fi
+  if ((DA_DOI_CU)); then
+    [[ ! -e "$DICH" && ! -L "$DICH" ]] || return 1
+    mv -T -- "$CU" "$DICH" || return 1
   fi
-  if [[ -d "$MOI" ]]; then chuyen_du_lieu "$MOI" "$DICH"; fi
+  for ten in "${TEN_CHUYEN[@]}"; do
+    if [[ -e "$MOI/$ten" || -L "$MOI/$ten" ]]; then
+      [[ ! -e "$DICH/$ten" && ! -L "$DICH/$ten" ]] || return 1
+      mv -T -- "$MOI/$ten" "$DICH/$ten" || return 1
+    fi
+  done
+}
+
+# Nói đúng trạng thái sau khi hỏng mà chưa đổi cơ sở dữ liệu: chỉ bật lại phần mềm nếu chính lượt này đã tắt, và chỉ
+# báo "đã chạy lại" sau khi phần mềm trả lời.
+chay_lai_ban_cu() {
+  if ((DA_DUNG == 0)); then
+    if dich_vu_dang_chay; then bao "Phần mềm vẫn đang chạy bản cũ." >&2
+    else bao "Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04" >&2; fi
+  elif may systemctl start "$TEN_DICH_VU" && cho_chay; then
+    bao "Đã cho phần mềm chạy lại bản cũ." >&2
+  else
+    bao "Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50" >&2
+  fi
 }
 
 cach_lui() {
+  local ten muc=""
+  for ten in "${TEN_CHUYEN[@]}"; do muc+=" $DICH.hong/$ten"; done
   bao "CÁCH LÙI VỀ BẢN CŨ (chạy lần lượt từng dòng):"
   bao "  sudo systemctl stop nq04"
   bao "  sudo mv $DICH $DICH.hong"
   bao "  sudo mv $CU $DICH"
-  bao "  sudo mv $DICH.hong/du-lieu $DICH.hong/sao-luu $DICH.hong/.env $DICH/"
+  bao "  sudo mv$muc $DICH/"
   bao "Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc ${LUC_BAN:-không rõ}):"
   bao "  sudo bash $DICH/scripts/may-chu/lenh.sh phuc-hoi $TEN_BAN"
   bao "  sudo systemctl start nq04"
@@ -64,32 +89,23 @@ khi_hong() {
   # Lỗi trong dấu ngoặc con: để tiến trình chính xử lý một lần.
   ((BASH_SUBSHELL == 0)) || exit 1
   trap - ERR EXIT
+  trap '' INT TERM HUP PIPE # đang trả lại thì không cho ngắt
   set +e
   printf '\nLỖI ở bước: %s. Cập nhật CHƯA xong.\n' "$BUOC" >&2
-  case "$MUC" in
-    0)
-      xoa_thu_muc "$MOI"
-      bao "Chưa đổi gì. Phần mềm vẫn chạy bản cũ." >&2
-      ;;
-    1)
-      may systemctl start "$TEN_DICH_VU"
-      bao "Chưa thay mã, chưa đổi dữ liệu. Đã cho phần mềm chạy lại bản cũ." >&2
-      ;;
-    2)
-      if tra_thu_muc; then
-        # Dữ liệu đã về hết thì bỏ bản đang dựng dở.
-        if [[ ! -e "$MOI/du-lieu" && ! -e "$MOI/.env" ]]; then xoa_thu_muc "$MOI"; fi
-        may systemctl start "$TEN_DICH_VU"
-        bao "Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu. Đã cho phần mềm chạy lại bản cũ." >&2
-      else
-        bao "KHÔNG tự trả lại được. Phần mềm đang DỪNG. Đừng xóa thư mục nào trong: $DICH, $MOI, $CU" >&2
-      fi
-      ;;
-    *)
-      bao "Mã bản mới đã ở $DICH, cơ sở dữ liệu có thể đã đổi nên KHÔNG tự lùi. Bản cũ còn nguyên ở $CU." >&2
-      cach_lui >&2
-      ;;
-  esac
+  if ((DA_CSDL)); then
+    bao "Mã bản mới đã ở $DICH, cơ sở dữ liệu có thể đã đổi nên KHÔNG tự lùi. Bản cũ còn nguyên ở $CU." >&2
+    if dich_vu_dang_chay; then bao "Phần mềm đang bật nhưng chưa chắc dùng được." >&2
+    else bao "Phần mềm đang TẮT." >&2; fi
+    cach_lui >&2
+  elif tra_lai; then
+    if ((${#TEN_CHUYEN[@]} + DA_DOI_CU == 0)); then bao "Chưa thay mã, chưa đổi dữ liệu." >&2
+    else bao "Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu." >&2; fi
+    # Dữ liệu đã về hết thì bỏ bản đang dựng dở.
+    if [[ ! -e "$MOI/du-lieu" && ! -e "$MOI/.env" ]]; then xoa_thu_muc "$MOI"; fi
+    chay_lai_ban_cu
+  else
+    bao "KHÔNG tự trả lại được. Phần mềm đang DỪNG. Đừng xóa thư mục nào trong: $DICH, $MOI, $CU" >&2
+  fi
   bao "Chụp lại màn hình này và gửi người hỗ trợ." >&2
   exit 1
 }
@@ -111,12 +127,15 @@ don_ban_cu() {
 }
 
 kiem_may
+# Mọi điều kiện được kiểm ở đây, trước khi dựng, tắt phần mềm hay đổi bất cứ thư mục nào.
+khoa_lenh
 if [[ -e "$MOI/du-lieu" || -e "$MOI/.env" ]]; then
   dung "Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở $MOI. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ."
 fi
 [[ -f "$DICH/.env" && -f "$DICH/package.json" ]] || dung "Chưa thấy bản đã cài ở $DICH. Cài lần đầu bằng cai-may-chu.sh."
 [[ "$NGUON" != "$DICH" && "$NGUON" != "$MOI" ]] \
   || dung "Đang chạy từ chính thư mục cài. Giải nén bản mới vào thư mục khác rồi chạy tệp này trong đó."
+[[ ! -e "$CU" && ! -L "$CU" ]] || dung "Đã có thư mục $CU. Chưa đổi gì. Chờ một phút rồi chạy lại."
 
 bao "CẬP NHẬT HỆ THỐNG THEO DÕI NQ 04 VÀ CTr 27"
 buoc "Kiểm Node.js"
@@ -131,7 +150,7 @@ chep_ma "$MOI"
 dung_phan_mem "$MOI"
 
 buoc "Dừng phần mềm"
-MUC=1
+if dich_vu_dang_chay; then DA_DUNG=1; fi
 dung_dich_vu
 
 buoc "Sao lưu dữ liệu"
@@ -146,16 +165,19 @@ done <"$RA"
 rm -f -- "${RA:?}"
 
 buoc "Thay thư mục mã (giữ bản cũ ở $CU)"
-MUC=2
-[[ ! -e "$CU" ]] || dung "Đã có thư mục $CU. Chờ một phút rồi chạy lại."
-chuyen_du_lieu "$DICH" "$MOI"
-mv -- "$DICH" "$CU"
-mv -- "$MOI" "$DICH"
+# Vài lệnh đổi tên rất nhanh: không nhận tín hiệu ngắt giữa lệnh và cờ của nó.
+trap '' INT TERM HUP
+chuyen_du_lieu
+mv -T -- "$DICH" "$CU"
+DA_DOI_CU=1
+mv -T -- "$MOI" "$DICH"
+DA_DOI_MOI=1
+trap - INT TERM HUP
+thu_muc_du_lieu
 quyen_env
 
 buoc "Cập nhật cơ sở dữ liệu"
-MUC=3
-thu_muc_du_lieu
+DA_CSDL=1
 nhu_nq04 npm run --silent db:migrate
 
 buoc "Chạy lại phần mềm"

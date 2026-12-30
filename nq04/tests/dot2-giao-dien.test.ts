@@ -472,9 +472,17 @@ describe('Tải tệp về qua api-client: fetch → blob → liên kết tạm 
 
   it('nơi gọi duy nhất trên giao diện: nút "Tải tệp về" của khối minh chứng, địa chỉ dựng từ mã số tệp; lỗi hiện thành thông báo trên trang', () => {
     const ma = doc('src/components/viec/minh-chung-viec.tsx');
-    expect(ma).toContain('api.taiVe(`/tep/${tepId}`, tenGoc).catch((e: unknown) => setLoiTaiVe(thongDiepLoi(e)));');
+    // Đợt 7: giữ nguyên đối tượng lỗi (để 429 hiện thành "Chờ một lát"), hiện qua thành phần BaoLoi. Tính chất canh ở
+    // đây không đổi: địa chỉ dựng từ MÃ SỐ tệp, đi qua api.taiVe, và câu lỗi hiện thành CHỮ trên trang (không chèn HTML).
+    expect(ma).toContain('api.taiVe(`/tep/${tepId}`, tenGoc).catch((e: unknown) => setLoiTaiVe(e));');
     expect(ma).toContain('function taiVe(tepId: number, tenGoc: string) {');
-    expect(ma).toContain('{loiTaiVe && <ThongBao loai="loi">{loiTaiVe}</ThongBao>}');
+    expect(ma).toContain('const [loiTaiVe, setLoiTaiVe] = useState<unknown>(null);');
+    expect(ma).toContain('<BaoLoi loi={loiTaiVe} />');
+    expect(ma.match(/\bapi\.taiVe\s*\(/g)).toHaveLength(1);
+    const baoLoi = doc('src/components/chung/bao-loi.tsx');
+    expect(baoLoi).toContain("const cau = typeof loi === 'string' ? loi : thongDiepLoi(loi);");
+    expect(baoLoi).toContain('if (biGioiHan(loi)) return <ThongBaoGioiHan cau={cau} />;');
+    expect(baoLoi).not.toMatch(/dangerouslySetInnerHTML|innerHTML|createElement|href|window\.|document\./);
     // Không còn đường tải bằng liên kết thường.
     expect(ma).not.toMatch(/createElement\(\s*['"]a['"]|\.href\s*=|\/api\/tep/);
   });

@@ -269,6 +269,7 @@ export function Dot6Mau() {
             <option value="2027-Q2">Quý II/2027</option>
           </OChon>
           <HopChon nhan="Đồng ý gửi" checked onChange={() => undefined} />
+          <div className="nhom-nut"><Nut bien="chinh">Lưu nháp</Nut><Nut>Hủy</Nut></div>
         </div>
       </section>
 

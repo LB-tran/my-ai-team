@@ -145,8 +145,17 @@ describe('Khối tệp báo cáo: câu báo 507 khi thay tệp dặn bấm đún
 
   it('câu máy chủ trả được hiện nguyên văn (giao diện không thay bằng câu khác); nút xóa mở hộp hỏi "Xóa tệp báo cáo?"', () => {
     const ma = doc('src/components/bao-cao/tep-bao-cao.tsx');
-    expect(ma).toContain('setLoi({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === \'CONFLICT\' });');
-    expect(ma).toContain('loi={loi?.cau}');
+    // Đợt 7 thêm cờ `cho` cho 429: câu vẫn là nguyên văn máy chủ (thongDiepLoi), chỉ đổi chỗ hiện (khung "Chờ một lát"
+    // thay cho dòng đỏ trong khối tệp). Không có nhánh nào thay câu của máy chủ bằng câu khác.
+    expect(ma).toContain('setLoi({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === \'CONFLICT\', cho: biGioiHan(e) });');
+    expect(ma).toContain('loi={loi?.cho ? undefined : loi?.cau}');
+    expect(ma).toContain('{loi?.cho && <ThongBaoGioiHan cau={loi.cau} />}');
+    // Mọi chỗ đặt câu lỗi: hoặc câu của máy chủ, hoặc hai câu kiểm tại chỗ (tệp sai, đang lưu); không chỗ nào dựng câu từ dữ liệu khác.
+    expect(ma.match(/setLoi\(\{[^}]*\}\)/g)).toEqual([
+      "setLoi({ cau: thongDiepLoi(e), xungDot: e instanceof ApiError && e.code === 'CONFLICT', cho: biGioiHan(e) })",
+      'setLoi({ cau: sai, xungDot: false })',
+      "setLoi({ cau: 'Đang lưu báo cáo. Chờ xong rồi chọn tệp lại.', xungDot: false })",
+    ]);
     expect(ma).toContain('onXoa={() => setHoiXoa(true)}');
     expect(ma).toMatch(/tieu="Xóa tệp báo cáo\?"\s+nhanNutNguyHiem="Xóa tệp"/);
   });

@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import type { TrangThaiToiDangNhap } from '@app/lib/chuyen-huong';
 import { usePhien, useToi } from '@app/lib/phien';
-import { DangTai, TrangLoiTai } from '@/components/ui';
+import { DangTai, KhungDangNhap, TrangLoiTai } from '@/components/ui';
 import type { Quyen } from '@/core/kieu';
 import type { QuyenHan } from '@/core/permissions';
 import { cauVeBanNhap, luuNhapNgay } from '@app/lib/ban-nhap-da-luu';
@@ -13,9 +13,18 @@ import { KhungUngDung } from './khung-ung-dung';
 
 export function ManHinhCho() {
   const { trangThai, loi, loiGioiHan, taiLai } = usePhien();
+  // Lỗi thì đặt trong khung có tên hệ thống và tên Ban, để người dùng biết mình đang ở đâu. Đang tải thì không:
+  // mở trang bình thường sẽ nháy khung đăng nhập.
+  if (trangThai === 'loi') {
+    return (
+      <KhungDangNhap>
+        <TrangLoiTai thongDiep={loi ?? ''} gioiHan={loiGioiHan} onThuLai={taiLai} />
+      </KhungDangNhap>
+    );
+  }
   return (
     <main className="trang">
-      {trangThai === 'loi' ? <TrangLoiTai thongDiep={loi ?? ''} gioiHan={loiGioiHan} onThuLai={taiLai} /> : <DangTai />}
+      <DangTai />
     </main>
   );
 }

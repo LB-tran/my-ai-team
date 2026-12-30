@@ -26,6 +26,7 @@ esac
   || { cach_dung; dung "Sau tên việc không gõ thêm gì (riêng phuc-hoi được gõ thêm tên bản sao lưu)."; }
 
 kiem_may
+khoa_lenh
 [[ -f "$DICH/.env" && -f "$DICH/package.json" ]] || dung "Chưa thấy bản đã cài ở $DICH. Cài trước bằng cai-may-chu.sh."
 for co in "$GOC/usr/local/bin/node" "$GOC/usr/bin/node"; do
   if node_dung "$co"; then
@@ -44,6 +45,7 @@ if [[ "$VIEC" != phuc-hoi ]]; then
   exit 0
 fi
 
+doc_cau_hinh
 dang_chay=0
 if dich_vu_dang_chay; then dang_chay=1; fi
 if ((dang_chay)); then bao "Tạm tắt phần mềm để phục hồi ..."; fi
@@ -56,8 +58,12 @@ nhu_nq04 npm run --silent phuc-hoi -- "$BAN" || ma=$?
 case "$ma" in
   0 | 1 | 130)
     if ((dang_chay)); then
-      may systemctl start "$TEN_DICH_VU"
-      bao "Đã bật lại phần mềm."
+      if may systemctl start "$TEN_DICH_VU" && cho_chay; then
+        bao "Đã bật lại phần mềm."
+      else
+        bao "Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50" >&2
+        if ((ma == 0)); then ma=1; fi
+      fi
     else
       bao "Phần mềm đang tắt từ trước nên vẫn để tắt. Bật bằng: sudo systemctl start nq04"
     fi

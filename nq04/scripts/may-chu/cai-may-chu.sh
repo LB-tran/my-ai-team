@@ -26,7 +26,7 @@ NHA="$GOC/var/lib/nq04"
 # Mã của phần mềm. Chỉ những mục này được thay; du-lieu, sao-luu, .env và thứ khác trong thư mục cài không bị đụng tới.
 MUC_MA=(app docs mocks node_modules prisma scripts src tests
   ARCHITECTURE.md AUDIT.md GIAO-DIEN.md README.md package.json package-lock.json prisma.config.ts tsconfig.json
-  .env.example .gitattributes .gitignore
+  .env.example .gitattributes .gitignore .npmrc
   cai-dat.bat chay.bat dat-lai-quan-tri.bat nap-du-lieu-mau.bat phuc-hoi.bat sao-luu.bat tu-khoi-dong.bat go-tu-khoi-dong.bat
   dist) # dist đứng cuối: cai_ma_moi đưa nó vào chỗ sau cùng.
 
@@ -39,17 +39,30 @@ may() {
   if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: $*"; else "$@"; fi
 }
 
-# Chạy bằng người dùng nq04, trong thư mục cài. Tách khỏi bàn phím của root (bàn phím giả riêng, hoặc phiên riêng)
-# để tiến trình của nq04 không chèn được phím vào cửa sổ đang đăng nhập root.
+# Chạy bằng người dùng nq04, trong thư mục cài, với môi trường SẠCH: cấu hình chỉ lấy từ .env, không lấy biến đang có
+# trong phiên của root (DATABASE_URL, NODE_OPTIONS...). Tách khỏi bàn phím của root (bàn phím giả riêng, hoặc phiên
+# riêng) để tiến trình của nq04 không chèn được phím vào cửa sổ đang đăng nhập root. Không đưa tệp khóa cho nq04.
 nhu_nq04() {
+  local sach=(env -i HOME="$NHA" PATH="$PATH" LANG=C.UTF-8 TERM="${TERM:-dumb}" CHECKPOINT_DISABLE=1 TSX_DISABLE_CACHE=1)
   if [[ "$THU" == 1 ]]; then
-    (cd "$DICH" && "$@")
+    (cd "$DICH" && "${sach[@]}" "$@" 9>&-)
     return
   fi
   local boc=(setsid --wait runuser -u "$NGUOI" --)
   if [[ -t 0 ]]; then boc=(runuser --pty -u "$NGUOI" --); fi
-  (cd "$DICH" && "${boc[@]}" env HOME="$NHA" PATH="$PATH" CHECKPOINT_DISABLE=1 TSX_DISABLE_CACHE=1 "$@")
+  (cd "$DICH" && "${boc[@]}" "${sach[@]}" "$@" 9>&-)
 }
+
+# Mỗi lúc chỉ một lệnh cài, cập nhật hoặc lệnh hằng ngày. Tệp khóa nằm trong /run, chỉ root tạo và sửa được. Khóa tự
+# mở khi tệp lệnh kết thúc, kể cả khi bị ngắt.
+khoa_lenh() {
+  mkdir -p "$GOC/run"
+  exec 9>>"$GOC/run/nq04-lenh.lock"
+  flock -n 9 || dung "Đang có một lệnh cài đặt, cập nhật hoặc lệnh hằng ngày khác chạy trên máy này. Chờ lệnh đó xong rồi chạy lại. Lượt này chưa đổi gì."
+}
+
+# Giờ Việt Nam dùng trong tên tệp và thư mục giữ bản cũ.
+gio_ten() { TZ=ICT-7 date +%Y%m%d-%H%M%S; }
 
 # Đúng khi $1 là số cổng. Kiểm dạng chữ số TRƯỚC khi so số: bash tính cả biểu thức nằm trong phép so số.
 cong_dung() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (($1 <= 65535)); }
@@ -156,7 +169,7 @@ chep_ma() {
   local m co=()
   mkdir -p "$1"
   for m in "${MUC_MA[@]}"; do
-    [[ "$m" != node_modules && "$m" != dist && -e "$NGUON/$m" ]] && co+=("$m")
+    [[ "$m" != node_modules && "$m" != dist && "$m" != .npmrc && -e "$NGUON/$m" ]] && co+=("$m")
   done
   tar -C "$NGUON" --exclude=prisma/generated -cf - -- "${co[@]}" | tar -C "$1" -xf - --no-same-owner
 }
@@ -170,7 +183,7 @@ moi_truong_sach() {
   for bien in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy NODE_EXTRA_CA_CERTS SSL_CERT_FILE LANG; do
     if [[ -n "${!bien:-}" ]]; then giu+=("$bien=${!bien}"); fi
   done
-  env -i "${giu[@]}" "$@"
+  env -i "${giu[@]}" "$@" 9>&-
 }
 
 # Cài thư viện và dựng trong thư mục $1. Thư mục này thuộc root và không có .env.
@@ -321,9 +334,14 @@ cai_caddy() {
   moi="$(<"$DICH/scripts/may-chu/Caddyfile.mau")"
   moi="${moi//@TEN_MIEN@/"$TEN_MIEN"}"
   moi="${moi//@CONG@/"$CONG"}"
-  if [[ -f "$tep" && ! -f "$tep.truoc-nq04" && "$(cat "$tep")" != "$moi" ]]; then
-    cp -p "$tep" "$tep.truoc-nq04"
-    bao "Đã giữ tệp Caddyfile cũ thành $tep.truoc-nq04"
+  # Mỗi lần nội dung khác đi thì giữ bản đang có (có thể đã sửa tay) dưới một tên mới.
+  if [[ -f "$tep" && "$(cat "$tep")" != "$moi" ]]; then
+    local cu so=1
+    cu="$tep.truoc-$(gio_ten)"
+    while [[ -e "$cu$([[ $so == 1 ]] || printf -- '-%s' "$so")" ]]; do so=$((so + 1)); done
+    if ((so > 1)); then cu="$cu-$so"; fi
+    cp -p "$tep" "$cu"
+    bao "Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành $cu"
   fi
   printf '%s\n' "$moi" >"$tep"
   chmod 644 "$tep"
@@ -374,6 +392,7 @@ bao_hong_cai() {
 cai_dat_chinh() {
   trap bao_hong_cai ERR
   kiem_may
+  khoa_lenh
   [[ ! -e "$DICH.moi/du-lieu" && ! -e "$DICH.moi/.env" ]] \
     || dung "Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở $DICH.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ."
   # Kiểm cấu hình cũ trước khi làm bất cứ việc gì.

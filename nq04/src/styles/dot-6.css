@@ -189,3 +189,29 @@
   [inert] input, [inert] select, [inert] textarea { background: transparent !important; color: inherit !important; border-style: solid !important; }
   [inert] .truong__nhan, [inert] .hop-chon, [inert] .truong__goi-y { color: inherit !important; }
 }
+
+/* Đợt 7 lượt 3: nút trong biểu tạm khóa ([inert]) hiện đúng kiểu nút khóa (:disabled trong nut.css): nền --chim,
+   viền --duong, chữ --chu-phu (6,44:1), con trỏ không bấm. Chỉ trên màn hình; bản in không đổi. */
+@media screen {
+  [inert] button,
+  [inert] .nut,
+  [inert] .nut--chinh,
+  [inert] .nut--phu,
+  [inert] .nut--nguy,
+  [inert] .nut-chon-tep,
+  [inert] a.nut {
+    background: var(--chim);
+    border-color: var(--duong);
+    color: var(--chu-phu);
+    cursor: not-allowed;
+  }
+  [inert] .nut:hover,
+  [inert] .nut--chinh:hover,
+  [inert] .nut--nguy:hover,
+  [inert] .nut-chon-tep:hover,
+  [inert] .nut-chon-tep:focus-within {
+    background: var(--chim);
+    color: var(--chu-phu);
+  }
+  [inert] summary { cursor: not-allowed; color: var(--chu-phu); }
+}

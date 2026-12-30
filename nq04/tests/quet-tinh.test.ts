@@ -303,8 +303,11 @@ describe('Mã chạy trên trình duyệt: không có đường chèn mã (XSS)'
     expect(dong4).toMatch(/xuatTep\.gioiHan, xuatTep\.motLuot\(ts\.xuatExcel\)\);$/);
     // Hàm bọc của đợt 4: chỉ chuyển nguyên đường dẫn và tên mặc định sang api.taiVe (GET qua lớp chung, tiền tố /api cố định).
     const chung = boChuThich(doc('src/components/tai-san/chung.ts'));
-    expect(chung).toContain('export function taiTepTaiSan(duongDan: string, tenMacDinh: string, baoLoi: (cau: string | null) => void): void {');
+    // Đợt 7: hàm báo lỗi nhận nguyên đối tượng lỗi (để 429 hiện thành "Chờ một lát"). Đường tải không đổi: thân hàm chỉ
+    // xóa lỗi cũ rồi gọi api.taiVe với đúng hai tham số nhận vào; không mở địa chỉ, không tạo thẻ, không đụng DOM.
+    expect(chung).toContain('export function taiTepTaiSan(duongDan: string, tenMacDinh: string, baoLoi: (loi: unknown) => void): void {\n  baoLoi(null);\n  api.taiVe(duongDan, tenMacDinh).catch(baoLoi);\n}');
     expect(chung.match(/\bapi\.\w+\s*\(/g)).toEqual(['api.taiVe(']);
+    expect(chung).not.toMatch(/window\.|document\.|location\b|createElement|innerHTML|\.href\b|fetch\s*\(/);
     // Đúng ba nơi gọi hàm bọc: tệp minh chứng (mã số tệp máy chủ trả về), tệp mẫu (đường dẫn cố định), tệp xuất danh mục
     // (đường dẫn cố định; bộ lọc đi qua URLSearchParams nên chữ trên thanh địa chỉ không thoát ra khỏi phần tham số).
     const goiBoc = timViPham(khac.filter((t) => t !== 'src/components/tai-san/chung.ts'), /\btaiTepTaiSan\s*\(/).sort();
@@ -703,6 +706,43 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
       if (/(?<![\d.])0(3|5|7|8|9)\d{8}(?!\d)/.test(s.replace(/\b[0-9a-f]{64}\b/g, ''))) viPham.push(`${td}: số điện thoại`);
     }
     expect(viPham).toEqual([]);
+  });
+
+  // Mục 22.10 điểm 1: kho mã công khai, tên miền thật dự kiến không được nằm trong kho. Tệp test này KHÔNG chứa tên đó
+  // dưới bất kỳ dạng nào (kể cả mã băm: tên dễ đoán thì mã băm công khai cũng là lộ). Phép quét dùng danh sách CHO PHÉP:
+  // chỉ tên ví dụ mới được có mặt.
+  const tenMienTrong = (s: string): string[] => [...new Set((s.toLowerCase().match(/(?<![a-z0-9_.@-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}(?![a-z0-9_-])/g) ?? []))];
+  it('tên miền trong kho chỉ là tên ví dụ (22.10 điểm 1): mọi tên đuôi .vn và mọi tên bắt đầu bằng nq04 đều thuộc vi-du.vn hoặc đuôi dành cho ví dụ', () => {
+    const viPham: string[] = [];
+    let soTenVn = 0;
+    for (const td of VAN_BAN) {
+      if (td === 'package-lock.json' || td.startsWith('src/styles/phong-chu/')) continue;
+      const s = doc(td);
+      for (const ten of tenMienTrong(s)) {
+        const duoiVn = ten.endsWith('.vn');
+        const dauNq04 = /^nq04\.(?:[a-z0-9-]+\.)+[a-z]{2,}$/.test(ten);
+        if (!duoiVn && !dauNq04) continue;
+        soTenVn++;
+        // Tên ví dụ: thuộc vi-du.vn, hoặc thuộc các đuôi dành riêng cho ví dụ và thử nghiệm (RFC 2606, RFC 6761).
+        const laViDu = ten === 'vi-du.vn' || ten.endsWith('.vi-du.vn') || ten === 'example.vn' || /\.(example|invalid|test|localhost)$/.test(ten);
+        if (!laViDu) viPham.push(`${td}: tên miền không phải tên ví dụ (${ten.split('.').length} nhãn)`);
+      }
+    }
+    expect(viPham).toEqual([]);
+    // Phép quét có nhìn thấy tên ví dụ (nếu về 0 là biểu thức dò đã hỏng).
+    expect(soTenVn).toBeGreaterThanOrEqual(10);
+    expect(doc('scripts/may-chu/cai-may-chu.sh')).toContain('(ví dụ nq04.vi-du.vn)');
+  });
+
+  it('phép quét tên miền bắt được tên lạ ở mọi dạng viết (để phép quét trên không thành hình thức)', () => {
+    const TEN_GIA = ['so-noi-vu', 'tinh-mau', 'gov', 'vn'].join('.');
+    for (const s of [`mở https://${TEN_GIA}/dang-nhap`, `ALLOWED_HOSTS=${TEN_GIA.toUpperCase()}`, `${TEN_GIA} {`, `Host: ${TEN_GIA}:443`, `"${TEN_GIA}"`, `(${TEN_GIA}).`]) {
+      expect(tenMienTrong(s), s).toContain(TEN_GIA);
+    }
+    // nq04.db.truoc-phuc-hoi-... (tên tệp dữ liệu cũ) chỉ cho ra "nq04.db", không thành tên ba nhãn.
+    expect(tenMienTrong('xem nq04.vi-du.vn, thu.vi-du.vn và nq04.db.truoc-phuc-hoi-1')).toEqual(['nq04.vi-du.vn', 'thu.vi-du.vn', 'nq04.db']);
+    // Phần sau dấu @ của địa chỉ thư đã có phép quét riêng, không tính ở đây.
+    expect(tenMienTrong('a@example.vn')).toEqual([]);
   });
 
   it('tên đơn vị xuất hiện trong mã, tài liệu, dữ liệu mẫu đều là tên mẫu (có chữ "Mẫu" hoặc là ví dụ chung chung)', () => {
