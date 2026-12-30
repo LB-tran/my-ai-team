@@ -259,7 +259,7 @@ Nếu máy báo lỗi về tệp cấu hình, đọc đúng dòng máy chỉ ra 
 
 Nếu bước "Cài dịch vụ tự chạy" không chạy được phần mềm, máy in: `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`. Gõ đúng lệnh đó để xem lý do.
 
-Nếu máy đã có tệp Caddy cũ, tệp cài giữ bản cũ thành `/etc/caddy/Caddyfile.truoc-nq04` và in `Đã giữ tệp Caddyfile cũ thành ...`.
+Nếu tệp `/etc/caddy/Caddyfile` đang có nội dung khác bản sắp ghi (ví dụ anh đã sửa tay), tệp cài giữ bản đang có thành một tệp cạnh nó, tên có giờ Việt Nam, và in `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>`. Ví dụ: `/etc/caddy/Caddyfile.truoc-20261230-225600`. Chạy lại bộ cài không làm mất phần `Caddyfile` đã sửa tay; bản cũ nằm cạnh để anh so sánh.
 
 **Thời gian chạy:** chưa đo. Tệp cài tải Node.js và thư viện từ Internet nên có thể mất nhiều phút (chưa thử).
 
@@ -328,7 +328,7 @@ Tệp cập nhật làm lần lượt:
 1. Kiểm Node.js. Dựng bản mới ở `/opt/nq04.moi` trong khi phần mềm vẫn chạy bản cũ.
 2. Dừng phần mềm.
 3. Sao lưu dữ liệu. Bản sao này có nhãn `Chạy lệnh trên máy chủ`.
-4. Thay thư mục mã: bản cũ được giữ ở `/opt/nq04.truoc-<ngày-giờ>`. Dữ liệu (`du-lieu`, `sao-luu`, `.env`) được chuyển sang, không chép đè.
+4. Thay thư mục mã: bản cũ được giữ ở `/opt/nq04.truoc-<ngày-giờ>`, với giờ Việt Nam, ví dụ `/opt/nq04.truoc-20261230-225600`. Dữ liệu (`du-lieu`, `sao-luu`, `.env`) được chuyển sang, không chép đè.
 5. Cập nhật cơ sở dữ liệu.
 6. Chạy lại phần mềm.
 
@@ -343,13 +343,28 @@ Tệp giữ tối đa 2 bản cũ gần nhất. Nếu máy báo `CHÚ Ý: ... c�
 
 ### Nếu cập nhật bị lỗi giữa chừng
 
-Màn hình sẽ báo lỗi ở bước nào, rồi một trong các câu sau:
+Màn hình báo lỗi ở bước nào (`LỖI ở bước: ... Cập nhật CHƯA xong.`), rồi làm theo trường hợp dưới đây.
 
-- `Chưa đổi gì. Phần mềm vẫn chạy bản cũ.`: không cần làm gì thêm.
-- `Chưa thay mã, chưa đổi dữ liệu. Đã cho phần mềm chạy lại bản cũ.`: không cần làm gì thêm.
-- `Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu. Đã cho phần mềm chạy lại bản cũ.`: không cần làm gì thêm.
-- `KHÔNG tự trả lại được. Phần mềm đang DỪNG. Đừng xóa thư mục nào trong: ...`: **không xóa thư mục nào**, báo người hỗ trợ ngay.
-- `Mã bản mới đã ở /opt/nq04, cơ sở dữ liệu có thể đã đổi nên KHÔNG tự lùi. Bản cũ còn nguyên ở ...`: máy in khối **CÁCH LÙI VỀ BẢN CŨ** ngay bên dưới. Dòng `lúc ...` trong khối cho biết giờ bản sao lưu được tạo. Làm theo đúng thứ tự từng dòng màn hình in ra. **Trước khi chạy dòng phục hồi cơ sở dữ liệu, báo người hỗ trợ.**
+**Hỏng trước khi đổi cơ sở dữ liệu.** Máy in một dòng riêng, `Chưa thay mã, chưa đổi dữ liệu.` hoặc `Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu.`. Dòng sau là một trong các câu sau:
+
+- `Phần mềm vẫn đang chạy bản cũ.`: không cần làm gì thêm.
+- `Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04`: gõ đúng lệnh đó.
+- `Đã cho phần mềm chạy lại bản cũ.`: không cần làm gì thêm.
+- `Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`: gõ lệnh đó, chụp màn hình gửi người hỗ trợ.
+
+Nếu máy in `KHÔNG tự trả lại được. Phần mềm đang DỪNG. Đừng xóa thư mục nào trong: ...`, **không xóa thư mục nào**, báo người hỗ trợ ngay.
+
+**Hỏng sau khi đã đổi cơ sở dữ liệu.** Máy không tự lùi. Máy in:
+
+- `Mã bản mới đã ở /opt/nq04, cơ sở dữ liệu có thể đã đổi nên KHÔNG tự lùi. Bản cũ còn nguyên ở ...`
+- Một trong hai dòng: `Phần mềm đang bật nhưng chưa chắc dùng được.` hoặc `Phần mềm đang TẮT.`
+- Khối **CÁCH LÙI VỀ BẢN CŨ** ngay bên dưới. Dòng `lúc ...` trong khối cho biết giờ bản sao lưu được tạo. Làm theo đúng thứ tự từng dòng màn hình in ra. **Trước khi chạy dòng phục hồi cơ sở dữ liệu, báo người hỗ trợ.**
+
+Câu `Chụp lại màn hình này và gửi người hỗ trợ.` luôn đứng cuối.
+
+**Khi có lệnh khác đang chạy.** Nếu máy in `Đang có một lệnh cài đặt, cập nhật hoặc lệnh hằng ngày khác chạy trên máy này. Chờ lệnh đó xong rồi chạy lại. Lượt này chưa đổi gì.`, không mở thêm cửa sổ thứ hai. Chờ lệnh kia xong (ví dụ lệnh sao lưu hoặc cài đặt đang chạy), rồi chạy lại.
+
+**Khi máy báo `LỖI: Đã có thư mục ... Chưa đổi gì. Chờ một phút rồi chạy lại.`:** đợi một phút, chạy lại đúng lệnh cập nhật.
 
 Khối lùi có dạng (đường dẫn và giờ thật sẽ khác theo màn hình của anh):
 
@@ -433,6 +448,10 @@ Lệnh này tự tắt phần mềm trước và tự bật lại sau. Máy in v
 4. Chờ. Không tắt máy, không đóng cửa sổ.
 5. Khi xong, máy báo `ĐÃ PHỤC HỒI bản chụp lúc ...`, rồi số tệp PDF chép lại và số tệp còn thiếu. Nếu số tệp còn thiếu khác 0, chép lại số đó và báo người hỗ trợ.
 
+Trước khi tắt phần mềm, lệnh kiểm tệp `/opt/nq04/.env`. Nếu `.env` sai, lệnh từ chối và **chưa đổi gì**; máy in đúng dòng sai, ví dụ `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: ...` hoặc `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: ...`. Sửa bằng `sudo nano /opt/nq04/.env` rồi chạy lại.
+
+Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, máy in `Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, và lệnh kết thúc với lỗi: gõ lệnh đó, chụp màn hình gửi người hỗ trợ.
+
 **Nếu phục hồi hỏng giữa chừng**, máy in `Phục hồi hỏng giữa chừng nên phần mềm ĐANG TẮT. Đừng bật. Chụp màn hình này và gửi người hỗ trợ.` **Không bật phần mềm lại** cho đến khi người hỗ trợ dặn. Nếu máy chỉ báo chưa thay gì (ví dụ `Đã thôi` hoặc `Không gõ đúng PHUC HOI`) và phần mềm trước đó đang chạy, lệnh đã tự bật lại. Chưa thử trên máy thật.
 
 ---
@@ -468,6 +487,10 @@ Lệnh này tự tắt phần mềm trước và tự bật lại sau. Máy in v
 | Không thấy máy hỏi mật khẩu quantri | Chạy `sudo bash /opt/nq04/scripts/may-chu/lenh.sh dat-lai-quan-tri` (Phần 2.3) |
 | `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50` | Chạy lệnh đó, chụp màn hình gửi người hỗ trợ |
 | `LỖI ở bước: ...` | Chụp màn hình, gửi người hỗ trợ; xử lý xong thì chạy lại đúng lệnh cũ |
+| `Đang có một lệnh cài đặt, cập nhật hoặc lệnh hằng ngày khác chạy trên máy này. Chờ lệnh đó xong rồi chạy lại. Lượt này chưa đổi gì.` | Có lệnh khác đang chạy. Chờ lệnh kia xong, rồi chạy lại. Không mở cửa sổ thứ hai để chạy song song |
+| `LỖI: Đã có thư mục ... Chưa đổi gì. Chờ một phút rồi chạy lại.` | Đợi một phút rồi chạy lại đúng lệnh cập nhật |
+| `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành ...` | Không phải lỗi. Bản đã sửa tay được giữ cạnh tệp mới, tên có giờ Việt Nam |
+| `Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50` | Gõ lệnh đó, chụp màn hình gửi người hỗ trợ |
 | `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: ...` | Mở tệp bằng `sudo nano /opt/nq04/.env`, sửa đúng dòng đó, rồi chạy lại lệnh cài |
 | `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: ...` | Mở tệp bằng `sudo nano /opt/nq04/.env`, sửa dòng `PORT` thành số cổng từ 1 đến 65535, rồi chạy lại lệnh cài |
 | `Đã có bản phần mềm ở /opt/nq04: giữ nguyên mã, chỉ làm lại phần cấu hình.` | Không phải lỗi. Máy chỉ làm lại phần cấu hình. Muốn đổi bản thì làm theo Phần 4 |

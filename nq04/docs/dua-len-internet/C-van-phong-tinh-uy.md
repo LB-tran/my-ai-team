@@ -129,6 +129,7 @@ Ghi chú:
 
 ### 2.7. Cập nhật
 
+- Khi hỏng trước khi đổi cơ sở dữ liệu, máy tự trả lại bản cũ và báo rõ đã trả hay chưa (`Chưa thay mã, chưa đổi dữ liệu.` hoặc `Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu.`). Khi hỏng sau khi đã đổi cơ sở dữ liệu, máy không tự lùi và in khối `CÁCH LÙI VỀ BẢN CŨ`. Bản cũ được giữ ở `<thư mục>.truoc-<ngày-giờ>` theo giờ Việt Nam.
 - Tệp `scripts/may-chu/cap-nhat-may-chu.sh` đã có trong bản sao mã đợt 7. Cách chạy: giải nén bản mới vào thư mục riêng (không chạy trong `/opt/nq04`), rồi chạy `sudo bash scripts/may-chu/cap-nhat-may-chu.sh` trong thư mục đó.
 - Các bước: dựng bản mới ở `/opt/nq04.moi` trong khi phần mềm vẫn chạy; dừng dịch vụ; sao lưu; thay cả thư mục mã (dữ liệu `du-lieu`, `sao-luu`, `.env` được chuyển sang, không chép đè); giữ bản cũ ở `/opt/nq04.truoc-<ngày-giờ>` (tối đa 2 bản); cập nhật cơ sở dữ liệu; chạy lại dịch vụ và kiểm trang trạng thái.
 - Nếu lỗi giữa chừng, tệp in khối lùi về bản cũ tương ứng với từng bước. Từ bước đổi cơ sở dữ liệu trở đi, **không tự lùi**, phải phục hồi từ bản sao lưu.
@@ -183,6 +184,9 @@ Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
   - `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi tên miền, nhiều tên thì cách nhau dấu phẩy, không ghi gì thêm trên dòng đó. Sửa tệp rồi chạy lại.`
   - `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi số cổng từ 1 đến 65535. Sửa tệp rồi chạy lại.`
   - Sửa bằng `sudo nano /opt/nq04/.env` (tệp thuộc `root`), rồi chạy lại lệnh cài.
+- `LỖI: Đang có một lệnh cài đặt, cập nhật hoặc lệnh hằng ngày khác chạy trên máy này. Chờ lệnh đó xong rồi chạy lại. Lượt này chưa đổi gì.` Ba lệnh (cài, cập nhật, lệnh hằng ngày) không chạy chồng nhau. Chờ lệnh kia xong, không mở cửa sổ thứ hai.
+- `LỖI: Đã có thư mục <...>. Chưa đổi gì. Chờ một phút rồi chạy lại.` Đợi một phút, chạy lại.
+- `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>.truoc-<ngày-giờ>`: không phải lỗi. Chạy lại bộ cài không làm mất tệp Caddyfile đã sửa tay; bản đang có nằm cạnh, tên có giờ Việt Nam.
 - Lỗi khác: máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` Chụp màn hình, gửi người hỗ trợ.
 
 (Các câu trên lấy từ tệp cài trong kho; chưa thử trên máy Ubuntu thật.)
