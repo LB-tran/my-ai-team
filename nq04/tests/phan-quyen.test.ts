@@ -1,10 +1,10 @@
-// Phân quyền (ARCHITECTURE.md mục 4, 9.5, 17.4, 17.7 điểm 4, 18.4, 18.8 điểm 1, 19.4, 19.8; đặc tả 3.1, 12, 13):
-// MỌI endpoint mục 7.3, 17.5, 18.5 và 19.5 × bốn quyền × người chưa đăng nhập; đơn vị A không đọc được đơn vị B; không tin dữ liệu từ ngoài.
+// Phân quyền (ARCHITECTURE.md mục 4, 9.5, 17.4, 17.7 điểm 4, 18.4, 18.8 điểm 1, 19.4, 19.8, 20.10, 20.11 điểm 1; đặc tả 3.1, 12, 13):
+// MỌI endpoint mục 7.3, 17.5, 18.5, 19.5 và 20.10 × bốn quyền × người chưa đăng nhập; đơn vị A không đọc được đơn vị B; không tin dữ liệu từ ngoài.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CAC_QUYEN } from '@/core/kieu';
 import { CAC_QUYEN_HAN, coQuyen, quyenHanCua, trangDauCua } from '@/core/permissions';
 import { giaoDich } from '@/services/giao-dich';
-import { BANG, CAC_VAI_TRO, SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, khachMoi, khachMoiCoMatKhau, lietKeRoute, mucTieuMoi } from './helpers/bang-endpoint';
+import { BANG, CAC_VAI_TRO, SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, SO_ENDPOINT_DOT_5, khachMoi, khachMoiCoMatKhau, lietKeRoute, mucTieuMoi } from './helpers/bang-endpoint';
 import type { NguCanhBang } from './helpers/bang-endpoint';
 import { dungDanCu, taoTaiKhoan } from './helpers/du-lieu';
 import type { DanCu } from './helpers/du-lieu';
@@ -32,13 +32,25 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     expect([...new Set(route)]).toEqual(BANG.map((d) => d.ten).sort());
   });
 
-  it('bảng có đủ 23 endpoint của mục 7.3, 28 của mục 17.5, 19 của mục 18.5 và 26 của mục 19.5, không dòng nào trùng', () => {
-    expect([SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4]).toEqual([23, 28, 19, 26]);
-    expect(BANG).toHaveLength(96);
-    expect(new Set(BANG.map((d) => d.ten)).size).toBe(96);
+  it('bảng có đủ 23 endpoint của mục 7.3, 28 của mục 17.5, 19 của mục 18.5, 26 của mục 19.5 và 9 của mục 20.10, không dòng nào trùng', () => {
+    expect([SO_ENDPOINT_DOT_1, SO_ENDPOINT_DOT_2, SO_ENDPOINT_DOT_3, SO_ENDPOINT_DOT_4, SO_ENDPOINT_DOT_5]).toEqual([23, 28, 19, 26, 9]);
+    expect(BANG).toHaveLength(105);
+    expect(new Set(BANG.map((d) => d.ten)).size).toBe(105);
+    // 9 dòng đợt 5, chép tay từ bảng mục 20.10 của kiến trúc (không sinh từ mã).
+    expect(BANG.slice(96).map((d) => d.ten)).toEqual([
+      'GET /api/tong-hop/tong-quan',
+      'GET /api/tong-hop/so-lieu',
+      'GET /api/tong-hop/bang-don-vi',
+      'GET /api/tong-hop/don-vi',
+      'GET /api/tong-hop/kho-khan-de-xuat',
+      'GET /api/don-vi/:id/ho-so',
+      'GET /api/xuat/so-lieu.xlsx',
+      'GET /api/xuat/nhiem-vu.xlsx',
+      'GET /api/xuat/bao-cao.docx',
+    ]);
     // 26 dòng đợt 4. 25 dòng chép tay từ bảng mục 19.5 của kiến trúc (không sinh từ mã); dòng "GET .../nhap/:loId" có trong
     // mã mà bảng 19.5 không ghi (ghi chú INFO-61 trong AUDIT.md), vẫn phải nằm trong bảng này để được kiểm quyền.
-    expect(BANG.slice(70).map((d) => d.ten)).toEqual([
+    expect(BANG.slice(70, 96).map((d) => d.ten)).toEqual([
       'GET /api/dia-ban',
       'GET /api/tai-san-cua-toi',
       'POST /api/tai-san-cua-toi',
@@ -176,7 +188,7 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
   });
 
   it('đợt 4: quyền của từng dòng đúng với cột "Quyền" ở mục 19.5 và ma trận mục 19.4', () => {
-    const DOT_4 = BANG.slice(70);
+    const DOT_4 = BANG.slice(70, 96);
     const cot = (ten: string) => BANG.find((d) => d.ten === ten)!.kyVong.map((m) => (m < 300 ? 'được' : String(m))).join(' ');
     const theoQuyen: Record<string, string[]> = {
       // tai_san.cua_minh hoặc du_lieu.xem_tat_ca: Đơn vị, Thẩm định, Lãnh đạo. KHÔNG có Quản trị.
@@ -196,6 +208,17 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     // Không dòng nào của đợt 4 cho Quản trị vào, không dòng ghi nào cho Lãnh đạo vào.
     expect(DOT_4.filter((d) => d.kyVong[4] < 400).map((d) => d.ten)).toEqual([]);
     expect(DOT_4.filter((d) => !d.ten.startsWith('GET ') && d.kyVong[3] < 400).map((d) => d.ten)).toEqual([]);
+  });
+
+  it('đợt 5: cả chín dòng của mục 20.10 chỉ là GET và chỉ cho người có du_lieu.xem_tat_ca (Thẩm định, Lãnh đạo); Đơn vị và Quản trị 403; chưa đăng nhập 401', () => {
+    const DOT_5 = BANG.slice(96);
+    expect(DOT_5).toHaveLength(9);
+    for (const d of DOT_5) {
+      expect(d.ten.startsWith('GET '), d.ten).toBe(true);
+      expect(d.kyVong, d.ten).toEqual([401, 403, 200, 200, 403]);
+    }
+    // Đúng là quyền du_lieu.xem_tat_ca của ma trận mục 4: chỉ hai quyền của Ban có, Đơn vị và Quản trị không có.
+    expect(CAC_QUYEN.filter((q) => coQuyen(q, 'du_lieu.xem_tat_ca'))).toEqual(['THAM_DINH', 'LANH_DAO']);
   });
 });
 

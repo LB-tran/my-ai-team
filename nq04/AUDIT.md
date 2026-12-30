@@ -1,3 +1,273 @@
+Trạng thái: `ĐANG KIỂM` (đợt 5, phần 1: phía máy chủ đã kiểm xong ở commit `0a92110`, không có phát hiện từ mức Thấp trở lên, có 9 ghi chú INFO; đợt 5 CHƯA được kết luận, còn phần 2 gồm trang, giao diện, hướng dẫn, `npm test` trọn bộ và bản dựng thật). Mốc đã kết luận gần nhất: đợt 4 `PASSED` ở commit `198629b`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 5 (tổng quan, biểu đồ, bảng từng đơn vị, hồ sơ đơn vị, xuất Excel và Word), phần 1: phía máy chủ (bộ tính, dịch vụ, chín đường dẫn, ba tệp xuất)
+
+- **Trạng thái:** đang kiểm, chưa kết luận. Phần 1 chỉ xét phía máy chủ. Trong phạm vi đó: không có phát hiện mức Thấp, Trung bình, Cao hay Nghiêm trọng; 9 ghi chú INFO (INFO-82 đến INFO-90) để Leader cân nhắc. Dòng `PASSED` hay `FAILED` của đợt 5 chỉ được ghi sau phần 2.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của các agent khác).
+- **Mốc mã:** commit `0a92110`. Ngoài thư mục `tests/`, cây làm việc sạch (không có chỗ sửa chưa commit). Cây `src` (254 tệp) có mã băm gộp `fdcf7b80e5af`; mã phía máy chủ (129 tệp) có mã băm gộp `2e6a252fa645` (cách tính ở 5.1.19). Trong lúc kiểm, mã đã đổi hai lần so với mốc `794bde0` mà Leader giao ban đầu (câu so với quý trước; bảng "Tỷ lệ theo từng quý" của bản Word cả năm): mọi lượt chạy cuối ghi ở đây đều trên `0a92110`.
+- **Test:** thêm 7 tệp test và một tệp trợ giúp, **70 test mới, 70 đạt**. Các tệp test còn lại (59 tệp, 2.176 test) chạy riêng một lượt: 2.171 đạt, 5 hỏng; cả 5 là test quét trang hoặc quét tài liệu thuộc phần 2 (5.1.17), không test nào về phía máy chủ hỏng. `tsc --noEmit` đạt. Phần 1 **chưa** chạy `npm test` một mạch, chưa `npm run build`, chưa `npm audit` (để phần 2, theo yêu cầu của Leader).
+- **Cách đọc báo cáo:** phần "ĐỢT 5, PHẦN 1" ngay dưới đây là kết quả hiện hành của đợt 5. Toàn bộ hồ sơ đợt 4 (phần 3, phần 2, phần 1), đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 4, PHẦN 3". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 5, PHẦN 1
+
+## 5.1.1 Kết luận của phần 1 (chưa phải kết luận của đợt 5)
+
+1. **Quyền:** chín đường dẫn mới chỉ nhận `GET`; thẩm định và lãnh đạo nhận 200; đơn vị (cả bốn kiểu) và quản trị nhận 403; chưa đăng nhập nhận 401, kể cả khi tham số sai. Quyền được kiểm ở hai lớp (đường dẫn và dịch vụ). Tệp xuất không mở được bằng địa chỉ chép lại. Đơn vị và quản trị gọi MỌI đường dẫn `GET` của hệ thống cũng không lấy được mức giữa, cờ cao bất thường hay số của đơn vị khác (5.1.4).
+2. **Báo cáo chưa xác nhận không được tính:** đổi số của báo cáo nháp, chờ xác nhận, bị trả lại và số liệu nền chưa xác nhận: không tổng nào đổi ở cả sáu phản hồi, mọi danh sách mở từ con số và ba tệp xuất. Xác nhận thì tổng tăng đúng bằng số của báo cáo đó; hủy xác nhận, trả lại thì giảm lại đúng số cũ (5.1.5).
+3. **Số ở bốn nơi khớp nhau:** số đưa cho biểu đồ = dòng cộng của bảng = ô cộng trong Excel = số trong Word, cả 12 số, sáu số tự tính, theo quý và cả năm; hai số cuối quý của bản cả năm lấy số cuối quý gần nhất, không cộng dồn (5.1.6).
+4. **Tự đếm lại độc lập trên bộ mẫu ở ngày 15/07/2027:** tám số của khối "Việc cần xử lý trước" là **14, 1, 7, 6, 15, 15, 5, 2**, đúng như máy chủ trả. Hai số đầu là 14 và 7, không phải 11 và 6: 11 và 6 là số khi chỉ xét việc chung (5.1.7).
+5. **Không xếp hạng:** không trường thứ tự theo giá trị, không chữ cấm gắn với đơn vị, thứ tự dòng không đổi khi đổi số, không tham số nào cho sắp theo số (5.1.8).
+6. **`khoa`:** không ghép vào truy vấn (mã đợt 5 không có câu SQL thô nào); 81 chuỗi lạ đều bị từ chối đúng cách, không lần nào máy chủ lỗi 500; bốn điều của 20.2.9 đúng với cả 744 khóa của bộ dữ liệu người kiểm tự tạo và 732 khóa của bộ mẫu (5.1.9).
+7. **Excel, Word:** 32 chuỗi lạ ở lý do chậm, khó khăn, đề xuất và 8 tên đơn vị lạ được chép như chữ thường, đúng từng ký tự; không ô công thức, không trường của Word; mọi phần XML đúng cú pháp; LibreOffice, openpyxl, python-docx, pandoc đều mở được (5.1.10).
+8. **Hai mẫu số, `null` khác 0, "Không phát sinh", tô đậm nhạt, cờ cao bất thường:** đúng thiết kế, tính lại bằng tay (5.1.11).
+9. **Câu so với quý trước:** đủ các nhánh của bảng mới (20.14 điểm 4), ở hàm thuần và qua API (5.1.12).
+10. **Giới hạn xuất tệp và nhật ký xuất:** bốn tệp dùng chung 30 lần mỗi 15 phút mỗi tài khoản, mỗi lúc một tệp, lỗi giữa chừng không kẹt khóa; nhật ký đúng hai mã mới, không chứa số liệu hay tên đơn vị (5.1.13).
+11. **Tải nặng** (192 đơn vị × 4 quý, một đơn vị 5.000 mục): mọi đường dẫn tổng hợp 59 đến 135 ms; Word 567 đến 657 ms, giữ luồng chính dài nhất 327 đến 391 ms: trong mục tiêu của 20.1 (5.1.14).
+12. **Dữ liệu mẫu:** dòng "SỐ LIỆU MINH HỌA, KHÔNG DÙNG ĐỂ BÁO CÁO" có ở mọi trang tính và đầu bản Word khi còn dữ liệu mẫu, mất hẳn khi đã xóa; tài khoản mẫu vẫn bị chặn trên dữ liệu thật (5.1.15).
+13. **Thử đột biến:** 8 lỗi cố ý cài vào bản sao tạm của mã đều làm test của phần 1 đỏ (5.1.17).
+
+## 5.1.2 Bảng phát hiện
+
+Phần 1 không có phát hiện từ mức Thấp trở lên.
+
+| Mã | Mức | Nội dung ngắn | Thuộc về | Mục |
+|---|---|---|---|---|
+| INFO-82 | INFO | Cùng một tình huống "chưa tính được" nhưng ba chỗ ghi ba kiểu chữ (Word cả năm, Word theo quý, Excel) | `core-lead` | 5.1.16 |
+| INFO-83 | INFO | Bảng "Tỷ lệ theo từng quý" của Word: cột số đơn vị đếm đủ, tỷ lệ tính trên số ít hơn, không có ghi chú | `core-lead` | 5.1.16 |
+| INFO-84 | INFO | Lệnh `HEAD` của Ban vào đường dẫn xuất tệp: máy chủ vẫn dựng tệp, trừ một lượt, ghi một dòng nhật ký "xuất" dù không tệp nào được gửi | `backend` | 5.1.16 |
+| INFO-85 | INFO | Cờ cao bất thường khi mức giữa bằng 0 hoặc 1: mọi số từ 10 trở lên đều mang cờ | Leader hỏi người dùng (quy tắc của đặc tả mục 9) | 5.1.16 |
+| INFO-86 | INFO | Số "đơn vị có việc quá hạn" không gồm đơn vị chưa khai gì về việc đã qua thời hạn (thiết kế 17.3.2): trên bộ mẫu là 14 trong khi đọc rộng câu chữ đặc tả ra 23 | Leader (đã chấp nhận ở đợt 2, nhắc lại vì khối mới) | 5.1.16 |
+| INFO-87 | INFO | Sáu đường dẫn tổng hợp không có giới hạn số lần gọi; 20 lời gọi dồn dập của một tài khoản Ban làm người khác chờ khoảng 1,5 đến 1,7 giây | `backend`, Leader (việc gia cố cho Internet) | 5.1.16 |
+| INFO-88 | INFO | Hàm hiện tiền viết sai số âm nhỏ hơn 1 triệu đồng ("-,5"); không tới được qua đường nhập thật | `core-lead` | 5.1.16 |
+| INFO-89 | INFO | Ký tự định dạng không nhìn thấy (đảo chiều chữ, khoảng trắng không độ rộng) được giữ trong chữ đơn vị viết và trong tệp xuất | `core-lead`, `backend` | 5.1.16 |
+| INFO-90 | INFO | Điều `ops-docs` báo ("Xã Mẫu 07 mang cờ ở quý I, S07 và S08") không tái hiện được; trên bộ mẫu chỉ có một ô mang cờ, ở quý II | `ops-docs` | 5.1.7 |
+
+## 5.1.3 Việc A: test cũ cập nhật theo thiết kế mới (không nới lỏng ý nghĩa)
+
+- `tests/nhat-ky.test.ts`: danh sách mã nhật ký 42 lên 44 (`tong_hop.xuat_excel`, `tong_hop.xuat_word`), có tên hiển thị của hai mã mới.
+- `tests/helpers/bang-endpoint.ts`, `tests/phan-quyen.test.ts`: bảng kỳ vọng 96 lên 105 dòng. Chín dòng mới đều là [chưa đăng nhập 401, đơn vị 403, thẩm định 200, lãnh đạo 200, quản trị 403]; test "mọi route /api đều có trong bảng kỳ vọng" xanh lại.
+- `tests/dot4-gop.test.ts`, `tests/dot4-phan-3.test.ts`, `tests/dot4-do-trung.test.ts`: phản hồi thêm, sửa, khôi phục mục có thêm trường `coTheTrungChuaDoHet` (INFO-78 của đợt 4): test nay đòi đúng trường đó, kể cả giá trị.
+- **Để đỏ có chủ ý, chuyển phần 2 (5 test, đều là quét trang hoặc quét tài liệu):** `tests/quet-tinh.test.ts` "tải tệp về chỉ đi qua một hàm" (số nơi gọi tăng từ 4 lên 6); `tests/dot4-phan-3.test.ts` hai test ghim câu chữ trên trang của INFO-77, INFO-78; `tests/dot4-phan-2.test.ts` "D6-08" (đoạn mở đầu hướng dẫn cập nhật đã đổi); `tests/dot3-tai-lieu.test.ts` "phiếu ghi kết quả ... để trống" (có thêm bản hướng dẫn thử đợt 5: 10 bài, 10 dòng phiếu; test chưa biết bản này). Người kiểm chưa đọc các trang và tài liệu đó nên chưa sửa test: sửa lúc này là chấp nhận trước khi kiểm.
+
+## 5.1.4 Quyền, tệp xuất, kênh lộ số (B1). Test: `tests/dot5-quyen.test.ts`, `tests/phan-quyen.test.ts`
+
+- Chín đường dẫn chỉ đăng ký `GET`. `POST`, `PUT`, `PATCH`, `DELETE` vào chín địa chỉ đó: 404, không bảng nào đổi.
+- 25 biến thể tham số hợp lệ và 9 địa chỉ có tham số hỏng: chưa đăng nhập luôn nhận 401 (không lộ là tham số sai); đơn vị xã, sở, cơ quan có biểu riêng, đơn vị không nhập số và quản trị luôn nhận 403; thân lỗi chỉ có mã và câu báo, không có tên bảng, câu lệnh, ngăn xếp. `HEAD` qua cùng cổng quyền.
+- **Hai lớp kiểm quyền.** Khi thử đột biến, bỏ riêng lớp ở đường dẫn của `/api/tong-hop/bang-don-vi` thì đơn vị vẫn nhận 403 vì dịch vụ kiểm lại `du_lieu.xem_tat_ca`; bỏ cả hai lớp thì 5 test đỏ. Đây là điểm tốt của mã, ghi lại để lần sửa sau không bỏ lớp trong.
+- Tệp xuất: không cookie thì 401; cookie của phiên đã đăng xuất thì 401; thêm tham số kiểu mã thông báo vào địa chỉ (`token`, `key`, `sid`, `chuKy`, `t`) thì 400, không bao giờ ra tệp. Tiêu đề phản hồi: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, tên tệp chỉ gồm ký tự ASCII do máy chủ đặt. Yêu cầu mang tiêu đề `Origin` lạ không nhận được tiêu đề cho phép chia sẻ chéo nguồn (thử tay một lần).
+- **Kênh lộ số.** Đặt số đánh dấu rất lớn, không trùng với gì khác, vào báo cáo của các đơn vị khác; rồi cho một đơn vị xã, một cơ quan có biểu riêng và quản trị gọi lần lượt MỌI đường dẫn `GET` mà máy chủ đăng ký (lấy từ chính bảng định tuyến): không phản hồi nào chứa số đánh dấu, chữ `mucGiua`, chữ `caoBatThuong`, hay tên đơn vị khác (trừ `/api/dia-ban`, vốn trả tên xã, phường cho việc khai địa bàn từ đợt 4). `/api/don-vi/:id` của chính đơn vị cũng vậy.
+
+## 5.1.5 Báo cáo chưa xác nhận không được tính (B2). Test: `tests/dot5-tong-hop.test.ts`
+
+- Bộ dữ liệu K do người kiểm tự tạo: 14 đơn vị (13 phải nhập số, 1 không), báo cáo quý ở cả bốn trạng thái, có ô chưa có số liệu, có mẫu số 0, số liệu nền đã và chưa xác nhận.
+- Chụp toàn bộ: sáu phản hồi tổng hợp của hai quý, mọi danh sách mở từ mọi `khoa`, 14 hồ sơ, ba tệp xuất theo quý và cả năm (đọc lại nội dung tệp). Đổi số, khó khăn, đề xuất của các báo cáo nháp, chờ xác nhận, bị trả lại và số liệu nền chưa xác nhận, rồi chụp lại: **không tổng nào đổi**. Chỗ duy nhất đổi là ô của chính đơn vị đó ở bảng từng đơn vị (báo cáo chờ xác nhận, có ghi tình trạng) và ô quý của chính đơn vị đó ở hồ sơ (hồ sơ cho Ban thấy số đang có kèm tình trạng, theo 20.4); cột "Từ đầu năm" của hồ sơ không đổi.
+- Qua đúng API thẩm định: xác nhận một báo cáo thì từng tổng tăng đúng bằng số của báo cáo đó (12 ô, sáu số tự tính, số đơn vị đã xác nhận); hủy xác nhận thì về đúng số cũ; trả lại cũng vậy.
+
+## 5.1.6 Biểu đồ = bảng = Excel = Word (B3). Test: `tests/dot5-tong-hop.test.ts`
+
+- Số kỳ vọng do một bộ tính riêng của test làm ra từ bảng dữ liệu K (không gọi `src/core/tong-hop.ts`), và đã được người kiểm cộng tay đối chiếu: dòng cộng quý I của K là 524, 12, 19, 6, 4, 7, 42, 13,5, 23, 5, 14, 8 trên 7/13 đơn vị; sáu số tự tính quý I: 13; 22,5; 25%; 12; 19; 38,7%; quý II: 18,5; 14,5; 29,3%; 14; 10; 33,3%.
+- Với từng ô trong 12 ô, theo từng quý và cả năm: số của cột trên biểu đồ (phản hồi `so-lieu`) = dòng cộng của bảng từng đơn vị = ô cộng trong `so-lieu.xlsx` (đọc lại tệp, ô là số thật) = số trong bảng của `bao-cao.docx` (đọc lại tệp). Sáu số tự tính cũng vậy.
+- Bản cả năm: 12 số cộng dồn; riêng "còn phải thu hồi" và "đơn còn tồn" lấy số cuối quý gần nhất đã xác nhận của từng đơn vị (K: 18,5 triệu đồng và 15 đơn), không phải số cộng dồn (37 và 29).
+- Bảng "Tỷ lệ theo từng quý" của bản Word cả năm (thêm trong lúc kiểm): đúng vị trí (cuối mục 2, trước mục 3), đúng tiêu đề, câu dẫn và bốn cột; trên K ra `Quý I/2027 | 7/13 | 25% | 38,7%` và `Quý II/2027 | 2/13 | 29,3% | 33,3%`; bản theo quý không có bảng này. Các nhánh còn lại được thử **qua tệp Word thật** trên một bộ ba đơn vị: số tạm tính có đuôi "(tạm tính)"; mẫu số 0 ghi "Không phát sinh"; quý có đơn vị đã xác nhận nhưng không tính được ghi "Chưa tính được"; năm chưa có quý nào được xác nhận thì thay bảng bằng đoạn "Chưa có số liệu".
+- Phần "biểu đồ" ở đây là số mà trang nhận để vẽ. Hình vẽ trên trang (chiều cao cột, nhãn) thuộc phần 2.
+
+## 5.1.7 Tự đếm lại độc lập trên bộ mẫu, ngày giả lập 15/07/2027 (B4). Test: `tests/dot5-dem-lai.test.ts`
+
+Tệp test này không gọi hàm nào của `src/core/tong-hop.ts`, `src/core/viec.ts`, `src/core/tai-san.ts`. Nó đọc thẳng các bảng của CSDL và đếm theo quy tắc của đặc tả mục 5.3, 8, 9, 11 viết lại bằng tay, rồi mới so với số máy chủ trả.
+
+| Số của khối "Việc cần xử lý trước" | Đếm tay | Máy chủ |
+|---|---|---|
+| Đơn vị có việc quá hạn | 14 | 14 |
+| Đơn vị thiếu bản kế hoạch | 1 | 1 |
+| Đơn vị có việc chờ xác nhận | 7 | 7 |
+| Đơn vị có báo cáo quý chờ xác nhận | 6 | 6 |
+| Đơn vị chưa nộp báo cáo quý II | 15 | 15 |
+| Đơn vị chưa được xác nhận số liệu nền | 15 | 15 |
+| Đơn vị nêu khó khăn hoặc đề xuất | 5 | 5 |
+| Đơn vị có dự án, nhà đất quá hạn xử lý | 2 | 2 |
+
+Danh sách đơn vị mở ra từ ba con số đầu cũng trùng từng đơn vị với danh sách đếm tay.
+
+- **Vì sao 14 và 7, không phải 11 và 6.** Chỉ xét bốn việc chung có thời hạn thì đúng là 11 đơn vị có việc quá hạn và 6 đơn vị có việc chờ xác nhận. Có thêm 3 đơn vị chỉ quá hạn ở việc giao riêng (không quá hạn ở việc chung nào) và 1 đơn vị chỉ có việc giao riêng đang chờ xác nhận. Khối này đếm "đơn vị có việc quá hạn", không giới hạn ở việc chung; đặc tả mục 8 nói về "nhiệm vụ có thời hạn" nói chung và các mục 6.2 đến 6.14 có việc giao riêng có thời hạn. Vậy **14 và 7 là số đúng**; 11 và 6 là số của riêng phần việc chung. `ops-docs` sau đó cũng tự soát lại và ra 14 và 7.
+- **Bảy nhóm tình trạng** của từng việc chung có thời hạn (4 việc × 22 đơn vị) và của từng nhóm việc giao riêng: đếm tay bằng số máy chủ, từng việc, từng nhóm.
+- **Dòng cộng 12 số** (cộng thẳng bảng số liệu của các báo cáo đã xác nhận): quý I/2027 là 18, 5, 10, 2, 1, 4, 32.000, 17.000, 23, 5, 17, 10 trên 8/22; quý II/2027 là 2, 0, 1, 0, 0, 1, 5.000, 6.000, 4, 0, 3, 1 trên 1/22 (ô tiền tính bằng nghìn đồng). Khớp với máy chủ, với ô cộng trong Excel (triệu đồng) và với số Leader đã đối chiếu.
+- **Tình hình báo cáo quý II** trên 23 đơn vị: 1 đã xác nhận, 6 chờ xác nhận, 1 trả lại, 15 chưa nộp. Quý I: đếm tay bằng số máy chủ.
+- **Sáu số tự tính và bảng tỷ lệ của Word cả năm:** tính tay từ số liệu nền đã xác nhận và số liệu quý ra quý I 2,9% và 37% trên 8/22; quý II 4,6% và 37,5% trên 1/22; bảng trong tệp Word đọc lại đúng hai dòng đó.
+- **Cờ cao bất thường trên bộ mẫu (INFO-90).** Tính lại theo đặc tả mục 9 điểm 1 cho từng ô của bảng từng đơn vị ở hai quý: khớp cờ của máy chủ ở mọi ô. Chỉ có **một** ô mang cờ: quý II, Xã Mẫu 07, ô S12 = 30 (năm xã có số, mức giữa 1, tổng 34: vừa gấp hơn 10 lần mức giữa vừa chiếm hơn 50% tổng). Cờ này hiện ở ba nơi: bảng từng đơn vị quý II, danh sách thẩm định báo cáo quý II (dấu hiệu W1), trang báo cáo quý II của đơn vị đó khi Ban xem (cảnh báo W1 ở ô S12). Ở quý I không nơi nào trong ba nơi có cờ. Điều `ops-docs` báo (cờ ở quý I, ô S07 và S08, do mức giữa bằng 0) **không tái hiện được** ở ngày 15/07/2027 trên bộ mẫu hiện tại.
+
+## 5.1.8 Không xếp hạng (B5). Test: `tests/dot5-khong-xep-hang.test.ts`
+
+- Bộ dò của test được tự thử trước (cài chữ cấm, cài trường thứ tự thì bắt được).
+- Tên trường ở mọi độ sâu của sáu phản hồi và mọi danh sách: không có trường nào kiểu thứ hạng, thứ tự theo giá trị. Dòng của danh sách chỉ có đúng ba trường `donVi`, `giaTri`, `tyLe`; `donVi` chỉ có `id`, `laMau`, `loai`, `ten`.
+- Hơn 10.000 chuỗi trong các phản hồi và chín tệp xuất: không có chữ cấm của 20.1 ("hạng", "xếp", "top", "cao nhất", "thấp nhất", "đứng đầu", "đứng cuối") gắn với đơn vị. Danh sách cho qua gồm đúng sáu cụm của danh mục (ví dụ tên ô S04 "Trong đó là người đứng đầu", cụm "sau sắp xếp" trong tên việc), so nguyên cụm và đối chiếu với CSDL, không cho qua theo mẫu rộng.
+- Thứ tự: mọi danh sách (bảng, 173 danh sách có từ ba dòng trở lên, khó khăn và đề xuất, chuỗi "đơn vị trước, đơn vị sau" của hồ sơ, các trang tính Excel, các bảng Word) đều theo loại đơn vị rồi theo tên. Đổi chỗ số của đơn vị lớn nhất và nhỏ nhất: thứ tự dòng ở mọi nơi không đổi.
+- Tham số: 13 tham số lạ (`sapXep`, `sort`, `order`, `orderBy`, `thuTu`, `top`, `limit`, `xepHang`, `xep`, `desc`, `theo`, `cot`, `giam`) trên cả chín đường dẫn đều bị từ chối 400 chứ không bị lờ đi (lược đồ chặt, không nhận tham số lạ); tham số lặp cũng 400.
+
+## 5.1.9 `khoa` và tham số (B6). Test: `tests/dot5-khoa.test.ts`
+
+- **Không ghép vào truy vấn.** Chín tệp mã của đợt 5 không có câu SQL thô, không gọi thẳng thư viện SQLite; bộ tính là hàm thuần, không nhận kết nối CSDL. Trong cả `src`, truy vấn thô chỉ có ở dạng mẫu có tham số tại ba tệp cũ (`tai-san-service.ts`, `models/migration.ts`, `models/db.ts`).
+- **81 chuỗi lạ làm `khoa`** (mảnh SQL, ký tự đại diện `%` và `_`, thiếu hoặc thừa phần, kiểu khóa không có, `__proto__`, sai chữ hoa thường, số không chuẩn, dài 101 và 5.000 ký tự, ký tự NUL, xuống dòng, tab, U+2028, khoảng trắng không độ rộng, đảo chiều chữ, mã hóa hai lần, dấu hai chấm và chữ số toàn chiều rộng, chữ Kirin và Hy Lạp trông giống chữ Latinh): 79 chuỗi nhận 400 `VALIDATION_ERROR`; 2 chuỗi đúng mẫu nhưng không có ô nào mang mã đó (`S__`, `s01`) nhận 404, không phải 200, nghĩa là `_` không được coi là ký tự đại diện và mã ô so đúng chữ hoa thường. Không lần nào 500; thân lỗi không dội lại chuỗi lạ; số dòng của mọi bảng không đổi. Tham số lặp, dạng mảng, dạng đối tượng: 400.
+- **18 khóa đúng mẫu nhưng không có số** (kỳ không có, kỳ số liệu nền, ô không có, việc không có, năm không có kỳ): 404 hoặc 400, không lộ khóa có thật.
+- **24 giá trị lạ × 12 tham số khác** (`kyId`, `nam`, `chiTieu`, `loai`, `loc`, `id` của hồ sơ, tham số của ba tệp xuất): luôn 400 hoặc 404. Ô tìm coi `%`, `_`, `.*`, `[1-3]`, `^`, `$`, dấu nháy là chữ thường (không khớp gì); 101 ký tự thì 400.
+- **Bốn điều của 20.2.9** (số đếm đơn vị = số dòng; số tổng = tổng các dòng; tỷ lệ = tổng tử trên tổng mẫu của các dòng; số đếm mục = tổng số mục của các dòng) và "con số mở ra = con số đang hiện ở mọi nơi phát ra khóa":
+  - Bộ K: 3.516 con số bấm được, **744 khóa** khác nhau (473 đếm đơn vị, 249 tổng, 12 tỷ lệ, 10 đếm mục), 1.451 dòng: đúng cả.
+  - Bộ mẫu: 3.516 con số, **732 khóa** (473, 237, 12, 10), 1.987 dòng, đủ 19 kiểu khóa: đúng cả. (Leader đếm 729; người kiểm quét thêm phạm vi theo loại của trang khó khăn, đề xuất và 23 hồ sơ nên nhiều hơn 3. Không có gì sai lệch.)
+- Danh sách của con số tổng và con số tỷ lệ chỉ gồm đơn vị đã xác nhận: số của báo cáo chờ xác nhận (đã đặt rất lớn) không có mặt.
+
+## 5.1.10 Chữ người dùng viết trong Excel, Word (B7). Test: `tests/dot5-xuat.test.ts`
+
+- **Đường đặt thẳng vào CSDL** (phòng khi có đường nhập khác không chuẩn hóa): 32 chuỗi ở lý do chậm, khó khăn, đề xuất, gồm chuỗi bắt đầu bằng `=`, `+`, `-`, `@`, tab, xuống dòng, khoảng trắng; `=HYPERLINK(...)`; chuỗi kiểu lệnh DDE; thẻ `<w:fldSimple>`, thẻ đóng mở của Word và của Excel cài sẵn công thức; `&`, `<`, `>`, `]]>`, `<![CDATA[`, thực thể XML thật và giả, khai báo DOCTYPE có thực thể ngoài; mã `_x000D_`, `_x0041_`; ký tự điều khiển, U+FFFE, U+FFFF; chữ ngoài mặt phẳng cơ bản. Và 8 tên đơn vị lạ.
+- Kết quả ở sáu tệp (ba tệp theo quý, ba tệp cả năm): mỗi chuỗi hiện đúng từng ký tự ở đúng ô (chỉ mất các ký tự mà XML không nhận); trong Word, xuống dòng thành ngắt dòng. Tệp Excel: không thẻ công thức, không kiểu ô nào ngoài số và chuỗi dùng chung, không liên kết, không tên định nghĩa. Tệp Word: không trường, không liên kết, không đối tượng nhúng; tập thẻ trong `document.xml` đúng bằng 45 thẻ định dạng của một bản xuất bình thường (ghim trong test). Gói tệp không có phần lạ, không liên kết ra ngoài.
+- **Cú pháp:** mọi phần XML của sáu tệp qua bộ kiểm chặt của test (bộ kiểm được tự thử trước với 12 mẫu hỏng). Ô số vẫn là số thật, ô chưa có số liệu là dấu gạch "chưa có số liệu" (U+2013). Thư viện đọc Excel của chính hệ thống mở được mọi trang tính và thấy chuỗi lạ là chữ.
+- **Qua đúng API của đơn vị:** chuỗi bắt đầu bằng `=`, `+`, `-`, `@`, có thẻ Word, có `&`, `<`, `]]>` được nhận và lưu nguyên (đúng: chặn ở cửa vào sẽ làm đơn vị không viết được câu bắt đầu bằng dấu trừ); máy chủ bỏ khoảng trắng hai đầu, đổi `\r\n` thành `\n`, bỏ ký tự điều khiển; riêng ký tự NUL bị từ chối 400. Chữ đã lưu ra tệp Excel và Word đúng từng ký tự, không thành công thức hay trường.
+- **Mở bằng phần mềm khác (làm tay một lần, không nằm trong `npm test`):** sáu tệp có chuỗi lạ được đọc bằng bộ đọc XML chuẩn (expat): 86 phần XML đều đọc được; openpyxl: mọi ô là kiểu số hoặc chuỗi, không ô công thức, 157 ô bắt đầu bằng `=`, `+`, `-`, `@`, tab hoặc xuống dòng đều là kiểu chuỗi; python-docx và pandoc đọc được hai tệp Word; LibreOffice 24.2 mở và chuyển được Excel sang CSV, Word sang văn bản và PDF: ô `=1+1` vẫn là chữ `=1+1`, không thành 2; thẻ `<w:fldSimple>` hiện như chữ.
+- Tên mục dự án, nhà đất không đi vào ba tệp của đợt 5 (chỉ có số đếm); tệp danh mục dự án, nhà đất của đợt 4 đã có test riêng (`tests/dot4-bang-tinh.test.ts`) và vẫn xanh.
+
+## 5.1.11 Hai mẫu số, `null` khác 0, tô đậm nhạt (B8). Test: `tests/dot5-tong-hop.test.ts`
+
+- Tình hình báo cáo tính trên mọi đơn vị (K: 14); 12 số và các số tự tính tính trên đơn vị phải nhập số (K: 13). Mỗi phản hồi ghi rõ hai con số "đã xác nhận trên tổng".
+- Ô chưa có số liệu là `null` ở mọi phản hồi, là dấu gạch "chưa có số liệu" trong Excel và Word; ô có số 0 là 0. Tổng của một ô mà mọi đơn vị đã xác nhận đều chưa có số liệu là `null`, không phải 0.
+- Mẫu số 0: "Không phát sinh", không phải 0%. Có đơn vị đã xác nhận nhưng chưa tính được: không nằm trong tổng, có số đếm riêng.
+- Hồ sơ: cột "Từ đầu năm" chỉ gồm báo cáo đã xác nhận; mức giữa chỉ có khi đủ ít nhất 3 đơn vị cùng loại có số.
+- Tô đậm nhạt và cờ cao bất thường của bảng từng đơn vị: tính lại bằng tay cho từng ô của K: khớp. Cột có số lớn nhất dưới 4 không tô; ô cao bất thường không tham gia khi chia mức tô.
+- Bộ lọc (loại đơn vị, có số cao bất thường, còn ô chưa có số liệu, chưa nộp) và ô tìm (có dấu, không dấu) cho đúng tập dòng; dòng cộng không đổi theo bộ lọc và ô tìm.
+
+## 5.1.12 Câu so với quý trước (B9). Test: `tests/dot5-khong-xep-hang.test.ts`
+
+- Hàm thuần `cauSoSanh` với chữ ký mới: bảng câu viết tay trong test, đủ các nhánh: chưa có quý trước hoặc quý không có số ("Chưa có số để so sánh"); bằng nhau ("Không đổi so với ..."); tăng, giảm có và không có số lần; từ 0; về 0; ô tiền; và khi số đơn vị đã xác nhận của hai quý khác nhau: "Chưa so sánh được: quý II/2027 tính trên 1 đơn vị, quý I/2027 tính trên 8 đơn vị. Chênh lệch tạm tính: giảm 16." (không bao giờ có "lần", không bao giờ có phần trăm).
+- Qua API, trên một bộ ba đơn vị: quý I: cả 12 ô "Chưa có số để so sánh"; quý II: 12 câu đúng bảng; quý IV so với quý II khi quý III chưa mở (bỏ qua kỳ chưa mở); quý I/2028 so với quý IV/2027.
+
+## 5.1.13 Giới hạn xuất tệp (B10) và nhật ký xuất (B11). Test: `tests/dot5-quyen.test.ts`
+
+- Mỗi lúc một tệp: lời gọi thứ hai của cùng tài khoản khi lời gọi đầu chưa xong nhận 429 với đúng câu "Tài khoản này đang xuất một tệp khác. Chờ xong rồi xuất tiếp."; hai tài khoản khác nhau xuất cùng lúc không chặn nhau.
+- Không kẹt khóa: sau ba lần 404 và sau ba lần lỗi 500 thật (người kiểm tạm đổi tên bảng nhật ký để việc ghi nhật ký hỏng giữa chừng, rồi trả lại), lời gọi tiếp theo vẫn xuất được. Khi ghi nhật ký hỏng, máy chủ trả 500 và không gửi tệp.
+- 30 lần mỗi 15 phút dùng chung cho bốn tệp (ba tệp đợt 5 và tệp danh mục dự án, nhà đất của đợt 4): lần thứ 31 ở tệp nào cũng 429; các lần 403 và 400 không trừ lượt; tài khoản khác không bị ảnh hưởng; đúng 30 dòng nhật ký.
+- Nhật ký: đúng hai mã `tong_hop.xuat_excel` (chi tiết chỉ có loại tệp và tên kỳ) và `tong_hop.xuat_word`; không có số liệu, không có tên đơn vị. Các lần 401, 403, 400, 404 không ghi dòng nhật ký xuất nào.
+
+## 5.1.14 Tải nặng (B12). Test: `tests/dot5-tai-nang.test.ts`
+
+Dữ liệu: 192 đơn vị (166 xã, 20 sở, 6 cơ quan có việc riêng, trong đó 1 không nhập số), số liệu nền và bốn quý đều đã xác nhận, đủ 12 số; mọi đơn vị viết kín hai ô khó khăn và đề xuất (1.000 ký tự có dấu mỗi ô); mọi việc chung có thời hạn đều chậm, lý do dài 1.000 ký tự (bảng "việc chậm" và bảng khó khăn của Word chạm trần 500 dòng); một đơn vị có 5.000 mục dự án, nhà đất trên 30 xã. Đo trong tiến trình test (xem 5.1.18 điểm 3), ba lần mỗi đường dẫn.
+
+| Đường dẫn | Thời gian (ms), ba lượt đo | Cỡ phản hồi | `core-lead` báo |
+|---|---|---|---|
+| `tong-quan` | 75 đến 135 | 26,3 KB | 80 ms |
+| `so-lieu` | 77 đến 97 | 11,8 KB | 99 ms |
+| `bang-don-vi` (191 dòng) | 86 đến 109 | 123,5 KB | 163 ms, 125 KB |
+| `don-vi?khoa=` (191 dòng) | 59 đến 69 | 19 KB | 66 ms |
+| `don-vi/:id/ho-so` của đơn vị 5.000 mục | 72 đến 88 | 31,9 KB | 90 ms |
+| `kho-khan-de-xuat` (192 đơn vị viết kín) | 64 đến 75 | 504,5 KB | tối đa 551 KB |
+| `xuat/so-lieu.xlsx` quý, năm | 151 đến 170; 235 đến 273 | 26,6 KB; 100,6 KB | dưới 310 ms |
+| `xuat/nhiem-vu.xlsx` quý, năm | 127 đến 130; 148 đến 167 | 62,9 KB; 79,8 KB | dưới 310 ms |
+| `xuat/bao-cao.docx` quý, năm | 567 đến 583; 610 đến 657 | 37,9 KB; 50,3 KB | 480 đến 605 ms |
+
+- Mọi đường dẫn tổng hợp dưới 1 giây và dưới 300 KB, trừ khó khăn, đề xuất (504,5 KB, trong trần 192 đơn vị × 2.000 ký tự mà Leader đã chấp nhận ở 20.14, không phân trang).
+- Luồng chính bị giữ liền dài nhất khi xuất: Excel 10 đến 32 ms; Word 327 đến 391 ms: dưới mục tiêu 1 giây, không cần luồng phụ. Trong lúc một tài khoản xuất bản Word cả năm, lời gọi tổng quan của người khác được trả lời sau 205 đến 239 ms.
+- Không phản hồi tổng hợp nào mang danh sách 5.000 mục: hồ sơ và tổng quan chỉ có số đếm (mỗi loại 2.500).
+- Số của `core-lead` và số người kiểm đo lại khớp nhau trong sai số của máy.
+- 20 lời gọi tổng hợp cùng lúc: xem INFO-87.
+
+## 5.1.15 Dữ liệu mẫu (B13). Test: `tests/dot5-quyen.test.ts`, `tests/dot4-du-lieu-mau.test.ts`
+
+- Còn dữ liệu mẫu: câu "SỐ LIỆU MINH HỌA, KHÔNG DÙNG ĐỂ BÁO CÁO" ở dòng đầu của mọi trang tính của hai tệp Excel và ở đầu bản Word, theo quý và cả năm; vẫn còn khi có một đơn vị thật lẫn vào.
+- Tài khoản thẩm định mẫu xác nhận báo cáo của đơn vị thật: 409 `INVALID_STATE`, không ghi gì.
+- Sau khi Quản trị xóa dữ liệu mẫu: phiên của tài khoản mẫu nhận 401; không tệp nào còn chữ "MINH HỌA"; tổng chỉ còn số của đơn vị thật.
+
+## 5.1.16 Ghi chú INFO (không tính vào trạng thái)
+
+- **INFO-82 (`core-lead`).** Một quý có đơn vị đã xác nhận nhưng không đơn vị nào tính được tỷ lệ: bảng "Tỷ lệ theo từng quý" của Word cả năm ghi "Chưa tính được"; bảng số tự tính của Word theo quý ghi "Chưa có số liệu"; dòng cộng của Excel ghi dấu gạch "chưa có số liệu" kèm câu "1 đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng." Ba chỗ đều không sai, nhưng người đọc đặt ba tệp cạnh nhau sẽ thấy ba cách ghi. Nên thống nhất một cách. Test ghim hiện trạng: `tests/dot5-tong-hop.test.ts`, khối bảng tỷ lệ qua tệp thật.
+- **INFO-83 (`core-lead`).** Ở bảng "Tỷ lệ theo từng quý", cột "Số đơn vị đã xác nhận" đếm đủ mọi đơn vị đã xác nhận, còn tỷ lệ chỉ tính trên các đơn vị tính được. Khi hai số này khác nhau, Word không có ghi chú (Excel có). Nên thêm một câu ngắn dưới bảng khi có đơn vị chưa tính được.
+- **INFO-84 (`backend`).** Thẩm định hoặc lãnh đạo gửi `HEAD` vào ba đường dẫn xuất: máy chủ trả 200 không thân, nhưng vẫn dựng tệp, trừ một lượt trong 30 lượt, và ghi một dòng nhật ký xuất, dù không tệp nào được gửi đi. Không lộ gì và không vượt quyền; chỉ làm nhật ký ghi thừa. Nếu muốn nhật ký đúng nghĩa "đã tải tệp" thì từ chối `HEAD` ở ba đường dẫn này. Người kiểm chỉ thử tay, chưa ghim test.
+- **INFO-85 (Leader hỏi người dùng).** Quy tắc cờ cao bất thường đọc đúng câu chữ đặc tả mục 9: "gấp từ 10 lần trở lên mức giữa". Khi mức giữa bằng 0 thì mọi số từ 10 trở lên đều thỏa. Ví dụ đo trên hàm của hệ thống: chín đơn vị có số, sáu đơn vị 0 và ba đơn vị cùng 10: cả ba mang cờ, dù mỗi số chỉ chiếm một phần ba tổng. Mức giữa bằng 1 cũng vậy (10 gấp đúng 10 lần 1); mức giữa bằng 2 thì không. Ở những quý đầu, khi đa số xã báo 0, cờ sẽ bật ở hầu hết các xã có số từ 10. Cờ dùng chung cho bảng từng đơn vị (đợt 5) và cảnh báo W1 (đợt 3). Đây là câu hỏi về ý của đặc tả, không phải lỗi mã.
+- **INFO-86 (Leader).** Theo thiết kế 17.3.2 (đã chấp nhận ở đợt 2), đơn vị chưa khai gì về một việc đã qua thời hạn được xếp "Chưa có số liệu", không xếp "Quá hạn". Trên bộ mẫu: 14 đơn vị có việc quá hạn theo cách này; có 12 đơn vị còn ít nhất một việc đã qua thời hạn mà chưa khai gì; đọc rộng câu chữ đặc tả mục 8 ("đã qua thời hạn mà chưa hoàn thành") thì cả 23 đơn vị có việc quá hạn. Trang tổng quan vẫn cho thấy các việc đó ở cột "Chưa có số liệu". Nhắc lại ở đây vì khối "Việc cần xử lý trước" là khối mới, người đọc dễ hiểu "14" là toàn bộ đơn vị chậm việc. Nếu giữ thiết kế, nên có một dòng chú ở khối này hoặc trong hướng dẫn (phần 2 sẽ xem câu chữ trên trang).
+- **INFO-87 (`backend`, Leader).** Sáu đường dẫn tổng hợp không có giới hạn số lần gọi, và mỗi lời gọi đọc lại cả ảnh chụp trong một mạch (59 đến 135 ms ở dữ liệu lớn nhất). Đo: một tài khoản Ban gọi dồn 20 lời gọi cùng lúc thì cả loạt mất 1,5 đến 1,7 giây và lời gọi nhẹ của người khác gửi cùng lúc phải chờ gần hết khoảng đó. Từng lời gọi vẫn trong mục tiêu của 20.1; chỉ người của Ban gọi được các đường dẫn này. Không xếp là lỗi của đợt 5 vì cả hệ thống chưa có giới hạn chung cho API (mới có ở đăng nhập và xuất tệp); nên đưa vào việc gia cố khi mở ra Internet: giới hạn theo tài khoản cho nhóm tổng hợp, hoặc giữ ảnh chụp vài giây. Test ghi số đo: `tests/dot5-tai-nang.test.ts`.
+- **INFO-88 (`core-lead`).** `hienTienTrieu` viết số âm nhỏ hơn 1 triệu đồng thành "-,5" (thiếu số 0). Số còn phải thu hồi âm bị chặn từ lúc gửi báo cáo (đặc tả mục 9 điểm 3), nên bản Word chỉ gặp trường hợp này khi dữ liệu bị sửa thẳng trong CSDL. Sửa một dòng cho chắc.
+- **INFO-89 (`core-lead`, `backend`).** Bước chuẩn hóa chữ ở cửa vào và bước làm sạch khi xuất chỉ bỏ ký tự điều khiển. Ký tự định dạng không nhìn thấy (đảo chiều chữ U+202E, khoảng trắng không độ rộng U+200B) được giữ. Một người viết có chủ ý có thể làm một dòng khó khăn, đề xuất hiện ra khác với nội dung thật khi mở trong Word hay Excel. Không chạy được mã, không thành công thức. Nhận định này dựa trên đọc mã, chưa có test.
+- **INFO-90 (`ops-docs`).** Xem 5.1.7: cờ ở quý I của Xã Mẫu 07 không tái hiện được; nếu hướng dẫn dùng thử có câu nói về cờ đó thì cần soát lại ở phần 2.
+
+## 5.1.17 Test tự động, kiểm kiểu, thử đột biến
+
+Lệnh (đứng trong `nq04/`):
+
+```
+node node_modules/vitest/vitest.mjs run --config tests/vitest.config.ts tests/dot5-tong-hop.test.ts tests/dot5-khong-xep-hang.test.ts tests/dot5-quyen.test.ts tests/dot5-khoa.test.ts tests/dot5-dem-lai.test.ts tests/dot5-xuat.test.ts tests/dot5-tai-nang.test.ts
+node node_modules/vitest/vitest.mjs run --config tests/vitest.config.ts --exclude "tests/dot5-*.test.ts"
+node node_modules/typescript/bin/tsc --noEmit
+```
+
+Muốn thấy dòng số đo "DO5" và "KHOA5" thì thêm `--silent=false`.
+
+| Tệp mới | Số test | Nội dung |
+|---|---|---|
+| `tests/dot5-tong-hop.test.ts` | 18 | B2, B3, B8, bảng tỷ lệ của Word cả năm |
+| `tests/dot5-khong-xep-hang.test.ts` | 11 | B5, B9 |
+| `tests/dot5-quyen.test.ts` | 14 | B1, B10, B11, B13 |
+| `tests/dot5-khoa.test.ts` | 7 | B6 |
+| `tests/dot5-dem-lai.test.ts` | 8 | B4 |
+| `tests/dot5-xuat.test.ts` | 7 | B7 |
+| `tests/dot5-tai-nang.test.ts` | 5 | B12 |
+| `tests/helpers/dot-5.ts` | (trợ giúp) | gọi chín đường dẫn, đọc lại `.xlsx` giữ kiểu ô, đọc lại `.docx`, bộ dữ liệu K, dựng bộ mẫu |
+
+- Lượt một (7 tệp mới): **70 test, 70 đạt**, 124 giây, mã thoát 0.
+- Lượt hai (59 tệp còn lại): 2.176 test, **2.171 đạt, 5 hỏng**, 598 giây. Năm test hỏng là năm test quét trang, quét tài liệu kể ở 5.1.3, để phần 2. Mọi test phía máy chủ của đợt 1 đến đợt 4 đều đạt, kể cả các test giới hạn tốc độ của tệp xuất đợt 4 (nay dùng chung bộ chặn với đợt 5).
+- `tsc --noEmit`: đạt (gồm cả thư mục `tests`).
+- **Thử đột biến** trên một bản sao tạm của mã (lấy từ commit `0a92110` cộng các tệp test mới; không đụng vào kho): cài từng lỗi, chạy tệp test liên quan, rồi trả lại.
+
+| Lỗi cố ý cài vào | Kết quả |
+|---|---|
+| Cộng cả báo cáo chờ xác nhận vào tổng | 15 test đỏ |
+| Đảo thứ tự đơn vị | 2 test đỏ |
+| Excel không mã hóa dấu `<` | 2 test đỏ |
+| Bỏ kiểm quyền ở đường dẫn `bang-don-vi` (chỉ lớp ngoài) | Không test nào đỏ, và đúng là không lộ gì: dịch vụ kiểm quyền lần nữa |
+| Bỏ kiểm quyền ở cả hai lớp | 5 test đỏ |
+| Khóa "đang xuất" không nhả khi lỗi | 2 test đỏ |
+| Word không bỏ ký tự điều khiển | 1 test đỏ |
+| `khoa` không so mẫu từng phần | 1 test đỏ |
+| Bỏ dòng "SỐ LIỆU MINH HỌA" khỏi Word | 2 test đỏ |
+
+## 5.1.18 Những gì chưa kiểm (ghi thật)
+
+1. **Toàn bộ phần trang:** bốn trang mới và hồ sơ đơn vị trên trình duyệt, hình vẽ biểu đồ so với số, câu chữ trên trang, bàn phím, màn hình hẹp, chèn mã trên trang (XSS), CSS; `GIAO-DIEN.md`; các bản hướng dẫn (kể cả hướng dẫn dùng thử đợt 5 và phần cập nhật từ đợt 4 lên đợt 5). Thuộc phần 2.
+2. **`npm test` một mạch, `npm run build`, `npm audit`:** chưa chạy ở phần 1. Hai lượt test ở 5.1.17 chạy riêng nên chưa phải bằng chứng "bộ test xanh hết".
+3. **Bản dựng thật qua mạng:** phần 1 không dựng máy chủ ở cổng 3110. Số đo tải nặng lấy trong tiến trình test (mã nguồn chạy qua Vitest, không qua mạng, không nén), chưa đo trên bản dựng sản xuất. Thứ tự lớn thì khớp số của `core-lead`.
+4. **Microsoft Excel và Microsoft Word thật:** máy kiểm không có. Đã thay bằng LibreOffice 24.2, openpyxl, python-docx, pandoc và bộ đọc XML chuẩn. Cảnh báo "tệp có nội dung không đọc được" của riêng Excel hay Word, nếu có, phần 1 không thấy được.
+5. **Ảnh chụp khi có người đang ghi:** thiết kế đọc mọi thứ trong một giao dịch đọc; người kiểm chưa thử ghi đồng thời trong lúc tổng hợp.
+6. **Tệp thật của Ban:** phần 1 không dùng (không cần cho phía máy chủ của đợt 5).
+7. **`HEAD` và `Range` trên tệp xuất:** chỉ thử tay một lần (INFO-84); `Range` bị bỏ qua, máy chủ trả cả tệp.
+8. **INFO-89:** dựa trên đọc mã, chưa có test với ký tự đảo chiều chữ.
+9. **Đợt 1 đến đợt 4:** không kiểm lại ngoài việc chạy test cũ.
+
+## 5.1.19 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh (chỉ dùng lệnh git chỉ đọc). Không cài gói.
+- Cổng 3104: không đụng. Phần 1 không bật máy chủ nào. Mọi CSDL, kho tệp, tệp xuất để mở thử, bản sao để thử đột biến nằm trong thư mục tạm ngoài kho và đã xóa. Không dựng vào `dist` của kho. Tệp test dò tạm đã xóa.
+- `nq04/du-lieu`: người kiểm không ghi gì vào (thư mục trống).
+- Ra ngoài mạng: không.
+- Mật khẩu tạm của bộ mẫu chỉ nằm trong bộ nhớ của test, không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị mẫu.
+- Mã băm SHA-256 (12 ký tự đầu) của danh sách `sha256sum` xếp theo tên, ở commit `0a92110`: cây `src` (254 tệp): `fdcf7b80e5af`; mã phía máy chủ (129 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`, `mocks`): `2e6a252fa645`. Các tệp chính của đợt 5 đã đọc:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/core/tong-hop.ts` | 931 | `40cc8cfec077` |
+| `src/core/dam-nhat.ts` | 36 | `2a0916fc0f4e` |
+| `src/services/tong-hop-service.ts` | 384 | `87a7d6c9b673` |
+| `src/services/xuat-so-lieu-service.ts` | 228 | `13b0269b23ff` |
+| `src/services/xuat-nhiem-vu-service.ts` | 124 | `cb079ad020fa` |
+| `src/services/xuat-word-service.ts` | 368 | `c16557b2c814` |
+| `src/services/bang-tinh.ts` | 129 | `646cd6d79c6a` |
+| `src/controllers/tong-hop-controller.ts` | 51 | `69d5dc654890` |
+| `src/api/routes/dot-5.ts` | 34 | `56e775ecb7c7` |
+| `src/models/schemas/tong-hop.ts` | 31 | `d1327ba95ffd` |
+| `src/api/middleware/rate-limit.ts` | 55 | `6a818e2a2775` |
+
+---
+
+# HỒ SƠ ĐỢT 4, PHẦN 3 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 4 phần 3 và, sau nó, báo cáo phần 2, phần 1, hồ sơ đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần 1 của đợt 5. Các số và dòng trạng thái trong phần này là của thời điểm đó. Kết luận `PASSED` của đợt 4 trong hồ sơ được ghi trên cây làm việc có mã băm `49a3fa95fb7a`; Leader đã đối chiếu rồi commit thành `198629b`.
+
 Trạng thái: `PASSED` (đợt 4, kết luận sau phần 3, trên cây làm việc gồm commit `0241997` và các chỗ sửa chưa commit: D6-04 (Trung bình) và bốn phát hiện mức Thấp D6-05 đến D6-08 đã sửa, kiểm lại đạt; không còn phát hiện từ Trung bình trở lên; bộ test xanh hết). Đợt 3: `PASSED` ở commit `2c79ab4`.
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 4 (danh mục dự án, công trình tồn đọng và nhà, đất dôi dư), phần 3: kiểm lại sau khi sửa D6-04 đến D6-08, INFO-72, INFO-73; kết luận của đợt 4

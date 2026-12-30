@@ -1,5 +1,5 @@
-// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng), mục 17.5 (đợt 2, 28 dòng), mục 18.5 (đợt 3, 19 dòng)
-// và mục 19.5 (đợt 4, 26 dòng) kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
+// Bảng MỌI endpoint của ARCHITECTURE.md mục 7.3 (đợt 1, 23 dòng), mục 17.5 (đợt 2, 28 dòng), mục 18.5 (đợt 3, 19 dòng),
+// mục 19.5 (đợt 4, 26 dòng) và mục 20.10 (đợt 5, 9 dòng) kèm kỳ vọng tường minh cho từng quyền. Dùng chung cho test phân quyền, test "buộc đổi mật khẩu" và test CSRF.
 import type { Express } from 'express';
 import type { Response } from 'supertest';
 import type { NguoiThucHien } from '@/auth/context';
@@ -859,6 +859,44 @@ export const BANG: DongBang[] = [
       return k.post(`/api/tham-dinh/tai-san/${m.id}/huy-gop`, { phienBan: m.phienBan, lyDo: LY_DO_MAU });
     },
   },
+
+  // ---------- Đợt 5 (mục 20.10): chín đường dẫn chỉ đọc, đều đòi du_lieu.xem_tat_ca. Quản trị KHÔNG xem được. ----------
+  // Mọi dòng gọi vào tài nguyên có thật (kỳ quý I/2027 đang mở, đơn vị mẫu A, khóa của một con số luôn có), để lời từ chối
+  // không phải do "không tìm thấy" hay tham số sai.
+  { ten: 'GET /api/tong-hop/tong-quan', kyVong: [401, 403, 200, 200, 403], goi: async (k, nc) => (await chuanBiDot3(nc), k.get('/api/tong-hop/tong-quan')) },
+  {
+    ten: 'GET /api/tong-hop/so-lieu',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/tong-hop/so-lieu?chiTieu=S01&kyId=${(await chuanBiDot3(nc)).ky.quy[1]}`),
+  },
+  {
+    ten: 'GET /api/tong-hop/bang-don-vi',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/tong-hop/bang-don-vi?kyId=${(await chuanBiDot3(nc)).ky.quy[1]}`),
+  },
+  {
+    ten: 'GET /api/tong-hop/don-vi',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/tong-hop/don-vi?khoa=bc:${(await chuanBiDot3(nc)).ky.quy[1]}:TAT_CA:TAT_CA`),
+  },
+  {
+    ten: 'GET /api/tong-hop/kho-khan-de-xuat',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => k.get(`/api/tong-hop/kho-khan-de-xuat?kyId=${(await chuanBiDot3(nc)).ky.quy[1]}`),
+  },
+  {
+    ten: 'GET /api/don-vi/:id/ho-so',
+    kyVong: [401, 403, 200, 200, 403],
+    goi: async (k, nc) => (await chuanBiDot3(nc), k.get(`/api/don-vi/${nc.danCu.donViA.donViId}/ho-so`)),
+  },
+  ...(['so-lieu.xlsx', 'nhiem-vu.xlsx', 'bao-cao.docx'] as const).map(
+    (tep): DongBang => ({
+      ten: `GET /api/xuat/${tep}`,
+      kyVong: [401, 403, 200, 200, 403],
+      goi: async (k, nc, _tuLam, vaiTro) =>
+        k.get(`/api/xuat/${tep}?kyId=${(await chuanBiDot3(nc)).ky.quy[1]}`, { nhiPhan: vaiTro === 'THAM_DINH' || vaiTro === 'LANH_DAO' }),
+    }),
+  ),
 ];
 
 /** Số dòng của bảng theo từng mục kiến trúc. */
@@ -866,6 +904,7 @@ export const SO_ENDPOINT_DOT_1 = 23;
 export const SO_ENDPOINT_DOT_2 = 28;
 export const SO_ENDPOINT_DOT_3 = 19;
 export const SO_ENDPOINT_DOT_4 = 26;
+export const SO_ENDPOINT_DOT_5 = 9;
 
 /** Mật khẩu hiện tại của từng khách do khachMoiCoMatKhau tạo. */
 const matKhauCua = new WeakMap<Khach, string>();

@@ -305,7 +305,8 @@ describe('trần 20 mục ở trang một mục của Ban, 5 câu nhắc cho đ�
   afterAll(async () => {
     await bo?.dong();
   });
-  const KHOA_LUU = ['coTheTrung', 'coTheTrungConNua', 'muc'];
+  // Đợt 5 (mục 20.14, INFO-78): thêm cờ coTheTrungChuaDoHet. Danh mục ở đây nhỏ nên máy luôn so hết: cờ này luôn tắt.
+  const KHOA_LUU = ['coTheTrung', 'coTheTrungChuaDoHet', 'coTheTrungConNua', 'muc'];
   const cauNhac = (ma: string): string => `Tên này gần giống mục ${ma} đơn vị đã khai. Kiểm tra để không khai hai lần.`;
   const luu = (res: { status: number; body: unknown }, ma = 200): KetQuaLuuTaiSan => doi<KetQuaLuuTaiSan>(res as never, ma);
 
@@ -317,6 +318,7 @@ describe('trần 20 mục ở trang một mục của Ban, 5 câu nhắc cho đ�
       expect(Object.keys(kq).sort()).toEqual(KHOA_LUU);
       expect(kq.coTheTrung.map((c) => c.id), `lần thêm thứ ${i}`).toEqual(ds.slice(0, 5).map((m) => m.id));
       expect(kq.coTheTrungConNua, `lần thêm thứ ${i}`).toBe(ds.length > 5);
+      expect(kq.coTheTrungChuaDoHet, `lần thêm thứ ${i}`).toBe(false);
       for (const c of kq.coTheTrung) {
         const m = ds.find((x) => x.id === c.id)!;
         expect(c).toEqual({ id: m.id, ma: m.ma, ten: m.ten, thongBao: cauNhac(m.ma) });
@@ -328,7 +330,7 @@ describe('trần 20 mục ở trang một mục của Ban, 5 câu nhắc cho đ�
     // Sửa mục thứ 8 (7 mục khác gần giống): 5 mục đầu, còn nữa. Sửa mục thứ 1: năm mục kế tiếp, còn nữa.
     let kq = luu(await suaMuc(xa.k, id[7]!, { hienTrang: 'Đã sửa (mẫu).' }));
     expect(Object.keys(kq).sort()).toEqual(KHOA_LUU);
-    expect([kq.coTheTrung.map((c) => c.id), kq.coTheTrungConNua]).toEqual([id.slice(0, 5), true]);
+    expect([kq.coTheTrung.map((c) => c.id), kq.coTheTrungConNua, kq.coTheTrungChuaDoHet]).toEqual([id.slice(0, 5), true, false]);
     kq = luu(await suaMuc(xa.k, id[0]!, { hienTrang: 'Đã sửa (mẫu).' }));
     expect([kq.coTheTrung.map((c) => c.id), kq.coTheTrungConNua]).toEqual([id.slice(1, 6), true]);
 

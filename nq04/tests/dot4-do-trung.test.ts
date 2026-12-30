@@ -315,6 +315,9 @@ describe('cờ chuaDoHet tới tay người dùng và mức trần 5.000 dự á
       const than = (kq.body as { data: KetQuaLuuTaiSan }).data;
       expect(than.coTheTrung.map((c) => c.id)).toEqual(idTang.slice(0, 5));
       expect(than.coTheTrungConNua).toBe(true);
+      // Đợt 5 (mục 20.14): cờ coTheTrungChuaDoHet chỉ nói về ngân sách. Ở đây máy dừng vì đã thấy mục thứ sáu (đủ để biết
+      // "còn nữa"), không phải vì hết ngân sách, nên cờ này tắt; người dùng vẫn được báo qua coTheTrungConNua.
+      expect(than.coTheTrungChuaDoHet).toBe(false);
       expect(soByte).toBeLessThan(100_000);
       // Đơn vị đang ở mức trần nên không thêm được mục; bỏ rồi khôi phục mục vừa sửa thì đi qua cùng đường dò.
       expect((await boMuc(lon.k, m.id)).status).toBe(200);
@@ -322,15 +325,16 @@ describe('cờ chuaDoHet tới tay người dùng và mức trần 5.000 dự á
       expect(kp.kq.status).toBe(200);
       expect(kp.ms, `khôi phục mất ${Math.round(kp.ms)} ms`).toBeLessThan(2000);
       const thanKp = (kp.kq.body as { data: KetQuaLuuTaiSan }).data;
-      expect([thanKp.coTheTrung.map((c) => c.id), thanKp.coTheTrungConNua]).toEqual([idTang.slice(0, 5), true]);
+      expect([thanKp.coTheTrung.map((c) => c.id), thanKp.coTheTrungConNua, thanKp.coTheTrungChuaDoHet]).toEqual([idTang.slice(0, 5), true, false]);
     }, 180_000);
 
     // Ca cạnh của 19.12 điểm 7 (ghi ở AUDIT.md phần 3, INFO-78): tên mới cùng độ dài và cùng bộ chữ cái với 4.999 tên
     // kia (đổi chỗ từng cặp chữ liền nhau, nên phép lọc nhanh theo số lần xuất hiện của từng chữ không loại được), khác
     // chúng hơn một phần năm số chữ (không giống tên nào), hai đầu cũng khác nên không bỏ được phần đầu, phần đuôi. Máy
-    // hết ngân sách trước khi so xong và chưa thấy mục nào. Hợp đồng: danh sách rỗng, cờ vẫn bật (không lặng lẽ báo
-    // "không trùng"), vẫn dưới 2 giây.
-    it('hết ngân sách mà chưa thấy mục trùng nào: đơn vị nhận 0 câu nhắc và coTheTrungConNua = true; Ban nhận danh sách rỗng, tổng 0, coTheTrungChuaDoHet = true; cả hai dưới 2 giây', async () => {
+    // hết ngân sách trước khi so xong và chưa thấy mục nào. Hợp đồng của đợt 5 (mục 20.14, chốt cho INFO-78): danh sách
+    // rỗng; coTheTrungConNua = false (cờ này đi cùng các câu nhắc, không có câu nào thì luôn tắt); máy vẫn KHÔNG lặng lẽ
+    // báo "không trùng": cờ coTheTrungChuaDoHet = true ở cả phản hồi của đơn vị lẫn trang của Ban; vẫn dưới 2 giây.
+    it('hết ngân sách mà chưa thấy mục trùng nào: đơn vị nhận 0 câu nhắc, coTheTrungConNua = false và coTheTrungChuaDoHet = true; Ban nhận danh sách rỗng, tổng 0, coTheTrungChuaDoHet = true; cả hai dưới 2 giây', async () => {
       const goc = (await layMuc(lon.k, m.id)).ten;
       const cu = [...goc];
       let soCap = 0;
@@ -354,7 +358,7 @@ describe('cờ chuaDoHet tới tay người dùng và mức trần 5.000 dự á
       expect(luu.ms, `đơn vị đổi tên mất ${Math.round(luu.ms)} ms`).toBeLessThan(2000);
       const thanLuu = (luu.kq.body as { data: KetQuaLuuTaiSan }).data;
       expect(thanLuu.muc.ten).toBe(tenMoi);
-      expect([thanLuu.coTheTrung, thanLuu.coTheTrungConNua]).toEqual([[], true]);
+      expect([thanLuu.coTheTrung, thanLuu.coTheTrungConNua, thanLuu.coTheTrungChuaDoHet]).toEqual([[], false, true]);
 
       const ban = await do1(() => td.get(`/api/tai-san/${m.id}`));
       expect(ban.kq.status).toBe(200);
@@ -366,7 +370,7 @@ describe('cờ chuaDoHet tới tay người dùng và mức trần 5.000 dự á
       const ngan = await suaMuc(lon.k, m.id, { ten: 'Dự án Mẫu tên ngắn khác hẳn' });
       expect(ngan.status).toBe(200);
       const thanNgan = (ngan.body as { data: KetQuaLuuTaiSan }).data;
-      expect([thanNgan.coTheTrung, thanNgan.coTheTrungConNua]).toEqual([[], false]);
+      expect([thanNgan.coTheTrung, thanNgan.coTheTrungConNua, thanNgan.coTheTrungChuaDoHet]).toEqual([[], false, false]);
       const banNgan = ((await td.get(`/api/tai-san/${m.id}`)).body as { data: TaiSanChiTietBan }).data;
       expect([banNgan.coTheTrung, banNgan.coTheTrungTong, banNgan.coTheTrungChuaDoHet]).toEqual([[], 0, false]);
     }, 180_000);

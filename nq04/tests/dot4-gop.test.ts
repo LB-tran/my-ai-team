@@ -571,9 +571,10 @@ describe('không xếp hạng (mục 19.3.6, 19.8 điểm 6)', () => {
     // Trang quá xa: rỗng, không lỗi.
     const xa = await dsToanTinh(td, `donViId=${a.donViId}&page=50`);
     expect([xa.data, xa.meta.total]).toEqual([[], 1]);
-    // Kết quả lưu của đơn vị có đủ ba phần (từ đợt 4, phần 3 có thêm cờ coTheTrungConNua, mục 19.12 điểm 7).
+    // Kết quả lưu của đơn vị có đủ bốn phần (đợt 4, phần 3 thêm cờ coTheTrungConNua, mục 19.12 điểm 7; đợt 5 thêm cờ
+    // coTheTrungChuaDoHet, mục 20.14, ghi chú INFO-78).
     const luu = doi<KetQuaLuuTaiSan>(await suaMuc(a.k, m.id, { hienTrang: 'Đã sửa (mẫu).' }));
-    expect(Object.keys(luu).sort()).toEqual(['coTheTrung', 'coTheTrungConNua', 'muc']);
-    expect([luu.coTheTrung, luu.coTheTrungConNua]).toEqual([[], false]);
+    expect(Object.keys(luu).sort()).toEqual(['coTheTrung', 'coTheTrungChuaDoHet', 'coTheTrungConNua', 'muc']);
+    expect([luu.coTheTrung, luu.coTheTrungConNua, luu.coTheTrungChuaDoHet]).toEqual([[], false, false]);
   });
 });
