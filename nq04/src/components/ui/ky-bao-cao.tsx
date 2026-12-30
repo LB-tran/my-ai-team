@@ -16,6 +16,7 @@ import { NhanTrangBaoCao } from "./nhan-viec";
 import { NhanTrangThai } from "./nhan-trang-thai";
 import type { LoaiNhan } from "./nhan-trang-thai";
 import { Nut } from "./nut";
+import { ghepLop } from "./ghep-lop";
 
 export type TrangKy = "CHUA_MO" | "DANG_MO" | "DA_KHOA";
 
@@ -81,6 +82,8 @@ export interface KyQuanTri {
   ten: string;
   hanNop: string;
   trangThai: TrangKy;
+  /* Đợt 6 lượt 3: kỳ số liệu nền (không phải quý). Không có thì nhận biết theo tên "Số liệu nền…". */
+  laNen?: boolean;
 }
 
 export interface BangKyQuanTriProps {
@@ -106,27 +109,41 @@ export function BangKyQuanTri({ ky, onTaoKy, onSuaHan, onMo, onKhoa, onMoLai }: 
         <p className="bang-rong">Chưa có kỳ báo cáo quý nào.</p>
       ) : (
         <ul className="ky-qt__ds">
-          {ky.map((k) => (
-            <li className="ky-qt__dong" key={k.id}>
-              <div className="ky-qt__noi-dung">
-                <p className="ky-qt__ten">{k.ten}</p>
-                <p className="ky-qt__han">Hạn nộp {k.hanNop}</p>
-                <NhanKy trang={k.trangThai} />
-              </div>
-              <div className="ky-qt__nut">
-                {k.trangThai === "CHUA_MO" && <Nut onClick={() => onMo(k.id)}>Mở kỳ</Nut>}
-                {k.trangThai === "DANG_MO" && (
-                  <>
-                    <Nut onClick={() => onSuaHan(k.id)}>Sửa hạn nộp</Nut>
-                    <Nut bien="nguy" onClick={() => onKhoa(k.id)}>
-                      Khóa kỳ
+          {ky.map((k) => {
+            const laNen = k.laNen ?? /^số liệu nền/i.test(k.ten);
+            return (
+              <li className={ghepLop("ky-qt__dong", laNen && "ky-qt__dong--nen")} key={k.id}>
+                <div className="ky-qt__noi-dung">
+                  {laNen && <p className="ky-qt__loai">Số liệu nền</p>}
+                  <p className="ky-qt__ten">{k.ten}</p>
+                  <p className="ky-qt__han">Hạn nộp {k.hanNop}</p>
+                  <NhanKy trang={k.trangThai} />
+                </div>
+                <div className="ky-qt__nut">
+                  {k.trangThai === "CHUA_MO" && (
+                    <Nut onClick={() => onMo(k.id)} aria-label={`Mở kỳ ${k.ten}`}>
+                      Mở kỳ
                     </Nut>
-                  </>
-                )}
-                {k.trangThai === "DA_KHOA" && <Nut onClick={() => onMoLai(k.id)}>Mở lại kỳ</Nut>}
-              </div>
-            </li>
-          ))}
+                  )}
+                  {k.trangThai === "DANG_MO" && (
+                    <>
+                      <Nut onClick={() => onSuaHan(k.id)} aria-label={`Sửa hạn nộp kỳ ${k.ten}`}>
+                        Sửa hạn nộp
+                      </Nut>
+                      <Nut bien="nguy" onClick={() => onKhoa(k.id)} aria-label={`Khóa kỳ ${k.ten}`}>
+                        Khóa kỳ
+                      </Nut>
+                    </>
+                  )}
+                  {k.trangThai === "DA_KHOA" && (
+                    <Nut onClick={() => onMoLai(k.id)} aria-label={`Mở lại kỳ ${k.ten}`}>
+                      Mở lại kỳ
+                    </Nut>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

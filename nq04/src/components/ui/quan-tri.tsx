@@ -640,6 +640,8 @@ export interface BieuDonViQuanTriProps {
   cacBieu: { ma: string; nhan: string }[];
   /* Lý do khóa biểu số riêng (đã có báo cáo đã gửi hoặc đã xác nhận). */
   khoaBieu?: string;
+  /* Lý do khóa ô Loại đơn vị (ví dụ đã có báo cáo đã gửi); ô hiện bị khóa kèm lý do, như các ô khóa khác. */
+  khoaLoai?: string;
   loi?: { ten?: string; loai?: string; nhom?: string; bieu?: string };
   onDoiTen: (ten: string) => void;
   onDoiLoai: (loai: string) => void;
@@ -657,6 +659,7 @@ export function BieuDonViQuanTri({
   bieu,
   cacBieu,
   khoaBieu,
+  khoaLoai,
   loi = {},
   onDoiTen,
   onDoiLoai,
@@ -671,7 +674,8 @@ export function BieuDonViQuanTri({
       <OChon
         nhan="Loại đơn vị"
         value={loai}
-        goiY="Đổi loại: số của đơn vị ở mọi kỳ chuyển sang loại mới trong bảng tổng hợp. Tổng toàn tỉnh không đổi."
+        disabled={Boolean(khoaLoai)}
+        goiY={khoaLoai ?? "Đổi loại: số của đơn vị ở mọi kỳ chuyển sang loại mới trong bảng tổng hợp. Tổng toàn tỉnh không đổi."}
         loi={loi.loai}
         onChange={(e) => onDoiLoai(e.target.value)}
       >

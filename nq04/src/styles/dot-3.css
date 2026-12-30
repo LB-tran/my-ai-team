@@ -81,3 +81,7 @@
 
 /* Việc tồn 19.11 điểm 5: nhãn kỳ trong thẻ không giãn hết bề ngang. */
 .ky-qt__noi-dung > .nhan-trang-thai { justify-self: start; }
+
+/* Đợt 6 lượt 3: kỳ số liệu nền tách khỏi các dòng quý bằng nhãn và đường kẻ đậm hơn (mắt thường không nhầm nút). */
+.ky-qt__dong--nen { border-top: 3px solid var(--nhan); }
+.ky-qt__loai { margin: 0; font: 700 16px/1.3 var(--sans); color: var(--nhan); }
