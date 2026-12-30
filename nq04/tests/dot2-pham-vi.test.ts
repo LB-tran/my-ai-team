@@ -161,7 +161,12 @@ describe('Đơn vị B không đọc được gì của đơn vị A (mục 17.7
       expect((await b.get(`/api/don-vi/${danCu.donViB.donViId}`)).status).toBe(200);
       // Tệp của A.
       expect((await b.get(`/api/tep/${cuaA.tepId}`)).status).toBe(404);
-      expect((await b.goi('HEAD', `/api/tep/${cuaA.tepId}`)).status).toBe(404);
+      // Đợt 6 (ARCHITECTURE.md mục 21, dòng INFO-96): tuyến tải PDF từ chối HEAD bằng 405 trước khi tìm tệp, nên câu trả lời
+      // như nhau với tệp của A, tệp không có và mã không phải số: không dùng HEAD để dò được tệp nào có thật.
+      const head = await Promise.all([cuaA.tepId, cuaA.tepId + 1000, 0].map((id) => b.goi('HEAD', `/api/tep/${id}`)));
+      expect(head.map((h) => [h.status, h.headers.allow, h.headers['content-disposition'], h.headers['content-length'] ?? '0'])).toEqual(
+        head.map(() => [405, 'GET', undefined, head[0]!.headers['content-length'] ?? '0']),
+      );
       // Bản nháp của A (cùng khóa).
       expect((await b.get(`/api/ban-nhap/viec:${nv3}`)).status).toBe(404);
       expect((await b.get('/api/ban-nhap/so-lieu-nen')).status).toBe(404);

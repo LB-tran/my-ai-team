@@ -117,8 +117,8 @@ describe('Chữ Quản trị gõ vào danh mục: ra trang đơn vị, Excel, Wo
   it('nhật ký: giữ đủ nội dung trước và sau của lệnh danh mục dưới dạng chữ; trang nhật ký trả JSON', async () => {
     const dong = await b.bo.db.nhatKy.findMany({ where: { hanhDong: { in: ['danh_muc.them_o', 'danh_muc.them_viec', 'don_vi.sua'] } }, orderBy: { id: 'asc' } });
     expect(dong.map((d) => d.hanhDong)).toEqual(['danh_muc.them_o', 'danh_muc.them_viec', 'danh_muc.them_viec', 'don_vi.sua']);
-    expect(dong[0]!.chiTiet).toMatchObject({ sau: { ma: 'S13', ten: LA.tenO, donViTinh: LA.donViTinh, canCu: LA.canCu, aiBao: LA.aiBao } });
-    expect(dong[1]!.chiTiet).toMatchObject({ sau: { ma: 'CHUNG-11', noiDung: LA.noiDung, tenRutGon: LA.tenRutGon, canNop: LA.canNop } });
+    expect(dong[0]!.chiTiet).toMatchObject({ maO: 'S13', ma: 'S13', ten: LA.tenO, donViTinh: LA.donViTinh, canCu: LA.canCu, aiBao: LA.aiBao });
+    expect(dong[1]!.chiTiet).toMatchObject({ maViec: 'CHUNG-11', noiDung: LA.noiDung, tenRutGon: LA.tenRutGon, canNop: LA.canNop });
     expect(dong[3]!.chiTiet).toMatchObject({ truoc: { ten: 'Xã Mẫu K6' }, sau: { ten: LA.tenDonVi } });
     const res = await b.quanTri.k.get('/api/quan-tri/nhat-ky?hanhDong=danh_muc.them_o');
     expect(res.status).toBe(200);

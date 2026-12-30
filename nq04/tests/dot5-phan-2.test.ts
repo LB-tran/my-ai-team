@@ -127,19 +127,30 @@ describe('INFO-84: lệnh HEAD lên các tuyến xuất tệp', () => {
     expect(await b.bo.db.nhatKy.count()).toBe(truoc);
   }, 60_000);
 
-  it('tệp mẫu Excel của đơn vị (tuyến tải tệp không có lượt, không có nhật ký): HEAD trả 200 như GET và không để lại gì', async () => {
+  // Đến hết đợt 5 test này ghim hiện trạng "HEAD trả 200 như GET" (INFO-96). Đợt 6 (ARCHITECTURE.md mục 21, dòng INFO-96)
+  // đổi hợp đồng: hai tuyến tải còn lại cũng từ chối HEAD bằng 405 như bốn tuyến xuất, vẫn sau cửa quyền.
+  it('tệp mẫu Excel của đơn vị và tuyến tải PDF (INFO-96, đổi ở đợt 6): HEAD trả 405 có Allow: GET, không tên tệp, thân rỗng; cửa quyền vẫn xét trước; không để lại gì', async () => {
     const dv = b.dv.K1.tk!.k;
     const truoc = [await b.bo.db.nhatKy.count(), await b.bo.db.loNhap.count()];
     const get = await dv.get('/api/tai-san-cua-toi/tep-mau', { nhiPhan: true });
     expect(get.status).toBe(200);
+    expect(get.headers['content-disposition']).toMatch(/attachment/);
     for (let i = 0; i < 5; i++) {
       const head = await dv.goi('HEAD', '/api/tai-san-cua-toi/tep-mau');
-      expect([head.status, head.headers['content-disposition']]).toEqual([200, get.headers['content-disposition']]);
+      expect([head.status, head.headers.allow, head.headers['content-disposition'], head.text ?? '']).toEqual([405, 'GET', undefined, '']);
     }
-    // GET cũng không ghi nhật ký và không tạo lô: không có gì để HEAD lách qua.
+    // Tuyến tải PDF: 405 với mọi mã, kể cả mã không có (không dò được tệp nào có thật).
+    for (const id of [1, 999_999]) {
+      const head = await dv.goi('HEAD', `/api/tep/${id}`);
+      expect([head.status, head.headers.allow, head.headers['content-disposition']], String(id)).toEqual([405, 'GET', undefined]);
+    }
     expect([await b.bo.db.nhatKy.count(), await b.bo.db.loNhap.count()]).toEqual(truoc);
-    // Người khác vai: vẫn qua cửa quyền trước.
+    // Cửa quyền xét trước: người khác vai 403, chưa đăng nhập 401.
     expect((await b.thamDinh.k.goi('HEAD', '/api/tai-san-cua-toi/tep-mau')).status).toBe(403);
+    expect((await dv.goi('HEAD', '/api/tai-san-cua-toi/tep-mau', { cookie: false })).status).toBe(401);
+    expect((await dv.goi('HEAD', '/api/tep/1', { cookie: false })).status).toBe(401);
+    // GET sau đó vẫn chạy bình thường.
+    expect((await dv.get('/api/tai-san-cua-toi/tep-mau', { nhiPhan: true })).status).toBe(200);
   }, 60_000);
 
   it('mã nguồn: cả bốn tuyến xuất gắn chiNhanGet ngay sau cửa quyền và trước bộ xét tham số, bộ đếm lượt; không tuyến xuất nào thiếu', () => {
@@ -332,7 +343,11 @@ describe('D7-01: số của danh mục ở bảng "Việc giao riêng theo nhóm
     const d = await tongQuan(b.thamDinh.k, { kyId: q1 });
     expect(d.viecRieng.length).toBeGreaterThanOrEqual(10);
     const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/tong-quan'] }, createElement(ViecGiaoRieng, { d })));
-    const lienKet = [...html.matchAll(/<a class="so-bam" href="\/nhiem-vu"[^>]*>(\d+)<\/a>/g)].map((m) => Number(m[1]));
+    // Đợt 6 (ARCHITECTURE.md mục 21, dòng INFO-92): số của một nhóm mở thẳng nhóm đó trên trang danh mục (neo #nhom-<mã nhóm>);
+    // số của dòng cộng mở cả trang.
+    const the = [...html.matchAll(/<a class="so-bam" href="\/nhiem-vu(#nhom-[^"]*)?"[^>]*>(\d+)<\/a>/g)];
+    const lienKet = the.map((m) => Number(m[2]));
+    const neo = the.map((m) => (m[1] ?? '').replace(/&#x27;|&amp;/g, ''));
     // Bốn số của từng nhóm theo đúng thứ tự cột, rồi bốn số của dòng cộng.
     const motLuot = [...d.viecRieng.flatMap((n) => [n.soViec, n.coThoiHan, n.moiQuy, n.moiNam]), d.viecRiengCong.soViec, d.viecRiengCong.coThoiHan, d.viecRiengCong.moiQuy, d.viecRiengCong.moiNam];
     expect(motLuot).toHaveLength((d.viecRieng.length + 1) * 4);
@@ -340,6 +355,11 @@ describe('D7-01: số của danh mục ở bảng "Việc giao riêng theo nhóm
     expect(lienKet).toHaveLength(motLuot.length * 2);
     expect([...lienKet].sort((x, y) => x - y)).toEqual([...motLuot, ...motLuot].sort((x, y) => x - y));
     expect(lienKet.slice(0, motLuot.length)).toEqual(motLuot);
+    // Neo đúng nhóm của dòng: bốn liên kết của mỗi nhóm cùng trỏ tới #nhom-<mã nhóm đó>, bốn liên kết của dòng cộng không có neo.
+    const neoMong = [...d.viecRieng.flatMap((n) => Array.from({ length: 4 }, () => `#nhom-${n.nhom.ma}`)), '', '', '', ''];
+    expect(neo.slice(0, motLuot.length)).toEqual(neoMong);
+    expect(neo.slice(motLuot.length)).toEqual(neoMong);
+    expect(new Set(d.viecRieng.map((n) => n.nhom.ma)).size).toBe(d.viecRieng.length);
     // Dòng cộng khớp tổng các nhóm (số của danh mục).
     for (const cot of ['soViec', 'coThoiHan', 'moiQuy', 'moiNam'] as const) expect(d.viecRieng.reduce((a, n) => a + n[cot], 0), cot).toBe(d.viecRiengCong[cot]);
     // Số do đơn vị tạo nên (số đơn vị, bảy nhóm tình trạng) vẫn mở danh sách đơn vị.
@@ -350,12 +370,18 @@ describe('D7-01: số của danh mục ở bảng "Việc giao riêng theo nhóm
     expect(than.replace(/<[^>]+>/g, ' ')).not.toMatch(/\d/);
   }, 60_000);
 
-  it('mã nguồn: số danh mục đi qua renderLienKet thành <Link className="so-bam" to="/nhiem-vu">; không còn ô danh mục nào thiếu khóa', () => {
+  it('mã nguồn: số danh mục đi qua renderLienKet thành <Link className="so-bam"> sang /nhiem-vu (đợt 6: kèm neo nhóm và đường quay lại); không còn ô danh mục nào thiếu khóa', () => {
     const ma = doc('src/components/tong-hop/tong-quan-khoi.tsx');
-    expect(ma).toContain('<Link className="so-bam" to="/nhiem-vu">');
-    expect(ma).toContain('const danhMuc = (n: number) => ({ chu: String(n), khoa: DANH_MUC });');
+    expect(ma).toContain('<Link className="so-bam" to={maNhom ? `/nhiem-vu#nhom-${maNhom}` : \'/nhiem-vu\'} state={{ tu: pathname + search }}>');
+    expect(ma).toContain('const danhMuc = (n: number, maNhom?: string) => ({ chu: String(n), khoa: maNhom ? `${DANH_MUC}:${maNhom}` : DANH_MUC });');
     expect(ma).toContain('renderLienKet={lienKetHoacDanhMuc}');
-    expect(ma).not.toContain('const danhMuc = (n: number) => ({ chu: String(n) });');
+    expect(ma).not.toMatch(/const danhMuc = \([^)]*\) => \(\{ chu: String\(n\) \}\);/);
+    // Bốn số của mỗi nhóm mang mã nhóm; bốn số của dòng cộng thì không.
+    expect(ma.match(/danhMuc\(n\.(soViec|coThoiHan|moiQuy|moiNam), n\.nhom\.ma\)/g)).toHaveLength(4);
+    expect(ma.match(/danhMuc\(cong\.(soViec|coThoiHan|moiQuy|moiNam)\)/g)).toHaveLength(4);
+    // Trang đích có neo cho từng nhóm và chỉ nhận đường quay lại nằm trong chính hệ thống (bắt đầu bằng "/").
+    expect(doc('src/components/ui/bang-nhiem-vu.tsx')).toContain('const idNhom = `nhom-${n.ma ?? i}`;');
+    expect(doc('src/pages/nhiem-vu.tsx')).toContain("{typeof tu === 'string' && tu.startsWith('/') && (");
     // Trang đích có thật và người xem toàn tỉnh mở được.
     const router = doc('app/router.tsx');
     expect(router).toMatch(/path:\s*['"]\/?nhiem-vu['"]/);

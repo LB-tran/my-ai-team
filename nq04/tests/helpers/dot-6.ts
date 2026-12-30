@@ -1,8 +1,13 @@
 // Dùng chung cho các test của đợt 6 (ARCHITECTURE.md mục 21): quản trị danh mục, ngưỡng, sửa đơn vị, sao lưu, phục hồi.
 // Không có mật khẩu, tên đơn vị thật hay nội dung văn bản thật nào trong tệp này.
+import { spawn, spawnSync } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import net from 'node:net';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import Database from 'better-sqlite3';
 import type { Response } from 'supertest';
 import { inject } from 'vitest';
@@ -73,16 +78,21 @@ export interface ThanViec {
   batBuocBanPdf: boolean;
   chiDanhDauMat: boolean;
 }
-export const thanViec = (them: Partial<ThanViec> & Record<string, unknown> = {}): ThanViec & Record<string, unknown> => ({
-  noiDung: 'Nhiệm vụ mẫu thêm ở đợt 6.',
-  tenRutGon: 'Việc mẫu đợt 6',
-  canNop: 'Báo cáo kết quả (mẫu).',
-  hanNgay: null,
-  chuKy: 'MOI_QUY',
-  batBuocBanPdf: false,
-  chiDanhDauMat: false,
-  ...them,
-});
+/** `them` nhận cả giá trị sai kiểu (test cố ý gửi thân lệnh hỏng); khi đó kết quả không còn mang kiểu `ThanViec`. */
+export function thanViec(them?: Partial<ThanViec>): ThanViec;
+export function thanViec(them: Record<string, unknown>): Record<string, unknown>;
+export function thanViec(them: object = {}): unknown {
+  return {
+    noiDung: 'Nhiệm vụ mẫu thêm ở đợt 6.',
+    tenRutGon: 'Việc mẫu đợt 6',
+    canNop: 'Báo cáo kết quả (mẫu).',
+    hanNgay: null,
+    chuKy: 'MOI_QUY',
+    batBuocBanPdf: false,
+    chiDanhDauMat: false,
+    ...them,
+  };
+}
 
 export interface ThanO {
   ma: string;
@@ -93,16 +103,20 @@ export interface ThanO {
   canCu: string;
   aiBao: string | null;
 }
-export const thanO = (them: Partial<ThanO> & Record<string, unknown> = {}): ThanO & Record<string, unknown> => ({
-  ma: 'S13',
-  ten: 'Số vụ việc mẫu thêm ở đợt 6',
-  donViTinh: 'Vụ',
-  kieu: 'DEM',
-  bieuSoRieng: null,
-  canCu: 'Căn cứ mẫu của đợt 6.',
-  aiBao: null,
-  ...them,
-});
+export function thanO(them?: Partial<ThanO>): ThanO;
+export function thanO(them: Record<string, unknown>): Record<string, unknown>;
+export function thanO(them: object = {}): unknown {
+  return {
+    ma: 'S13',
+    ten: 'Số vụ việc mẫu thêm ở đợt 6',
+    donViTinh: 'Vụ',
+    kieu: 'DEM',
+    bieuSoRieng: null,
+    canCu: 'Căn cứ mẫu của đợt 6.',
+    aiBao: null,
+    ...them,
+  };
+}
 
 export interface ThanDonVi {
   ten: string;
@@ -131,16 +145,16 @@ export const goiXemTruocDonVi = (k: Khach, id: number, than: unknown): Promise<R
 export const goiSuaDonVi = (k: Khach, id: number, than: unknown): Promise<Response> => k.goi('PUT', `${G}/don-vi/${id}`, { body: than });
 
 /** Thêm một việc qua API, đòi 201. `nhom`: mã nhóm ("CHUNG", "HDND"...). */
-export async function themViec(bo: BoThu, k: Khach, nhom: string, them: Partial<ThanViec> & Record<string, unknown> = {}): Promise<NhiemVuQuanTri> {
+export async function themViec(bo: BoThu, k: Khach, nhom: string, them: Record<string, unknown> = {}): Promise<NhiemVuQuanTri> {
   const nhomId = (await bo.db.nhomNhiemVu.findUniqueOrThrow({ where: { ma: nhom } })).id;
   return data(await goiThemViec(k, { ...thanViec(them), nhomId }), 201);
 }
 /** Thêm một ô qua API, đòi 201. */
-export async function themO(k: Khach, tuKyId: number, them: Partial<ThanO> & Record<string, unknown> = {}): Promise<ChiTieuQuanTri> {
+export async function themO(k: Khach, tuKyId: number, them: Record<string, unknown> = {}): Promise<ChiTieuQuanTri> {
   return data(await goiThemO(k, { ...thanO(them), tuKyId }), 201);
 }
 /** Thân lệnh sửa lấy từ chính dòng đang có (như trang vẫn làm), chỉ đổi phần nêu ở `sua`. */
-export const thanSuaViec = (v: NhiemVuQuanTri, sua: Partial<ThanViec> & Record<string, unknown> = {}): Record<string, unknown> => ({
+export const thanSuaViec = (v: NhiemVuQuanTri, sua: Record<string, unknown> = {}): Record<string, unknown> => ({
   noiDung: v.noiDung,
   tenRutGon: v.tenRutGon,
   canNop: v.canNop,
@@ -151,7 +165,7 @@ export const thanSuaViec = (v: NhiemVuQuanTri, sua: Partial<ThanViec> & Record<s
   phienBan: v.phienBan,
   ...sua,
 });
-export const thanSuaO = (o: ChiTieuQuanTri, sua: Partial<ThanO> & Record<string, unknown> = {}): Record<string, unknown> => ({
+export const thanSuaO = (o: ChiTieuQuanTri, sua: Record<string, unknown> = {}): Record<string, unknown> => ({
   ma: o.ma,
   ten: o.ten,
   donViTinh: o.donViTinh,
@@ -162,7 +176,7 @@ export const thanSuaO = (o: ChiTieuQuanTri, sua: Partial<ThanO> & Record<string,
   phienBan: o.phienBan,
   ...sua,
 });
-export const thanSuaDonVi = (d: DonViDeSua, sua: Partial<ThanDonVi> & Record<string, unknown> = {}): Record<string, unknown> => ({
+export const thanSuaDonVi = (d: DonViDeSua, sua: Record<string, unknown> = {}): Record<string, unknown> => ({
   ten: d.ten,
   loai: d.loai,
   mucViecRieng: d.mucViecRieng,
@@ -236,3 +250,81 @@ export function thuMucMoi(ten: string): string {
 }
 /** Như trên nhưng CHƯA tạo: để thử chỗ mã phải tự tạo thư mục. */
 export const duongDanMoi = (ten: string): string => path.join(inject('thuMucTam'), `${ten}-${randomUUID()}`);
+
+// ---------- Tiến trình con: chạy đúng tệp lệnh thật ----------
+
+export const GOC = path.resolve(import.meta.dirname, '..', '..');
+export const TSX_CLI = path.join(path.dirname(createRequire(import.meta.url).resolve('tsx/package.json')), 'dist', 'cli.mjs');
+/** Dùng với `node --import`: chạy tệp .ts mà không qua tiến trình trung gian của tsx (tín hiệu tới thẳng máy chủ). */
+export const TSX_NAP = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
+
+export interface KetQuaLenh {
+  ma: number | null;
+  ra: string;
+  loi: string;
+}
+/** Môi trường của một tiến trình con: CSDL, kho tệp, thư mục sao lưu đều do người gọi chỉ ra, không bao giờ là của kho mã. */
+export const moiTruongCon = (v: { tepCsdl: string; thuMucTep: string; thuMucSaoLuu: string }, them: Record<string, string> = {}): NodeJS.ProcessEnv => ({
+  ...process.env,
+  DATABASE_URL: `file:${v.tepCsdl}`,
+  THU_MUC_TEP: v.thuMucTep,
+  THU_MUC_SAO_LUU: v.thuMucSaoLuu,
+  SAO_LUU_TU_DONG_GIO: '',
+  HOST: '127.0.0.1',
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
+  ...them,
+});
+/** Chạy `tsx <tệp>` (đường dẫn tính từ nq04/) như `npm run ...`, gửi `vao` qua stdin. */
+export function chayTep(tep: string, moiTruong: NodeJS.ProcessEnv, vao = '', thamSo: string[] = []): KetQuaLenh {
+  const r = spawnSync(process.execPath, [TSX_CLI, path.join(GOC, tep), ...thamSo], { cwd: GOC, input: vao, encoding: 'utf8', timeout: 110_000, env: moiTruong });
+  return { ma: r.status, ra: r.stdout ?? '', loi: r.stderr ?? '' };
+}
+/** Một cổng đang trống trên 127.0.0.1. */
+export function congTrong(): Promise<number> {
+  return new Promise((xong, hong) => {
+    const s = net.createServer();
+    s.once('error', hong);
+    s.listen(0, '127.0.0.1', () => {
+      const cong = (s.address() as net.AddressInfo).port;
+      s.close(() => xong(cong));
+    });
+  });
+}
+const ngu = (ms: number): Promise<void> => new Promise((xong) => setTimeout(xong, ms));
+export interface MayChuCon {
+  con: ChildProcess;
+  cong: number;
+  daLen: boolean;
+  ra: () => string;
+  loi: () => string;
+  /** Gửi tín hiệu tắt rồi chờ tiến trình thoát; trả mã thoát. */
+  tat(tinHieu?: NodeJS.Signals): Promise<number | null>;
+}
+/** Bật máy chủ thật (src/api/server.ts) ở một cổng trống; chờ tới khi in "Hệ thống đã chạy" hoặc tự thoát. */
+export async function batMayChuCon(moiTruong: NodeJS.ProcessEnv, cong?: number): Promise<MayChuCon> {
+  const c = cong ?? (await congTrong());
+  const con = spawn(process.execPath, ['--import', TSX_NAP, path.join(GOC, 'src', 'api', 'server.ts')], { cwd: GOC, env: { ...moiTruong, PORT: String(c) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let ra = '';
+  let loi = '';
+  con.stdout!.on('data', (d: Buffer) => (ra += d.toString('utf8')));
+  con.stderr!.on('data', (d: Buffer) => (loi += d.toString('utf8')));
+  for (let i = 0; i < 600 && con.exitCode === null && !ra.includes('Hệ thống đã chạy'); i++) await ngu(100);
+  await ngu(50);
+  return {
+    con,
+    cong: c,
+    daLen: ra.includes('Hệ thống đã chạy'),
+    ra: () => ra,
+    loi: () => loi,
+    async tat(tinHieu = 'SIGTERM') {
+      if (con.exitCode !== null || con.signalCode !== null) return con.exitCode;
+      const xong = new Promise<number | null>((ok) => con.once('exit', (ma) => ok(ma)));
+      con.kill(tinHieu);
+      const het = setTimeout(() => con.kill('SIGKILL'), 15_000);
+      const ma = await xong;
+      clearTimeout(het);
+      return ma;
+    },
+  };
+}

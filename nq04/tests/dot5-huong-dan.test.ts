@@ -225,29 +225,38 @@ describe('D7-02: hướng dẫn tự thử đợt 5 khớp máy ở đúng thờ
   });
 });
 
-describe('D7-03: README nói đúng bản đang có (đợt 5)', () => {
+describe('D7-03: README nói đúng bản đang có (đến đợt 5 là đợt 5; từ đợt 6 là đợt 6)', () => {
   const readme = doc('README.md');
 
-  it('README dẫn tới mọi tệp hướng dẫn trong docs, kể cả hướng dẫn tự thử đợt 5', () => {
+  it('README dẫn tới mọi tệp hướng dẫn trong docs, kể cả hướng dẫn tự thử đợt 5 và đợt 6', () => {
     const tep = readdirSync(path.join(GOC, 'docs')).filter((t) => /^HUONG-DAN-.*\.md$/.test(t)).sort();
     expect(tep).toContain('HUONG-DAN-DUNG-THU-DOT-5.md');
+    expect(tep).toContain('HUONG-DAN-DUNG-THU-DOT-6.md');
     for (const t of tep) expect(readme, t).toContain(`](docs/${t})`);
   });
 
-  it('README ghi bản hiện tại là đợt 5, không còn kể việc của đợt 5 là "chưa có", và dòng về hướng dẫn cập nhật có nhắc đợt 4 lên đợt 5', () => {
+  // Đến hết đợt 5 test này đòi "bản hiện tại là đợt 5". Đợt 6 (ARCHITECTURE.md mục 21, việc D của `ops-docs`) cập nhật README:
+  // bản hiện tại là đợt 6. Ý của D7-03 giữ nguyên: README không được nói thấp hơn bản đang có và không kể việc đã có là "chưa có".
+  it('README ghi bản hiện tại là đợt 6, không còn kể việc của đợt 5 hay đợt 6 là "chưa có", và dòng về hướng dẫn cập nhật có nhắc đợt 5 lên đợt 6', () => {
     const hienTai = readme.split('\n').find((d) => /^Hiện tại phần mềm đang ở/.test(d)) ?? '';
-    expect(hienTai).toMatch(/đợt 5/);
-    expect(hienTai).not.toMatch(/đợt 4/);
+    expect(hienTai).toMatch(/đợt 6/);
+    expect(hienTai).not.toMatch(/đợt [1-5]\b/);
+    expect(readme).toMatch(/^## Đợt 6 có gì$/m);
     expect(readme).toMatch(/^## Đợt 5 có gì$/m);
-    // Mọi mục "... chưa có gì": không được kể tổng hợp, biểu đồ, xuất Excel và Word là việc để sau.
+    // Mục "có gì" của đợt mới đứng trước mục của đợt cũ.
+    expect(readme.indexOf('## Đợt 6 có gì')).toBeLessThan(readme.indexOf('## Đợt 5 có gì'));
+    // Mọi mục "... chưa có gì": không được kể tổng hợp, biểu đồ, xuất Excel và Word (đợt 5) hay thêm ô, thêm việc, sửa đơn vị,
+    // ngưỡng, sao lưu và phục hồi bằng lệnh (đợt 6) là việc để sau. "Phục hồi qua trang web" đúng là chưa có (mục 21.7).
     const muc = readme.split(/^## /m).filter((p) => /^[^\n]*chưa có gì/.test(p));
     expect(muc.length).toBeGreaterThan(0);
+    expect(muc.map((p) => p.split('\n')[0])).toEqual(['Đợt 6 chưa có gì', 'Đợt 5 chưa có gì']);
     for (const p of muc) {
-      expect(p.split('\n')[0]).toMatch(/Đợt 5 chưa có gì/);
-      expect(p).not.toMatch(/\(đợt 5\)/);
+      expect(p).not.toMatch(/\(đợt [56]\)/);
       expect(p).not.toMatch(/Tổng hợp, biểu đồ, xuất Excel và Word/);
+      expect(p).not.toMatch(/Thêm ô số liệu|Thêm việc|Sửa đơn vị|Ngưỡng cảnh báo|Sao lưu tự động|sao-luu\.bat/i);
     }
     const capNhat = readme.split('\n').find((d) => d.includes('](docs/HUONG-DAN-CAP-NHAT.md)')) ?? '';
+    expect(capNhat).toMatch(/đợt 5 lên bản đợt 6/);
     expect(capNhat).toMatch(/đợt 4 lên bản đợt 5/);
   });
 });

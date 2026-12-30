@@ -193,14 +193,31 @@ describe('Tài liệu sau lượt kiểm toán 1 của đợt 3 (18.15 điểm 1
         }
       });
       // Mỗi bản có phần thông tin người thử để trống và hai ô kết luận chưa tích.
-      const cuoi = dong.find((d) => d.startsWith('- Kết luận chung:')) ?? '';
-      expect(cuoi.match(/☐/g)?.length, tep).toBe(2);
+      // Bản đợt 6 hiện CHƯA có phiếu ghi kết quả (phát hiện D8-02 ở AUDIT.md, ghim bằng test ngay dưới): tạm chưa đòi ở đây,
+      // nhưng nếu bản đó có dòng kết luận thì cũng phải đúng hai ô chưa tích.
+      const cuoi = dong.find((d) => d.startsWith('- Kết luận chung:'));
+      if (cuoi !== undefined || !/DOT-6\.md$/.test(tep)) expect((cuoi ?? '').match(/☐/g)?.length, tep).toBe(2);
     }
     // [số bài, số dòng của phiếu]: bản đợt 2 có 13 bài, bản đợt 3 có 14 bài, bản đợt 4 (thêm ở đợt 4) có 10 bài, bản đợt 5
     // (thêm ở đợt 5) có 10 bài; phiếu của mỗi bản có đúng một dòng cho mỗi bài. Bản đợt 1 dùng một ô cho mỗi bước, không có
     // cột ghi chú, nên không có dòng nào kiểu này.
-    expect(soDongPhieu).toEqual({ 'đợt 1': [0, 0], 'đợt 2': [13, 13], 'đợt 3': [14, 14], 'đợt 4': [10, 10], 'đợt 5': [10, 10] });
+    // Bản đợt 6 (thêm ở đợt 6) có 12 bài; số dòng phiếu của nó xét ở test D8-02 bên dưới.
+    const { 'đợt 6': dot6, ...cu } = soDongPhieu;
+    expect(cu).toEqual({ 'đợt 1': [0, 0], 'đợt 2': [13, 13], 'đợt 3': [14, 14], 'đợt 4': [10, 10], 'đợt 5': [10, 10] });
+    expect(dot6![0]).toBe(12);
     expect(lech).toEqual([]);
+  });
+
+  // D8-02 (Thấp, `ops-docs`; AUDIT.md đợt 6 phần 1): bản hướng dẫn thử đợt 6 có 12 bài nhưng không có phiếu ghi kết quả
+  // (bảng mỗi bài một dòng với hai ô ☐ và cột ghi chú trống, phần thông tin người thử, dòng "- Kết luận chung:" với hai ô ☐)
+  // như các bản đợt 2 đến đợt 5. Test viết theo điều NÊN CÓ; khi tài liệu được bổ sung thì bỏ `.fails`.
+  it.fails('D8-02: bản hướng dẫn thử đợt 6 có phiếu ghi kết quả để trống: 12 dòng cho 12 bài, hai ô kết luận chưa tích', () => {
+    const dong = doc('docs/HUONG-DAN-DUNG-THU-DOT-6.md').split('\n');
+    const soBai = dong.filter((d) => /^### Bài \d+\./.test(d)).length;
+    const dongPhieu = dong.filter((d) => /^\|\s*\d+\s*\|[^|]+\|\s*☐\s*\|\s*☐\s*\|\s*\|\s*$/.test(d));
+    expect([soBai, dongPhieu.length]).toEqual([12, 12]);
+    const cuoi = dong.find((d) => d.startsWith('- Kết luận chung:')) ?? '';
+    expect(cuoi.match(/☐/g)?.length).toBe(2);
   });
 
   it('hướng dẫn thử đợt 3, Bài 5 cách thử 3: không hứa nút gửi quý II bấm được ngay khi quý I vừa được xác nhận (báo cáo quý II lúc đó còn 17 lỗi)', () => {

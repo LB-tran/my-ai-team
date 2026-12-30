@@ -1,3 +1,308 @@
+Trạng thái: `FAILED` (đợt 6 đang kiểm, chưa có kết luận cuối: phần 1, gồm dịch vụ, 20 tuyến API mới, lệnh sao lưu, phục hồi và cập nhật, đã kiểm xong ở commit `5f23524` và còn 2 phát hiện mức Thấp chưa sửa, D8-01 và D8-02; không có phát hiện mức Trung bình, Cao hay Nghiêm trọng; phần 2, gồm các trang, bộ hiển thị hướng dẫn, năm bản hướng dẫn và bài dùng thử, chưa kiểm). Đợt 5: `PASSED` ở commit `484d139`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 6 (quản trị danh mục, ngưỡng, sửa đơn vị, sao lưu và phục hồi), phần 1: dịch vụ, API, lệnh sao lưu, phục hồi, cập nhật
+
+- **Trạng thái:** `FAILED` theo nghĩa còn phát hiện đang mở, chưa phải kết luận của đợt 6. Phần 1 có hai phát hiện mức Thấp: D8-01 (`backend`) và D8-02 (`ops-docs`). Không có phát hiện mức Trung bình, Cao hay Nghiêm trọng. 16 ghi chú INFO (INFO-97 đến INFO-112) để Leader cân nhắc. Dòng `PASSED` của đợt 6 chỉ được ghi sau phần 2 và sau khi hai phát hiện được sửa, kiểm lại.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của các agent khác).
+- **Mốc mã:** commit `5f23524`. Ngoài thư mục `tests/` và tệp báo cáo này, cây làm việc sạch. Cây `src` (283 tệp) có mã băm gộp `220bd4eba5ee`; mã phía máy chủ (140 tệp) có mã băm gộp `874d599600df` (cách tính ở 6.1.19). Trong lúc kiểm, kho nhận thêm sáu commit, từ `eca6201` đến `5f23524`; mọi số trong báo cáo đo lại ở `5f23524`.
+- **`npm test`:** 79 tệp, **2.575 test: 2.573 đạt, 0 hỏng, 2 test viết theo điều nên có cho hai phát hiện đang mở (`it.fails`)**, mã thoát 0, một lượt chạy trọn khoảng 900 đến 930 giây. `npm run typecheck` đạt. `npm run build` trên bản sao tạm đạt. `npm audit`: 0 lỗ hổng.
+- **Cách đọc báo cáo:** phần "ĐỢT 6, PHẦN 1" ngay dưới đây là kết quả hiện hành của đợt 6. Báo cáo đợt 5 (phần 2, phần 1) và toàn bộ hồ sơ đợt 4, đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 5, PHẦN 2". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 6, PHẦN 1
+
+## 6.1.1 Kết luận của phần 1 (chưa phải kết luận của đợt 6)
+
+Điều kiện nghiệm thu của đợt 6 (đặc tả mục 15): "Thêm một ô số liệu và một nhiệm vụ mà không phải sửa mã; phục hồi được từ bản sao lưu".
+
+1. **Thêm ô và việc không sửa mã:** đạt ở phía máy chủ. Thêm ô `S13` và việc `CHUNG-11` qua API; ô và việc mới có ngay ở biểu nhập của đơn vị, kết quả kiểm tra khi gửi, bảng từng đơn vị, biểu đồ, Tổng quan, hồ sơ đơn vị, hai tệp Excel và bản Word của quý bắt đầu áp dụng; các quý trước đó giữ nguyên 12 ô và 10 nhóm việc chung (6.1.5). Lượt chạy thử HTTP thật ở cổng 3110 làm lại việc thêm trên máy dựng từ bản đợt 5 đã nâng cấp (6.1.14). Phần trang trên trình duyệt thuộc phần 2.
+2. **Phục hồi được từ bản sao lưu:** đạt. Có dữ liệu kèm tệp PDF, sao lưu, rồi sửa số, thêm ô, thêm việc, đổi tên đơn vị, đổi ngưỡng, tải thêm tệp, ghi đè rác lên một tệp PDF, xóa một tệp PDF; chạy đúng lệnh phục hồi: mọi bảng giống hệt lúc sao lưu (riêng phiên đăng nhập bị xóa hết, nhật ký thêm đúng một dòng), mọi tệp CSDL trỏ tới đúng từng byte, CSDL cũ còn nguyên dưới tên mới (6.1.12).
+3. **Quyền:** 20 tuyến mới chỉ quyền Quản trị gọi được; ba quyền còn lại 403, chưa đăng nhập 401, lệnh ghi và lệnh xem trước thiếu CSRF bị 403; bốn dịch vụ quản trị danh mục tự kiểm quyền; Quản trị không đọc được số liệu, minh chứng, tệp của đơn vị qua bất kỳ tuyến mới nào (6.1.4).
+4. **Số đã chốt:** thêm, ẩn, hiện, sửa ô và việc không làm đổi một số nào của kỳ đã khóa, ở trang và ở ba tệp xuất (6.1.6).
+5. **Nâng cấp từ đợt 5:** trên CSDL dựng bằng chính mã của commit `484d139` có dữ liệu mẫu, lệnh cập nhật sao lưu trước rồi mới chạy migration; không mất dòng nào, không đổi cột cũ nào; sao lưu không được thì dừng, CSDL không đổi một byte (6.1.13).
+6. **Hai phát hiện mức Thấp đang mở** (6.1.2, 6.1.15): D8-01 không làm sai dữ liệu và không tới được qua cấu hình bình thường; D8-02 là thiếu sót của tài liệu. Cả hai có test ghim.
+7. **Bốn nhóm kiểm bắt buộc, trong phạm vi phần 1.** Lộ bí mật: không thấy (hai phép quét kho `tests/quet-tinh.test.ts` và `tests/bi-mat.test.ts` đạt; phản hồi của tuyến mới, nhật ký, màn hình của ba lệnh, tệp thông tin của bản sao lưu không có đường dẫn máy chủ, mật khẩu, mã phiên; thư mục sao lưu không có `.env`). Chèn SQL: không thấy (mã của đợt 6 không nối chuỗi vào câu SQL, phép canh tĩnh của `tests/du-lieu-vao.test.ts` đạt; tên bản sao lưu chỉ nhận đúng một mẫu tên; mã ô có dấu nháy hoặc `;--` bị 400). Chèn mã vào trang và tệp xuất: chữ Quản trị gõ chỉ đi ra dưới dạng chữ, ở JSON, Excel, Word và nhật ký (6.1.8); phần hiển thị trên trình duyệt thuộc phần 2. Truy cập chéo: không thấy (6.1.4, 6.1.7).
+8. **Kết luận của phần 1:** phía máy chủ của đợt 6 không có lỗi từ mức Trung bình trở lên. Đợt 6 chưa được kết luận: còn phần 2 và việc sửa D8-01, D8-02.
+
+## 6.1.2 Bảng phát hiện
+
+| Mã | Mức | Nội dung ngắn | Thuộc về | Tình trạng |
+|---|---|---|---|---|
+| D8-01 | Thấp | Dịch vụ sao lưu nhận một thư mục sao lưu chưa có, nằm sau một liên kết tượng trưng trỏ vào kho tệp: có từ chối đúng câu, nhưng trước khi từ chối đã tạo ba thư mục rỗng `csdl`, `tep`, `tam` bên trong kho tệp. Tệp: `src/services/sao-luu-service.ts`, hàm `duongThat` (dòng 358 đến 364), `doiHoiKhongChung` (dòng 371 đến 375), `motLuot` (dòng 582 đến 585), `chuanBiThuMuc` (dòng 515 đến 524) | `backend` | `FAILED`, chưa sửa. Test ghim: `tests/dot6-sao-luu.test.ts`, test "D8-01" (`it.fails`) |
+| D8-02 | Thấp | Bản hướng dẫn tự thử đợt 6 (`docs/HUONG-DAN-DUNG-THU-DOT-6.md`, 12 bài) không có phiếu ghi kết quả như các bản đợt 2 đến đợt 5 (bảng mỗi bài một dòng với hai ô đánh dấu và cột ghi chú trống, phần thông tin người thử, dòng "Kết luận chung") | `ops-docs` | `FAILED`, chưa sửa. Test ghim: `tests/dot3-tai-lieu.test.ts`, test "D8-02" (`it.fails`). Thuộc phạm vi phần 2, báo sớm vì phép canh cũ (D5-07) đỏ ngay ở lượt chạy trọn bộ |
+
+Cách sửa gợi ý nằm ở 6.1.15. Người kiểm không sửa mã tính năng và tài liệu.
+
+## 6.1.3 Test cũ cập nhật theo hợp đồng mới (không nới lỏng ý nghĩa)
+
+Mười hai tệp test có từ trước và bốn tệp trợ giúp, thiết lập được sửa vì đợt 6 cố ý đổi hợp đồng. Mỗi chỗ sửa ghi rõ điểm của kiến trúc; không test nào bị bỏ, không phép so nào bị nới.
+
+| Tệp | Đổi gì | Căn cứ |
+|---|---|---|
+| `tests/phan-quyen.test.ts`, `tests/helpers/bang-endpoint.ts` | Bảng tuyến từ 105 lên 125 dòng: thêm 20 tuyến chép tay từ bảng API của kiến trúc, mỗi tuyến thử với bốn quyền và người chưa đăng nhập | 21.1, 21.9 |
+| `tests/phien-csrf.test.ts` | Số lệnh ghi phải có CSRF từ 56 lên 71 (51 POST, 14 PUT, 6 DELETE); ba lệnh xem trước không ghi gì cũng phải có CSRF | 21.9 |
+| `tests/nhat-ky.test.ts` | Bảng hành động từ 44 lên 56 mã; 12 mã mới và tên hiển thị chép tay | 21.9 |
+| `tests/du-lieu-vao.test.ts` | Tệp có lệnh ghi từ 1 lên 3, tệp đụng hệ tệp từ 6 lên 9; ghi cứng nguyên văn từng lệnh ghi mới; tệp khóa máy chủ là ngoại lệ duy nhất được lấy giờ thật; không tuyến web nào nạp dịch vụ phục hồi | 21.7, 21.14 điểm 1 |
+| `tests/dot4-migration.test.ts` | Năm migration; lệnh cập nhật in thêm dòng "Đã sao lưu dữ liệu trước khi cập nhật"; cột mới của đợt 6 nhận mặc định; migration chỉ thêm cột cũng phải để lại dấu vết mà lệnh nhận ra | 21.2, 21.7, 21.14 điểm 4 |
+| `tests/dot2-khoi-dong.test.ts` | Năm migration; dòng đơn vị của CSDL đợt 1 chèn bằng SQL thô vì bộ truy vấn hiện tại ghi cả cột `phienBan` | 21.2 |
+| `tests/quet-tinh.test.ts` | `.gitignore` có `/sao-luu/`; `.env.example` có đúng ba biến mới của sao lưu với giá trị mặc định của mã; thư mục `sao-luu` ở gốc không bị quét như mã nguồn | 21.7, 21.13 |
+| `tests/dot2-pham-vi.test.ts` | `HEAD` tới tuyến tải PDF: từ 404 thành 405, và phải như nhau với tệp của đơn vị khác, tệp không có, mã sai (không dò được tệp nào có thật) | 21.12, dòng INFO-96 |
+| `tests/dot5-phan-2.test.ts` | Test ghim hiện trạng "HEAD trả 200" của INFO-96 thành "HEAD trả 405, có `Allow: GET`, không tên tệp, thân rỗng, cửa quyền vẫn xét trước". Hai test về 56 số danh mục ở Tổng quan: liên kết nay kèm neo `#nhom-<mã nhóm>` đúng nhóm của dòng, dòng cộng không có neo | 21.12, dòng INFO-96 và INFO-92 |
+| `tests/dot4-phan-2.test.ts` | Hướng dẫn cập nhật: năm phần, Phần 5 đứng trên cùng và là phần duy nhất ghi "dùng cho bản hiện tại" | 21.13, giai đoạn D |
+| `tests/dot5-huong-dan.test.ts` | README: bản hiện tại là đợt 6; có mục "Đợt 6 có gì" đứng trước "Đợt 5 có gì"; các mục "chưa có gì" không kể việc đã có; dòng về hướng dẫn cập nhật nhắc đợt 5 lên đợt 6 | 21.13, giai đoạn D |
+| `tests/dot3-tai-lieu.test.ts` | Thêm bản hướng dẫn thử đợt 6 (12 bài) vào phép canh phiếu ghi kết quả; phần phiếu còn thiếu tách thành test D8-02 | 21.8 |
+| `tests/setup/moi-truong.ts`, `tests/setup/khuon-csdl.ts`, `tests/helpers/ung-dung.ts` | Mỗi tệp test một thư mục sao lưu tạm riêng, lịch tự sao lưu tắt; phép canh "trước và sau lượt chạy" cho `du-lieu` và `sao-luu` của thư mục cài đặt; bộ thử có dịch vụ sao lưu | 21.7, 21.13, INFO-97 |
+
+## 6.1.4 Quyền của 20 tuyến mới; Quản trị không đọc số của đơn vị. Test: `tests/dot6-quyen.test.ts`, `tests/phan-quyen.test.ts`, `tests/phien-csrf.test.ts`
+
+- 20 tuyến × bốn quyền × chưa đăng nhập: chỉ Quản trị nhận 2xx; Đơn vị, Thẩm định, Lãnh đạo nhận 403; chưa đăng nhập nhận 401. Danh sách tuyến mà Express thật sự đăng ký khớp từng dòng với bảng chép tay: không tuyến nào ngoài bảng.
+- 15 lệnh ghi và xem trước: thiếu token, sai token, token của phiên khác đều 403 `CSRF_INVALID`, CSDL không đổi.
+- Gọi thẳng dịch vụ, bỏ qua tầng tuyến: mọi hàm của bốn dịch vụ quản trị danh mục (nhiệm vụ, ô số liệu, ngưỡng, đơn vị) ném `FORBIDDEN` với ba quyền còn lại, CSDL không đổi một dòng. Lượt sao lưu "do Quản trị bấm" thiếu người thực hiện thì không chạy. Riêng hàm đọc tình trạng sao lưu không tự kiểm quyền (INFO-101).
+- Tài khoản Quản trị mẫu: đọc được, mọi lệnh ghi danh mục bị từ chối đúng câu của 21.1, không ghi gì.
+- Phản hồi của mọi tuyến mới không có số liệu mốc, chữ mốc, tên tệp, mã lưu, mã băm, đường dẫn máy chủ; danh sách sao lưu chỉ có tên bản, giờ, cỡ, kết quả và các số đếm. Quản trị vẫn 403 hoặc 404 ở các tuyến có số liệu, minh chứng, tệp của đơn vị, kể cả với ô và việc vừa thêm.
+- `HEAD` tới tuyến tải PDF và tệp mẫu Excel: 405 (INFO-96 đã sửa đúng thiết kế).
+- Các bất biến của đợt 5 (bảng tuyến 105 dòng cũ, 44 mã nhật ký cũ, giới hạn xuất tệp) không đổi: các test đợt 1 đến đợt 5 chạy lại đạt.
+
+## 6.1.5 Nghiệm thu: thêm ô `S13` và việc `CHUNG-11` qua API. Test: `tests/dot6-nghiem-thu.test.ts` (11 test)
+
+Bộ thử 14 đơn vị mẫu, quý I/2027 đã khóa, quý II đang mở, ngày nghiệp vụ 15/07/2027. Thêm ô `S13` (đếm, từ quý II) và một việc mỗi quý ở nhóm việc chung (hệ thống cấp mã `CHUNG-11`); không sửa tệp mã nào.
+
+| Nơi hiện | Quý II (từ kỳ bắt đầu) | Quý I (trước kỳ bắt đầu) |
+|---|---|---|
+| Biểu nhập của đơn vị | 13 số chung, ô mới ở cuối; có việc mới | 12 ô, không có việc mới |
+| Kiểm tra khi gửi | Bỏ trống ô mới thì bị chặn (C4); điền 7 thì gửi được, xác nhận được | không đổi |
+| Bảng từng đơn vị, biểu đồ | Có cột `S13`, số 7, dòng cộng 7 | 12 cột; hỏi ô mới thì 404 nêu rõ |
+| Tổng quan, hồ sơ đơn vị | 13 đơn vị có việc mới, 1 đã báo cáo; hàng `S13` có số 7 | không có |
+| Excel số liệu, Excel nhiệm vụ, Word | Cột và dòng mới, "13 số chung", "11 nhóm việc chung" | "12 số chung", "10 nhóm việc chung"; bản cả năm ghi "Không áp dụng" ở quý I |
+
+## 6.1.6 Không làm hỏng số đã chốt; ẩn và hiện; ranh giới kỳ. Test: `tests/dot6-so-da-chot.test.ts` (12 test)
+
+- Chụp toàn bộ quý I đã khóa (bảng từng đơn vị, số liệu, Tổng quan, hồ sơ, ba tệp xuất) rồi thêm ba ô (một ô đếm, một ô tiền, một ô của biểu số riêng), hai việc lặp lại, ẩn ô `S12` và việc `CHUNG-04`: quý I không đổi một số nào. Khác biệt duy nhất là chữ: Excel nhiệm vụ ghi thêm "(đã ẩn từ 15/07/2027)" ở việc bị ẩn, đúng 14 chỗ (thiết kế 21.14 điểm 5, INFO-105). Đổi tên ô `S01` và sửa chữ của việc `CHUNG-04`: ở quý I chỉ nhãn đổi theo. Hiện lại thì giống hệt ban đầu. Bốn bảng dữ liệu của đơn vị (`so_lieu`, `ket_qua_viec`, `bao_cao_ky`, `so_lieu_nen`) không bị ghi.
+- Hàm `apDungChoKy` thử theo bảng; ẩn lúc 23:59 ngày cuối quý III (giờ Việt Nam) thì quý III không còn ô, ẩn lúc 00:01 hôm sau thì quý III còn nguyên. Ẩn khi đơn vị đang có bản nháp: số đã nhập không mất, hiện lại thì số và kết quả việc còn nguyên.
+- Kỳ bắt đầu: kỳ đã khóa, kỳ nền, kỳ không có đều bị từ chối đúng câu; mọi quý đã khóa thì 409 "Chưa có kỳ báo cáo nào chọn được. Tạo kỳ báo cáo mới rồi làm lại."
+- Đổi chu kỳ của việc đã có kết quả: 409 đúng câu. Ô đã có số liệu không đổi được mã, kiểu, biểu số riêng. Tám ô hệ thống không ẩn được, không đổi được mã, kiểu, biểu. Mã trùng, kể cả với ô đang ẩn: "Mã S13 đã có, kể cả khi ô đó đang ẩn. Chọn mã khác."
+
+## 6.1.7 Sửa đơn vị. Test: `tests/dot6-don-vi.test.ts` (18 test)
+
+- Xem trước không ghi gì. Đổi tên: bỏ ký tự vô hình, ký tự đảo chiều, ký tự điều khiển; `tenKhongDau` tính lại; `tenDangNhap` và `laMau` không đổi; nhật ký `don_vi.sua` có trước và sau. Tên trùng (so không dấu, không phân biệt hoa thường): 400 "Đã có đơn vị khác mang tên này."
+- Đổi loại phải gõ lại tên đơn vị để xác nhận; số của đơn vị chuyển sang loại mới ở mọi kỳ, tổng toàn tỉnh không đổi.
+- Ba giới hạn của 21.6 và 21.14 điểm 6, 12: đơn vị đã có báo cáo đã gửi hoặc đã xác nhận thì không đổi được phần quyết định việc nhập số, biểu số riêng; mục việc riêng đã có kết quả thì không bỏ được. Đều 409 đúng câu, CSDL không đổi.
+- "Việc không còn áp dụng" (đơn vị đổi mục việc riêng, hoặc việc có thời hạn bị ẩn): chỉ đọc, mọi lệnh ghi 409 kể cả xác nhận và trả lại của Phòng 2; tệp vẫn tải được bởi đơn vị đó và Ban, 404 với đơn vị khác và Quản trị; không tính vào hàng chờ và Tổng quan; đổi lại thì trở về bình thường.
+- Đơn vị thôi nhập số khi đang có bản nháp: số nháp không hiện, không tính; đổi lại thì hiện lại.
+
+## 6.1.8 Chữ do Quản trị gõ. Test: `tests/dot6-noi-dung.test.ts` (10 test)
+
+- Tên ô, nội dung việc, tên đơn vị chứa thẻ HTML, mã lệnh, công thức Excel (`=`, `+`, `-`, `@`), trường Word: lưu nguyên văn, trả về dạng JSON có `nosniff`; trong Excel là ô chữ, không có công thức, không có liên kết; trong Word không có thẻ trường; nhật ký giữ đúng chuỗi.
+- Ký tự điều khiển, ký tự vô hình, ký tự đảo chiều, xuống dòng, tab: bị bỏ hoặc gộp. Trường bắt buộc để trống: 400 đúng câu. Quá dài: 400; chữ tổ hợp không bị đếm thừa; thân 300 KB: 400 hoặc 413.
+- Mã việc không nhận từ ngoài (hệ thống tự cấp). Mã ô: 20 mẫu sai đều 400 đúng câu; mã lưu luôn là chữ La-tinh in hoa và chữ số (INFO-106). Ô tiền: đơn vị tính luôn là "Triệu đồng".
+
+## 6.1.9 Ngưỡng cảnh báo. Test: `tests/dot6-nguong.test.ts` (10 test)
+
+- Sáu ngưỡng: biên dưới, biên trên, ngay ngoài biên; sai kiểu, thiếu, thừa trường; số viết kiểu `NaN`, `Infinity`, `1e999` trong JSON thô: đều 400, đường dẫn lỗi không có tiền tố `nguong.`.
+- Lưu không đổi gì thì không ghi, không có dòng nhật ký. Hai lượt lưu cùng lúc: một 200, một 409, đúng một dòng nhật ký có trước và sau.
+- Đổi ngưỡng thì cờ tính lại ngay: mặc định có hai đơn vị bị gắn cờ cao bất thường; nâng số đơn vị tối thiểu lên 6 thì không còn; nâng giá trị tối thiểu lên 600 thì còn một.
+- Giá trị hỏng trong CSDL thì dùng mặc định (INFO-103).
+
+## 6.1.10 Khóa lạc quan và nhật ký. Test: `tests/dot6-khoa-nhat-ky.test.ts` (9 test), `tests/dot6-phuc-hoi.test.ts`
+
+- `phienBan` cũ hoặc lớn hơn hiện có: 409, CSDL không đổi; sai kiểu: 400. Năm cặp lệnh cùng lúc (sửa, ẩn, hiện việc và ô, sửa đơn vị): một 200, một 409, đúng một dòng nhật ký. Thêm cùng lúc: ba lệnh thêm việc, mỗi lệnh 201 hoặc 409, không mã nào trùng, không lỗi 500; hai lệnh thêm ô cùng mã thì một 201, một 400.
+- Đủ 12 mã nhật ký của đợt 6 xuất hiện đúng người, đúng đối tượng, đúng nội dung: 11 mã ở `dot6-khoa-nhat-ky`, mã `sao_luu.phuc_hoi` ở `dot6-phuc-hoi`. 25 lệnh bị từ chối, xem trước hoặc không đổi gì không ghi dòng nào.
+- Tính nguyên vẹn: gắn một bộ chặn thử vào bảng nhật ký của CSDL test để lệnh ghi nhật ký hỏng: tám lệnh đều 500 không lộ chữ của CSDL, dữ liệu không đổi (ghi dữ liệu và ghi nhật ký nằm trong một giao dịch).
+- Nhật ký (trong CSDL và qua API) không có số liệu mốc, mật khẩu, đường dẫn tuyệt đối, tên thư mục sao lưu, kho tệp.
+
+## 6.1.11 Sao lưu (21.11 điểm 5). Test: `tests/dot6-sao-luu.test.ts` (31 test và 1 test ghim D8-01)
+
+- Tên bản `nq04-<ngày>-<giờ>.db` theo giờ thật, kèm tệp thông tin `.json` (giờ, cỡ, mã băm SHA-256, các số đếm, lý do); bản sao lưu bằng đúng CSDL nguồn; thư mục 700, tệp 600; tệp PDF chép theo mã lưu, chỉ chép tệp chưa có.
+- Không lộ ra web: lệnh bấm sao lưu chỉ bắt đầu lượt chụp và trả 202 (21.14 điểm 2); gửi kèm thân (tên bản, thư mục, lý do) hoặc tham số thì 400; không có tuyến tải, xóa, đổi tên, phục hồi (404 hoặc 405); thư mục sao lưu không được nằm trong thư mục mã và thư mục phục vụ web, không trùng, không chứa, không nằm trong kho tệp, kể cả qua liên kết tượng trưng (module cấu hình từ chối khi khởi động).
+- Một lượt tại một thời điểm, cả trong tiến trình và giữa các tiến trình: lượt thứ hai 409 đúng câu, hai lệnh POST cùng lúc không bao giờ 500. Giới hạn 6 lượt một giờ mỗi tài khoản, lượt thứ 7 là 429. Giữ đúng số bản cấu hình, không xóa tệp lạ; bản thiếu hoặc hỏng `.json` hiện là bản hỏng và không được tính là bản gần nhất.
+- Chỗ không ghi được (dưới một tệp, nơi hệ thống không cho ghi): câu rõ, nhật ký ghi `KHONG_THANH_CONG` không kèm đường dẫn. Thư mục con là tệp hoặc liên kết: từ chối, không ghi gì qua liên kết. Chưa có CSDL: báo rõ, không tạo CSDL rỗng. CSDL hỏng: từ chối, không để lại bản mang tên hợp lệ.
+- Ổ đầy thật (ổ tạm nhỏ gắn riêng cho test, chỉ chạy khi là quản trị trên Linux): lỗi `STORAGE_FULL`, câu "ổ đĩa đã đầy", bản cũ còn nguyên từng byte, không có bản mới mang tên hợp lệ, không còn tệp tạm. Tắt máy chủ giữa lượt: câu "hệ thống đang tắt", không sót tệp tạm, không ghi nhật ký. Tệp tạm của lượt bị ngắt được dọn ở lượt sau.
+- Lịch tự động: giờ trống là tắt, giờ sai bị từ chối; đúng một bản "tự động" mỗi ngày, có dòng nhật ký của hệ thống; không chạy bù khi hôm đó đã có bản; tiến trình chỉ bật lịch tự thoát được.
+- Lệnh `scripts/sao-luu.ts`: in tên bản, không in đường dẫn; thư mục không ghi được hoặc chưa có CSDL thì mã thoát khác 0, câu rõ.
+
+## 6.1.12 Phục hồi (21.11 điểm 6). Test: `tests/dot6-phuc-hoi.test.ts` (26 test)
+
+Nghiệm thu bằng đúng lệnh `scripts/phuc-hoi.ts` chạy trong tiến trình con:
+
+| Việc kiểm | Kết quả |
+|---|---|
+| Mọi bảng sau phục hồi so với lúc sao lưu | Giống hệt từng dòng, từng cột, kể cả bảng theo dõi migration; riêng phiên đăng nhập rỗng, nhật ký thêm đúng một dòng `sao_luu.phuc_hoi` (không có người thực hiện, không có đường dẫn) |
+| Những gì làm sau khi sao lưu (số 4321, ô `S13`, việc `CHUNG-11`, tên mới của đơn vị, ngưỡng mới, dòng của tệp tải thêm) | Không còn |
+| Tệp PDF bị ghi đè rác | Thay bằng bản đúng mã băm; bản rác được để sang bên dưới tên có đuôi `.truoc-phuc-hoi-<giờ>`, không xóa |
+| Tệp PDF bị xóa khỏi kho | Được chép lại, đúng mã băm |
+| Tệp PDF tải lên sau khi sao lưu | Vẫn nằm trong kho (lệnh không xóa gì trong kho) |
+| CSDL cũ | Còn nguyên từng byte dưới tên `<tên cũ>.truoc-phuc-hoi-<giờ>`; mở ra đúng là dữ liệu ngay trước khi phục hồi |
+| Phiên đăng nhập cũ | 401 ở mọi tuyến; đăng nhập lại bằng mật khẩu của lúc sao lưu thì được |
+| Phục hồi lần hai từ cùng bản | Được; CSDL trước đó lại được giữ dưới một tên mới khác; không tệp PDF nào phải chép lại |
+| Màn hình của lệnh | Bảng so sánh "bản sắp phục hồi" và "dữ liệu hiện có", câu chú ý mất số liệu nhập sau, "ĐÃ PHỤC HỒI", "Mọi người phải đăng nhập lại."; không đường dẫn |
+
+Từ chối, dữ liệu đang có không đổi một byte (so mã băm tệp CSDL và mọi tệp trong kho trước và sau, ở cả bước kiểm tra lẫn bước thực hiện):
+
+- Tên lạ, 28 mẫu: rỗng, `.`, `..`, đường dẫn tương đối và tuyệt đối, tên có gạch chéo, ký tự NUL, khoảng trắng, chữ hoa, đuôi khác, ngày giờ không có thật, ký tự đại diện, tên tệp khóa: "Tên bản sao lưu chưa đúng". Tên đúng mẫu mà không có: 404.
+- Tên đúng mẫu nhưng là liên kết tới một bản tốt, là thư mục, tệp thông tin là liên kết, cả thư mục `csdl` là liên kết: từ chối.
+- Sai mã kiểm, 6 kiểu (đổi một byte, thêm một byte, cắt cụt, sửa mã kiểm hoặc cỡ trong tệp thông tin): "mã kiểm không khớp". Thiếu hoặc hỏng tệp thông tin, 10 kiểu: "thiếu tệp thông tin".
+- Hỏng bên trong dù mã kiểm khớp (tệp rác, tệp văn bản, CSDL SQLite khác, CSDL bị ghi đè rác giữa tệp): "hỏng bên trong". Bản có migration mà phần mềm đang cài không biết: "thuộc phiên bản phần mềm mới hơn".
+- Máy chủ đang chạy: có tệp khóa của tiến trình còn sống, hoặc cổng đang có chương trình nghe: từ chối đúng câu. Với máy chủ thật chạy trong tiến trình con: lệnh phục hồi thoát mã 1, không đổi gì, kể cả khi lệnh được cấu hình một cổng khác. Khóa của tiến trình đã chết, khóa hỏng, khóa ghi trước lần bật máy gần nhất: không cản. Tắt máy chủ đúng cách thì tệp khóa được gỡ.
+- Đang có lượt sao lưu hoặc phục hồi khác: từ chối.
+- Trả lời sai ở các câu hỏi của lệnh: để trống hoặc hết đầu vào ở bước chọn bản ("Đã thôi"); 11 kiểu số thứ tự sai ("Không có số này trong danh sách"); 12 kiểu gõ sai cụm xác nhận, kể cả chữ thường, có dấu, thừa chữ ("Không gõ đúng PHUC HOI"); hai tên bản; thư mục sao lưu rỗng. Đều mã thoát 1, không đổi gì, không in đường dẫn. Gõ đúng theo kiểu Windows (ký tự BOM, xuống dòng CRLF, thừa khoảng trắng) thì phục hồi được.
+
+Các trường hợp khác:
+
+- CSDL đang có còn tệp `-wal` có nội dung (máy chủ bị tắt đột ngột): tệp chính và tệp `-wal` cũ được giữ nguyên từng byte dưới tên mới; đổi tên cả hai về như cũ thì đọc lại được đủ, kể cả thay đổi cuối; CSDL mới không dính tệp `-wal` cũ (INFO-99). Tệp tạm của một lượt phục hồi dở được dọn, tệp không đúng mẫu tên thì không đụng.
+- Máy chưa có CSDL (cài lại, chỉ còn thư mục sao lưu): phục hồi được, kho tệp được chép đủ.
+- Bản sao lưu thiếu tệp PDF: vẫn phục hồi được CSDL, báo đúng số tệp thiếu trước và sau, ghi số đó vào nhật ký (INFO-110).
+- Phục hồi bản của đợt 5 trên phần mềm đợt 6: lệnh báo trước "thuộc phần mềm cũ hơn", phục hồi xong tự cập nhật cấu trúc, không sao lưu thêm (`tests/dot6-nang-cap.test.ts`).
+
+## 6.1.13 Nâng cấp từ đợt 5. Test: `tests/dot6-nang-cap.test.ts` (19 test); đo tay trên CSDL dựng bằng mã của commit `484d139`
+
+Đo tay: lấy mã của commit `484d139` ra thư mục tạm, chạy lệnh cài đặt và lệnh nạp dữ liệu mẫu của chính bản đó, rồi chạy lệnh cài đặt của bản hiện tại trên CSDL ấy.
+
+| Số đo | Trước (đợt 5) | Bản "trước khi cập nhật" | Sau (đợt 6) |
+|---|---|---|---|
+| Migration đã chạy | 4 | 4 | 5 |
+| Đơn vị, tài khoản, báo cáo quý, dòng số liệu | 23, 26, 17, 198 | như trước | như trước |
+| Dòng nhật ký, dòng tệp, tệp PDF trên đĩa | 144, 30, 30 | 144, 30, 30 tệp đã chép | 144, 30, 30 |
+| So từng dòng, từng cột của mọi bảng với "trước" | | giống hệt | 0 dòng lệch, 0 ô của cột cũ bị đổi, 0 tên bị đổi |
+| Cột mới | | chưa có | `nhiem_vu.tuKyId` trống ở 79 dòng; `phienBan` bằng 0 ở 79 việc, 20 ô, 23 đơn vị |
+
+Chạy lại lần hai: "Cơ sở dữ liệu đã đúng bản, không cần cập nhật.", không sao lưu thêm.
+
+Test tự động (CSDL đúng cấu trúc đợt 5, dữ liệu do ứng dụng tạo, ba tên tìm kiếm cố ý để lệch như bộ chuẩn hóa cũ):
+
+- Máy chủ đợt 6 không chạy trên CSDL đợt 5, không tự cập nhật, không tự sao lưu; CSDL không đổi một byte.
+- Lệnh cập nhật in dòng "Đã sao lưu dữ liệu trước khi cập nhật: bản lúc ..." trước dòng "Đã cập nhật cơ sở dữ liệu."; không in tên tệp, không in đường dẫn. Bản sao lưu là CSDL đợt 5 nguyên từng dòng (bốn migration, chưa có cột mới), mã kiểm khớp, tệp PDF đã chép; bản chụp không ghi dòng nào vào CSDL cũ.
+- Sau cập nhật: không mất dòng, cột cũ nguyên, cột mới nhận mặc định; `tenKhongDau` của ba đơn vị được tính lại, `ten` và `capNhatLuc` giữ nguyên; nhật ký và phiên đăng nhập không đổi. Chạy lại không đổi gì.
+- Sao lưu không được thì dừng. Bốn tình huống (thư mục sao lưu dưới một tệp, nơi không ghi được, thư mục con `csdl` là tệp, thư mục sao lưu đang bị lượt khác giữ): mã thoát 1, ba dòng đúng nguyên văn: "CHƯA CẬP NHẬT CƠ SỞ DỮ LIỆU vì không sao lưu được trước khi cập nhật. Dữ liệu chưa bị đổi.", lý do, việc cần làm; chạy lại vẫn thế; vẫn bốn migration; mã băm tệp CSDL không đổi. Hết nguyên nhân thì chạy lại là xong. Tình huống thứ năm (cấu hình thư mục sao lưu trùng kho tệp, nằm trong kho tệp, nằm trong thư mục mã, hoặc là chính thư mục cài đặt): lệnh dừng ngay ở bước đọc cấu hình, mã thoát khác 0, không cập nhật, CSDL không đổi một byte, không thư mục nào được tạo.
+- Máy mới chưa có CSDL: dựng đủ năm migration, không tạo bản sao lưu nào.
+- Migration đợt 6 bị dừng giữa chừng (dòng theo dõi còn dở): chưa cột nào được thêm thì tự làm lại, có sao lưu trước; đủ bốn cột hoặc mới một cột thì không tự làm lại, câu "Chưa xác định được dữ liệu đã đổi đến đâu", chỉ sang `phuc-hoi.bat`, không đổi gì.
+- Kho tệp thiếu tệp PDF: vẫn sao lưu và cập nhật, in dòng chú ý nêu số tệp thiếu.
+
+## 6.1.14 Chạy thử HTTP thật ở cổng 3110
+
+Máy chủ thật (chế độ `production`, ngày giả lập 15/07/2027, đủ ba biến `DATABASE_URL`, `THU_MUC_TEP`, `THU_MUC_SAO_LUU` trỏ vào thư mục tạm) chạy trên CSDL dựng từ commit `484d139` đã nâng cấp. 45 phép kiểm, 45 đạt:
+
+- Chưa đăng nhập: 5 tuyến mới đều 401. Đăng nhập Quản trị: cookie có `HttpOnly`, `SameSite`; phản hồi có `nosniff` và chính sách nội dung.
+- Danh sách sao lưu thấy bản "trước khi cập nhật", không lộ đường dẫn. Bấm sao lưu thiếu CSRF: 403, không tạo bản. Đủ CSRF: có bản thứ hai kèm tệp `.json`.
+- 9 đường thử lấy bản sao lưu hoặc CSDL qua web (tuyến con, đường tĩnh, đường có `..` mã hóa): không đường nào trả tệp.
+- Thêm ô `S13` và một việc qua HTTP: 201, mã việc do hệ thống cấp; thiếu CSRF: 403; nhật ký có dòng thêm ô.
+- Quản trị gọi tuyến tệp của đơn vị: 404; `HEAD`: 405. Phiên giả: 401.
+- Máy chủ đang chạy: lệnh phục hồi thoát mã 1 với câu "Hệ thống đang chạy nên chưa phục hồi được.", không đổi gì. Lệnh sao lưu chạy được khi máy chủ đang chạy.
+- Gửi tín hiệu tắt ngay sau khi bấm sao lưu: máy chủ thoát mã 0, không tệp tạm, mọi bản đều có `.json` và đúng mã kiểm, tệp khóa được gỡ.
+- Máy chủ đã tắt: gõ sai cụm xác nhận thì không đổi gì; gõ đúng thì phục hồi bản của đợt 5, lệnh tự cập nhật cấu trúc; sau đó đủ 5 migration, ô và việc vừa thêm không còn, 23 đơn vị, 198 dòng số liệu, 30 dòng tệp, 0 phiên, nhật ký thêm một dòng; CSDL cũ còn dưới tên mới.
+- Bật lại: phiên cũ 401; mật khẩu đặt sau thời điểm của bản sao lưu không còn dùng được (INFO-100).
+
+Bản dựng trên bản sao tạm cũng được bật ở cổng 3110: trang chủ và trang quản trị trả trang HTML có chính sách nội dung, API trả 401 khi chưa đăng nhập, đường tới thư mục sao lưu, `package.json`, lược đồ CSDL trả 404; tắt bằng tín hiệu thì thoát mã 0. Người kiểm chỉ tắt tiến trình do mình bật; cổng 3104 không đụng.
+
+## 6.1.15 Chi tiết hai phát hiện
+
+**D8-01 (Thấp, `backend`).**
+
+- Cách làm lại: tạo một liên kết tượng trưng trỏ vào kho tệp; gọi dịch vụ sao lưu với thư mục sao lưu là một thư mục con chưa có nằm sau liên kết đó (ví dụ `<liên kết>/x`), rồi chạy một lượt sao lưu.
+- Thấy: lượt bị từ chối đúng câu "Thư mục sao lưu không được trùng, nằm trong hay chứa kho tệp. Đặt lại THU_MUC_SAO_LUU.", nhưng trong kho tệp đã có thêm thư mục `x` với ba thư mục rỗng `csdl`, `tep`, `tam`. Không tệp nào được ghi.
+- Nguyên nhân: hàm `duongThat` của `src/services/sao-luu-service.ts` (dòng 358 đến 364) trả nguyên đường dẫn khi đường dẫn chưa có, nên phép kiểm đầu ở `motLuot` (dòng 584) không thấy chỗ trùng; `chuanBiThuMuc` (dòng 515 đến 524) tạo thư mục rồi mới kiểm lại (dòng 523).
+- Vì sao chỉ là Thấp: module cấu hình (`src/models/duong-dan.ts`, hàm `duongThat` dòng 46 đến 53, phân giải phần đường dẫn đã có) từ chối cấu hình này ngay khi khởi động, có test; máy chủ, lệnh sao lưu, lệnh cập nhật, lệnh phục hồi đều đọc cấu hình qua module đó. Chỉ tới được khi gọi thẳng dịch vụ. Không mất, không lộ dữ liệu.
+- Gợi ý sửa: cho dịch vụ dùng chung cách phân giải của `src/models/duong-dan.ts`, để phép kiểm đầu thấy chỗ trùng trước khi tạo thư mục.
+
+**D8-02 (Thấp, `ops-docs`).**
+
+- Cách làm lại: mở `docs/HUONG-DAN-DUNG-THU-DOT-6.md`. Tệp có 12 bài (Phần B), rồi Phần C "Những điều chưa có hoặc chưa thử", Phần D "Các giả định đợt 6", Phần E "Câu hỏi gửi người dùng". Không có phần ghi kết quả thử.
+- Nên có (như bản đợt 2 đến đợt 5, phép canh D5-07): bảng mỗi bài một dòng với hai ô đánh dấu Đạt, Chưa đạt để trống và cột ghi chú trống; phần thông tin người thử; dòng "- Kết luận chung:" với hai ô chưa đánh dấu.
+- Vì sao là Thấp: người thử của Ban không có chỗ ghi kết quả 12 bài; không ảnh hưởng dữ liệu hay quyền.
+
+## 6.1.16 Ghi chú INFO (không tính vào trạng thái)
+
+- **INFO-97 (hạ tầng test, đã xử lý).** Một lượt chạy test trong lúc dựng đợt 6 đã ghi các bản sao lưu vào thư mục `sao-luu` của thư mục cài đặt (thư mục này nằm trong `.gitignore`, không vào kho mã). Nguyên nhân: `tests/dot4-migration.test.ts` chạy lệnh cập nhật bằng tiến trình con trên CSDL cũ; lệnh cập nhật của đợt 6 tự chụp bản "trước khi cập nhật"; tiến trình con thừa hưởng môi trường chưa có `THU_MUC_SAO_LUU` nên dùng mặc định `./sao-luu`. Đã chặn hai lớp: `tests/setup/moi-truong.ts` đặt biến này về thư mục tạm cho mọi tệp test; `tests/setup/khuon-csdl.ts` chụp `du-lieu` và `sao-luu` trước lượt chạy, so lại sau lượt chạy, khác là báo lỗi và đặt mã thoát 1 (không đòi hai thư mục phải vắng mặt từ đầu). Thử đột biến trên một bản chép của kho: bỏ dòng đặt biến thì 14 test của tệp đó vẫn đạt nhưng lượt chạy đỏ, mã thoát 1, câu báo nêu 21 tệp và thư mục mới; không bỏ thì mã thoát 0. Test: `tests/dot6-canh-kho-ma.test.ts` (10 test), trong đó có test chạy lại đúng lệnh đã gây chuyện với môi trường thừa hưởng nguyên xi. Người kiểm không xóa thư mục `sao-luu` đó (việc dọn thuộc Leader); lúc ghi báo cáo này thư mục cài đặt không còn thư mục ấy.
+- **INFO-98 (`backend`).** Lệnh phục hồi mở CSDL đang có ở chế độ chỉ đọc để in bảng so sánh. Với CSDL ở chế độ WAL, SQLite tạo hai tệp phụ cạnh nó (`-shm` và một tệp `-wal` rỗng) và không xóa khi đóng, kể cả khi lệnh từ chối. Hai tệp này không phải dữ liệu; tệp CSDL không đổi một byte. Khi phục hồi thật, chúng được đổi tên theo tệp CSDL cũ và màn hình liệt kê ba dòng đổi tên.
+- **INFO-99 (`backend`, `ops-docs`).** Dữ liệu cũ sau phục hồi là một nhóm tệp, mỗi tệp thêm đuôi `.truoc-phuc-hoi-<giờ>` vào sau tên cũ (ví dụ tệp chính và tệp `-wal`). Muốn dùng lại dữ liệu cũ phải đổi tên mọi tệp của nhóm về tên cũ. Nếu máy chủ từng bị tắt đột ngột, vài thay đổi cuối chỉ nằm trong tệp `-wal`: mở riêng tệp chính dưới tên mới thì không thấy các thay đổi đó, không có lỗi nào báo (test ghim cả hai chiều). Phần 2 sẽ đối chiếu câu chữ của hướng dẫn phục hồi với điều này.
+- **INFO-100 (`ops-docs`).** Sau phục hồi, tài khoản và mật khẩu cũng trở về như lúc sao lưu: mật khẩu đổi sau thời điểm của bản không còn dùng được, tài khoản tạo sau đó không còn. Đúng thiết kế (phục hồi cả CSDL), nhưng người quản trị cần được dặn trước. Phần 2 sẽ xem hướng dẫn có nói không.
+- **INFO-101 (`backend`).** Hàm đọc tình trạng sao lưu của dịch vụ (`tinhTrang`, `src/services/sao-luu-service.ts` dòng 773) không tự kiểm quyền như bốn dịch vụ quản trị danh mục; quyền chỉ được xét ở tuyến (`src/api/routes/dot-6.ts` dòng 46). Hiện chỉ có một nơi gọi và nơi đó có cửa quyền. Nội dung trả về chỉ có tên bản, giờ, cỡ, số đếm.
+- **INFO-102 (`backend`).** Bộ đếm 6 lượt sao lưu một giờ đếm mọi lệnh POST, kể cả lệnh bị từ chối vì đang có lượt chạy. Bấm lại nhiều lần trong lúc chờ có thể hết lượt sớm. Nghiêng về an toàn.
+- **INFO-103 (`backend`).** Ngưỡng đọc từ CSDL: giá trị hỏng (không phải số, âm) thì dùng mặc định; giá trị dương nằm ngoài khoảng cho phép (chỉ có khi ai đó sửa thẳng CSDL) được dùng nguyên như vậy. API luôn kiểm khoảng khi lưu và trang quản trị sửa lại được. Đang hỏng mà Quản trị sửa một ngưỡng thì cả sáu dòng được ghi lại đúng.
+- **INFO-104 (`backend`).** Hai câu báo quá dài của cùng một trường viết số theo hai kiểu: câu của tầng kiểm thân lệnh ghi "1000", câu của dịch vụ ghi "1.000".
+- **INFO-105 (thiết kế 21.4, 21.14 điểm 5; để Leader và người dùng biết).** Sửa tên, đơn vị tính, căn cứ của một ô thì tiêu đề cột trong tệp xuất của kỳ đã khóa đổi theo; ẩn một việc thì Excel nhiệm vụ của kỳ đã khóa ghi thêm "(đã ẩn từ ngày ...)". Các con số của kỳ đã khóa không đổi (6.1.6).
+- **INFO-106 (`backend`).** Mã ô: chữ đầu không gắn với biểu (ô của biểu riêng vẫn đặt được mã bắt đầu bằng S); chữ thường và khoảng trắng hai đầu được nhận rồi viết hoa; hai chữ cái ngoài bảng La-tinh cơ bản mà dạng viết hoa là `S` và `I` (chữ s dài, chữ i không chấm) cũng được nhận và lưu thành `S`, `I` (đo qua API: 201). Mã lưu trong CSDL luôn đúng mẫu.
+- **INFO-107 (`backend`, `ops-docs`).** Thư mục sao lưu gốc đã có sẵn (do người quản trị tạo, hoặc là ổ rời) giữ nguyên quyền của nó; hệ thống chỉ đặt quyền riêng cho thư mục gốc khi tự tạo và cho ba thư mục con, và trên Windows không có kiểu quyền này. Bản sao lưu chứa mọi số liệu và mã băm mật khẩu: hướng dẫn nên dặn ai được đọc thư mục đó (phần 2 sẽ xem).
+- **INFO-108 (`backend`).** Lệnh cập nhật so và tính lại `tenKhongDau` ở mọi lần chạy (`scripts/cap-nhat-csdl.ts` dòng 153 đến 156); khi không thiếu migration mà có tên lệch thì lần đó ghi cột này mà không sao lưu trước. Cột này suy ra từ `ten`, tính lại nhiều lần cho cùng kết quả, `capNhatLuc` được giữ.
+- **INFO-109 (`backend`).** Quy tắc đặt thư mục sao lưu (21.14 điểm 3) cấm chính thư mục cài đặt và sáu thư mục `app`, `dist`, `node_modules`, `prisma`, `public`, `src`; không cấm `scripts`, `tests`, `docs`, `mocks` của thư mục cài đặt. Bốn thư mục này không được phục vụ ra web.
+- **INFO-110 (`backend`).** Dấu vết trong nhật ký: lượt sao lưu hỏng ghi một dòng `sao_luu.tao` với kết quả không thành công, không kèm đường dẫn; bản "trước khi cập nhật" không ghi dòng nào (đúng yêu cầu không ghi vào CSDL cũ), nên nhật ký không cho biết đã có bản này, chỉ danh sách sao lưu cho biết. Phục hồi từ bản thiếu tệp PDF vẫn chạy, số tệp thiếu nằm trong dòng nhật ký phục hồi.
+- **INFO-111 (`backend`, `ops-docs`).** Chạy lệnh cài đặt để nâng cấp: màn hình in dòng "Đã sao lưu dữ liệu trước khi cập nhật: ..." rồi "Tài khoản quantri đã có. Không thay đổi gì."; không có dòng nào nói cấu trúc dữ liệu đã được cập nhật (dòng "Đã cập nhật cơ sở dữ liệu." chỉ có ở lệnh cập nhật riêng). Người đọc có thể hiểu câu "Không thay đổi gì." là chưa cập nhật.
+- **INFO-112 (`backend`).** Tệp khóa "máy chủ đang chạy": nếu máy chủ bị tắt đột ngột và mã tiến trình của nó đang được một chương trình khác dùng, lệnh phục hồi từ chối cho tới khi khởi động lại máy; câu báo có dặn đúng việc này. Khóa ghi trước lần bật máy gần nhất thì không cản (có test). Nghiêng về an toàn.
+
+## 6.1.17 Test tự động, kiểm kiểu, dựng, `npm audit`, thử đột biến
+
+Tệp test mới của phần 1 (11 tệp, 164 test: 163 đạt, 1 test ghim D8-01):
+
+| Tệp | Số test | Nội dung |
+|---|---|---|
+| `tests/dot6-quyen.test.ts` | 7 | Dịch vụ tự kiểm quyền; Quản trị không nhận số của đơn vị; `HEAD` 405 |
+| `tests/dot6-nghiem-thu.test.ts` | 11 | Thêm `S13` và `CHUNG-11` qua API |
+| `tests/dot6-so-da-chot.test.ts` | 12 | Kỳ đã khóa không đổi; ẩn và hiện; ranh giới kỳ |
+| `tests/dot6-don-vi.test.ts` | 18 | Sửa đơn vị; việc không còn áp dụng |
+| `tests/dot6-noi-dung.test.ts` | 10 | Chữ do Quản trị gõ |
+| `tests/dot6-nguong.test.ts` | 10 | Ngưỡng |
+| `tests/dot6-khoa-nhat-ky.test.ts` | 9 | Khóa lạc quan; nhật ký |
+| `tests/dot6-sao-luu.test.ts` | 32 | Sao lưu (31 đạt, 1 ghim D8-01) |
+| `tests/dot6-phuc-hoi.test.ts` | 26 | Phục hồi |
+| `tests/dot6-nang-cap.test.ts` | 19 | Nâng cấp từ đợt 5 |
+| `tests/dot6-canh-kho-ma.test.ts` | 10 | Phép canh thư mục cài đặt |
+
+Tệp trợ giúp mới: `tests/helpers/dot-6.ts`, `tests/helpers/canh-kho-ma.ts`.
+
+- **`npm test` trọn bộ:** lượt đầu (trước khi sửa năm tệp test cũ cuối cùng ở 6.1.3): 79 tệp, 2.574 test, 2.566 đạt, 7 hỏng, 1 ghim; cả 7 test hỏng là test cũ đỏ vì đợt 6 đổi hợp đồng (INFO-96, INFO-92, README, hướng dẫn cập nhật) hoặc vì D8-02. Lượt cuối sau khi sửa: 79 tệp, 2.575 test, 2.573 đạt, 0 hỏng, 2 ghim (D8-01, D8-02), 0 test bị bỏ qua, mã thoát 0, 931 giây (lượt đầu 899 giây). Phép canh thư mục cài đặt không báo gì ở cả hai lượt.
+- **`npm run typecheck`:** đạt (gồm cả thư mục `tests`).
+- **`npm run build`:** chạy trên bản sao tạm của kho, đạt; thư mục `dist` của kho không bị đụng. Bản dựng không chứa đường dẫn của máy dựng.
+- **`npm audit`:** 0 lỗ hổng (315 gói chạy thật, 154 gói phát triển). Đợt 6 không thêm gói phụ thuộc: `package-lock.json` không đổi từ commit `484d139`.
+- **Thử đột biến:** phép canh thư mục cài đặt (INFO-97): bỏ biến thì đỏ. Tính nguyên vẹn của nhật ký: làm hỏng lệnh ghi nhật ký thì dữ liệu không được ghi (6.1.10).
+
+## 6.1.18 Những gì chưa kiểm (ghi thật)
+
+1. Các trang của đợt 6 trên trình duyệt, bộ hiển thị hướng dẫn, năm bản hướng dẫn, bài dùng thử đợt 6 (ngoài phép canh phiếu ghi kết quả): thuộc phần 2.
+2. Năm tệp `.bat` trên máy Windows thật, kể cả `sao-luu.bat` và `phuc-hoi.bat`: chưa chạy. Mọi lệnh đã chạy bằng đúng tệp lệnh bên trong, trên Linux.
+3. Quyền thư mục và tệp của bản sao lưu trên Windows (INFO-107), đổi tên tệp đang bị chương trình khác giữ trên Windows (mã có vòng thử lại riêng cho Windows): chưa đo.
+4. Ổ đầy thật: test chỉ chạy khi là quản trị trên Linux (gắn ổ tạm 1 MB); ở môi trường khác test tự bỏ qua. Lượt kiểm này test đã chạy.
+5. Hỏng giữa bước đổi tên tệp của lệnh phục hồi (mất điện đúng lúc đang thay CSDL, đường lui "đổi tên trở lại", câu "ĐÃ THAY DỮ LIỆU ... NHƯNG CHƯA CẬP NHẬT ĐƯỢC cấu trúc"): không có chỗ chen lỗi từ ngoài nên chưa thử; chỉ đọc mã.
+6. Sao lưu tự động: thử với đồng hồ của test và giờ chờ rút ngắn; chưa chờ tới 1 giờ sáng thật, chưa thử máy chủ chạy liên tục nhiều ngày.
+7. CSDL lớn (hàng trăm MB) và kho tệp hàng nghìn tệp PDF: chưa đo thời gian sao lưu, phục hồi.
+8. Thư mục sao lưu trên ổ mạng, ổ rời bị rút giữa lượt: chưa thử.
+9. Tệp thật của Ban: không dùng trong phần 1.
+
+## 6.1.19 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh (chỉ dùng lệnh git chỉ đọc; mã của commit `484d139` lấy ra thư mục tạm ngoài kho). Không cài gói.
+- Mọi CSDL, kho tệp, thư mục sao lưu, bản chép của kho để dựng và để thử đột biến, máy đợt 5 để đo nâng cấp đều nằm trong thư mục tạm ngoài kho và đã xóa. Thư mục `du-lieu` và `sao-luu` của thư mục cài đặt: người kiểm không ghi gì vào (so danh sách tệp trước và sau các lượt chạy).
+- Cổng 3104: không đụng. Máy chủ thử của người kiểm chạy ở cổng 3110 và đã tắt đúng tiến trình mình bật.
+- Ra ngoài mạng: chỉ một lần `npm audit`.
+- Mật khẩu của các lượt thử sinh ngẫu nhiên, chỉ nằm trong bộ nhớ của test hoặc trong tệp nháp ngoài kho (đã xóa); không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị mẫu.
+- Mã băm SHA-256 (12 ký tự đầu) của danh sách `sha256sum` xếp theo tên, ở commit `5f23524`: cây `src` (283 tệp): `220bd4eba5ee`; mã phía máy chủ (140 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`): `874d599600df`. Các tệp chính của đợt 6 đã đọc:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/services/sao-luu-service.ts` | 859 | `31313aa2fa8b` |
+| `src/services/phuc-hoi-service.ts` | 389 | `170a927e1b2c` |
+| `src/services/khoa-may-chu.ts` | 94 | `9dcdc32ea493` |
+| `src/core/sao-luu.ts` | 172 | `9a9462783af5` |
+| `src/core/danh-muc.ts` | 258 | `7aee6fa76ec2` |
+| `src/services/quan-tri-nhiem-vu-service.ts` | 266 | `ebc43e0fdd11` |
+| `src/services/quan-tri-chi-tieu-service.ts` | 181 | `37a5f5e9c071` |
+| `src/services/quan-tri-nguong-service.ts` | 47 | `7f44d5a93384` |
+| `src/services/quan-tri-don-vi-service.ts` | 187 | `8436f1b76d0a` |
+| `src/api/routes/dot-6.ts` | 48 | `b41e85d11a5b` |
+| `src/models/duong-dan.ts` | 112 | `c9ee28571732` |
+| `src/models/env.ts` | 120 | `d60351580040` |
+| `scripts/cap-nhat-csdl.ts` | 184 | `d1730615b971` |
+| `scripts/sao-luu.ts` | 41 | `d01becf645a8` |
+| `scripts/phuc-hoi.ts` | 134 | `51bbf7824ecf` |
+| `prisma/migrations/20261230060000_dot_6/migration.sql` | 11 | `1773f0f155e9` |
+| `ARCHITECTURE.md` | 2447 | `6080661dacc9` |
+
+---
+
+# HỒ SƠ ĐỢT 5, PHẦN 2 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 5 phần 2 (kết luận của đợt 5) và, sau nó, báo cáo đợt 5 phần 1 cùng toàn bộ hồ sơ đợt 4, đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần 1 của đợt 6. Các số và dòng trạng thái trong phần này là của thời điểm đó: dòng `PASSED` ngay dưới đây là kết luận của đợt 5 (Leader đã commit ở `484d139`), không phải trạng thái của đợt 6.
+
 Trạng thái: `PASSED` (đợt 5, kết luận sau phần 2, ở commit `8ef3dc0` cộng các tệp test và báo cáo này chưa commit: ba phát hiện mức Thấp của phần 2 là D7-01, D7-02, D7-03 đã sửa và kiểm lại đạt; không còn phát hiện từ mức Thấp trở lên; `npm test` trọn bộ một lượt xanh hết). Đợt 4: `PASSED` ở commit `198629b`.
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 5 (tổng quan, biểu đồ, bảng từng đơn vị, hồ sơ đơn vị, xuất Excel và Word), phần 2: trang trên trình duyệt thật, giao diện, hướng dẫn, rà soát chung; kết luận của đợt 5
