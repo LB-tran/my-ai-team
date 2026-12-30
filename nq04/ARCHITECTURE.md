@@ -2036,3 +2036,174 @@ Bài học 18.12 áp dụng nguyên. Thêm: phiếu "Kết quả thử" ở cu�
    - **Hướng dẫn (D6-06, D6-08, `ops-docs`):** Bài 3a bước 3 của bản dùng thử đợt 4 ghi đúng chữ trên nút lúc danh sách còn mở; đoạn mở đầu của hướng dẫn cập nhật nói đủ ba phần, Phần 3 là phần dùng cho bản hiện tại.
    - **Quy tắc cho migration mới (INFO-71):** migration viết trong một cặp `BEGIN`/`COMMIT` phải tạo ít nhất một bảng còn lại sau khi chạy (test canh đã có). Migration chỉ sửa hoặc dựng lại bảng thì `backend` phải đổi cách xét "lần dở chưa đổi gì" ở `scripts/cap-nhat-csdl.ts` trước khi thêm migration đó.
    - **Không đổi:** INFO-74 (xã trên 500 mục), INFO-76 (địa chỉ có dấu chấm trả `404` dạng chữ thuần).
+
+---
+
+## 20. ĐỢT 5: tổng quan, biểu đồ, bảng từng đơn vị, hồ sơ đơn vị, xuất Excel và Word
+
+Căn cứ: đặc tả mục 5.3, 8 (câu "chỉ số liệu đã xác nhận"), 10.1 (màn hình 4, 10, 11, 12), 11, 15. `GIAO-DIEN.md` mục 8.2, 9, 10, 11. Đợt 4 `PASSED` ở commit `198629b`.
+
+**Đạt khi:** tổng trên biểu đồ bằng tổng trong bảng và trong file Excel; báo cáo chưa xác nhận không được tính; không chỗ nào hiện thứ hạng; các trang đúng `GIAO-DIEN.md`.
+
+### 20.1. Nguyên tắc: một bộ tính duy nhất
+
+- `src/core/tong-hop.ts` (hàm thuần) nhận một **ảnh chụp** (đơn vị, kỳ, báo cáo kèm số liệu, số liệu nền, việc, danh mục) và trả mọi con số tổng hợp. `src/services/tong-hop-service.ts` đọc ảnh chụp trong **một giao dịch đọc** rồi gọi bộ tính.
+- Trang Tổng quan, Số liệu và biểu đồ, Bảng từng đơn vị, Hồ sơ đơn vị, tệp Excel, tệp Word **đều lấy số từ bộ tính này**. Không nơi nào tự cộng lại (trình duyệt cũng không cộng). Tệp Excel ghi số đã tính, không ghi công thức.
+- **Dùng lại hàm thuần đã có, không viết lại quy tắc:** `tinhTrangViec()`, `nhomDem()` (17.3.2), `tinhSoTuTinh()` (18.3.3), `trungVi()`, `laSoCao()` (18.3.5), `demTaiSan()` (19.3.6), `phanLoaiDonVi()` (17.3.1).
+- **Chỉ báo cáo `DA_XAC_NHAN` mới vào tổng.** Mọi phản hồi tổng hợp có `soDonViDaXacNhan` và `tongSoDonVi`; trang ghi "Số liệu tổng hợp đang tính trên X/Y đơn vị đã xác nhận." (`GIAO-DIEN.md` 10.5).
+- **Hai mẫu số, ghi rõ từng chỗ:** tình hình báo cáo tính trên **mọi đơn vị** (đơn vị nào cũng có báo cáo quý); 12 số chung và sáu số tự tính tính trên các đơn vị **phải nhập số** (`nhapSo`, 17.3.1). Đơn vị không phải nhập số không nằm trong bảng số, không nằm trong mẫu số của số liệu.
+- **Không xếp hạng:** mọi danh sách đơn vị sắp theo loại đơn vị rồi theo tên; API không có tham số sắp xếp; không trả vị trí, thứ tự theo giá trị; không có chữ "hạng", "xếp", "top", "cao nhất", "thấp nhất", "đứng đầu", "đứng cuối" gắn với đơn vị, ở trang cũng như trong tệp xuất.
+- Số `0` và "chưa có số liệu" là hai giá trị khác nhau trong mọi kiểu trả về (`number` và `null`). Tổng của một ô mà không đơn vị đã xác nhận nào có số là `null` (hiện "Chưa có số liệu"), không phải 0.
+- **Tiền** cộng bằng số nguyên nghìn đồng như `src/core/so.ts`; không cộng số thực. Tỷ lệ trả dạng phân số `{ tu, mau }` như 18.3.3.
+- **Dữ liệu mẫu:** tổng hợp tính trên mọi đơn vị đang có trong hệ thống. Còn dữ liệu mẫu thì mọi trang có dải "Số liệu minh họa" (đã có), mọi tệp Excel, Word có dòng đầu "SỐ LIỆU MINH HỌA, KHÔNG DÙNG ĐỂ BÁO CÁO" (đặc tả mục 14).
+- **Trần công việc ngay từ thiết kế** (bài học D6-01, D6-04): không tuyến nào trả mảng không giới hạn; mỗi danh sách tối đa bằng số đơn vị; mục tài sản **không** nạp vào ảnh chụp (chỉ lấy số đếm bằng truy vấn gộp đã có). Mục tiêu đo ở 192 đơn vị × 4 quý đủ số liệu, và ở một đơn vị 5.000 mục tài sản: mỗi tuyến tổng hợp dưới 1 giây, phản hồi dưới 300 KB; xuất tệp không giữ luồng chính quá 1 giây (vượt thì chuyển sang luồng phụ như đọc tệp `.xlsx`).
+
+### 20.2. Các con số
+
+**20.2.1. Tình hình báo cáo của một kỳ:** đếm đơn vị theo `DA_XAC_NHAN`, `DA_GUI`, `TRA_LAI`, chưa nộp (chưa có bản ghi hoặc `NHAP`), chia theo ba loại đơn vị và dòng cộng; số đơn vị nộp sau hạn. Bốn nhóm cộng lại bằng đúng số đơn vị. Tương tự cho số liệu nền (một kỳ duy nhất).
+
+**20.2.2. Mười hai số chung, theo kỳ:** với mỗi ô: tổng toàn tỉnh và tổng từng loại đơn vị (chỉ báo cáo đã xác nhận); số đơn vị đã xác nhận có số; số đơn vị đã xác nhận mà ô này "chưa có số liệu".
+
+**20.2.3. Sáu số tự tính ở mức toàn tỉnh và từng loại:** còn phải thu hồi đầu quý, cuối quý và đơn tồn đầu quý, cuối quý = cộng số tự tính của các đơn vị đã xác nhận (đơn vị "chưa tính được" không cộng, đếm riêng); tỷ lệ thu hồi = ΣS08 / Σ(đầu quý + S07); tỷ lệ giải quyết đơn = ΣS11 / Σ(đầu quý + S09), cộng trên cùng tập đơn vị. Mẫu số 0 → "Không phát sinh". Có đơn vị "tạm tính" thì tổng mang dấu tạm tính.
+
+**20.2.4. Cả năm:** S01 đến S12 "từ đầu năm" = cộng các quý của năm (báo cáo đã xác nhận). Còn phải thu hồi và đơn tồn: lấy số cuối quý của **quý gần nhất đã xác nhận** của từng đơn vị, **không cộng dồn**. Ghi rõ từng quý tính trên bao nhiêu đơn vị.
+
+**20.2.5. So với quý trước** (biểu đồ cột theo quý): mỗi quý của năm một cột là tổng toàn tỉnh của ô đã chọn; quý chưa có số hiện "–", không vẽ cột. Câu so sánh cho quý đang chọn, so với **quý liền trước có trạng thái khác `CHUA_MO`** (kể cả quý IV năm trước), do máy chủ viết:
+
+| Trường hợp | Câu |
+|---|---|
+| Không có quý trước, hoặc một trong hai quý chưa có số | "Chưa có số để so sánh" |
+| Bằng nhau | "Không đổi so với quý I/2027" |
+| Tăng | "Tăng 203 so với quý I/2027"; khi quý trước lớn hơn 0 và số này từ 2 lần số trước trở lên thì thêm ", tăng gấp 5,5 lần" |
+| Giảm | "Giảm 12 so với quý I/2027"; khi quý này lớn hơn 0 và số trước từ 2 lần số này trở lên thì thêm ", giảm 2 lần" |
+
+Không ghi phần trăm. Số lần hiện một chữ số thập phân, bỏ ",0". Kèm số đơn vị đã xác nhận của từng quý; hai quý tính trên số đơn vị khác nhau thì thêm câu "Hai quý tính trên số đơn vị khác nhau nên chỉ để tham khảo."
+
+**20.2.6. Nhiệm vụ** (tình trạng tính theo hôm nay, không theo kỳ): với mỗi việc chung có thời hạn: đếm đơn vị theo bảy nhóm của `CAC_NHOM_DEM` (năm nhóm của đặc tả 5.3, cộng "chờ xác nhận" và "không phát sinh" đếm riêng). Mẫu số là số đơn vị có việc đó; bảy nhóm cộng lại bằng mẫu số. Việc mỗi quý, mỗi năm: số đơn vị "Đã báo cáo" trong các báo cáo **đã xác nhận** của kỳ đang chọn. Việc giao riêng: theo từng nhóm riêng: số việc, số có thời hạn, mỗi quý, mỗi năm, và tình trạng các việc có thời hạn.
+
+**20.2.7. Việc cần xử lý trước** (trang Tổng quan): số đơn vị có việc quá hạn; số đơn vị thiếu bản kế hoạch; số đơn vị có việc chờ xác nhận; số đơn vị có báo cáo quý chờ xác nhận; số đơn vị chưa nộp báo cáo của kỳ đang chọn (kèm "còn N ngày" hoặc "đã quá hạn nộp N ngày"); số đơn vị chưa được xác nhận số liệu nền; số đơn vị nêu khó khăn hoặc đề xuất trong kỳ; số đơn vị có mục dự án, nhà đất quá hạn xử lý. Không đưa "số cặp có thể trùng" lên trang này (đặc tả không yêu cầu, phép dò nặng); khối dự án, nhà đất có liên kết sang thẻ "Có thể trùng".
+
+**20.2.8. Dự án, nhà đất:** tám số của 19.3.6 và tình hình khai, lấy từ `demTaiSan()` qua dịch vụ đã có.
+
+**20.2.9. Bấm vào số để xem đơn vị tạo nên số đó.** Mỗi con số trả về dạng `SoBam { giaTri: number | null; khoa: string | null }`. `khoa` do máy chủ sinh (ví dụ `bc:12:DA_GUI:XA_PHUONG`, `so:12:S03:TAT_CA`, `viec:CHUNG-01:QUA_HAN`, `ts:DU_AN:CHUA_CO_PHUONG_AN`), dài không quá 100 ký tự, chỉ gồm chữ không dấu, số, `:`, `-`, `_`, `.`. Số `0` vẫn bấm được (mở ra "Không có đơn vị nào."); `giaTri` là `null` thì `khoa` là `null`, không bấm.
+
+`GET /api/tong-hop/don-vi?khoa=` phân tích `khoa` bằng mẫu chặt (không ghép vào truy vấn), tính lại bằng **cùng bộ tính**, trả tiêu đề do máy chủ đặt, con số, và các dòng đơn vị (id, tên, loại, phần đóng góp) sắp theo loại rồi tên. Bốn kiểu, mỗi kiểu một điều phải đúng (có test):
+
+| Kiểu | Phần đóng góp của mỗi đơn vị | Điều phải đúng |
+|---|---|---|
+| Đếm đơn vị | không có | số dòng = con số đã bấm |
+| Tổng | số của đơn vị | cộng các dòng = con số đã bấm |
+| Tỷ lệ | tử số và mẫu số của đơn vị | Σ tử / Σ mẫu = tỷ lệ đã bấm |
+| Đếm mục (dự án, nhà đất) | số mục của đơn vị phải xử lý | cộng các dòng = con số đã bấm; kèm liên kết sang danh sách mục đã lọc theo đơn vị |
+
+### 20.3. Bảng từng đơn vị (đặc tả mục 11)
+
+- Mỗi đơn vị phải nhập số một dòng, sắp theo loại rồi tên; 12 số; tình trạng báo cáo. Hiện số của báo cáo `DA_GUI` và `DA_XAC_NHAN` (ghi rõ tình trạng); đơn vị chưa nộp hoặc đang bị trả lại: không hiện số, cột tình trạng ghi rõ. Dòng "Cộng (báo cáo đã xác nhận)" bằng đúng tổng ở 20.2.2. Dưới bảng: "K đơn vị không phải nhập 12 số chung." (K bấm được).
+- **Mức đậm nhạt** (hàm thuần `mucDamNhat()` trong `src/core/dam-nhat.ts`): so trong cùng loại đơn vị, cùng ô, trên tập báo cáo `DA_GUI` và `DA_XAC_NHAN`, **bỏ các ô cao bất thường**. Số lớn nhất còn lại dưới 4 → cả cột mức 0 (không tô). Còn lại: giá trị 0 → mức 0; đến 1/3 số lớn nhất → mức 1; đến 2/3 → mức 2; trên nữa → mức 3. Ô cao bất thường (`W1` ở 18.3.5, cùng hàm `laSoCao()`): cờ riêng `caoBatThuong`, hiện khác hẳn. Cách thể hiện ba mức do `ui-layout` quyết (phải có dấu hiệu ngoài màu, `GIAO-DIEN.md` 9.3).
+- Lọc (ở máy chủ): loại đơn vị; có số cao bất thường; còn ô chưa có số liệu; chưa nộp báo cáo. Tìm theo tên, có dấu hay không dấu (`tim` tối đa 100 ký tự, so trên `tenKhongDau`). Dòng cộng luôn là của **cả tập theo loại đang chọn**, không đổi theo ô tìm hay ba bộ lọc dấu hiệu; trang ghi rõ điều này khi đang lọc.
+- Không có nút, tham số sắp theo số. Trả hết các dòng (tối đa bằng số đơn vị), không phân trang.
+
+### 20.4. Hồ sơ đơn vị (`/don-vi/:id`, hoàn chỉnh cho Ban)
+
+Các phần: (1) kế hoạch (minh chứng CHUNG-01) và các báo cáo quý kèm tệp; (2) số liệu các quý: mỗi ô một dòng, các cột quý của năm, cột "Từ đầu năm", cột "Mức giữa đơn vị cùng loại"; số riêng của Công an, Viện Kiểm sát, Tòa án nếu có; sáu số tự tính; (3) tình trạng 10 việc chung và việc riêng; (4) dự án, nhà đất: bốn số của từng loại và liên kết sang danh sách mục đã lọc theo đơn vị (không đổ danh sách mục vào trang này); (5) khó khăn, đề xuất từng kỳ; (6) nút "Đơn vị trước", "Đơn vị sau" theo thứ tự loại rồi tên.
+
+- Các phần này **chỉ cho người có `du_lieu.xem_tat_ca`**. Đơn vị xem trang của mình và Quản trị xem trang đơn vị: giữ nguyên như đợt 4, không có phần mới. **"Mức giữa đơn vị cùng loại" và cờ cao bất thường không bao giờ trả cho đơn vị** (suy ra từ số của đơn vị khác).
+- "Từ đầu năm": chỉ cộng báo cáo đã xác nhận; quý chưa xác nhận hiện số kèm nhãn tình trạng nhưng không vào cột này; cột ghi "tính đến quý …". Còn phải thu hồi, đơn tồn: lấy số cuối quý gần nhất đã xác nhận.
+- "Mức giữa đơn vị cùng loại": trung vị (`trungVi()`) số "từ đầu năm" của các đơn vị cùng loại có ít nhất một báo cáo đã xác nhận trong năm và có số ở ô đó; dưới 3 đơn vị thì hiện "–". Dưới bảng ghi: "Mức giữa tính trên các đơn vị cùng loại đã có báo cáo được xác nhận trong năm; chỉ để tham khảo." **Không ghi thứ hạng, không ghi "cao hơn/thấp hơn bao nhiêu đơn vị".**
+
+### 20.5. Khó khăn, đề xuất (`/kho-khan-de-xuat`)
+
+Danh sách của mọi đơn vị có nêu khó khăn hoặc đề xuất trong kỳ (báo cáo `DA_GUI`, `DA_XAC_NHAN`, ghi rõ tình trạng), lọc theo loại đơn vị, sắp theo loại rồi tên. Chữ đơn vị viết hiện nguyên văn như chữ thường.
+
+### 20.6. Xuất Excel (`write-excel-file`, chạy trên máy chủ)
+
+Quyền `du_lieu.xem_tat_ca` (`THAM_DINH`, `LANH_DAO`), như tệp xuất của đợt 4; **không thêm quyền mới**. Chọn một quý hoặc cả năm.
+
+| Tệp | Trang tính |
+|---|---|
+| Bảng số liệu từng đơn vị | "Số liệu" (mỗi đơn vị một dòng, 12 số, tình trạng, dòng cộng); "Số tự tính"; "Số riêng"; "Ghi chú" (kỳ, giờ xuất, "tính trên X/Y đơn vị đã xác nhận", chú giải dấu "–"). Bản cả năm: trang "Cả năm" (cộng các quý đã xác nhận, kèm số quý đã xác nhận của từng đơn vị) và mỗi quý một trang |
+| Danh mục nhiệm vụ | "Danh mục" (79 việc kèm thời hạn, số đơn vị theo từng nhóm); "Từng đơn vị" (mỗi dòng: đơn vị, mã việc, tình trạng, ngày xong, lý do chậm) |
+| Danh mục dự án, nhà đất | đã có ở đợt 4 (19.3.10) |
+
+- Ô số là kiểu số; ô "chưa có số liệu" ghi chữ "–" (không để trống, không ghi 0). Mọi ô chữ là chuỗi, không bao giờ là công thức (như 19.3.10). Tên tệp do máy chủ đặt. Dòng cộng trong tệp là số đã tính, bằng đúng số trên trang.
+- Bảng "Số liệu" chỉ ghi số của báo cáo `DA_XAC_NHAN` và `DA_GUI` (cột tình trạng ghi rõ), như bảng trên trang.
+- Giới hạn tần suất như đợt 4: 30 lượt xuất mỗi 15 phút cho một tài khoản; mỗi tài khoản một lượt tại một thời điểm. Nhật ký `tong_hop.xuat_excel`, `tong_hop.xuat_word` (chỉ loại tệp và kỳ; không ghi số liệu, không ghi tên đơn vị).
+
+### 20.7. Xuất Word (`docx`, đã dùng cho phiếu giao tài khoản): dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy
+
+Theo quý hoặc cả năm. Các phần đúng đặc tả mục 11: tình hình báo cáo; kết quả 10 nhóm việc chung; việc giao riêng; dự án và nhà đất; việc chậm và nguyên nhân; khó khăn, đề xuất của các đơn vị; **phần để trống** cho nhận định và kiến nghị. Chỉ dùng số đã xác nhận, lấy từ bộ tính. Thể thức: chưa có mẫu của Ban (đặc tả mục 17) nên dùng bố cục trung tính, đầu trang ghi "DỰ THẢO" và dòng "Thể thức sẽ chỉnh theo mẫu của Ban"; cấu trúc mã để thay mẫu sau không phải sửa phần số liệu. Danh sách đơn vị trong văn bản sắp theo loại rồi tên, không xếp hạng. Nội dung đơn vị viết (lý do chậm, khó khăn, đề xuất) chép nguyên văn như chữ thường; mỗi phần danh sách dài có trần 500 dòng, vượt thì ghi "Còn N dòng, xem trong tệp Excel." Văn bản ghi rõ "tính trên X/Y đơn vị đã xác nhận".
+
+### 20.8. Trang và quyền
+
+| Đường dẫn | Trang | Ai |
+|---|---|---|
+| `/tong-quan` | Chọn kỳ; vòng kiểu mặt trống về tình hình báo cáo; bảng theo loại đơn vị; thanh tiến độ 10 việc chung; việc cần xử lý trước; việc giao riêng; dự án và nhà đất; khối xuất báo cáo | `THAM_DINH`, `LANH_DAO` (trang đầu sau đăng nhập) |
+| `/so-lieu` | Chọn một số, chọn kỳ; biểu đồ cột theo quý; theo loại đơn vị; sáu số tự tính toàn tỉnh; nút sang bảng từng đơn vị; xuất Excel | như trên |
+| `/bang-don-vi` | 20.3 | như trên |
+| `/kho-khan-de-xuat` | 20.5 | như trên |
+| `/tong-hop/danh-sach?khoa=` | Danh sách đơn vị tạo nên một con số; có liên kết "Quay lại" | như trên |
+| `/don-vi/:id` | 20.4 (thêm phần cho Ban) | như đợt 4 |
+
+- Thanh mục chính thêm **một** mục "Số liệu" (`/so-lieu`); ba trang `/so-lieu`, `/bang-don-vi`, `/kho-khan-de-xuat` dùng chung một thanh thẻ: "Biểu đồ", "Bảng từng đơn vị", "Khó khăn, đề xuất". `ui-layout` kiểm thanh mục chính không tràn ở 1024px.
+- Kỳ mặc định: kỳ quý `DANG_MO` gần nhất; không có thì kỳ quý `DA_KHOA` gần nhất; chưa có kỳ quý nào thì trang ghi "Chưa có kỳ báo cáo quý nào." và vẫn hiện phần nhiệm vụ, dự án, nhà đất.
+- Không thêm quyền mới: mọi trang và tệp xuất của đợt 5 dùng `du_lieu.xem_tat_ca`. Quản trị và đơn vị không vào các trang này (trang báo "Không có quyền" như đợt 4).
+- Chữ cố định: "Số liệu tổng hợp đang tính trên X/Y đơn vị đã xác nhận."; "Chưa có số liệu"; "Không phát sinh"; "Chưa có số để so sánh"; "Cộng (báo cáo đã xác nhận)"; "Không có đơn vị nào."; "Mức giữa đơn vị cùng loại"; "Từ đầu năm".
+
+### 20.9. Giả định của đợt 5 (báo người dùng)
+
+1. Tổng của một ô chỉ cộng các báo cáo đã xác nhận; ô mà chưa đơn vị nào có số thì hiện "Chưa có số liệu".
+2. Bảng từng đơn vị không hiện số của báo cáo còn nháp hoặc đang bị trả lại; chỉ gồm đơn vị phải nhập 12 số chung.
+3. Ba mức đậm nhạt chia theo 1/3 và 2/3 của số lớn nhất (đã bỏ ô cao bất thường) trong cùng loại đơn vị.
+4. "Mức giữa đơn vị cùng loại" cần ít nhất 3 đơn vị.
+5. Bản Word dùng bố cục trung tính có chữ "DỰ THẢO", chờ mẫu thể thức của Ban.
+6. Trong tệp Excel, ô chưa có số liệu ghi "–".
+7. Lãnh đạo và Thẩm định đều xuất được Excel, Word; Quản trị không.
+8. Câu so với quý trước ghi mức tăng, giảm bằng số và số lần, không ghi phần trăm.
+9. Trang Tổng quan không hiện số cặp dự án, nhà đất có thể trùng; xem ở trang Dự án, nhà đất.
+10. Còn dữ liệu mẫu thì tổng hợp tính cả đơn vị mẫu, và mọi trang, mọi tệp xuất có dòng "Số liệu minh họa".
+
+### 20.10. API thêm (mọi tuyến: `du_lieu.xem_tat_ca`; chỉ `GET`; tham số kiểm bằng zod chặt)
+
+| Tuyến | Trả về |
+|---|---|
+| `GET /api/tong-hop/tong-quan?kyId=` | danh sách kỳ để chọn, kỳ đang xem; tình hình báo cáo (20.2.1), 10 việc chung (20.2.6), việc cần xử lý trước (20.2.7), việc giao riêng, tám số tài sản; `soDonViDaXacNhan`, `tongSoDonVi` |
+| `GET /api/tong-hop/so-lieu?chiTieu=&kyId=` | các cột theo quý của một ô trong năm của kỳ, câu so với quý trước (20.2.5), ba dải theo loại đơn vị, sáu số tự tính toàn tỉnh (20.2.3), số cả năm (20.2.4) |
+| `GET /api/tong-hop/bang-don-vi?kyId=&loai=&loc=&tim=` | 20.3: các dòng, mức đậm nhạt từng ô, cờ cao bất thường, dòng cộng |
+| `GET /api/tong-hop/don-vi?khoa=` | 20.2.9 |
+| `GET /api/tong-hop/kho-khan-de-xuat?kyId=&loai=` | 20.5 |
+| `GET /api/don-vi/:id/ho-so?nam=` | 20.4, kèm id đơn vị trước, sau |
+| `GET /api/xuat/so-lieu.xlsx`, `GET /api/xuat/nhiem-vu.xlsx`, `GET /api/xuat/bao-cao.docx`, mỗi tuyến nhận `?kyId=` hoặc `?nam=` (đúng một trong hai) | tệp; tên tệp do máy chủ đặt |
+
+Không tuyến nào nhận tham số sắp xếp. `khoa` sai mẫu → `400`; `khoa` đúng mẫu nhưng không ứng với số nào → `404`. Kiểu trả về do `core-lead` khai trong `src/core/kieu.ts` theo bảng này; mọi con số bấm được là `SoBam`; mọi chỗ có thể thiếu số là `number | null`.
+
+### 20.11. Bảo mật thêm (`security-qa` kiểm thêm)
+
+1. Đơn vị và Quản trị gọi mọi tuyến 20.10 → `403`; chưa đăng nhập → `401`; tệp xuất không mở được bằng địa chỉ chép lại khi chưa đăng nhập. Đơn vị không lấy được "mức giữa", cờ cao bất thường, hay bất kỳ số nào của đơn vị khác qua trang của mình.
+2. Báo cáo `NHAP`, `DA_GUI`, `TRA_LAI` không làm đổi bất kỳ tổng nào (đổi số của một báo cáo chưa xác nhận rồi so toàn bộ phản hồi tổng hợp và ba tệp xuất).
+3. Tổng trên biểu đồ = dòng cộng của bảng = ô cộng trong tệp Excel = số trong tệp Word, với cùng kỳ (test đọc lại tệp).
+4. Không xếp hạng: quét mọi phản hồi và tệp xuất, không có trường thứ tự theo giá trị, không có các chữ ở 20.1 gắn với đơn vị; đổi số của một đơn vị không làm đổi thứ tự dòng.
+5. Excel, Word: chữ do đơn vị viết (lý do chậm, khó khăn, đề xuất, tên mục) chép như chữ thường; không thành công thức, không thành trường của Word, không chèn được thẻ XML.
+6. `khoa` không ghép vào truy vấn; thử chuỗi lạ, dài, ký tự điều khiển. Bốn điều phải đúng ở 20.2.9 với mọi `khoa` mà các trang phát ra.
+7. Tải nặng theo mục tiêu ở 20.1.
+8. Nhật ký xuất không chứa số liệu, tên đơn vị.
+
+### 20.12. Phân công
+
+| Giai đoạn | Ai | Việc |
+|---|---|---|
+| A (song song) | `ui-layout` | Thành phần hiển thị và CSS: thanh tiến độ, biểu đồ cột theo quý, dải theo loại đơn vị, bảng từng đơn vị (ba mức đậm nhạt có dấu hiệu ngoài màu, ô cao bất thường), danh sách đơn vị của một con số, khối xuất báo cáo, các phần của hồ sơ đơn vị, thanh thẻ "Số liệu", mục "Số liệu" trên thanh mục chính; sửa `GIAO-DIEN.md` 9.3, 10.2 đến 10.4 từ "đề xuất" thành đã chốt; INFO-81 |
+| A (song song) | `core-lead` | `src/core/tong-hop.ts`, `src/core/dam-nhat.ts`, kiểu ở `src/core/kieu.ts`, `src/services/tong-hop-service.ts`, ba dịch vụ xuất (`xuat-so-lieu-service`, `xuat-nhiem-vu-service`, `xuat-word-service`); nhật ký, nhãn; phần máy chủ của INFO-78 |
+| A (song song) | `ops-docs` | Rà bộ mẫu (chỉ đọc): báo Leader khối nào của trang Tổng quan, Số liệu, Bảng từng đơn vị sẽ trống hoặc toàn số 0 với bộ mẫu hiện có; đề xuất phần bổ sung nhỏ nhất, **chưa sửa tệp** |
+| B | `backend` | Tuyến 20.10, kiểm tham số, giới hạn tần suất xuất, controller |
+| C | `frontend` | Các trang 20.8; INFO-77, phần trang của INFO-78 |
+| D | `ops-docs` | `docs/HUONG-DAN-DUNG-THU-DOT-5.md` (đo trên bản dựng thật, theo đúng thứ tự bài), sửa hướng dẫn cũ nếu trang cũ đổi, hướng dẫn cập nhật đợt 4 lên đợt 5 |
+| E | `security-qa` | Hai phần như đợt 4: máy chủ trước, trang và hướng dẫn sau |
+
+Không có migration mới ở đợt 5 (bộ tính chỉ đọc). Nếu thật cần thì theo quy tắc ở 19.12 điểm 7 (INFO-71).
+
+### 20.13. Việc nhỏ chuyển từ kiểm toán đợt 4, phần 3 (làm trong đợt 5)
+
+- **INFO-77 (`frontend`):** trên trang một mục của Ban, câu "Danh sách dưới đây có thể chưa đủ." nằm dưới danh sách. Đổi câu ở 19.12 điểm 7 thành: "Danh mục rất lớn nên máy mới dò được một phần. Danh sách trên đây có thể chưa đủ."
+- **INFO-78 (`core-lead`, `frontend`):** tách hai ý ở phản hồi thêm, sửa, khôi phục mục của đơn vị: `coTheTrungConNua` (đã thấy hơn 5 mục) giữ nghĩa cũ **chỉ khi có ít nhất một câu nhắc**; thêm `coTheTrungChuaDoHet: boolean` (máy hết ngân sách). Trang đơn vị: chưa thấy mục nào mà chưa dò hết thì hiện "Danh mục của đơn vị rất lớn nên máy chưa so hết. Xem lại danh sách đã khai để không khai hai lần." Trang một mục của Ban: danh sách rỗng thì không hiện danh sách rỗng, chỉ hiện dòng lưu ý.
+- **INFO-81 (`ui-layout`):** nhãn xã, phường dài từ ba dòng: góc nút "Gỡ" không lấn ra ngoài đường bo của nhãn.
+- **Để sau (đợt đưa lên Internet):** INFO-80 (phân trang danh sách mục của chính đơn vị ở mức trần), INFO-79 (đo lại trên máy chủ thật).
