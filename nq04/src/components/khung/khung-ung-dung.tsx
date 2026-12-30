@@ -17,6 +17,7 @@ const TAI_SAN: MucChinh = { nhan: 'Dự án, nhà đất', href: '/du-an-nha-dat
 const SO_LIEU: MucChinh = { nhan: 'Số liệu', href: '/so-lieu' };
 /** Ba trang cùng nằm dưới mục "Số liệu". */
 const TRANG_SO_LIEU = ['/bang-don-vi', '/kho-khan-de-xuat'];
+const HUONG_DAN: MucChinh = { nhan: 'Hướng dẫn', href: '/huong-dan' };
 const CHO_XAC_NHAN: MucChinh = { nhan: 'Chờ xác nhận', href: '/cho-xac-nhan' };
 
 const MUC_THEO_QUYEN: Record<Quyen, MucChinh[]> = {
@@ -25,10 +26,11 @@ const MUC_THEO_QUYEN: Record<Quyen, MucChinh[]> = {
     { nhan: 'Số liệu nền', href: '/so-lieu-nen' },
     { nhan: 'Dự án, nhà đất', href: '/du-an-nha-dat-cua-don-vi' },
     { nhan: 'Báo cáo quý', href: '/bao-cao-quy' },
+    HUONG_DAN,
   ],
-  THAM_DINH: [TONG_QUAN, CHO_XAC_NHAN, SO_LIEU, HO_SO, TAI_SAN, DANH_MUC],
-  LANH_DAO: [TONG_QUAN, SO_LIEU, HO_SO, TAI_SAN, DANH_MUC],
-  QUAN_TRI: [{ nhan: 'Quản trị', href: '/quan-tri' }, HO_SO, DANH_MUC],
+  THAM_DINH: [TONG_QUAN, CHO_XAC_NHAN, SO_LIEU, HO_SO, TAI_SAN, DANH_MUC, HUONG_DAN],
+  LANH_DAO: [TONG_QUAN, SO_LIEU, HO_SO, TAI_SAN, DANH_MUC, HUONG_DAN],
+  QUAN_TRI: [{ nhan: 'Quản trị', href: '/quan-tri' }, HO_SO, DANH_MUC, HUONG_DAN],
 };
 
 export function KhungUngDung({ children }: { children: ReactNode }) {

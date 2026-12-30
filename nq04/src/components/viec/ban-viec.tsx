@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
-import { DauHieuViec, DongHuyXacNhan, KhoiCapNhatViec, KhoiThongTin, ThongBao } from '@/components/ui';
+import { DaiChiXemViec, DauHieuViec, DongHuyXacNhan, KhoiCapNhatViec, KhoiThongTin, ThongBao } from '@/components/ui';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import type { ViecChiTiet } from '@/core/kieu';
 import { hienNgay, ngayHaiChuSoTrongChu } from '@/core/ngay';
@@ -33,6 +33,7 @@ export function ViecCuaBan({ donViId, nhiemVuId, duyet }: { donViId: number; nhi
     <TaiDuLieu q={q}>
       {(v) => (
         <>
+          {v.khongConApDung && <DaiChiXemViec />}
           <KhoiCapNhatViec
             ma={v.nhiemVu.ma}
             noiDung={v.nhiemVu.noiDung}
@@ -73,7 +74,7 @@ export function ViecCuaBan({ donViId, nhiemVuId, duyet }: { donViId: number; nhi
               <ThongBao loai="dat">{thongBao}</ThongBao>
             </div>
           )}
-          {duyet && v.id !== null && (
+          {duyet && v.id !== null && !v.khongConApDung && (
             <ThaoTacThamDinh
               key={v.phienBan}
               tieu="Thẩm định việc này"

@@ -7,6 +7,7 @@ import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { BangDuLieu, BoCucHaiCot, DanhSachViec, ThanhThe, TieuDeTrang } from '@/components/ui';
 import { CapNhatViec } from '@/components/viec/cap-nhat-viec';
 import { theoNhom } from '@/components/viec/hien-viec';
+import { KhongConApDungCuaDonVi } from '@/components/viec/khong-ap-dung';
 import type { NhiemVu, Ngay, ViecChiTiet, ViecCuaDonVi } from '@/core/kieu';
 import { useDsBaoCao } from '@/hooks/use-bao-cao';
 import { useTrang } from '@/hooks/use-trang';
@@ -82,6 +83,7 @@ export function ViecCuaDonViPage() {
                       }
                       viec={d.moiNam.filter(hop)}
                     />
+                    <KhongConApDungCuaDonVi ds={d.khongConApDung} />
                   </div>
                 </>
               }
@@ -89,7 +91,7 @@ export function ViecCuaDonViPage() {
                 <div ref={vung} tabIndex={-1}>
                   {nhiemVuId === undefined ? (
                     <p>Chọn một việc trong danh sách để cập nhật.</p>
-                  ) : id === null || !d.coThoiHan.some((v) => v.nhiemVu.id === id) ? (
+                  ) : id === null || ![...d.coThoiHan, ...d.khongConApDung].some((v) => v.nhiemVu.id === id) ? (
                     <p>Không tìm thấy việc này trong danh sách việc của đơn vị.</p>
                   ) : (
                     <MotViec key={id} id={id} homNay={d.homNay} />

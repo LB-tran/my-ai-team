@@ -16,6 +16,7 @@ import {
   ViecThuongXuyen,
 } from '@/components/tong-hop/ho-so-ban';
 import { HoSoViec } from '@/components/viec/ho-so-viec';
+import { KhongConApDungCuaBan } from '@/components/viec/khong-ap-dung';
 import { KhoiThongTin, TieuDeTrang } from '@/components/ui';
 import type { DonVi } from '@/core/kieu';
 import { TEN_BIEU_SO_RIENG, TEN_LOAI_DON_VI } from '@/core/nhan';
@@ -39,6 +40,13 @@ function ChiTiet({ id }: { id: string }) {
   return (
     <>
       <NoiDung q={q} xemTatCa={coQuyenHan('don_vi.xem_tat_ca')} quanTri={coQuyenHan('tai_khoan.quan_ly')} />
+      {q.data && coQuyenHan('danh_muc.sua') && (
+        <p>
+          <Link className="lien-ket-dong" to={`/quan-tri/don-vi/${q.data.id}/sua`}>
+            Sửa đơn vị
+          </Link>
+        </p>
+      )}
       {q.data && coQuyenHan('du_lieu.xem_tat_ca') && (
         <PhanCuaBan donViId={q.data.id} duyet={coQuyenHan('tham_dinh.thuc_hien')} />
       )}
@@ -61,6 +69,7 @@ function PhanCuaBan({ donViId, duyet }: { donViId: number; duyet: boolean }) {
           <ViecThuongXuyen d={d} />
           <TaiSanCuaHoSo d={d} />
           <KhoKhanTungKy d={d} />
+          <KhongConApDungCuaBan donViId={donViId} ds={d.khongConApDung} />
           <DonViTruocSau d={d} />
         </>
       )}

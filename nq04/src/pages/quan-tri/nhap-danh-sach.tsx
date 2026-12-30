@@ -10,6 +10,7 @@ import { KhoiTaiPhieu } from '@/components/phieu/khoi-tai-phieu';
 import { BuocNhap, Nut, ThongBao, TieuDeTrang } from '@/components/ui';
 import type { KetQuaNhap, XemTruoc } from '@/core/kieu';
 import { useChanRoiTrang } from '@/hooks/use-chan-roi-trang';
+import { useCoDuLieuMau } from '@/hooks/use-trang-thai-he-thong';
 import { useGui } from '@/hooks/use-gui';
 import { useTrang } from '@/hooks/use-trang';
 
@@ -23,6 +24,7 @@ type TrangThai =
   | { buoc: 3; ketQua: KetQuaNhap; conGiu: boolean };
 
 export function NhapDanhSachPage() {
+  const coDuLieuMau = useCoDuLieuMau();
   useTrang('Nhập danh sách từ Excel');
   const queryClient = useQueryClient();
   const [s, setS] = useState<TrangThai>({ buoc: 1 });
@@ -84,6 +86,11 @@ export function NhapDanhSachPage() {
     <>
       <TieuDeTrang tieu="Nhập danh sách từ Excel" />
       <ThanhQuanTri />
+      {coDuLieuMau && (
+        <ThongBao loai="luu-y">
+          Hệ thống đang có dữ liệu mẫu. Bản chính thì xóa dữ liệu mẫu trước khi nhập đơn vị thật.
+        </ThongBao>
+      )}
       <BuocNhap buoc={BUOC} buocHienTai={s.buoc} />
 
       {s.buoc === 1 && (

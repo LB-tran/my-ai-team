@@ -97,6 +97,11 @@ export interface DonViDeSua extends NoiDungDonVi {
   tenCanLamSach: boolean;
   /** Đã có báo cáo gửi hoặc xác nhận: không đổi được việc nhập số chung và biểu số riêng. */
   khoaPhanSoLieu: boolean;
+  /**
+   * Trong `mucViecRieng`: các mục không bỏ được, vì báo cáo quý đã gửi hoặc đã xác nhận có kết quả việc của nhóm đó.
+   * Có mục ở đây thì cũng không đổi được loại đơn vị, vì chỉ "Cơ quan có việc riêng" mới có mục việc riêng.
+   */
+  mucViecRiengKhoa: string[];
   phienBan: number;
 }
 export interface XemTruocDonVi {
@@ -107,6 +112,8 @@ export interface XemTruocDonVi {
   doiLoai: { tu: LoaiDonVi; den: LoaiDonVi } | null;
   doiNhapSo: { tu: boolean; den: boolean } | null;
   doiBieuSoRieng: { tu: NoiDungDonVi['bieuSoRieng']; den: NoiDungDonVi['bieuSoRieng'] } | null;
+  /** Các mục đang định bỏ mà không bỏ được (cùng nghĩa với `DonViDeSua.mucViecRiengKhoa`). */
+  mucViecRiengKhoa: string[];
   /** Câu từ chối khi không lưu được; null khi lưu được. */
   khongLuuDuocVi: string | null;
   canXacNhan: boolean;

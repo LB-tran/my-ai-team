@@ -25,6 +25,40 @@ export const router = createBrowserRouter([
               { path: '/', element: <VeTrangDau /> },
               { path: '/tai-khoan', element: <TaiKhoanCuaToiPage /> },
               {
+                path: '/huong-dan',
+                lazy: async () => ({ Component: (await import('@/pages/huong-dan')).HuongDanPage }),
+              },
+              {
+                element: <CongQuyen canMot={['danh_muc.sua']} />,
+                children: [
+                  {
+                    path: '/quan-tri/nhiem-vu',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/nhiem-vu')).NhiemVuQuanTriPage }),
+                  },
+                  {
+                    path: '/quan-tri/bieu-so-lieu',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/bieu-so-lieu')).BieuSoLieuPage }),
+                  },
+                  {
+                    path: '/quan-tri/nguong-canh-bao',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/nguong-canh-bao')).NguongCanhBaoPage }),
+                  },
+                  {
+                    path: '/quan-tri/don-vi/:id/sua',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/don-vi-sua')).DonViSuaPage }),
+                  },
+                ],
+              },
+              {
+                element: <CongQuyen canMot={['sao_luu.thuc_hien']} />,
+                children: [
+                  {
+                    path: '/quan-tri/sao-luu',
+                    lazy: async () => ({ Component: (await import('@/pages/quan-tri/sao-luu')).SaoLuuPage }),
+                  },
+                ],
+              },
+              {
                 element: <CongQuyen canMot={['viec.cua_minh']} />,
                 children: [
                   { path: '/viec-cua-don-vi/:nhiemVuId?', element: <ViecCuaDonViPage /> },

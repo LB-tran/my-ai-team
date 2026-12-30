@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@app/lib/api-client';
 import {
+  DaiChiXemViec,
   DongKhoiPhucNhap,
   DongLuuNhap,
   HopXacNhan,
@@ -219,6 +220,7 @@ export function CapNhatViec({ viec, homNay, onCapNhat, onTaiLai }: Props) {
   return (
     <>
       {nhap.gioKhoiPhuc && <DongKhoiPhucNhap gioLuu={nhap.gioKhoiPhuc} onBo={boNhap} />}
+      {viec.khongConApDung && <DaiChiXemViec />}
       {viec.huyXacNhan && <DongHuyXacNhan ngay={ngayVN(viec.huyXacNhan.luc)} lyDo={viec.huyXacNhan.lyDo} />}
       <KhoiCapNhatViec
         ma={nv.ma}

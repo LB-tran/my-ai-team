@@ -14,6 +14,8 @@ import { THU_MUC_GOC } from '@/models/duong-dan';
 import type { Env } from '@/models/env';
 import { dangNhapBody } from '@/models/schemas/auth';
 import { validate } from '@/models/schemas/validate';
+import { cauHinhSaoLuuTu, taoSaoLuuService } from '@/services/sao-luu-service';
+import type { SaoLuuService } from '@/services/sao-luu-service';
 import { taoDichVu } from '@/services/tao-dich-vu';
 import type { DichVu } from '@/services/tao-dich-vu';
 import { apiNotFound, errorHandler } from './middleware/error-handler';
@@ -24,13 +26,17 @@ import { ganGiaoDien } from './middleware/spa';
 import { createApiRouter } from './routes';
 import { createTepRouter } from './routes/tep';
 
-export type CauHinhUngDung = CauHinhXacThuc & Pick<Env, 'TRUST_PROXY' | 'LOG_LEVEL' | 'LOGIN_RATE_LIMIT'>;
+export type CauHinhUngDung = CauHinhXacThuc &
+  Pick<Env, 'TRUST_PROXY' | 'LOG_LEVEL' | 'LOGIN_RATE_LIMIT'> &
+  Pick<Env, 'DATABASE_URL' | 'THU_MUC_TEP' | 'THU_MUC_SAO_LUU' | 'SAO_LUU_GIU_SO_BAN'>;
 
 export interface AppDeps {
   db: PrismaClient;
   env: CauHinhUngDung;
   /** Mặc định dựng mới từ `db` và `env`. Mỗi tiến trình chỉ nên có một (kho phiếu giao nằm trong đó). */
   dichVu?: DichVu;
+  /** Mặc định dựng từ `env` và `db`. Máy chủ truyền vào để còn đặt lịch và dừng khi tắt. */
+  saoLuu?: SaoLuuService;
   logger?: Logger;
   /** false = tắt log (kiểm thử). */
   logging?: boolean;
@@ -40,7 +46,9 @@ export interface AppDeps {
 
 export function createApp(deps: AppDeps): Express {
   const { db, env } = deps;
-  const nc = { db, env, dv: deps.dichVu ?? taoDichVu(db, env) };
+  const logger = deps.logger ?? createLogger(deps.logging === false ? 'silent' : env.LOG_LEVEL);
+  const saoLuu = deps.saoLuu ?? taoSaoLuuService(cauHinhSaoLuuTu(env), { db, logger });
+  const nc = { db, env, dv: deps.dichVu ?? taoDichVu(db, env), saoLuu };
   const mw = taoMiddlewareXacThuc(db, env);
 
   const app = express();
@@ -48,7 +56,7 @@ export function createApp(deps: AppDeps): Express {
   app.set('etag', false);
   app.disable('x-powered-by');
 
-  app.use(requestLogger(deps.logger ?? createLogger(deps.logging === false ? 'silent' : env.LOG_LEVEL)));
+  app.use(requestLogger(logger));
   app.use(securityHeaders());
   app.use('/api', noStore);
   app.use(mw.kiemHost);

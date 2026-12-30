@@ -18,6 +18,8 @@
     "test": "vitest run --config tests/vitest.config.ts",
     "db:generate": "prisma generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
+    "sao-luu": "tsx scripts/sao-luu.ts",
+    "phuc-hoi": "tsx scripts/phuc-hoi.ts",
     "db:migrate:dev": "prisma migrate dev",
     "cai-dat": "tsx scripts/cai-dat.ts",
     "dat-lai-quan-tri": "tsx scripts/dat-lai-quan-tri.ts",

@@ -1,4 +1,5 @@
 // Các endpoint của đợt 2 (ARCHITECTURE.md mục 17.5), trừ hai tuyến nhận PDF ở ./tep.
+import { chiNhanGet } from '@/api/middleware/chi-nhan-get';
 import type { Router } from 'express';
 import { requireAuth, requirePermission } from '@/auth/middleware';
 import { taoBanNhapController } from '@/controllers/ban-nhap-controller';
@@ -52,7 +53,7 @@ export function ganTuyenDot2(r: Router, nc: NguCanhUngDung): void {
   );
   r.delete('/minh-chung/:id', cm, validate({ params: idParams }), viec.xoaMinhChung);
   // Ai được tải tệp nào do service quyết; ngoài quyền cũng trả 404.
-  r.get('/tep/:id', requireAuth, validate({ params: idParams }), tep.taiVe);
+  r.get('/tep/:id', requireAuth, chiNhanGet, validate({ params: idParams }), tep.taiVe);
   r.get('/so-lieu-nen/cua-toi', cm, validate(), nen.cuaToi);
   r.put('/so-lieu-nen/cua-toi', cm, validate({ body: luuSoLieuNenBody }), nen.luu);
   r.post('/so-lieu-nen/cua-toi/gui', cm, validate({ body: guiSoLieuNenBody }), nen.gui);

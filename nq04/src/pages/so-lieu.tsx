@@ -1,7 +1,8 @@
 /* Số liệu và biểu đồ (ARCHITECTURE.md mục 20.2.2 đến 20.2.5, 20.8). */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
-import { api } from '@app/lib/api-client';
+import { api, ApiError } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { chuSo, o, PhamViNhapSo, phanTram, useLienKetSo, useThamSo } from '@/components/tong-hop/chung';
 import { XuatBaoCao } from '@/components/tong-hop/xuat';
@@ -16,10 +17,24 @@ export function SoLieuPage() {
   const chiTieu = thamChiTieu && /^[A-Za-z0-9_]{1,20}$/.test(thamChiTieu) ? thamChiTieu : undefined;
   const q = useQuery({
     queryKey: ['tong-hop', 'so-lieu', kyId ?? null, chiTieu ?? null],
-    queryFn: ({ signal }) => api.get<SoLieuTongHop>('/tong-hop/so-lieu', { query: { kyId, chiTieu }, signal }),
+    queryFn: async ({ signal }) => {
+      const doc = (query: { kyId?: string; chiTieu?: string }) => api.get<SoLieuTongHop>('/tong-hop/so-lieu', { query, signal });
+      try {
+        return await doc({ kyId, chiTieu });
+      } catch (e) {
+        // Kỳ vừa đổi không có ô đang chọn (ô mới thêm, hoặc đã ẩn): đọc lại với ô mặc định.
+        if (chiTieu && e instanceof ApiError && e.status === 404) return doc({ kyId });
+        throw e;
+      }
+    },
     placeholderData: keepPreviousData,
     refetchOnMount: 'always',
   });
+  // Ô trả về khác ô trên địa chỉ: bỏ tham số để địa chỉ khớp với số đang xem.
+  const oTra = q.isPlaceholderData ? undefined : q.data?.chiTieu.ma;
+  useEffect(() => {
+    if (chiTieu && oTra && oTra !== chiTieu) dat({ chiTieu: undefined });
+  }, [chiTieu, oTra, dat]);
   return (
     <TaiDuLieu q={q}>
       {(d) => (
@@ -56,6 +71,8 @@ function NoiDung({ d }: { d: SoLieuTongHop }) {
   const n = d.noiDung;
   if (!n || !d.ky) return null;
   const kieu = d.chiTieu.kieu;
+  // Đã có báo cáo xác nhận trong năm mà số suy ra vẫn trống là chưa tính được, không phải thiếu báo cáo.
+  const rongCaNam = n.caNam.tinhDen !== null ? 'Chưa tính được' : 'Chưa có số liệu';
   return (
     <>
       <section className="khoi" aria-labelledby="bieu-do-quy">
@@ -124,8 +141,8 @@ function NoiDung({ d }: { d: SoLieuTongHop }) {
             renderLienKet={lienKet}
             cot={[TEN_PHAM_VI_LOAI.TAT_CA]}
             dong={[
-              { nhan: 'Còn phải thu hồi (triệu đồng)', o: [{ ...o(n.caNam.conPhaiThuHoi, 'TIEN'), nhanRong: 'Chưa có số liệu' }] },
-              { nhan: 'Đơn còn tồn', o: [{ ...o(n.caNam.donTon), nhanRong: 'Chưa có số liệu' }] },
+              { nhan: 'Còn phải thu hồi (triệu đồng)', o: [{ ...o(n.caNam.conPhaiThuHoi, 'TIEN'), nhanRong: rongCaNam }] },
+              { nhan: 'Đơn còn tồn', o: [{ ...o(n.caNam.donTon), nhanRong: rongCaNam }] },
             ]}
           />
         </div>

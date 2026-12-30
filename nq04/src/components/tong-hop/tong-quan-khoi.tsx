@@ -1,5 +1,5 @@
 /* Các khối của trang Tổng quan (mục 20.2, 20.8). Mọi số và thứ tự lấy nguyên từ máy chủ. */
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { BangSoTongHop, KhoiViecCanXuLyTruoc, ThanhTienDo, VongTinhHinhBaoCao } from '@/components/ui';
 import type { MaViecCanXuLy, TinhHinhKy, TongQuan, ViecChungTongHop } from '@/core/kieu';
 import { tenKy, TEN_LOAI_TAI_SAN, TEN_PHAM_VI_LOAI, TEN_TINH_TRANG_KHAI, TEN_TINH_TRANG_NOP } from '@/core/nhan';
@@ -175,17 +175,19 @@ function tomTatNhom(n: TongQuan['viecRieng'][number]): string {
 
 export function ViecGiaoRieng({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
+  const { pathname, search } = useLocation();
   // Số của danh mục không do đơn vị tạo nên: mở trang Danh mục nhiệm vụ.
   const DANH_MUC = 'danh-muc';
-  const lienKetHoacDanhMuc = (khoa: string, chu: string) =>
-    khoa === DANH_MUC ? (
-      <Link className="so-bam" to="/nhiem-vu">
+  const lienKetHoacDanhMuc = (khoa: string, chu: string) => {
+    const [loai, maNhom] = khoa.split(':');
+    if (loai !== DANH_MUC) return lienKet(khoa, chu);
+    return (
+      <Link className="so-bam" to={maNhom ? `/nhiem-vu#nhom-${maNhom}` : '/nhiem-vu'} state={{ tu: pathname + search }}>
         {chu}
       </Link>
-    ) : (
-      lienKet(khoa, chu)
     );
-  const danhMuc = (n: number) => ({ chu: String(n), khoa: DANH_MUC });
+  };
+  const danhMuc = (n: number, maNhom?: string) => ({ chu: String(n), khoa: maNhom ? `${DANH_MUC}:${maNhom}` : DANH_MUC });
   // Chữ "–" ghi thẳng: ô trống ở dòng cộng sẽ bị hiểu là "Chưa có số liệu".
   const boTrong = { chu: '–' };
   // Tên và thứ tự các cột tình trạng theo máy chủ.
@@ -206,10 +208,10 @@ export function ViecGiaoRieng({ d }: { d: TongQuan }) {
             tomTat: tomTatNhom(n),
             o: [
               o(n.soDonVi),
-              danhMuc(n.soViec),
-              danhMuc(n.coThoiHan),
-              danhMuc(n.moiQuy),
-              danhMuc(n.moiNam),
+              danhMuc(n.soViec, n.nhom.ma),
+              danhMuc(n.coThoiHan, n.nhom.ma),
+              danhMuc(n.moiQuy, n.nhom.ma),
+              danhMuc(n.moiNam, n.nhom.ma),
               ...cotTinhTrang.map((c) => {
                 const t = n.tinhTrang.find((x) => x.ma === c.ma);
                 return t ? o(t.so) : boTrong;

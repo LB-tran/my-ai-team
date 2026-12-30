@@ -29,6 +29,18 @@ export const gioiHanTepExcel = (): RequestHandler =>
     handler: (_req, _res, next) => next(rateLimited()),
   });
 
+/** "Sao lưu ngay": mỗi lượt đọc lại cả kho tệp nên chỉ 6 lượt mỗi giờ cho một tài khoản (mục 21.14 điểm 2). */
+export const gioiHanSaoLuu = (): RequestHandler =>
+  rateLimit({
+    windowMs: 60 * 60_000,
+    limit: 6,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => `tk:${req.auth!.nguoi.taiKhoanId}`,
+    validate: { xForwardedForHeader: false, trustProxy: false },
+    handler: (_req, _res, next) => next(rateLimited('Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại.')),
+  });
+
 export interface ChanXuatTep {
   /** Bộ đếm lượt dùng CHUNG cho mọi tuyến xuất. */
   gioiHan: RequestHandler;

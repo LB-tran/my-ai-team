@@ -11,6 +11,8 @@ export interface KhuonVao {
   query?: ZodType;
   /** false: thân không phải JSON (tệp tải lên), bỏ qua. */
   body?: ZodType | false;
+  /** Bỏ tên khóa bọc ngoài khỏi đường dẫn lỗi của thân, ví dụ "nguong": "nguong.cao.boiSo" thành "cao.boiSo". */
+  boTienTo?: string;
 }
 
 // Không khai báo thì không nhận khóa nào.
@@ -95,7 +97,12 @@ export function validate(khuon: KhuonVao = {}): RequestHandler {
       if (!schema) continue;
       const r = schema.safeParse(dauVao);
       if (r.success) ra[ten] = r.data;
-      else loi.push(...sangLoi(r.error.issues as unknown as LoiZod[]));
+      else {
+        const tienTo = ten === 'body' && khuon.boTienTo ? `${khuon.boTienTo}.` : null;
+        for (const l of sangLoi(r.error.issues as unknown as LoiZod[])) {
+          loi.push(tienTo && l.path.startsWith(tienTo) ? { ...l, path: l.path.slice(tienTo.length) } : l);
+        }
+      }
     }
     if (loi.length > 0) return next(validationError(loi));
     res.locals.validated = ra;

@@ -2442,3 +2442,6 @@ Cổng chạy thử như các đợt trước (Leader 3104, `frontend` 3105, `ba
    - Cú pháp ngoài tập con hiện nguyên văn như chữ thường; `security-qa` có test rà năm tệp chỉ dùng tập con này.
    - Trang `/huong-dan` tự lập mục lục từ các tiêu đề `## `.
 9. **`/so-lieu?chiTieu=<mã>` ở kỳ không có ô đó** trả `404` với câu "Biểu số liệu quý I/2027 không có ô S13."; trang bỏ tham số `chiTieu` khi đổi sang kỳ không có ô đang chọn.
+10. **Người dùng đồng ý (30/12/2026)** với giới hạn khi sửa đơn vị ở 21.6 và điểm 6 ở trên: đơn vị đã có báo cáo đã gửi hoặc đã xác nhận thì Quản trị không đổi được việc có nhập số chung hay không, biểu số riêng, và không bỏ được nhóm việc riêng đã có kết quả trong báo cáo đó. Không còn là điểm chờ.
+11. **Trang Nhật ký với các mục sửa danh mục** (`frontend`): "Trước", "Sau" tách theo từng trường có nhãn tiếng Việt, không hiện JSON thô, không hiện tên khóa kỹ thuật; mục dài thì thu gọn, bấm mới mở. Mã `danh_muc.*` giữ đến 2.000 ký tự mỗi chuỗi; mã khác vẫn 500.
+12. **Sửa đơn vị, thêm trường:** `DonViDeSua.mucViecRiengKhoa`, `XemTruocDonVi.mucViecRiengKhoa` (các mục việc riêng không bỏ được). Có mục bị khóa thì cũng không đổi được loại đơn vị. Việc đã ẩn mà báo cáo đã chốt có kết quả thì vẫn khóa mục.

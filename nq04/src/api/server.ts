@@ -6,6 +6,8 @@ import { dongDb, layDb } from '@/models/db';
 import { THU_MUC_GOC, thieuTepCsdl } from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
+import { ghiKhoaMayChu, goKhoaMayChu } from '@/services/khoa-may-chu';
+import { cauHinhSaoLuuTu, taoSaoLuuService } from '@/services/sao-luu-service';
 import { taoDichVu } from '@/services/tao-dich-vu';
 import { createApp } from './app';
 import { createLogger } from './middleware/logger';
@@ -35,7 +37,9 @@ if (!(await dv.taiKhoan.daCoQuanTri())) {
   console.log('Chưa có tài khoản quantri. Chạy lệnh cài đặt: npm run cai-dat');
 }
 
-const app = createApp({ db, env, dichVu: dv, logger });
+const cauHinhSaoLuu = cauHinhSaoLuuTu(env);
+const saoLuu = taoSaoLuuService(cauHinhSaoLuu, { db, logger });
+const app = createApp({ db, env, dichVu: dv, saoLuu, logger });
 
 // Chiếm cổng TRƯỚC khi dọn tệp tạm: mở nhầm cửa sổ thứ hai thì dừng ở đây, không xóa tệp đang tải của máy chủ đang chạy.
 // Yêu cầu tới trong lúc khởi động thì chờ.
@@ -54,6 +58,19 @@ server.once('error', (loi: NodeJS.ErrnoException) => {
 });
 await new Promise<void>((xong) => server.listen(env.PORT, env.HOST, xong));
 
+// Tệp khóa để lệnh phục hồi biết máy chủ đang chạy. Ghi không được thì vẫn chạy: lệnh đó còn thử cổng.
+process.on('exit', () => goKhoaMayChu(cauHinhSaoLuu.tepCsdl));
+try {
+  const { mayChuKhac } = await ghiKhoaMayChu(cauHinhSaoLuu.tepCsdl, { cong: env.PORT });
+  if (mayChuKhac !== null) {
+    const cau = `CHÚ Ý: một máy chủ khác (cổng ${mayChuKhac.cong}) đang dùng cùng cơ sở dữ liệu này. Chỉ nên mở một.`;
+    logger.warn(cau);
+    console.log(cau);
+  }
+} catch (err) {
+  logger.error({ err }, 'Không ghi được tệp khóa máy chủ');
+}
+
 const kd = await dv.khoiDong();
 if (kd.tep.soTepTamDaXoa > 0) logger.info({ soTep: kd.tep.soTepTamDaXoa }, 'Đã xóa tệp tạm còn sót');
 if (kd.tep.tepMoCoi.length > 0) {
@@ -61,6 +78,7 @@ if (kd.tep.tepMoCoi.length > 0) {
 }
 if (kd.canhBaoNgayGiaLap !== null) logger.warn(kd.canhBaoNgayGiaLap);
 moCua();
+const dungSaoLuu = saoLuu.batLich({ gio: env.SAO_LUU_TU_DONG_GIO });
 inDiaChi();
 
 function inDiaChi(): void {
@@ -99,11 +117,17 @@ function tat(): void {
   console.log('Đang tắt hệ thống...');
   // Chốt chặn cuối nếu việc đóng bị treo.
   setTimeout(() => process.exit(0), CHO_TOI_DA_MS).unref();
+  // Dừng lịch sao lưu và lượt đang chụp ngay, không đợi các kết nối đóng hết.
+  const daDungSaoLuu = dungSaoLuu().catch((err: unknown) => logger.error({ err }, 'Lỗi khi dừng sao lưu'));
   // Ngừng nhận kết nối mới; yêu cầu đang dở được chờ một lúc rồi mới cắt.
   server.close(() => {
-    dongDb()
+    daDungSaoLuu
+      .then(dongDb)
       .catch((err: unknown) => logger.error({ err }, 'Lỗi khi đóng cơ sở dữ liệu'))
-      .finally(() => process.exit(0));
+      .finally(() => {
+        goKhoaMayChu(cauHinhSaoLuu.tepCsdl);
+        process.exit(0);
+      });
   });
   server.closeIdleConnections();
   setTimeout(() => server.closeAllConnections(), CHO_KET_NOI_MS).unref();

@@ -19,6 +19,7 @@ import { ganTuyenDot2 } from './dot-2';
 import { ganTuyenDot3 } from './dot-3';
 import { ganTuyenDot4 } from './dot-4';
 import { ganTuyenDot5 } from './dot-5';
+import { ganTuyenDot6 } from './dot-6';
 
 export function createApiRouter(nc: NguCanhUngDung): Router {
   const r = Router();
@@ -69,6 +70,7 @@ export function createApiRouter(nc: NguCanhUngDung): Router {
   const xuatTep = taoChanXuatTep();
   ganTuyenDot4(r, nc, xuatTep);
   ganTuyenDot5(r, nc, xuatTep);
+  ganTuyenDot6(r, nc);
 
   return r;
 }

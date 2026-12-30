@@ -7,7 +7,8 @@ import { api } from '@app/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo, doiNgayGo } from '@app/lib/dinh-dang';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';
-import { chuChiTiet, chuDoiTuong } from '@/components/chung/chu-nhat-ky';
+import { ChiTietNhatKy } from '@/components/chung/chi-tiet-nhat-ky';
+import { chuDoiTuong } from '@/components/chung/chu-nhat-ky';
 import { BangDuLieu, BoLoc, Nut, OChon, OChu, PhanTrang, TieuDeTrang } from '@/components/ui';
 import type { MucNhatKy } from '@/core/kieu';
 import { CAC_HANH_DONG, TEN_HANH_DONG, TEN_QUYEN } from '@/core/nhan';
@@ -140,7 +141,7 @@ export function NhatKyPage() {
                   { khoa: 'quyen', tieu: 'Quyền', hienThi: (d) => (d.quyen ? TEN_QUYEN[d.quyen] : '–') },
                   { khoa: 'hd', tieu: 'Hành động', hienThi: (d) => d.hanhDongTen },
                   { khoa: 'dt', tieu: 'Đối tượng', hienThi: (d) => chuDoiTuong(d.doiTuong) },
-                  { khoa: 'ct', tieu: 'Chi tiết', hienThi: (d) => chuChiTiet(d.chiTiet) },
+                  { khoa: 'ct', tieu: 'Chi tiết', hienThi: (d) => <ChiTietNhatKy chiTiet={d.chiTiet} /> },
                   { khoa: 'ip', tieu: 'Địa chỉ mạng', hienThi: (d) => d.ip ?? '–' },
                 ]}
               />

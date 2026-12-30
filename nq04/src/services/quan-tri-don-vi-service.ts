@@ -56,6 +56,18 @@ export function taoQuanTriDonViService(db: Db) {
     return { daGui: ds.length > 0, daXacNhan: ds.some((x) => x.trangThai === 'DA_XAC_NHAN') };
   }
 
+  /** Mục đang có của đơn vị mà báo cáo đã chốt có kết quả, kể cả của việc nay đã ẩn: bỏ mục là báo cáo đó mất nội dung. */
+  async function docMucKhoa(kho: Tx, d: DongDonVi): Promise<string[]> {
+    const nhom = await kho.nhomNhiemVu.findMany({
+      where: {
+        laViecChung: false,
+        nhiemVu: { some: { ketQuaViec: { some: { baoCaoKy: { donViId: d.id, trangThai: { in: DA_GUI } } } } } },
+      },
+      select: { muc: true },
+    });
+    return docMucViecRieng(d.mucViecRieng).filter((m) => nhom.some((n) => n.muc === m));
+  }
+
   async function sangDeSua(kho: Tx, d: DongDonVi): Promise<DonViDeSua> {
     return {
       id: d.id,
@@ -63,6 +75,7 @@ export function taoQuanTriDonViService(db: Db) {
       laMau: d.laMau,
       tenCanLamSach: chuanHoaTen(d.ten) !== d.ten,
       khoaPhanSoLieu: (await docChot(kho, d.id)).daGui,
+      mucViecRiengKhoa: await docMucKhoa(kho, d),
       phienBan: d.phienBan,
     };
   }
@@ -104,6 +117,7 @@ export function taoQuanTriDonViService(db: Db) {
     const doiNhapSo = doi(nhapSo(cu.mucViecRieng), nhapSo(moi.mucViecRieng));
     const doiBieuSoRieng = doi(cu.bieuSoRieng, moi.bieuSoRieng);
     const { daGui, daXacNhan } = await docChot(kho, d.id);
+    const mucViecRiengKhoa = (await docMucKhoa(kho, d)).filter((m) => !moi.mucViecRieng.includes(m));
     return {
       moi,
       anhHuong: {
@@ -113,7 +127,8 @@ export function taoQuanTriDonViService(db: Db) {
         doiLoai,
         doiNhapSo,
         doiBieuSoRieng,
-        khongLuuDuocVi: daGui && (doiNhapSo || doiBieuSoRieng) ? CAU_KHONG_DOI_DUOC_PHAN_NAY : null,
+        mucViecRiengKhoa,
+        khongLuuDuocVi: mucViecRiengKhoa.length > 0 || (daGui && (doiNhapSo || doiBieuSoRieng)) ? CAU_KHONG_DOI_DUOC_PHAN_NAY : null,
         canXacNhan: daKhaiBiBot > 0 || (doiLoai !== null && daXacNhan),
         chuoiXacNhan: chuanHoaTen(d.ten),
         cau: [
