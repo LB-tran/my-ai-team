@@ -180,17 +180,19 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
                   Đánh dấu "Gửi theo đường văn bản mật"
                 </Nut>
               )}
-              <KhoiTepPdf
-                idTep="ts-tep-pdf"
-                dangTaiLen={dangTai !== null}
-                tenTep={dangTai?.ten}
-                dungLuong={dangTai?.dungLuong}
-                tienTrinh={dangTai?.phanTram}
-                loi={loiTai?.cho ? undefined : loiTai?.cau}
-                onChon={chonTep}
-                onHuy={() => huyTai.current?.abort()}
-              />
-              {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
+              <div className="chong-khoi">
+                <KhoiTepPdf
+                  idTep="ts-tep-pdf"
+                  dangTaiLen={dangTai !== null}
+                  tenTep={dangTai?.ten}
+                  dungLuong={dangTai?.dungLuong}
+                  tienTrinh={dangTai?.phanTram}
+                  loi={loiTai?.cho ? undefined : loiTai?.cau}
+                  onChon={chonTep}
+                  onHuy={() => huyTai.current?.abort()}
+                />
+                {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
+              </div>
             </>
           )}
           <HopXacNhan
