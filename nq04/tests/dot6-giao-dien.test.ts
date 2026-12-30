@@ -622,3 +622,36 @@ describe('Phát hiện còn mở của phần 2: bảng bị vỡ bố cục khi
     expect(cotTenGiuRong && cuonTrongKhung).toBe(true);
   });
 });
+
+// Hai phát hiện về tài liệu của phần 2, tìm ra khi làm theo từng bước trên một máy đợt 5 thật đã cập nhật lên đợt 6
+// (AUDIT.md mục 6.2). Sửa xong thì người kiểm làm lại đúng các bước rồi bỏ `.fails`.
+describe('Phát hiện còn mở của phần 2: tài liệu không khớp máy thật', () => {
+  const mucGiua = (van: string, dau: RegExp, cuoi: RegExp): string => {
+    const d = van.search(dau);
+    if (d < 0) return '';
+    const sau = van.slice(d + 1);
+    const c = sau.search(cuoi);
+    return van.slice(d, c < 0 ? undefined : d + 1 + c);
+  };
+
+  it.fails('D8-05: mục "Quay về bản đợt 5" không bảo chép đè chương trình đợt 5 lên thư mục đang có bản đợt 6', () => {
+    // Chép đè để sót thư mục migration của đợt 6; bản đợt 5 thấy vậy thì không mở và bảo chạy cai-dat.bat.
+    const muc = mucGiua(doc('docs/HUONG-DAN-CAP-NHAT.md'), /^### Quay về bản đợt 5/m, /^(---|## )/m);
+    expect(muc).not.toBe('');
+    expect(/chép bản đó đè lên|đè lên `C:\\nq04`/.test(muc)).toBe(false);
+    // Câu máy in thật khi còn sót migration của đợt 6 phải được nhắc, kèm lời dặn không chạy cai-dat.bat.
+    expect(muc).toMatch(/chưa được cập nhật cho bản mới/);
+  });
+
+  it.fails('D8-06: bài dùng thử không bảo tìm ô S13 ở trang Tổng quan, và liệt kê đúng lý do của các bản sao lưu sẽ thấy ở bài 9', () => {
+    const van = doc('docs/HUONG-DAN-DUNG-THU-DOT-6.md');
+    const bai12 = mucGiua(van, /^### Bài 12\./m, /^---/m);
+    const dongTongQuanQuy2 = bai12.split('\n').find((d) => /\*\*Tổng quan\*\*, Quý II/.test(d)) ?? '';
+    expect(dongTongQuanQuy2).not.toBe('');
+    expect(/S13/.test(dongTongQuanQuy2)).toBe(false);
+    const bai9 = mucGiua(van, /^### Bài 9\./m, /^### Bài 10\./m);
+    const buoc4 = bai9.split('\n').find((d) => /^\|\s*4\s*\|/.test(d)) ?? '';
+    expect(buoc4).toMatch(/Trước khi cập nhật phần mềm/);
+    expect(/Tự động hằng ngày/.test(buoc4)).toBe(false);
+  });
+});

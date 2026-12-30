@@ -742,6 +742,7 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 57. Đợt 6 lượt 4, D8-04 (bảng từng đơn vị khi thêm ô): trang không cuộn ngang ở 375, 768, 1024, 1280, 1440 px với 12, 13, 16, 18, 24 ô; khung bảng cuộn trong chính nó; cột tên 160 px, cột số 72 px; ở 375 px vẫn là danh sách thẻ. Đạt trên bản mẫu (năm bảng, số đo trong mục 23). Chưa đo trên trang thật (`/bang-don-vi` với ô S13 của Quý II, dữ liệu mẫu).
 58. Đợt 6 lượt 4, D8-03 (trang nhiệm vụ với chuỗi liền không dấu cách): 60, 100, 130, 540 ký tự ở 768, 1024, 1280, 1440 px: không tràn trang. Đạt trên bản mẫu (khối nhóm có lưới co). Soát các trang Quản trị nhiệm vụ, biểu số liệu, việc của đơn vị, báo cáo quý: cùng khung `.bang-tong-hop-wrap` hoặc `.bang-wrap`, đạt theo quy tắc; chưa đo từng trang thật.
 59. Đợt 6 lượt 4, in bảng từng đơn vị: 12 đến 24 ô in trên khổ 800 px không cắt cột của trang; với 24 ô các ô hẹp, cần rà bằng giấy thật. Đạt có ghi nhận.
+60. Đợt 6 lượt 5, bảng từng đơn vị khi cuộn ngang (768 và 1024 px, 13 và 18 ô, có dòng không có số): ô tiêu đề "Đơn vị" và cột tên đứng yên ở mép trái; chữ "Chưa nộp báo cáo" / "Báo cáo đang bị trả lại" của dòng không có số đứng yên ngay sau cột tên (160 px), nên còn đọc được khi cuộn; đường kẻ ngang và vạch cột tên vẽ bằng bóng trong, không đứt. Đạt trên bản mẫu. Chưa đo trên trang thật.
 
 **Cập nhật đợt 5 (rà trên trang thật, mục 22):** các mục đã chốt: 2 (số lấy từ trang thật: đạt ở sáu trang), 5 (không dấu chấm than trong nhãn "Cao bất thường"; vạch đứng thay thế), 8 (vùng bấm: chiều cao 44px đạt ở sáu trang; chiều rộng số một chữ số còn mở, xem mục 22), 9 (kiểu in: nội dung khối thu gọn được in; thanh mục chính không in). Mục 13 và 14 đã đo; xem mục 22.
 
@@ -1097,5 +1098,6 @@ Chưa làm và điều còn ngờ:
 - Sửa: `.bang-nhiem-vu__nhom` là lưới `minmax(0, 1fr)`; `.bang-tong-hop-wrap` có `overflow-x: auto` và (trên `BangTungDonVi`) `role="region"`, `aria-label="Bảng từng đơn vị"`, `tabIndex=0`; cột tên `.bang-tong-ban th[scope="row"]` min-width 160 px, sticky bên trái; ô số min-width 72 px; in: bảng 10 pt.
 - Số đo trước (do Leader đo trên bản thật, kiểm toán D8-04): 768 px trang 818 px với 13 ô, cột tên 24 px; 1024 px cột tên 69 px. Sau (bản mẫu): không tràn ở mọi chiều rộng; cột tên 160 px; khung bảng cuộn: 12 ô khung 683 px cuộn tới 1.168 px ở 768 px; 24 ô cuộn tới 2.032 px ở 768 px; từ 1024 px khung 911 px hoặc 1.118 px.
 - Chuỗi liền 60, 100, 130, 540 ký tự ở nhiệm vụ: không tràn trang ở 768 đến 1440 px (trước: 777 px ở 60 ký tự; 7.294 px ở 540 ký tự).
+- Lượt 5: ô chữ của dòng không có số là `span.bang-tong-hop__khong-so-chu` trong `td.bang-tong-hop__khong-so` (sticky, lề 160 px); ô tiêu đề đầu và cột tên sticky, nền đặc; đường kẻ bằng bóng trong.
 - Hai bài test `D8-03` và `D8-04` (`it.fails`) nay đạt điều kiện CSS; `security-qa` đổi sang `it`.
 - Chưa đo trên trang thật ở đợt này (cần dựng bản sao có ô S13 từ Quý II).
