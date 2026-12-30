@@ -2,6 +2,8 @@
 
 Tài liệu này dành cho cán bộ đơn vị (xã, phường, sở, ngành, cơ quan) nhập số liệu và gửi báo cáo lên Ban Nội chính Tỉnh ủy. Bạn chỉ cần đọc phần này. Các chữ trong ngoặc kép là chữ hiện trên màn hình, bạn gõ hoặc bấm đúng như vậy.
 
+Quản trị có thể thêm ô số liệu và thêm việc. Vì vậy số ô, số việc và số đơn vị trên trang có thể nhiều hơn lúc mới cài, và tên kỳ cũng có thể khác.
+
 ## Đăng nhập lần đầu
 
 Quản trị sẽ cấp cho bạn tên đăng nhập và mật khẩu tạm. Mở trình duyệt, vào địa chỉ hệ thống do Quản trị gửi, rồi làm như sau.
@@ -128,7 +130,7 @@ Mỗi quý đơn vị gửi một báo cáo. Vào mục "Báo cáo quý", chọn
 
 Trang báo cáo có các phần sau, làm theo thứ tự.
 
-1. "Số liệu trong quý": 12 số, từ S01 đến S12. Mỗi số có tên, đơn vị tính và cách lấy số. Khi khai một số, gõ số thật. Số 0 là số có thật, phải gõ số 0. Trang cho biết số của quý trước ngay bên cạnh để bạn đối chiếu.
+1. "Số liệu trong quý": các số của quý, theo mã ô (S01, S02, và các ô sau). Mỗi số có tên, đơn vị tính và cách lấy số. Khi khai một số, gõ số thật. Số 0 là số có thật, phải gõ số 0. Trang cho biết số của quý trước ngay bên cạnh để bạn đối chiếu.
 2. "Chưa có số liệu": chỉ đánh dấu khi thật sự chưa có số. Khi đánh dấu, máy yêu cầu điền "Lý do chưa có số liệu (bắt buộc)".
 3. "Số hệ thống tự tính": các số này máy tự tính từ số bạn khai. Bạn không sửa được.
 4. "Kết quả việc thường xuyên": mỗi việc mỗi quý có một ô "Kết quả", ghi kết quả đã làm trong quý. Nếu chưa làm, để trạng thái "Chưa báo cáo".

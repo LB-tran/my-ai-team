@@ -9,6 +9,8 @@
 //   3. Máy chủ đang chạy thì từ chối; khóa của tiến trình đã chết không cản.
 //   4. Sau phục hồi mọi phiên đăng nhập cũ hết dùng được.
 //   5. Trả lời sai ở các câu hỏi của lệnh thì không đổi gì.
+//   6. (Phần 2, INFO-98 đã sửa) Đọc CSDL đang có để in bảng so sánh không để lại tệp nào cạnh nó, không giữ khóa;
+//      CSDL còn tệp -wal có dữ liệu thì vẫn đọc đủ dòng mới nhất và không mất gì; CSDL hỏng vẫn được báo là không đọc được.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -16,7 +18,7 @@ import Database from 'better-sqlite3';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { taoDb } from '@/models/db';
 import { taoPhucHoiService } from '@/services/phuc-hoi-service';
-import { motMinh } from '@/services/sao-luu-service';
+import { moDocKhongDeLai, motMinh } from '@/services/sao-luu-service';
 import { doi, idNhiemVu, khaiVaGui, pdfMau, taiTep } from './helpers/dot-2';
 import { datNgayNghiepVu, luuBaoCao } from './helpers/dot-3';
 import { NGAY_K, dungBoK } from './helpers/dot-5';
@@ -43,14 +45,12 @@ const tepQuanhHet = (tepCsdl: string): Record<string, string> =>
       .sort()
       .map((t) => [t, bam(readFileSync(path.join(path.dirname(tepCsdl), t)))]),
   );
-const BAM_RONG = bam(Buffer.alloc(0));
 /**
- * Như trên, bỏ hai tệp phụ mà SQLite tự tạo khi MỞ ĐỌC một CSDL ở chế độ WAL: tệp `-shm` (bảng tra, không phải dữ liệu) và
- * tệp `-wal` RỖNG. Lệnh phục hồi mở CSDL đang có ở chế độ chỉ đọc để in bảng so sánh nên hai tệp này xuất hiện cả khi lệnh
- * từ chối; tệp `-wal` có nội dung thì vẫn được so.
+ * Phép so quanh tệp CSDL, NGHIÊM từ phần 2 của đợt 6 (INFO-98 đã sửa): không bỏ qua tệp nào. Trước đó lệnh phục hồi mở
+ * thẳng CSDL đang có để in bảng so sánh nên SQLite để lại tệp `-shm` và tệp `-wal` rỗng, và phép so phải bỏ hai tệp ấy.
+ * Nay CSDL đã đóng sạch được đọc qua một bản sao trong bộ nhớ: lệnh thôi hay từ chối thì thư mục dữ liệu không thêm tệp nào.
  */
-const tepQuanhCsdl = (tepCsdl: string): Record<string, string> =>
-  Object.fromEntries(Object.entries(tepQuanhHet(tepCsdl)).filter(([t, ma]) => !t.endsWith('.db-shm') && !(t.endsWith('.db-wal') && ma === BAM_RONG)));
+const tepQuanhCsdl = tepQuanhHet;
 /** Mọi tệp dưới một thư mục: đường dẫn tương đối → SHA-256. */
 const tepDuoi = (goc: string): Record<string, string> =>
   Object.fromEntries(
@@ -88,6 +88,7 @@ describe('Nghiệm thu: sao lưu, làm hỏng dữ liệu, phục hồi bằng �
   let lucSaoLuu: Record<string, unknown[]>;
   let truocPhucHoi: Record<string, unknown[]>;
   let quanhTruoc: Record<string, string>;
+  let quanhNgaySauLenh: Record<string, string>;
   let tepA: { maLuu: string; bam: string };
   let tepB: { maLuu: string; bam: string };
   let tepC: { maLuu: string; bam: string };
@@ -135,6 +136,8 @@ describe('Nghiệm thu: sao lưu, làm hỏng dữ liệu, phục hồi bằng �
     await b.bo.dong();
     quanhTruoc = tepQuanhCsdl(tepCsdl);
     ket = chayTep('scripts/phuc-hoi.ts', moiTruong(), 'PHUC HOI\n', [ten]);
+    // Chụp ngay khi lệnh vừa xong: các test bên dưới tự mở CSDL mới để đọc, việc đó mới sinh tệp phụ của SQLite.
+    quanhNgaySauLenh = tepQuanhHet(tepCsdl);
   }, 180_000);
 
   it('lệnh thoát mã 0, in bảng so sánh, câu "ĐÃ PHỤC HỒI", "Mọi người phải đăng nhập lại"; không in đường dẫn', () => {
@@ -188,13 +191,13 @@ describe('Nghiệm thu: sao lưu, làm hỏng dữ liệu, phục hồi bằng �
       expect(quanhSau[moi], cu).toBe(ma);
       expect(ket.ra).toContain(`${cu}  thành  ${moi}`);
     }
-    // Ngoài tệp CSDL, chỉ hai tệp phụ của SQLite (sinh ra lúc lệnh mở đọc CSDL cũ) được đổi tên theo; tệp -wal đó rỗng.
-    const phu = doiTen.filter((t) => !t.startsWith(`${tenDb}.truoc-phuc-hoi-`));
-    expect(phu.map((t) => t.slice(tenDb.length).replace(/\.truoc-phuc-hoi-.*$/, '')).sort()).toEqual(['-shm', '-wal']);
-    expect(quanhSau[phu.find((t) => t.includes('.db-wal.'))!]).toBe(BAM_RONG);
-    expect(new Set(doiTen.map((t) => t.replace(/^.*\.truoc-phuc-hoi-/, ''))).size).toBe(1);
+    // INFO-98 đã sửa: CSDL cũ đã đóng sạch nên chỉ có MỘT tệp để đổi tên; lệnh không còn sinh ra tệp -shm, -wal nào
+    // cạnh CSDL cũ để rồi đổi tên theo. Cả thư mục dữ liệu chỉ còn đúng hai tệp: CSDL mới và CSDL cũ dưới tên mới.
+    expect(doiTen).toHaveLength(1);
+    expect(doiTen.filter((t) => !t.startsWith(`${tenDb}.truoc-phuc-hoi-`))).toEqual([]);
     expect(Object.keys(quanhSau).filter((t) => /\.tam/.test(t))).toEqual([]);
-    expect(Object.keys(quanhSau).filter((t) => !/\.db-(wal|shm)$/.test(t)).sort()).toEqual([tenDb, ...doiTen].sort());
+    expect(Object.keys(quanhNgaySauLenh).sort()).toEqual([tenDb, ...doiTen].sort());
+    expect(Object.keys(quanhNgaySauLenh).filter((t) => /-(wal|shm|journal)(\.|$)/.test(t))).toEqual([]);
     // Mở bản cũ dưới tên mới: đúng là dữ liệu ngay trước khi phục hồi.
     const cu = chupCsdl(path.join(path.dirname(tepCsdl), doiTen.find((t) => t.startsWith(`${tenDb}.truoc-phuc-hoi-`))!));
     expect(cu).toEqual(truocPhucHoi);
@@ -693,4 +696,207 @@ describe('CSDL đang có còn tệp -wal có nội dung (máy chủ bị tắt �
       d.close();
     }
   });
+});
+
+// INFO-98 (AUDIT.md đợt 6 phần 1; core-lead sửa ở phần 2, hàm moDocKhongDeLai của src/services/sao-luu-service.ts).
+// Trước khi sửa: chỉ cần chạy lệnh phục hồi rồi thôi, cạnh CSDL đã có thêm tệp -shm và tệp -wal rỗng.
+describe('INFO-98: đọc CSDL đang có mà không để lại gì cạnh nó', () => {
+  let b: BoK;
+  let khoTep: string;
+  let goc: string;
+  let tepCsdl: string;
+  let ten: string;
+  let cong: number;
+  /** Các tệp mang tên CSDL này (thư mục tạm của bộ test dùng chung với CSDL của các nhóm test khác). */
+  const dsThuMuc = (): string[] => Object.keys(tepQuanhHet(tepCsdl));
+  const dichVu = (tep = tepCsdl) => taoPhucHoiService({ tepCsdl: tep, thuMucTep: khoTep, thuMucSaoLuu: goc, cong, may: '127.0.0.1' });
+  const lenh = (vao: string, thamSo: string[] = [], tep = tepCsdl): KetQuaLenh =>
+    chayTep('scripts/phuc-hoi.ts', moiTruongCon({ tepCsdl: tep, thuMucTep: khoTep, thuMucSaoLuu: goc }, { PORT: String(cong) }), vao, thamSo);
+  /** Chép một dòng của bảng `tep` thành dòng mới (mã lưu khác) bằng một kết nối riêng; trả số dòng sau khi thêm. */
+  const themDongTep = (d: Database.Database, maLuu: string): number => {
+    const cot = (d.prepare('PRAGMA table_info(tep)').all() as { name: string }[]).map((c) => c.name).filter((c) => c !== 'id');
+    const q = (c: string): string => `"${c}"`;
+    d.prepare(`INSERT INTO tep (${cot.map(q).join(', ')}) SELECT ${cot.map((c) => (c === 'maLuu' ? `'${maLuu}'` : q(c))).join(', ')} FROM tep ORDER BY id LIMIT 1`).run();
+    return d.prepare('SELECT count(*) FROM tep').pluck().get() as number;
+  };
+
+  beforeAll(async () => {
+    khoTep = thuMucMoi('tep-98');
+    goc = thuMucMoi('sl-98');
+    canDon.push(khoTep, goc);
+    cong = await congTrong();
+    b = await dungBoK({ env: { THU_MUC_TEP: khoTep, THU_MUC_SAO_LUU: goc } });
+    tepCsdl = b.bo.csdl.tep;
+    datNgayNghiepVu(NGAY_K);
+    await khaiVaGui(b.dv.K1.tk!.k, await idNhiemVu(b.bo.db, 'CHUNG-01'), '2027-07-01', 'Lý do chậm (mẫu).');
+    ten = (await b.bo.saoLuu.chup({ lyDo: 'lenh' })).ban.ten;
+    doi(await luuBaoCao(b.dv.K3.tk!.k, b.ky.quy[2], { so: { S01: 4321 } }));
+    await b.bo.dong();
+  });
+
+  it('(a) CSDL đã đóng sạch: kiểm bản, lệnh thôi, chọn số sai, gõ sai cụm từ, tên sai, bản không có: thư mục dữ liệu không thêm tệp nào, CSDL nguyên từng byte', async () => {
+    const truoc = dsThuMuc();
+    const bamTruoc = bam(readFileSync(tepCsdl));
+    expect(truoc).toEqual([path.basename(tepCsdl)]);
+    const tt = await dichVu().kiemTra(ten);
+    expect(tt.hienCo).toMatchObject({ co: true, docDuoc: true });
+    expect(tt.hienCo.soDonVi).toBeGreaterThan(0);
+    expect(dsThuMuc()).toEqual(truoc);
+    for (const [vao, thamSo, cau] of [
+      ['\n', [], 'Đã thôi. Không thay đổi gì.'],
+      ['99\nPHUC HOI\n', [], 'Không có số này trong danh sách. Không thay đổi gì.'],
+      ['1\nphuc hoi\n', [], 'Không gõ đúng PHUC HOI. Không thay đổi gì.'],
+      ['', [ten], 'Không gõ đúng PHUC HOI. Không thay đổi gì.'],
+      ['PHUC HOI\n', ['../x'], CAU_TEN_SAI],
+      ['PHUC HOI\n', ['nq04-20200101-010000.db'], CAU_KHONG_CO],
+    ] as [string, string[], string][]) {
+      const r = lenh(vao, thamSo);
+      expect(r.ra + r.loi, cau).toContain(cau);
+      expect(r.ma, cau).toBe(1);
+      expect(dsThuMuc(), cau).toEqual(truoc);
+      expect(bam(readFileSync(tepCsdl)), cau).toBe(bamTruoc);
+    }
+    // Bảng so sánh vẫn in đủ số của dữ liệu hiện có (đọc được), không in "không đọc được".
+    const r = lenh('1\nkhong\n');
+    expect(r.ra).toMatch(/Đơn vị +\d+ +\d+/);
+    expect(r.ra).not.toContain('không đọc được');
+    expect(dsThuMuc()).toEqual(truoc);
+  }, 240_000);
+
+  it('(a) bản sao trong bộ nhớ: đúng số liệu của tệp, không giữ khóa trên tệp, không ghi gì ra đĩa, tệp trên đĩa không bị đổi chế độ', async () => {
+    const thu = path.join(thuMucMoi('csdl-98a'), 'nq04.db');
+    copyFileSync(tepCsdl, thu);
+    const bamTruoc = bam(readFileSync(thu));
+    // Tệp trên đĩa đang ở chế độ WAL (byte 18, 19 bằng 2); bản trong bộ nhớ đổi hai byte này trên BẢN SAO.
+    expect([...readFileSync(thu).subarray(18, 20)]).toEqual([2, 2]);
+    const trongBoNho = await moDocKhongDeLai(thu);
+    try {
+      expect(trongBoNho.memory).toBe(true);
+      expect(trongBoNho.readonly).toBe(true);
+      const soDonVi = trongBoNho.prepare('SELECT count(*) FROM don_vi').pluck().get();
+      expect(soDonVi).toBeGreaterThan(0);
+      expect(trongBoNho.prepare('SELECT count(*) FROM so_lieu WHERE "giaTri" = 4321').pluck().get()).toBe(1);
+      expect(readdirSync(path.dirname(thu))).toEqual(['nq04.db']);
+      // Không ghi được qua bản này.
+      expect(() => trongBoNho.prepare('UPDATE don_vi SET ten = ten').run()).toThrow();
+      // Một kết nối khác lấy được khóa ghi độc quyền ngay (không chờ), ghi được, trong lúc bản trong bộ nhớ còn mở.
+      const khac = new Database(thu, { timeout: 0 });
+      try {
+        khac.pragma('journal_mode = DELETE');
+        khac.exec('BEGIN EXCLUSIVE');
+        khac.prepare('UPDATE don_vi SET ten = ? WHERE id = (SELECT min(id) FROM don_vi)').run('Xã Mẫu Đổi Sau Khi Đọc');
+        khac.exec('COMMIT');
+      } finally {
+        khac.close();
+      }
+      // Bản trong bộ nhớ là ảnh chụp lúc đọc: không thấy thay đổi vừa ghi, và vẫn đọc được.
+      expect(trongBoNho.prepare("SELECT count(*) FROM don_vi WHERE ten = 'Xã Mẫu Đổi Sau Khi Đọc'").pluck().get()).toBe(0);
+      expect(trongBoNho.prepare('SELECT count(*) FROM don_vi').pluck().get()).toBe(soDonVi);
+    } finally {
+      trongBoNho.close();
+    }
+    expect(trongBoNho.open).toBe(false);
+    expect(readdirSync(path.dirname(thu))).toEqual(['nq04.db']);
+    // Tệp gốc (chưa bị kết nối khác ghi) không bị đụng: đọc lại lần nữa trên một bản chép mới, mã kiểm không đổi.
+    const thu2 = path.join(thuMucMoi('csdl-98a2'), 'nq04.db');
+    copyFileSync(tepCsdl, thu2);
+    for (let i = 0; i < 20; i++) (await moDocKhongDeLai(thu2)).close();
+    expect(bam(readFileSync(thu2))).toBe(bamTruoc);
+    expect(readdirSync(path.dirname(thu2))).toEqual(['nq04.db']);
+  });
+
+  it('(b) CSDL còn tệp -wal có dữ liệu: bảng so sánh đếm cả dòng mới nhất chỉ nằm trong -wal; kiểm bản và lệnh thôi không đụng tệp -wal; phục hồi thật đổi tên cả nhóm, đổi tên lại thì không mất dòng nào', async () => {
+    // Dựng đúng tình trạng thư mục dữ liệu khi máy chủ bị tắt đột ngột: chép tệp chính và tệp -wal khi kết nối ghi còn mở.
+    const nguon = path.join(thuMucMoi('csdl-98b0'), 'nq04.db');
+    copyFileSync(tepCsdl, nguon);
+    const d = new Database(nguon);
+    d.pragma('journal_mode = WAL');
+    d.pragma('wal_autocheckpoint = 0');
+    const soTepChinh = d.prepare('SELECT count(*) FROM tep').pluck().get() as number;
+    const soTepMoi = themDongTep(d, 'f'.repeat(32));
+    expect(soTepMoi).toBe(soTepChinh + 1);
+    const y = path.join(thuMucMoi('csdl-98b'), 'nq04.db');
+    copyFileSync(nguon, y);
+    copyFileSync(`${nguon}-wal`, `${y}-wal`);
+    d.close();
+    expect(statSync(`${y}-wal`).size).toBeGreaterThan(0);
+    // Tệp chính đứng một mình chưa có dòng mới.
+    const mot = path.join(thuMucMoi('csdl-98b1'), 'mot.db');
+    copyFileSync(y, mot);
+    const dMot = new Database(mot, { readonly: true });
+    expect(dMot.prepare('SELECT count(*) FROM tep').pluck().get()).toBe(soTepChinh);
+    dMot.close();
+
+    const truoc = { chinh: bam(readFileSync(y)), wal: bam(readFileSync(`${y}-wal`)) };
+    const tt = await dichVu(y).kiemTra(ten);
+    expect(tt.hienCo).toMatchObject({ co: true, docDuoc: true, soTep: soTepMoi });
+    expect({ chinh: bam(readFileSync(y)), wal: bam(readFileSync(`${y}-wal`)) }).toEqual(truoc);
+    // Lệnh thật: in đúng số tệp mới nhất ở cột dữ liệu hiện có, rồi thôi; tệp chính và tệp -wal vẫn nguyên từng byte.
+    const r = lenh('1\nkhong\n', [], y);
+    expect(r.ra).toMatch(new RegExp(`Tệp PDF +\\d+ +${soTepMoi}\\b`));
+    expect(r.ra + r.loi).toContain('Không gõ đúng PHUC HOI. Không thay đổi gì.');
+    expect({ chinh: bam(readFileSync(y)), wal: bam(readFileSync(`${y}-wal`)) }).toEqual(truoc);
+
+    // Phục hồi thật: cả nhóm tệp được đổi tên cùng một đuôi; không tệp nào của nhóm cũ còn mang tên cũ.
+    const kq = lenh('PHUC HOI\n', [ten], y);
+    expect(kq.ma, kq.ra + kq.loi).toBe(0);
+    const sau = readdirSync(path.dirname(y)).sort();
+    const duoi = /\.truoc-phuc-hoi-\d{8}-\d{6}$/.exec(sau.find((t) => /^nq04\.db\.truoc-phuc-hoi-/.test(t))!)![0];
+    expect(sau).toEqual(expect.arrayContaining([`nq04.db${duoi}`, `nq04.db-wal${duoi}`]));
+    expect(kq.ra).toContain(`nq04.db  thành  nq04.db${duoi}`);
+    expect(kq.ra).toContain(`nq04.db-wal  thành  nq04.db-wal${duoi}`);
+    expect({ chinh: bam(readFileSync(`${y}${duoi}`)), wal: bam(readFileSync(`${y}-wal${duoi}`)) }).toEqual(truoc);
+    // CSDL mới là bản sao lưu: không có dòng tệp thêm sau đó.
+    const dMoi = new Database(y, { readonly: true });
+    expect(dMoi.prepare(`SELECT count(*) FROM tep WHERE "maLuu" = '${'f'.repeat(32)}'`).pluck().get()).toBe(0);
+    dMoi.close();
+    // Đổi tên cả nhóm về như cũ (ở một thư mục khác): đủ dòng, kể cả dòng chỉ nằm trong -wal.
+    const lai = path.join(thuMucMoi('csdl-98b2'), 'nq04.db');
+    copyFileSync(`${y}${duoi}`, lai);
+    copyFileSync(`${y}-wal${duoi}`, `${lai}-wal`);
+    const dLai = new Database(lai, { readonly: true });
+    expect(dLai.prepare('SELECT count(*) FROM tep').pluck().get()).toBe(soTepMoi);
+    expect(dLai.prepare(`SELECT count(*) FROM tep WHERE "maLuu" = '${'f'.repeat(32)}'`).pluck().get()).toBe(1);
+    dLai.close();
+  }, 240_000);
+
+  it('(c) CSDL đang có bị hỏng (rác, tệp văn bản, cắt cụt, rỗng): vẫn báo "không đọc được", không ném lỗi lạ, không in đường dẫn; phục hồi vẫn làm được và giữ nguyên tệp hỏng dưới tên mới', async () => {
+    const goc0 = readFileSync(tepCsdl);
+    const racGiua = Buffer.from(goc0);
+    racGiua.fill(0x5a, 0, 4096 * 6);
+    const cacDang: [string, Buffer][] = [
+      ['rác', Buffer.alloc(8192, 0x7f)],
+      ['văn bản', Buffer.from('đây không phải cơ sở dữ liệu\n'.repeat(300))],
+      ['cắt cụt', goc0.subarray(0, 5000)],
+      ['rỗng', Buffer.alloc(0)],
+      ['đầu tệp bị ghi đè', racGiua],
+    ];
+    for (const [nhan, noiDung] of cacDang) {
+      const hong = path.join(thuMucMoi('csdl-98c'), 'nq04.db');
+      writeFileSync(hong, noiDung);
+      const tt = await dichVu(hong).kiemTra(ten);
+      // Tệp rỗng là một CSDL SQLite hợp lệ chưa có bảng nào: đọc được, các số đếm để trống.
+      if (nhan === 'rỗng') expect(tt.hienCo, nhan).toMatchObject({ co: true, soDonVi: null, soTaiKhoan: null });
+      else expect(tt.hienCo, nhan).toMatchObject({ co: true, docDuoc: false, soDonVi: null, soTaiKhoan: null, soBaoCao: null, soTep: null });
+      expect(readdirSync(path.dirname(hong)), nhan).toEqual(['nq04.db']);
+      expect(bam(readFileSync(hong)), nhan).toBe(bam(noiDung));
+      const r = lenh('1\nkhong\n', [], hong);
+      if (nhan !== 'rỗng') expect(r.ra, nhan).toContain('không đọc được');
+      expect(r.ra + r.loi, nhan).toContain('Không gõ đúng PHUC HOI. Không thay đổi gì.');
+      sachSe(r, goc, khoTep, path.dirname(hong));
+      expect(readdirSync(path.dirname(hong)), nhan).toEqual(['nq04.db']);
+    }
+    // Phục hồi thật trên CSDL hỏng: được; tệp hỏng còn nguyên dưới tên mới.
+    const hong = path.join(thuMucMoi('csdl-98c9'), 'nq04.db');
+    writeFileSync(hong, cacDang[0]![1]);
+    const kq = lenh('PHUC HOI\n', [ten], hong);
+    expect(kq.ma, kq.ra + kq.loi).toBe(0);
+    const sau = readdirSync(path.dirname(hong)).sort();
+    const cu = sau.find((t) => /^nq04\.db\.truoc-phuc-hoi-\d{8}-\d{6}$/.test(t))!;
+    expect(sau).toEqual(['nq04.db', cu].sort());
+    expect(bam(readFileSync(path.join(path.dirname(hong), cu)))).toBe(bam(cacDang[0]![1]));
+    const dMoi = new Database(hong, { readonly: true });
+    expect(dMoi.prepare('SELECT count(*) FROM don_vi').pluck().get()).toBeGreaterThan(0);
+    dMoi.close();
+  }, 240_000);
 });

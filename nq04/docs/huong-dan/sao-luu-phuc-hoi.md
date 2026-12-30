@@ -45,7 +45,7 @@ Bấm "Sao lưu ngay" để chụp một bản mới. Trong lúc chạy, trang h
 - Khi chưa tạo được: "Chưa tạo được bản mới. Thử lại sau ít phút."
 - Khi lượt trước lỗi: "Lượt sao lưu lúc ... không thành công." kèm lý do.
 
-Nếu bấm "Sao lưu ngay" quá nhiều lần trong một giờ, hệ thống từ chối với dòng "Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau." Chờ một lúc rồi bấm lại.
+Mỗi giờ chỉ cho tối đa 6 lượt sao lưu. Nếu bấm "Sao lưu ngay" quá 6 lần trong một giờ, hệ thống từ chối với dòng "Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại." Chờ một lúc rồi bấm lại.
 
 Trang Sao lưu không tải, không xóa và không phục hồi bản sao lưu. Việc phục hồi chỉ làm trên máy chủ, theo mục "Phục hồi từng bước" bên dưới.
 

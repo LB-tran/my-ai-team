@@ -352,14 +352,22 @@ describe('Không ghi được: báo rõ, không lộ đường dẫn, không đ�
     expect([...chupThuMuc(khoTep).keys()]).toEqual(truoc);
   });
 
-  // D8-01 (Thấp, AUDIT.md đợt 6 phần 1): thư mục sao lưu là một thư mục CHƯA CÓ nằm sau một liên kết trỏ vào kho tệp.
-  // Dịch vụ từ chối đúng câu, nhưng trước đó đã tạo ba thư mục rỗng csdl, tep, tam trong kho tệp. Cấu hình kiểu này bị
-  // module cấu hình chặn ngay lúc khởi động (test "Quy tắc đặt THU_MUC_SAO_LUU"), nên chỉ tới được khi gọi thẳng dịch vụ.
-  it.fails('D8-01: thư mục sao lưu chưa có, nằm sau liên kết trỏ vào kho tệp: bị từ chối VÀ kho tệp không thêm thư mục nào', async () => {
+  // D8-01 (Thấp, AUDIT.md đợt 6 phần 1, ĐÃ SỬA ở phần 2): thư mục sao lưu là một thư mục CHƯA CÓ nằm sau một liên kết
+  // trỏ vào kho tệp. Trước khi sửa, dịch vụ từ chối đúng câu nhưng đã kịp tạo ba thư mục rỗng csdl, tep, tam trong kho
+  // tệp. Nay dịch vụ lần lên thư mục cha gần nhất đang có, quy đổi liên kết rồi mới xét, nên không tạo gì. Giữ làm
+  // phép canh thường; thêm các dạng sâu hơn và liên kết nối tiếp.
+  it('D8-01: thư mục sao lưu chưa có, nằm sau liên kết trỏ vào kho tệp: bị từ chối VÀ kho tệp không thêm thư mục nào', async () => {
     const truoc = [...chupThuMuc(khoTep).keys()];
     const quaLienKet = path.join(thuMucMoi('lk2'), 'toi-kho');
     symlinkSync(khoTep, quaLienKet, 'dir');
     expect(await loiCua(dichVu(path.join(quaLienKet, 'x')).chup({ lyDo: 'lenh' }))).toEqual(['INVALID_STATE', CAU_CHUNG]);
+    expect([...chupThuMuc(khoTep).keys()]).toEqual(truoc);
+    // Sâu nhiều tầng chưa có, và liên kết trỏ tới một liên kết khác.
+    const noiTiep = path.join(thuMucMoi('lk3'), 'toi-lien-ket');
+    symlinkSync(quaLienKet, noiTiep, 'dir');
+    for (const n of [path.join(quaLienKet, 'a', 'b', 'c'), path.join(noiTiep, 'x'), path.join(noiTiep, 'a', 'b')]) {
+      expect(await loiCua(dichVu(n).chup({ lyDo: 'lenh' })), n).toEqual(['INVALID_STATE', CAU_CHUNG]);
+    }
     expect([...chupThuMuc(khoTep).keys()]).toEqual(truoc);
   });
 
@@ -554,6 +562,36 @@ describe('Quy tắc đặt THU_MUC_SAO_LUU (đọc cấu hình trong tiến trì
     expect(JSON.parse(tat.ra).gio).toBeNull();
     for (const sai of ['24', '-1', '1.5', 'abc']) expect(nap(undefined, { SAO_LUU_TU_DONG_GIO: sai }).ma, sai).not.toBe(0);
     for (const sai of ['0', '366', 'x']) expect(nap(undefined, { SAO_LUU_GIU_SO_BAN: sai }).ma, sai).not.toBe(0);
+  });
+
+  // INFO-109 (AUDIT.md đợt 6 phần 1, ĐÃ SỬA ở phần 2): danh sách cấm thêm docs, mocks, scripts, tests. Mười thư mục của
+  // gói cài, kể cả đường dẫn con chưa có, viết hoa thường khác nhau, dấu gạch cuối, và liên kết ở ngoài trỏ vào.
+  it('INFO-109: mười thư mục của gói cài (app, dist, docs, mocks, node_modules, prisma, public, scripts, src, tests) đều bị từ chối, kể cả nằm sâu bên trong và qua liên kết', () => {
+    const MUOI = ['app', 'dist', 'docs', 'mocks', 'node_modules', 'prisma', 'public', 'scripts', 'src', 'tests'];
+    const ngoai = thuMucMoi('lk-muoi');
+    for (const t of MUOI) {
+      const cacDang = [t, `./${t}`, `${t}/`, `./${t}/sao-luu`, `${t}/a/b/c`, path.join(GOC, t), path.join(GOC, t, 'chua-co')];
+      if (existsSync(path.join(GOC, t))) {
+        const lk = path.join(ngoai, `toi-${t}`);
+        symlinkSync(path.join(GOC, t), lk, 'dir');
+        cacDang.push(lk, path.join(lk, 'chua-co'));
+      }
+      for (const cam of cacDang) {
+        const r = nap(cam);
+        expect(r.ma, cam).not.toBe(0);
+        expect(r.loi, cam).toContain('không được là thư mục cài đặt nq04');
+        expect(r.loi, cam).toContain('app, dist, docs, mocks, node_modules, prisma, public, scripts, src, tests');
+        // Câu báo không in lại giá trị đã đặt (có thể là đường dẫn nội bộ của máy).
+        expect(r.loi.includes(path.join(GOC, t)), cam).toBe(false);
+        expect(r.ra, cam).toBe('');
+      }
+    }
+    // Tên gần giống nhưng không phải thư mục của gói cài thì được: sao-luu (mặc định), sao-luu-2, du-lieu/sao-luu, srcx.
+    for (const duoc of ['./sao-luu', 'sao-luu-2', './du-lieu/sao-luu', 'srcx', 'tests-sao-luu']) {
+      const r = nap(duoc, { THU_MUC_TEP: path.join(GOC, 'du-lieu', 'tep') });
+      expect(r.ma, `${duoc}: ${r.loi}`).toBe(0);
+      expect(JSON.parse(r.ra).saoLuu, duoc).toBe(path.join(GOC, duoc));
+    }
   });
 
   it('chính thư mục cài đặt, và mọi nơi trong app, dist, node_modules, prisma, public, src: bị từ chối, câu báo không in giá trị đã đặt', () => {

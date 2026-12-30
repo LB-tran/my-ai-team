@@ -627,11 +627,13 @@ describe('Phát hiện còn mở của phần 2: bảng bị vỡ bố cục khi
 // (AUDIT.md mục 6.2). Sửa xong thì người kiểm làm lại đúng các bước rồi bỏ `.fails`.
 describe('Phát hiện còn mở của phần 2: tài liệu không khớp máy thật', () => {
   const mucGiua = (van: string, dau: RegExp, cuoi: RegExp): string => {
+    // Tìm điểm kết thúc từ dòng SAU dòng tiêu đề (tiêu đề "### ..." chứa "## " nên không được dò ngay trong nó).
     const d = van.search(dau);
     if (d < 0) return '';
-    const sau = van.slice(d + 1);
-    const c = sau.search(cuoi);
-    return van.slice(d, c < 0 ? undefined : d + 1 + c);
+    const hetDong = van.indexOf('\n', d);
+    if (hetDong < 0) return van.slice(d);
+    const c = van.slice(hetDong + 1).search(cuoi);
+    return van.slice(d, c < 0 ? undefined : hetDong + 1 + c);
   };
 
   it.fails('D8-05: mục "Quay về bản đợt 5" không bảo chép đè chương trình đợt 5 lên thư mục đang có bản đợt 6', () => {
@@ -653,5 +655,24 @@ describe('Phát hiện còn mở của phần 2: tài liệu không khớp máy 
     const buoc4 = bai9.split('\n').find((d) => /^\|\s*4\s*\|/.test(d)) ?? '';
     expect(buoc4).toMatch(/Trước khi cập nhật phần mềm/);
     expect(/Tự động hằng ngày/.test(buoc4)).toBe(false);
+  });
+});
+
+// D8-07 (Thấp, AUDIT.md đợt 6 phần 2): ba nhóm chỗ sai của năm bản hướng dẫn so với trang thật.
+describe('Phát hiện còn mở của phần 2: bản hướng dẫn trong hệ thống không khớp trang thật', () => {
+  it.fails('D8-07: câu báo khi sao lưu quá số lượt, mục "Danh mục nhiệm vụ" của Quản trị, và con số của danh mục không viết cứng', () => {
+    // 1. Câu trang Sao lưu hiện khi bấm quá số lượt là câu của bộ hạn mức sao lưu, không phải câu chung.
+    const saoLuu = docBan('sao-luu-phuc-hoi');
+    expect(saoLuu).not.toContain('"Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau."');
+    expect(saoLuu).toContain('Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại.');
+    expect(doc('src/api/middleware/rate-limit.ts')).toContain('Đã sao lưu quá 6 lượt trong một giờ. Chờ rồi thử lại.');
+    // 2. Với Quản trị, mục "Danh mục nhiệm vụ" mở trang chỉ xem /nhiem-vu, không phải trang quản lý /quan-tri/nhiem-vu.
+    expect(docBan('quan-tri')).not.toMatch(/"Danh mục nhiệm vụ" cũng mở trang này/);
+    // 3. Số ô số chung, số việc chung, mã ô cuối, tên kỳ của dữ liệu mẫu: Quản trị đổi được nên hướng dẫn không ghi cứng.
+    const cung = /\b12 số\b|S01 đến S12|\b10 việc chung\b|"Quý II\/2027", "Quý I\/2027" và "Cả năm 2027"/;
+    for (const ban of ['don-vi', 'phong-2', 'lanh-dao'] as const) {
+      const dong = docBan(ban).split('\n').filter((d) => cung.test(d) && !/ví dụ|lúc mới cài/i.test(d));
+      expect(dong, ban).toEqual([]);
+    }
   });
 });

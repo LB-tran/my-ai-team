@@ -2,6 +2,8 @@
 
 Tài liệu này dành cho cán bộ Phòng 2 của Ban Nội chính Tỉnh ủy. Phòng 2 xem việc, báo cáo và số liệu do các đơn vị gửi lên, rồi xác nhận, trả lại hoặc hủy xác nhận. Phòng 2 không sửa trực tiếp số liệu của đơn vị. Các chữ trong ngoặc kép là chữ hiện trên màn hình.
 
+Quản trị có thể thêm ô số liệu và thêm việc. Vì vậy số ô, số việc và số đơn vị trên trang có thể nhiều hơn lúc mới cài, và tên kỳ cũng có thể khác.
+
 ## Trang Tổng quan
 
 Đây là trang đầu tiên khi đăng nhập. Ở đầu trang có ô "Kỳ", chọn quý cần xem. Kỳ đã khóa chỉ xem được, không sửa được.
@@ -27,7 +29,7 @@ Việc quá hạn chỉ tính những việc đơn vị đã khai. Đơn vị ch
 
 ## Việc chung và việc giao riêng
 
-Khối "Việc chung" có 10 việc chung cho tất cả đơn vị. Mỗi việc có số đếm theo tình trạng: "Hoàn thành", "Đang làm, còn hạn", "Quá hạn", "Chưa có số liệu", "Thiếu bản kế hoạch", "Chờ xác nhận", "Không phát sinh".
+Khối "Việc chung" liệt kê các việc chung cho tất cả đơn vị. Số việc đổi theo danh mục. Mỗi việc có số đếm theo tình trạng: "Hoàn thành", "Đang làm, còn hạn", "Quá hạn", "Chưa có số liệu", "Thiếu bản kế hoạch", "Chờ xác nhận", "Không phát sinh".
 
 Các việc mỗi quý (không có thời hạn cố định) chỉ có hai số: "Đã báo cáo" và "Chưa báo cáo hoặc báo cáo chưa được xác nhận".
 
@@ -83,12 +85,12 @@ Trang "Bảng từng đơn vị" có bộ lọc "Có số cao bất thường" �
 
 Trang "Số liệu" có ba phần: "Biểu đồ", "Bảng từng đơn vị" và "Khó khăn, đề xuất". Ô "Kỳ" ở đầu trang chọn quý cần xem.
 
-Mỗi chỉ tiêu, từ S01 đến S12, có một tên và đơn vị tính. Ở đầu chỉ tiêu có các con số theo từng quý, và một câu so với quý trước.
+Mỗi chỉ tiêu, theo mã ô (S01, S02, và các ô sau), có một tên và đơn vị tính. Ở đầu chỉ tiêu có các con số theo từng quý, và một câu so với quý trước.
 
 Đọc các con số như sau.
 
 - Chỉ tính báo cáo đã xác nhận. Dòng ghi "Số liệu tổng hợp đang tính trên ... đơn vị đã xác nhận" là số đơn vị làm cơ sở cho con số.
-- Dòng "Chỉ tính các đơn vị phải nhập 12 số chung" có nghĩa là một số đơn vị không phải nhập các số này, nên không có trong mẫu số.
+- Dòng "Chỉ tính các đơn vị phải nhập … số chung" có nghĩa là một số đơn vị không phải nhập các số này, nên không có trong mẫu số. Con số trên dòng đó đổi theo danh mục; lúc mới cài là 12.
 - "Chưa có số liệu" không có nghĩa là bằng 0. Nghĩa là chưa có đơn vị nào được xác nhận có số cho ô đó.
 - "Chưa so sánh được" xuất hiện khi hai quý có số đơn vị khác nhau. Lúc đó không so sánh hai quý để đọc tăng giảm.
 
@@ -102,7 +104,7 @@ Các bộ lọc gồm: "Loại đơn vị", "Có số cao bất thường", "Cò
 
 Dòng "Cộng" ở dưới cùng luôn tính trên toàn bộ loại đang chọn, không đổi theo ô tìm hay bộ lọc.
 
-Nút "Ý nghĩa các cột" mở giải thích tên đầy đủ của từng cột S01 đến S12.
+Nút "Ý nghĩa các cột" mở giải thích tên đầy đủ của từng cột số, theo mã ô.
 
 ## Khó khăn, đề xuất
 
@@ -143,7 +145,7 @@ Mỗi mục có phần "Lịch sử" ghi ai đã thêm hoặc sửa mục đó.
 
 ## Xuất Excel và Word
 
-Ở trang Tổng quan, khối "Xuất báo cáo" có ba kỳ để chọn: "Quý II/2027", "Quý I/2027" và "Cả năm 2027". Có các tệp sau.
+Ở trang Tổng quan, khối "Xuất báo cáo" có các kỳ đang có để chọn, và mục cả năm. Có các tệp sau.
 
 - "Bảng số liệu từng đơn vị (Excel)".
 - "Danh mục nhiệm vụ (Excel)".

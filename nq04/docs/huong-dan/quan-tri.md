@@ -70,7 +70,7 @@ Lưu ý khi mở kỳ. Nếu còn một quý trước chưa mở, máy hiện c�
 
 ## Nhiệm vụ
 
-Trang "Nhiệm vụ" (mục "Danh mục nhiệm vụ" cũng mở trang này) chia danh mục thành 14 nhóm. Trang có câu: "Bấm vào một nhóm để xem việc, thêm việc, sửa hoặc ẩn việc của nhóm đó." Các nhóm đóng sẵn. Bấm vào tên nhóm để mở danh sách việc của nhóm đó. Chỉ khi nhóm đã mở mới thấy nút "Thêm việc vào nhóm ...".
+Trang "Nhiệm vụ", trong mục "Quản trị", chia danh mục thành 14 nhóm. Mục "Danh mục nhiệm vụ" trên thanh mục là trang chỉ xem, không có nút thêm, sửa hay ẩn việc. Muốn thêm hay sửa việc thì vào "Quản trị", mục "Nhiệm vụ". Trang có câu: "Bấm vào một nhóm để xem việc, thêm việc, sửa hoặc ẩn việc của nhóm đó." Các nhóm đóng sẵn. Bấm vào tên nhóm để mở danh sách việc của nhóm đó. Chỉ khi nhóm đã mở mới thấy nút "Thêm việc vào nhóm ...".
 
 Mỗi việc có mã, nội dung, thời hạn, và hai số đếm: số đơn vị có việc này, và số đơn vị đã khai.
 
@@ -90,7 +90,7 @@ Mỗi việc có mã, nội dung, thời hạn, và hai số đếm: số đơn 
 - "Cần nộp" (đến 300 ký tự).
 - Hai hộp "Phải có bản PDF" và "Chỉ đánh dấu gửi theo đường văn bản mật". Không đánh dấu cả hai cùng lúc.
 
-Bấm "Xem trước ảnh hưởng". Máy nêu việc sẽ hiện ở bao nhiêu đơn vị. Nếu thời hạn đã qua, máy nêu số đơn vị sẽ thấy việc quá hạn ngay, và phải gõ lại mã xác nhận.
+Bấm "Xem trước ảnh hưởng". Máy nêu việc sẽ hiện ở bao nhiêu đơn vị. Nếu thời hạn đã qua, máy nêu số đơn vị sẽ thấy việc quá hạn ngay, và phải gõ lại mã việc để xác nhận.
 
 Bấm "Lưu".
 
@@ -98,7 +98,7 @@ Việc mới tự có ở mọi đơn vị thuộc nhóm, không cần làm gì 
 
 ### Sửa việc
 
-Bấm "Sửa" trên dòng việc. Nội dung, tên rút gọn và "Cần nộp" sửa tự do. Khi đã có đơn vị khai việc này, sửa thời hạn, chu kỳ hoặc hai hộp thì trang nêu số đơn vị bị ảnh hưởng và phải gõ lại mã xác nhận. Dữ liệu đơn vị đã khai không bị sửa theo.
+Bấm "Sửa" trên dòng việc. Nội dung, tên rút gọn và "Cần nộp" sửa tự do. Khi đã có đơn vị khai việc này, sửa thời hạn, chu kỳ hoặc hai hộp thì trang nêu số đơn vị bị ảnh hưởng và phải gõ lại mã việc để xác nhận. Dữ liệu đơn vị đã khai không bị sửa theo.
 
 Không đổi được mã của việc và không chuyển việc sang nhóm khác.
 
@@ -183,7 +183,7 @@ Mở "Hồ sơ đơn vị", bấm tên đơn vị, rồi bấm "Sửa đơn vị
 - "Mục việc riêng": chỉ với cơ quan có việc riêng. Phải chọn ít nhất một mục.
 - "Biểu số riêng": "Không có" hoặc một biểu riêng.
 
-Bấm "Xem trước ảnh hưởng" để xem số việc sẽ thêm và số việc sẽ bớt. Rồi bấm "Lưu". Khi việc đổi làm ảnh hưởng nhiều, máy yêu cầu gõ lại mã xác nhận.
+Bấm "Xem trước ảnh hưởng" để xem số việc sẽ thêm và số việc sẽ bớt. Rồi bấm "Lưu". Khi có việc đơn vị đã khai bị ảnh hưởng, hoặc khi đổi loại đơn vị mà báo cáo đã xác nhận, máy yêu cầu gõ lại tên đơn vị để xác nhận.
 
 Đổi loại đơn vị: số của đơn vị ở mọi kỳ sẽ chuyển sang loại mới trong bảng tổng hợp. Tổng toàn tỉnh không đổi.
 
