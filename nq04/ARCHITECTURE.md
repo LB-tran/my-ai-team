@@ -2249,3 +2249,147 @@ Không có migration mới ở đợt 5 (bộ tính chỉ đọc). Nếu thật 
    - **Ký tự định dạng không nhìn thấy (INFO-89):** bước chuẩn hóa chữ ở cửa vào (`chuanHoaTen`, `chuanHoaDoanVan`, `boDau`) và bước làm sạch khi xuất Excel, Word bỏ mọi ký tự nhóm `\p{Cf}` (đảo chiều chữ, khoảng trắng không độ rộng...), bỏ trước khi ghép NFC.
    - **Số tiền âm nhỏ hơn 1 triệu đồng (INFO-88):** hiện "-0,5".
    - **Để lại:** INFO-85 (cờ cao bất thường khi mức giữa bằng 0 hoặc 1: hỏi người dùng); INFO-87 (giới hạn số lần gọi sáu đường dẫn tổng hợp: làm ở đợt gia cố khi mở ra Internet).
+
+## 21. ĐỢT 6: quản trị danh mục, ngưỡng cảnh báo, sao lưu và phục hồi, hướng dẫn sử dụng
+
+Căn cứ: đặc tả mục 3.1 (Quản trị: "sửa danh mục nhiệm vụ, biểu số liệu, kỳ báo cáo"; không sửa số liệu đơn vị), mục 9 ("Ngưỡng cảnh báo do quản trị sửa được"), mục 12 (nhật ký ghi "sửa danh mục"; "Có lệnh sao lưu và phục hồi, kèm hướng dẫn tiếng Việt"), mục 13 ("nằm trong cơ sở dữ liệu để sửa từ giao diện"; "ẩn, không xóa"; "Đổi tên không làm mất số liệu các kỳ trước. Ô mới chỉ tính từ kỳ được thêm."; "Sao lưu trước mỗi lần cập nhật"), mục 15.
+
+**Đạt khi:** thêm một ô số liệu và một nhiệm vụ mà không phải sửa mã; phục hồi được từ bản sao lưu.
+
+Nền đã có từ các đợt trước (không làm lại): `NhiemVu.anTuLuc`, `ChiTieu.anTuLuc`, `ChiTieu.tuKyId`, bảng `CauHinh` với sáu khóa `nguong.*` và `docNguong()`; `oCuaDonVi(ds, donVi, denNgay)` đã lọc ô theo kỳ bắt đầu; mọi trang nhập, tổng hợp, tệp xuất đọc danh mục từ CSDL (rà ngày 30/12/2026 trên mã của đợt 5: mã ô viết cứng chỉ còn ở công thức và quy tắc: S03, S04, S05, S07, S08, S09, S10, S11). Chưa có: `NhiemVu.tuKyId`; cột `phienBan` ở `NhiemVu`, `ChiTieu`, `DonVi`; mọi thứ ở 21.3 đến 21.8.
+
+### 21.1. Quyền
+
+Thêm hai quyền hạn, chỉ `QUAN_TRI` có: `danh_muc.sua` (nhiệm vụ, biểu số liệu, ngưỡng, sửa đơn vị) và `sao_luu.thuc_hien` (xem tình trạng sao lưu, bấm "Sao lưu ngay"). Quản trị vẫn **không** có `du_lieu.xem_tat_ca`: các trang quản trị danh mục chỉ hiện số đếm "bao nhiêu đơn vị đã khai", không hiện số liệu, minh chứng, tệp của đơn vị.
+
+Tài khoản mẫu: nếu về sau có tài khoản quản trị mẫu thì các lệnh của đợt 6 cũng theo câu 'Tài khoản mẫu không thao tác trên dữ liệu thật.' (hiện không có tài khoản quản trị mẫu).
+
+### 21.2. Quy tắc chung "áp dụng cho kỳ nào"
+
+Một ô số liệu, một việc lặp lại (mỗi quý, mỗi năm) **áp dụng cho kỳ K** khi:
+
+- kỳ bắt đầu của nó (`tuKyId`) trống hoặc có ngày cuối không sau ngày cuối của K; **và**
+- nó chưa bị ẩn, hoặc ngày cuối của K trước ngày ẩn (`anTuLuc`, tính theo ngày Việt Nam).
+
+Nghĩa là: ẩn hôm nay thì các quý đã kết thúc vẫn giữ nguyên biểu và số đã nhập; từ quý đang diễn ra trở đi không còn. Hiện lại thì bỏ ngày ẩn; các quý nằm trong khoảng đã ẩn sẽ có ô đó ở tình trạng "chưa có số liệu". Một hàm thuần duy nhất `apDungChoKy()` ở `src/core/danh-muc.ts`; `oCuaDonVi()`, `viecThuongXuyen()`, bộ tính tổng hợp, ba tệp xuất đều gọi hàm này. `docChiTieu()` và `docDanhMuc()` thôi lọc `anTuLuc: null` ở truy vấn, chuyển sang lọc theo kỳ.
+
+Việc **có thời hạn** không gắn với kỳ: ẩn là ra khỏi danh sách phải làm và mọi số đếm từ lúc ẩn; dữ liệu đã khai còn nguyên.
+
+`NhiemVu` thêm cột `tuKyId` (migration `dot_6`, trống = từ đầu; 79 việc gốc để trống): việc lặp lại thêm sau chỉ tính từ kỳ được thêm, để báo cáo các quý trước không thành thiếu. Cùng migration: `NhiemVu`, `ChiTieu`, `DonVi` thêm cột `phienBan Int @default(0)` (khóa lạc quan cho các lệnh sửa ở 21.3, 21.4, 21.6). Migration chỉ thêm cột, không đổi, không xóa dữ liệu; viết trong một giao dịch như các đợt trước.
+
+### 21.3. Nhiệm vụ (`/quan-tri/nhiem-vu`)
+
+- **Thêm việc** vào một trong 14 nhóm có sẵn. Mã tự cấp: mã nhóm + số kế tiếp hai chữ số (ví dụ `CHUNG-11`), không dùng lại số của việc đã ẩn. Trường: nội dung (đến 1.000 ký tự), tên rút gọn (đến 60 ký tự; bắt buộc với việc chung vì trang Tổng quan dùng), thời hạn (ngày, có thể trống), chu kỳ (không lặp / mỗi quý / mỗi năm), cần nộp (đến 300 ký tự), hai cờ (phải có bản PDF; chỉ đánh dấu gửi theo đường văn bản mật). Cột "Thời hạn" hiển thị (`thoiHanGhi`) do máy ghép từ ngày và chu kỳ theo đúng cách viết của danh mục gốc ("30/9/2026, sau đó mỗi quý"; "Mỗi quý"), Quản trị không gõ tay. Phải có ít nhất thời hạn hoặc chu kỳ. Việc lặp lại: kỳ bắt đầu mặc định là kỳ quý đang mở mới nhất, không có thì kỳ chưa mở gần nhất; không chọn được kỳ đã khóa.
+- **Việc mới tự có ở mọi đơn vị thuộc nhóm** (danh sách việc của đơn vị tính từ danh mục, không phải từ bản ghi). Trước khi lưu, trang nêu rõ: "Việc này sẽ hiện ở N đơn vị." và nếu thời hạn đã qua: "Thời hạn đã qua: N đơn vị sẽ thấy việc này quá hạn ngay." (phải gõ lại mã xác nhận).
+- **Sửa:** nội dung, tên rút gọn, cần nộp: sửa tự do. Thời hạn, chu kỳ, hai cờ: khi đã có đơn vị khai việc này thì trang nêu số đơn vị bị ảnh hưởng và phải gõ xác nhận (tình trạng đúng hạn, quá hạn tính lại theo thời hạn mới; không sửa dữ liệu đơn vị đã khai). Không đổi mã, không chuyển nhóm.
+- **Ẩn / hiện lại** (không xóa): theo 21.2. Trang nêu số đơn vị đã khai trước khi ẩn.
+- Không thêm, không xóa, không sửa nhóm (nhóm gắn với mục IV của CTr 27 và cột "Mục việc riêng" của tệp danh sách).
+- **Việc không còn áp dụng (gộp INFO-35.1):** việc đã ẩn, hoặc việc nằm ngoài tập việc của đơn vị sau khi đơn vị đổi loại hay đổi nhóm việc riêng, mà đơn vị **đã khai**: không tính vào đâu, nhưng đơn vị và người của Ban vẫn mở xem được (chỉ đọc) ở khối thu gọn "Việc không còn áp dụng" cuối trang Việc của đơn vị và cuối hồ sơ đơn vị. Đường dẫn cũ tới việc đó trả trang chỉ đọc, không trả 404. Tệp minh chứng vẫn tải được theo đúng quyền cũ.
+
+### 21.4. Biểu số liệu (`/quan-tri/bieu-so-lieu`)
+
+- **Thêm ô:** mã theo mẫu `^[A-Z]{1,3}[0-9]{1,2}$`, không trùng (kể cả ô đã ẩn; trang gợi ý mã kế tiếp, ví dụ `S13`); tên (đến 200 ký tự); đơn vị tính (đến 30); kiểu đếm hoặc tiền; căn cứ (đến 300); ai báo (đến 100); thuộc biểu: số chung, hoặc số riêng của Công an, Viện Kiểm sát, Tòa án; **kỳ bắt đầu** (bắt buộc): mặc định là kỳ quý sớm nhất chưa có báo cáo nào đã gửi; không chọn được kỳ đã khóa. Chọn kỳ đã có báo cáo đã gửi hoặc đã xác nhận thì trang cảnh báo: "N đơn vị đã gửi báo cáo kỳ này. Ô mới ở các báo cáo đó là 'chưa có số liệu'; muốn có số thì Phòng 2 trả lại để đơn vị bổ sung." Ô mới xếp cuối biểu của nó.
+- **Sửa:** tên, đơn vị tính, căn cứ, ai báo: sửa tự do, số liệu các kỳ trước giữ nguyên (số liệu gắn theo `chiTieuId`). Mã, kiểu, thuộc biểu: chỉ sửa được khi ô chưa có số liệu nào.
+- **Ẩn / hiện lại:** theo 21.2. Tám ô hệ thống dùng trong công thức mục 5.3 và quy tắc mục 9 (S03, S04, S05, S07, S08, S09, S10, S11) không ẩn được, không đổi kiểu; trang ghi rõ lý do. Danh sách tám ô nằm ở một hằng số trong `src/core` (đã có rải rác, gom về một chỗ).
+- **Test nghiệm thu của đợt (mục 15):** qua API, thêm ô `S13` và việc `CHUNG-11`; không sửa tệp mã nào; kiểm chúng có ở: biểu nhập của đơn vị (kỳ áp dụng), kết quả kiểm tra khi gửi, bảng từng đơn vị, biểu đồ, hồ sơ đơn vị, Excel số liệu, Excel nhiệm vụ, bản Word; và **không** có ở kỳ trước kỳ bắt đầu.
+
+### 21.5. Ngưỡng cảnh báo (`/quan-tri/nguong-canh-bao`)
+
+Sáu ngưỡng ở 18.2, mỗi ngưỡng một ô số có giới hạn: gấp bao nhiêu lần mức giữa (2 đến 100, mặc định 10); chiếm bao nhiêu phần trăm tổng (10 đến 100, mặc định 50); ít nhất bao nhiêu đơn vị có số liệu (3 đến 50, mặc định 5); số từ bao nhiêu trở lên mới xét (1 đến 1.000, mặc định 10); tăng giảm gấp bao nhiêu lần so với quý trước (2 đến 100, mặc định 5); số từ bao nhiêu trở lên mới xét tăng giảm (1 đến 1.000, mặc định 10). Nút "Về mặc định". Cảnh báo tính lại theo ngưỡng mới mỗi lần mở trang (không lưu cứng), trang ghi rõ điều này. Nhật ký `cau_hinh.sua` kèm giá trị trước và sau.
+
+### 21.6. Sửa đơn vị (việc hẹn từ đợt 1, mục 6.5)
+
+Quản trị sửa được tên, loại đơn vị, mục việc riêng, biểu số riêng của một đơn vị (không xóa đơn vị). Vào từ nút "Sửa đơn vị" trên trang `/don-vi/:id` (chỉ Quản trị thấy), trang sửa ở `/quan-tri/don-vi/:id/sua`. Tên mới đi qua đúng bộ chuẩn hóa của lúc nhập (`chuanHoaTen`), `tenKhongDau` tính lại. Trước khi lưu, trang liệt kê: số việc sẽ thêm, số việc đã khai sẽ thành "không còn áp dụng" (21.3), biểu số riêng thay đổi. Phải gõ xác nhận khi có việc đã khai bị ảnh hưởng. Tên mới không trùng tên đơn vị khác (so không dấu, không phân biệt hoa thường, như lúc nhập). Nhật ký `don_vi.sua` kèm trước và sau. Không sửa đơn vị mẫu thành đơn vị thật và ngược lại.
+
+**INFO-75:** trang nhập danh sách hiện lời nhắc khi hệ thống còn dữ liệu mẫu: "Hệ thống đang có dữ liệu mẫu. Bản chính thì xóa dữ liệu mẫu trước khi nhập đơn vị thật." Không chặn (bài dùng thử đợt 1 cần nhập khi còn mẫu).
+
+### 21.7. Sao lưu và phục hồi
+
+- Thư mục `THU_MUC_SAO_LUU` (mặc định `./sao-luu`, hướng dẫn khuyên đặt ở ổ đĩa khác hoặc ổ ngoài), nằm ngoài thư mục phục vụ web:
+  - `csdl/nq04-<yyyymmdd-hhmmss>.db`: bản chụp CSDL **nhất quán khi máy chủ đang chạy** (dùng `VACUUM INTO` có tham số, hoặc API sao lưu của `better-sqlite3`; không chép thô tệp `.db`), kèm tệp `.json` ghi: giờ chụp, phiên bản phần mềm, danh sách migration đã chạy, kích thước, SHA-256, số đơn vị, số tài khoản, số báo cáo, số tệp.
+  - `tep/`: bản sao kho tệp PDF, **chỉ thêm** (tệp trong kho không đổi tên, không đổi nội dung, nên mỗi lần chỉ chép tệp chưa có), đối chiếu SHA-256 với bảng `Tep`; tệp thiếu hoặc sai băm thì ghi vào tệp `.json` và báo trên trang.
+- `npm run sao-luu` và `sao-luu.bat`. Tự chạy mỗi ngày vào giờ `SAO_LUU_TU_DONG_GIO` (mặc định 1 giờ sáng; để trống thì tắt), giữ `SAO_LUU_GIU_SO_BAN` bản CSDL gần nhất (mặc định 30; tệp PDF không xóa). Quản trị bấm "Sao lưu ngay" ở `/quan-tri/sao-luu` (mỗi lúc một lượt, tối đa 6 lượt mỗi giờ). Trang hiện danh sách bản sao lưu (giờ, cỡ, kết quả), và cảnh báo trên trang Quản trị khi quá 2 ngày chưa có bản nào. **Không tải, không xóa, không phục hồi bản sao lưu qua trang web.** Nhật ký `sao_luu.tao` (giờ, cỡ, kết quả; không nội dung).
+- `npm run phuc-hoi -- <tên bản>` và `phuc-hoi.bat` (không tham số thì liệt kê các bản và hỏi chọn theo số thứ tự): từ chối khi máy chủ còn chạy (máy chủ giữ một tệp khóa cạnh tệp CSDL trong lúc chạy, ghi mã tiến trình; lệnh phục hồi xét tệp khóa và thử gọi cổng đang cấu hình; tệp khóa của tiến trình đã chết thì không tính); kiểm SHA-256 của bản chụp và chạy `PRAGMA integrity_check` trên bản chụp; từ chối bản chụp của phiên bản mới hơn phần mềm đang cài (có migration mà phần mềm không biết); in bảng tóm tắt bản sắp phục hồi và dữ liệu hiện có (giờ chụp, số đơn vị, số tài khoản, số báo cáo, số tệp); phải gõ lại cụm từ xác nhận `PHUC HOI`; **không xóa gì:** tệp CSDL hiện có (và tệp `-wal`, `-shm` nếu có) được đổi tên thành `<tên>.truoc-phuc-hoi-<yyyymmdd-hhmmss>` ngay tại chỗ; kho tệp PDF chỉ được **thêm** các tệp còn thiếu từ bản sao lưu (tệp đang có mà sai băm so với bảng `Tep` của bản chụp thì đổi tên để sang bên rồi chép bản đúng vào; tệp tải lên sau lúc sao lưu nằm lại trong kho, không trang nào mở được vì CSDL không còn dòng trỏ tới); chép bản chụp vào chỗ tệp CSDL; chạy migration còn thiếu; xóa mọi phiên đăng nhập (mọi người đăng nhập lại); ghi nhật ký `sao_luu.phuc_hoi` vào CSDL vừa phục hồi; in kết quả kèm số tệp PDF thiếu (nếu có). Hỏng giữa chừng thì in rõ đã làm tới đâu và cách trả lại tệp cũ; không để hệ thống ở tình trạng nửa nọ nửa kia mà không báo.
+- Bản sao lưu chứa toàn bộ số liệu và mã băm mật khẩu: hướng dẫn nêu rõ phải cất nơi an toàn, không gửi qua thư điện tử, không để ở thư mục chia sẻ. Tệp `.env` không nằm trong bản sao lưu (hướng dẫn nhắc chép riêng).
+- `cai-dat.bat` (và lệnh cập nhật CSDL) **tự gọi sao lưu trước khi chạy migration** khi đã có CSDL (đặc tả mục 13).
+- **Test nghiệm thu:** tạo dữ liệu có tệp PDF → sao lưu → sửa, thêm, xóa tệp trong kho → phục hồi → mọi bảng (trừ phiên đăng nhập, nhật ký thêm một dòng) và mọi tệp mà CSDL trỏ tới giống hệt lúc sao lưu (so băm); tệp CSDL cũ còn nguyên dưới tên mới; phục hồi bản hỏng (sai băm) bị từ chối và dữ liệu hiện có còn nguyên; phục hồi khi máy chủ đang chạy bị từ chối.
+
+### 21.8. Hướng dẫn sử dụng
+
+- `docs/huong-dan/don-vi.md`, `phong-2.md`, `lanh-dao.md`, `quan-tri.md`, `sao-luu-phuc-hoi.md` (`ops-docs`): từng bước, câu ngắn, không thuật ngữ, viết theo trang thật của bản dựng, chỉ dùng tên mẫu. Viết bằng **tập con Markdown** định sẵn (tiêu đề, đoạn, danh sách có số và không số, chữ đậm, bảng đơn giản; không HTML, không ảnh).
+- Trang `/huong-dan` (mọi quyền, sau đăng nhập): hiện đúng bản của quyền đang đăng nhập (Quản trị thấy thêm bản sao lưu, phục hồi). Nội dung đóng gói tại chỗ lúc dựng (`?raw`), `frontend` viết bộ hiển thị nhỏ cho tập con trên: chỉ tạo phần tử chữ, không chèn HTML, không gọi ra ngoài, không thêm thư viện. Mục "Hướng dẫn" ở thanh mục chính của mọi quyền.
+- Không dùng ảnh chụp màn hình trong hướng dẫn ở bản này (đổi trang là phải chụp lại); ảnh giao kèm mỗi đợt vẫn có.
+
+### 21.9. Trang và API thêm
+
+| Đường dẫn | Trang | Quyền |
+|---|---|---|
+| `/quan-tri/nhiem-vu` | 21.3 | `danh_muc.sua` |
+| `/quan-tri/bieu-so-lieu` | 21.4 | `danh_muc.sua` |
+| `/quan-tri/nguong-canh-bao` | 21.5 | `danh_muc.sua` |
+| `/don-vi/:id` (phần Quản trị), `/quan-tri/don-vi/:id/sua` | nút "Sửa đơn vị" và trang sửa, 21.6 | `danh_muc.sua` |
+| `/quan-tri/sao-luu` | 21.7 | `sao_luu.thuc_hien` |
+| `/huong-dan` | 21.8 | đã đăng nhập |
+
+Thanh mục con của Quản trị thêm bốn mục (thành chín): Nhiệm vụ, Biểu số liệu, Ngưỡng cảnh báo, Sao lưu; xếp sau "Kỳ báo cáo". Thanh mục chính của cả bốn quyền thêm mục "Hướng dẫn" ở cuối. `ui-layout` đo lại cả hai thanh ở 1024px và 375px.
+
+API (mọi lệnh ghi: CSRF, zod chặt, khóa lạc quan `phienBan` → 409, nhật ký trong cùng giao dịch; ngưỡng không có `phienBan`: lệnh sửa gửi kèm sáu giá trị trang đã đọc, khác với CSDL thì 409):
+
+| Tuyến | Việc |
+|---|---|
+| `GET /api/quan-tri/nhiem-vu` | cả việc đã ẩn, kèm số đơn vị có việc, số đơn vị đã khai |
+| `POST /api/quan-tri/nhiem-vu`, `PUT /api/quan-tri/nhiem-vu/:id`, `POST …/:id/an`, `POST …/:id/hien` | 21.3; lệnh cần xác nhận nhận `xacNhan` là mã việc |
+| `GET /api/quan-tri/chi-tieu`, `POST`, `PUT …/:id`, `POST …/:id/an`, `POST …/:id/hien` | 21.4 |
+| `GET /api/quan-tri/nguong`, `PUT /api/quan-tri/nguong`, `POST /api/quan-tri/nguong/mac-dinh` | 21.5 |
+| `GET /api/quan-tri/don-vi/:id` (chỉ tên, loại, mục việc riêng, biểu số riêng, `phienBan`), `POST /api/quan-tri/don-vi/:id/xem-truoc-sua` (không ghi gì), `PUT /api/quan-tri/don-vi/:id` | 21.6 |
+| `GET /api/quan-tri/sao-luu`, `POST /api/quan-tri/sao-luu` | 21.7 |
+
+Mã nhật ký thêm: `danh_muc.them_viec`, `danh_muc.sua_viec`, `danh_muc.an_viec`, `danh_muc.hien_viec`, `danh_muc.them_o`, `danh_muc.sua_o`, `danh_muc.an_o`, `danh_muc.hien_o`, `cau_hinh.sua`, `don_vi.sua`, `sao_luu.tao`, `sao_luu.phuc_hoi`.
+
+### 21.10. Giả định của đợt 6 (báo người dùng)
+
+1. Không thêm, xóa, sửa 14 nhóm việc; chỉ thêm, sửa, ẩn việc trong nhóm.
+2. Ẩn một ô số liệu hay một việc lặp lại: các quý đã kết thúc giữ nguyên, từ quý đang diễn ra trở đi không còn.
+3. Tám ô dùng trong công thức và quy tắc kiểm tra không ẩn được.
+4. Việc mới có ở mọi đơn vị thuộc nhóm ngay khi thêm; việc lặp lại mới chỉ tính từ kỳ được thêm.
+5. Sao lưu tự động mỗi ngày lúc 1 giờ sáng, giữ 30 bản gần nhất; phục hồi chỉ làm trên máy chủ, không làm qua trang web.
+6. Hướng dẫn trong hệ thống không có ảnh.
+7. Quản trị sửa được tên, loại, nhóm việc riêng của đơn vị; không xóa đơn vị.
+
+### 21.11. Bảo mật thêm (`security-qa` kiểm thêm)
+
+1. Chỉ `QUAN_TRI` gọi được các tuyến 21.9 (trừ `/huong-dan` là trang tĩnh); ba quyền còn lại `403`; chưa đăng nhập `401`.
+2. Quản trị vẫn không đọc được số liệu, minh chứng, tệp của đơn vị qua bất kỳ tuyến mới nào (chỉ số đếm).
+3. Sửa danh mục không làm đổi số liệu đã xác nhận của các kỳ đã khóa; tổng các kỳ trước kỳ bắt đầu không đổi khi thêm ô; ẩn rồi hiện lại không mất số liệu.
+4. Nội dung Quản trị gõ (tên ô, nội dung việc) đi tới trang của 192 đơn vị, Excel, Word: không thành HTML, công thức, trường Word; giới hạn độ dài; ký tự điều khiển.
+5. Sao lưu: tên bản do máy chủ đặt; lệnh phục hồi không nhận đường dẫn ngoài thư mục sao lưu (`..`, đường dẫn tuyệt đối, liên kết tượng trưng); thư mục sao lưu không phục vụ qua web; bản sao lưu không chứa `.env`; quyền thư mục; "Sao lưu ngay" có giới hạn tần suất và không chạy chồng; đĩa đầy thì báo lỗi rõ, không để lại bản dở mang tên hợp lệ.
+6. Phục hồi: bản sai băm bị từ chối; dữ liệu hiện có không bị xóa; phiên đăng nhập cũ không còn dùng được.
+7. Bộ hiển thị hướng dẫn: không chèn HTML; liên kết chỉ trong trang. Nội dung hướng dẫn của mọi quyền nằm chung trong gói giao diện; hướng dẫn không chứa bí mật nên chấp nhận, `security-qa` kiểm rằng trong năm bản không có tên đơn vị thật, tên đăng nhập thật, mật khẩu, đường dẫn máy chủ.
+8. Ngưỡng: giá trị ngoài giới hạn, không phải số, `NaN`, số rất lớn → `400`; ngưỡng hỏng trong CSDL thì dùng mặc định (đã có).
+
+### 21.12. Việc nhỏ chuyển từ kiểm toán đợt 5 (làm trong đợt 6)
+
+| Mã | Việc | Ai |
+|---|---|---|
+| INFO-92 | 56 con số của danh mục ở Tổng quan mở cả trang `/nhiem-vu`: trang này thêm neo theo nhóm (`#nhom-<mã nhóm>`), liên kết từ Tổng quan trỏ thẳng tới nhóm, và trang có liên kết "Quay lại" khi được mở từ Tổng quan | `frontend`, `core-lead` (đường dẫn trong `SoBam` nếu cần) |
+| INFO-93 | Khối "Cả năm" của `/so-lieu` ghi "Chưa tính được" đúng như Word và Excel (20.14 điểm 6) | `frontend` (và `core-lead` nếu thiếu trường) |
+| INFO-94 | `tenKhongDau` đã lưu từ trước không được tính lại sau khi đổi bộ chuẩn hóa: lệnh cập nhật CSDL của đợt 6 tính lại `tenKhongDau` cho mọi đơn vị (chỉ cột tìm kiếm; **không** tự đổi `ten`). Tên đang lưu có ký tự vô hình: trang sửa đơn vị (21.6) báo và Quản trị lưu lại là sạch | `backend`, `core-lead` |
+| INFO-95 | `GIAO-DIEN.md` mục 9.3 và điểm 41 của danh sách rà còn nhắc dấu "!" của nhãn "Cao bất thường": sửa cho khớp bản đang chạy | `ui-layout` |
+| INFO-96 | `HEAD` tới tệp mẫu Excel và tuyến tải PDF: trả `405` như bốn tuyến xuất (dùng lại `chi-nhan-get`) | `backend` |
+| INFO-75 | Lời nhắc trên trang nhập danh sách khi còn dữ liệu mẫu (21.6) | `frontend` |
+
+Để lại có chủ ý: INFO-85 (cờ cao bất thường khi mức giữa bằng 0 hoặc 1: chờ ý người dùng; từ đợt 6 Quản trị chỉnh được ngưỡng), INFO-87, INFO-79, INFO-80, INFO-31.2, INFO-31.3 (đợt đưa lên Internet).
+
+### 21.13. Phân công
+
+Cổng chạy thử như các đợt trước (Leader 3104, `frontend` 3105, `backend` 3106, `core-lead` 3107, `ui-layout` 3108, `ops-docs` 3109, `security-qa` 3110); mọi lượt chạy thử đặt `DATABASE_URL`, `THU_MUC_TEP` **và `THU_MUC_SAO_LUU`** vào thư mục tạm, không ghi vào `du-lieu/` hay `sao-luu/` của kho mã.
+
+| Giai đoạn | Ai | Việc |
+|---|---|---|
+| A (song song) | `core-lead` | `src/core/danh-muc.ts` (`apDungChoKy`, hằng số tám ô hệ thống, ghép `thoiHanGhi`, cấp mã việc, kiểm mã ô); hai quyền mới và mã nhật ký; dịch vụ quản trị nhiệm vụ, biểu số liệu, ngưỡng, sửa đơn vị (kèm xem trước ảnh hưởng); chuyển `docDanhMuc()`, `docChiTieu()`, `oCuaDonVi()`, `viecThuongXuyen()`, bộ tính tổng hợp, ba tệp xuất sang lọc theo kỳ; "việc không còn áp dụng"; dịch vụ sao lưu (chụp, chép tệp, kiểm băm, giữ số bản, lịch tự chạy) và lõi phục hồi |
+| A (song song) | `backend` | migration `dot_6` và `schema.prisma`; biến môi trường mới (`THU_MUC_SAO_LUU`, `SAO_LUU_TU_DONG_GIO`, `SAO_LUU_GIU_SO_BAN`) với cùng quy tắc đường dẫn như `THU_MUC_TEP` |
+| A (song song) | `ui-layout` | Thành phần và mẫu tĩnh: bảng danh mục có dòng đã ẩn, biểu mẫu thêm và sửa có ô gõ xác nhận, khối "Việc không còn áp dụng", trang ngưỡng, trang sao lưu, trang hướng dẫn (kiểu chữ cho tập con Markdown), hai thanh mục (đo lại); INFO-95; ghi vào `GIAO-DIEN.md` |
+| B | `backend` | Tuyến 21.9; `scripts/sao-luu.ts`, `scripts/phuc-hoi.ts`, `sao-luu.bat`, `phuc-hoi.bat`; gọi sao lưu trong lệnh cập nhật CSDL trước khi chạy migration; tệp khóa khi máy chủ chạy; lịch sao lưu tự động lúc máy chủ khởi động; INFO-94 (tính lại `tenKhongDau`), INFO-96 |
+| C | `frontend` | Các trang 21.9, bộ hiển thị hướng dẫn, INFO-75, INFO-92, INFO-93 |
+| D | `ops-docs` | Năm bản hướng dẫn 21.8, `docs/HUONG-DAN-DUNG-THU-DOT-6.md`, `.env.example`, phần cập nhật đợt 5 lên đợt 6 trong `docs/HUONG-DAN-CAP-NHAT.md`, `README.md` |
+| E | `security-qa` | Hai phần như các đợt trước: phần 1 trên dịch vụ và API (sau B), phần 2 trên trang và hướng dẫn (sau D) |
