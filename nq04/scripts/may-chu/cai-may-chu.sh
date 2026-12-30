@@ -36,7 +36,7 @@ dung() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 
 # Việc đụng vào máy: chế độ thử chỉ in ra.
 may() {
-  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: $*"; else "$@"; fi
+  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: $*"; else "$@" 9>&-; fi
 }
 
 # Chạy bằng người dùng nq04, trong thư mục cài, với môi trường SẠCH: cấu hình chỉ lấy từ .env, không lấy biến đang có
@@ -118,7 +118,7 @@ vung_nho_trao() {
 # Đúng khi $1 là Node 22 từ bản 22.16 và có npm nằm cạnh.
 node_dung() {
   [[ -x "$1" && -x "$(dirname "$1")/npm" ]] \
-    && "$1" -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a===22&&b>=16?0:1)"
+    && env -u NODE_OPTIONS "$1" -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a===22&&b>=16?0:1)"
 }
 
 cai_node() {
@@ -161,7 +161,7 @@ tao_nguoi_dung() {
 dich_vu_dang_chay() { [[ "$THU" != 1 ]] && systemctl is-active --quiet "$TEN_DICH_VU"; }
 
 dung_dich_vu() {
-  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: systemctl stop $TEN_DICH_VU"; return; fi
+  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: systemctl stop $TEN_DICH_VU"; return 0; fi
   if dich_vu_dang_chay; then systemctl stop "$TEN_DICH_VU"; fi
 }
 
@@ -372,7 +372,7 @@ mo_cong() {
 
 # Chờ phần mềm trả lời, tối đa 60 giây.
 cho_chay() {
-  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: gọi trang trạng thái."; return; fi
+  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: gọi trang trạng thái."; return 0; fi
   local lan
   for ((lan = 0; lan < 60; lan++)); do
     if curl -fsS -m 5 -o /dev/null -H "Host: $TEN_MIEN" "http://127.0.0.1:$CONG/api/he-thong/trang-thai" 2>/dev/null; then return 0; fi
