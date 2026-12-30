@@ -192,7 +192,7 @@ export function tenKy(k: { loai: LoaiKy; nam: number; quy: number; denNgay: stri
   return `Quý ${['I', 'II', 'III', 'IV'][k.quy - 1] ?? k.quy}/${k.nam}`;
 }
 
-/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8, 19.3.11, 20.6). */
+/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8, 19.3.11, 20.6, 21.9). */
 export const TEN_HANH_DONG = {
   'dang_nhap.thanh_cong': 'Đăng nhập',
   'dang_nhap.that_bai': 'Đăng nhập không thành công',
@@ -236,6 +236,18 @@ export const TEN_HANH_DONG = {
   'tai_san.xuat_excel': 'Xuất Excel danh mục dự án, nhà đất',
   'tong_hop.xuat_excel': 'Xuất Excel tổng hợp',
   'tong_hop.xuat_word': 'Xuất Word dự thảo báo cáo',
+  'danh_muc.them_viec': 'Thêm nhiệm vụ',
+  'danh_muc.sua_viec': 'Sửa nhiệm vụ',
+  'danh_muc.an_viec': 'Ẩn nhiệm vụ',
+  'danh_muc.hien_viec': 'Hiện lại nhiệm vụ',
+  'danh_muc.them_o': 'Thêm ô số liệu',
+  'danh_muc.sua_o': 'Sửa ô số liệu',
+  'danh_muc.an_o': 'Ẩn ô số liệu',
+  'danh_muc.hien_o': 'Hiện lại ô số liệu',
+  'cau_hinh.sua': 'Sửa ngưỡng cảnh báo',
+  'don_vi.sua': 'Sửa đơn vị',
+  'sao_luu.tao': 'Sao lưu dữ liệu',
+  'sao_luu.phuc_hoi': 'Phục hồi dữ liệu từ bản sao lưu',
   'quan_tri.khoi_tao': 'Tạo tài khoản quản trị trên máy chủ',
   'quan_tri.dat_lai_tu_may_chu': 'Đặt lại mật khẩu quản trị trên máy chủ',
 } as const satisfies Record<string, string>;

@@ -3,8 +3,10 @@
 import { NGUONG_MAC_DINH, hienGiaTri, nguongCuaO } from './canh-bao';
 import type { NguongCanhBao } from './canh-bao';
 import { chuanHoaDoanVan, chuanHoaTen } from './chuan-hoa';
+import { CAP_TRONG_DO, O_DON, O_THU_HOI, apDungChoKy } from './danh-muc';
+import type { ChiTieuCoKy, NhiemVuCoKy } from './danh-muc';
 import type { ValidationIssue } from './errors';
-import type { BaoCaoQuy, BieuSoRieng, ChiTieu, KetQuaKiemTra, MaSoTuTinh, MucKiemTra, Ngay, NhiemVu, OSoLieu, SoTuTinh } from './kieu';
+import type { BaoCaoQuy, BieuSoRieng, ChiTieu, KetQuaKiemTra, KyBaoCao, MaSoTuTinh, MucKiemTra, Ngay, OSoLieu, SoTuTinh } from './kieu';
 import { CAU_NGAY_SAI, hienNgay, laNgay } from './ngay';
 import { DON_TON_TOI_DA, TIEN_NGHIN_TOI_DA, hienSo, hienTienTrieu, laDonTon, laTienNghin } from './so';
 import type { KetQuaKiem } from './viec';
@@ -18,9 +20,6 @@ export const SDT_TOI_DA = 20;
 
 // ---------- Đơn vị phải báo những gì ----------
 
-/** `tuNgay` là ngày cuối của kỳ đầu tiên phải báo ô này, null: từ đầu. */
-export type ChiTieuCoKy = ChiTieu & { tuNgay: Ngay | null };
-
 /** Các ô một đơn vị phải nhập ở kỳ kết thúc ngày `denNgay`. Đơn vị không nhập số thì không có ô nào. */
 export const oCuaDonVi = (
   ds: readonly ChiTieuCoKy[],
@@ -28,12 +27,12 @@ export const oCuaDonVi = (
   denNgay: Ngay,
 ): ChiTieuCoKy[] =>
   donVi.nhapSo
-    ? ds.filter((c) => (c.bieuSoRieng === null || c.bieuSoRieng === donVi.bieuSoRieng) && (c.tuNgay === null || c.tuNgay <= denNgay))
+    ? ds.filter((c) => (c.bieuSoRieng === null || c.bieuSoRieng === donVi.bieuSoRieng) && apDungChoKy(c, denNgay))
     : [];
 
 /** Mỗi quý báo việc mỗi quý; riêng quý IV thêm việc mỗi năm (đặc tả mục 8). */
-export const viecThuongXuyen = (viec: readonly NhiemVu[], quy: number): NhiemVu[] =>
-  viec.filter((v) => v.chuKy === 'MOI_QUY' || (quy === 4 && v.chuKy === 'MOI_NAM'));
+export const viecThuongXuyen = <V extends NhiemVuCoKy>(viec: readonly V[], ky: Pick<KyBaoCao, 'quy' | 'denNgay'>): V[] =>
+  viec.filter((v) => (v.chuKy === 'MOI_QUY' || (ky.quy === 4 && v.chuKy === 'MOI_NAM')) && apDungChoKy(v, ky.denNgay));
 
 // ---------- Sáu số tự tính (18.3.3) ----------
 
@@ -56,7 +55,7 @@ function tinhNhom(
   dau: SoDau,
   kieu: 'TIEN' | 'DEM',
   ma: readonly [MaSoTuTinh, MaSoTuTinh, MaSoTuTinh],
-  [maThem, maBot]: readonly [string, string],
+  { them: maThem, bot: maBot }: { them: string; bot: string },
 ): SoTuTinh[] {
   const so = (tamTinhVi: string[], phan: Partial<SoTuTinh>): Omit<SoTuTinh, 'ma' | 'kieu'> => ({
     giaTri: null,
@@ -86,8 +85,8 @@ function tinhNhom(
 export function tinhSoTuTinh(soLieu: readonly OCoSo[], dau: SoDauQuy): SoTuTinh[] {
   const o = new Map(soLieu.map((x) => [x.chiTieu.ma, x.giaTri]));
   return [
-    ...tinhNhom(o, dau.thuHoi, 'TIEN', ['THU_HOI_DAU', 'THU_HOI_CUOI', 'TY_LE_THU_HOI'], ['S07', 'S08']),
-    ...tinhNhom(o, dau.don, 'DEM', ['DON_DAU', 'DON_CUOI', 'TY_LE_DON'], ['S09', 'S11']),
+    ...tinhNhom(o, dau.thuHoi, 'TIEN', ['THU_HOI_DAU', 'THU_HOI_CUOI', 'TY_LE_THU_HOI'], O_THU_HOI),
+    ...tinhNhom(o, dau.don, 'DEM', ['DON_DAU', 'DON_CUOI', 'TY_LE_DON'], O_DON),
   ];
 }
 
@@ -245,19 +244,13 @@ export function laTangGiamManh(
 export const laKyTruocCuoiQuy = (ngayKy: Ngay | null, ky: BaoCaoXet['ky']): boolean =>
   ngayKy !== null && laNgay(ngayKy) && ngayKy < ky.denNgay && (ky.tuNgay === null || ngayKy >= ky.tuNgay);
 
-const CAP_TRONG_DO = [
-  ['S04', 'S03'],
-  ['S05', 'S03'],
-  ['S10', 'S09'],
-] as const;
-
 /** Mục C3 của một nhóm số tồn. */
 function loiCuoiQuy(
   x: BaoCaoXet,
   ten: string,
   kieu: 'TIEN' | 'DEM',
   [maDau, maCuoi]: readonly [MaSoTuTinh, MaSoTuTinh],
-  [maThem, maBot]: readonly [string, string],
+  { them: maThem, bot: maBot }: { them: string; bot: string },
 ): MucKiemTra[] {
   const cuoi = x.soTuTinh.find((s) => s.ma === maCuoi)?.giaTri ?? null;
   const dau = x.soTuTinh.find((s) => s.ma === maDau)?.giaTri ?? null;
@@ -300,8 +293,8 @@ export function kiemTraBaoCao(x: BaoCaoXet, nguong: NguongCanhBao = NGUONG_MAC_D
     }
   }
   loi.push(
-    ...loiCuoiQuy(x, 'Còn phải thu hồi cuối quý', 'TIEN', ['THU_HOI_DAU', 'THU_HOI_CUOI'], ['S07', 'S08']),
-    ...loiCuoiQuy(x, 'Đơn tồn cuối quý', 'DEM', ['DON_DAU', 'DON_CUOI'], ['S09', 'S11']),
+    ...loiCuoiQuy(x, 'Còn phải thu hồi cuối quý', 'TIEN', ['THU_HOI_DAU', 'THU_HOI_CUOI'], O_THU_HOI),
+    ...loiCuoiQuy(x, 'Đơn tồn cuối quý', 'DEM', ['DON_DAU', 'DON_CUOI'], O_DON),
   );
 
   if (!x.coTep) them('C5', 'tep', 'Chưa có tệp báo cáo đã ký số (PDF).');

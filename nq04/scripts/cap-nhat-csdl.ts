@@ -46,7 +46,7 @@ function prisma(...lenh: string[]): { hong: boolean; ra: string } {
 
 /**
  * Chắc chắn migration dở dang này chưa để lại gì: cả tệp SQL nằm trong một giao dịch (nên chỉ có "làm hết" hoặc
- * "không làm gì") VÀ không bảng nào nó tạo đang có (loại trường hợp đã COMMIT nhưng chưa kịp ghi là xong).
+ * "không làm gì") VÀ không bảng nào nó tạo đang có (migration chỉ thêm cột: không cột nào) (loại trường hợp đã COMMIT nhưng chưa kịp ghi là xong).
  */
 async function chuaDeLaiGi(db: PrismaClient, ten: string): Promise<boolean> {
   const sql = readFileSync(path.join(THU_MUC_GOC, 'prisma', 'migrations', ten, 'migration.sql'), 'utf8');
@@ -56,9 +56,17 @@ async function chuaDeLaiGi(db: PrismaClient, ten: string): Promise<boolean> {
     .filter((d) => d !== '' && !d.startsWith('--'));
   const motGiaoDich = lenh[0] === 'BEGIN;' && lenh.at(-1) === 'COMMIT;' && lenh.filter((d) => d === 'COMMIT;').length === 1;
   const bangTao = [...sql.matchAll(/^CREATE TABLE "(\w+)"/gm)].map((m) => m[1]!);
-  if (!motGiaoDich || bangTao.length === 0) return false;
+  const cotThem = [...sql.matchAll(/^ALTER TABLE "(\w+)" ADD COLUMN "(\w+)"/gm)].map((m) => ({ bang: m[1]!, cot: m[2]! }));
+  // Không nhận ra migration tạo gì thì không kết luận được.
+  if (!motGiaoDich || bangTao.length + cotThem.length === 0) return false;
+  // Trong một giao dịch nên xét một loại dấu vết là đủ: có bảng mới thì xét bảng; migration chỉ thêm cột thì xét cột.
   const co = await db.$queryRaw<{ name: string }[]>`SELECT name FROM sqlite_master WHERE type = 'table'`;
-  return !co.some((b) => bangTao.includes(b.name));
+  if (co.some((b) => bangTao.includes(b.name))) return false;
+  for (const { bang, cot } of bangTao.length > 0 ? [] : cotThem) {
+    const dangCo = await db.$queryRaw<unknown[]>`SELECT 1 FROM pragma_table_info(${bang}) WHERE name = ${cot}`;
+    if (dangCo.length > 0) return false;
+  }
+  return true;
 }
 
 /** Đóng kết nối ngay sau khi đọc, vì Prisma không migrate được khi CSDL đang bị giữ. */

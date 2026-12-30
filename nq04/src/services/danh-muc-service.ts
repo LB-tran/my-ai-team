@@ -3,16 +3,18 @@ import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
+import { boHieuLuc } from '@/core/danh-muc';
+import type { NhiemVuCoKy } from '@/core/danh-muc';
 import { notFound } from '@/core/errors';
 import { CAC_CHU_KY } from '@/core/kieu';
-import type { BieuSoRieng, DanhMucNhiemVu, DonViTomTat, NhiemVu, NhomNhiemVu } from '@/core/kieu';
+import type { BieuSoRieng, DanhMucNhiemVu, DonViTomTat, Ngay, NhiemVu, NhomNhiemVu } from '@/core/kieu';
 import { laNgay } from '@/core/ngay';
 import { phanLoaiDonVi, viecCuaDonVi } from '@/core/viec';
 import { TEP_DANH_MUC_GOC } from '@/models/duong-dan';
 import { ghiNhatKy } from './audit-service';
 import { giaoDich } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
-import { cotDonViTomTat, docMucViecRieng, sangDonViTomTat, sangNhiemVu, sangNhomNhiemVu } from './mappers';
+import { cotDonViTomTat, docMucViecRieng, sangDonViTomTat, sangHieuLuc, sangNhiemVu, sangNhomNhiemVu } from './mappers';
 
 const chu = z.string().trim().min(1);
 const danhMucGoc = z
@@ -56,20 +58,38 @@ const danhMucGoc = z
 
 const KY_SO_LIEU_NEN = { loai: 'SO_LIEU_NEN', nam: 2026, quy: 0, denNgay: '2026-12-31', hanNop: '2027-03-15', trangThai: 'DANG_MO' } as const;
 
-type NhomKemViec = NhomNhiemVu & { nhiemVu: NhiemVu[] };
+export type NhomKemViec = NhomNhiemVu & { nhiemVu: NhiemVuCoKy[] };
 
 /** Mọi nhóm, theo thứ tự danh mục. */
 export async function docNhom(kho: Tx): Promise<NhomNhiemVu[]> {
   return (await kho.nhomNhiemVu.findMany({ orderBy: { thuTu: 'asc' } })).map(sangNhomNhiemVu);
 }
 
-/** Mọi nhóm kèm nhiệm vụ chưa ẩn. */
+/** Ngày cuối của các kỳ bắt đầu, theo id kỳ. */
+export async function docNgayCuoiKy(kho: Tx, ds: readonly { tuKyId: number | null }[]): Promise<Map<number, Ngay>> {
+  const id = [...new Set(ds.flatMap((x) => x.tuKyId ?? []))];
+  if (id.length === 0) return new Map();
+  return new Map((await kho.kyBaoCao.findMany({ where: { id: { in: id } }, select: { id: true, denNgay: true } })).map((k) => [k.id, k.denNgay]));
+}
+
+/**
+ * Mọi nhóm kèm nhiệm vụ. Việc đã ẩn thì mất phần thời hạn ngay (`hanNgay` null ở đây), chỉ phần lặp lại còn được giữ cho các
+ * quý đã kết thúc trước ngày ẩn; việc ẩn không lặp lại thì không có trong danh sách. Nhờ vậy ai xét `hanNgay !== null` là
+ * xét đúng việc đang phải làm, còn ai xét việc lặp lại thì phải lọc theo kỳ (viecThuongXuyen, apDungChoKy).
+ */
 export async function docDanhMuc(kho: Tx): Promise<NhomKemViec[]> {
   const nhom = await kho.nhomNhiemVu.findMany({
     orderBy: { thuTu: 'asc' },
-    include: { nhiemVu: { where: { anTuLuc: null }, orderBy: { thuTu: 'asc' } } },
+    include: { nhiemVu: { where: { OR: [{ anTuLuc: null }, { chuKy: { not: 'KHONG' } }] }, orderBy: { thuTu: 'asc' } } },
   });
-  return nhom.map((n) => ({ ...sangNhomNhiemVu(n), nhiemVu: n.nhiemVu.map((v) => sangNhiemVu(v, n)) }));
+  const ngay = await docNgayCuoiKy(kho, nhom.flatMap((n) => n.nhiemVu));
+  return nhom.map((n) => ({
+    ...sangNhomNhiemVu(n),
+    nhiemVu: n.nhiemVu.map((v) => ({
+      ...sangNhiemVu(v.anTuLuc === null ? v : { ...v, hanNgay: null }, n),
+      ...sangHieuLuc(v, ngay),
+    })),
+  }));
 }
 
 /** Đơn vị cùng tập việc của nó: nơi duy nhất quyết định đơn vị được chạm vào việc nào. */
@@ -78,7 +98,8 @@ export interface PhamViDonVi {
   bieuSoRieng: BieuSoRieng | null;
   nhapSo: boolean;
   laDonViCuaBan: boolean;
-  viec: NhiemVu[];
+  /** Kèm phần lặp lại của việc đã ẩn, xem docDanhMuc(). */
+  viec: NhiemVuCoKy[];
 }
 
 export async function docPhamViDonVi(kho: Tx, donViId: number): Promise<PhamViDonVi> {
@@ -87,6 +108,22 @@ export async function docPhamViDonVi(kho: Tx, donViId: number): Promise<PhamViDo
   const muc = docMucViecRieng(d.mucViecRieng);
   const nhom = await docDanhMuc(kho);
   return { donVi: sangDonViTomTat(d), bieuSoRieng: d.bieuSoRieng, ...phanLoaiDonVi(muc, nhom), viec: viecCuaDonVi(muc, nhom) };
+}
+
+/**
+ * Việc không còn áp dụng (mục 21.3): đơn vị đã khai nhưng nay đã ẩn, đã bỏ thời hạn, hoặc nằm ngoài tập việc của đơn vị.
+ * Trả nội dung việc như đang lưu, theo thứ tự danh mục.
+ */
+export async function docViecKhongConApDung(kho: Tx, { viec }: Pick<PhamViDonVi, 'viec'>, daKhai: readonly { nhiemVuId: number }[]): Promise<NhiemVu[]> {
+  const dangLam = new Set(viec.filter((v) => v.hanNgay !== null).map((v) => v.id));
+  const id = daKhai.map((v) => v.nhiemVuId).filter((x) => !dangLam.has(x));
+  if (id.length === 0) return [];
+  const ds = await kho.nhiemVu.findMany({
+    where: { id: { in: id } },
+    include: { nhom: true },
+    orderBy: [{ nhom: { thuTu: 'asc' } }, { thuTu: 'asc' }],
+  });
+  return ds.map((v) => sangNhiemVu(v, v.nhom));
 }
 
 export interface KetQuaKhoiTao {
@@ -133,7 +170,7 @@ export function taoDanhMucService(db: Db) {
   /** Cho `GET /api/nhiem-vu`. */
   async function lay(nguoi: NguoiThucHien): Promise<DanhMucNhiemVu> {
     doiHoiQuyen(nguoi, 'danh_muc.xem');
-    const nhom = await docDanhMuc(db);
+    const nhom = (await docDanhMuc(db)).map((n) => ({ ...n, nhiemVu: n.nhiemVu.filter((v) => v.anTuNgay === null).map(boHieuLuc) }));
     const viec = nhom.flatMap((n) => n.nhiemVu);
     const dem = (dieuKien: (v: NhiemVu) => boolean): number => viec.filter(dieuKien).length;
     return {

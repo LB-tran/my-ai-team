@@ -1,7 +1,18 @@
 // Đọc và kiểm biến môi trường (ARCHITECTURE.md mục 10.1, 17.8). Chạy được khi không có .env.
 import { z } from 'zod';
 import { laNgay } from '../core/ngay';
-import { CSDL_MAC_DINH, namTrongThuMucCam, napTepEnv, quyDoiThuMucTep, quyDoiUrlCsdl, THU_MUC_TEP_MAC_DINH } from './duong-dan';
+import {
+  chongKhoTep,
+  CSDL_MAC_DINH,
+  namTrongThuMucCam,
+  namTrongThuMucCamSaoLuu,
+  napTepEnv,
+  quyDoiThuMucSaoLuu,
+  quyDoiThuMucTep,
+  quyDoiUrlCsdl,
+  THU_MUC_SAO_LUU_MAC_DINH,
+  THU_MUC_TEP_MAC_DINH,
+} from './duong-dan';
 
 napTepEnv();
 
@@ -56,18 +67,39 @@ const schema = z.object({
     ),
   TEP_MOI_DON_VI_MB: soNguyen(300, 1, 10000),
   TEP_TONG_GB: soNguyen(40, 1, 10000),
+  // Sao lưu (mục 21.7); env.THU_MUC_SAO_LUU luôn là đường dẫn tuyệt đối.
+  THU_MUC_SAO_LUU: z
+    .string()
+    .default(THU_MUC_SAO_LUU_MAC_DINH)
+    .transform(quyDoiThuMucSaoLuu)
+    .refine(
+      (v) => !namTrongThuMucCamSaoLuu(v),
+      'không được là thư mục cài đặt nq04, cũng không được nằm trong app, dist, node_modules, prisma, public, src của nó. Xóa dòng THU_MUC_SAO_LUU trong tệp .env để dùng ./sao-luu, hoặc trỏ ra một thư mục ngoài nq04.',
+    ),
+  // Giờ tự sao lưu mỗi ngày (0 đến 23); null: tắt. Để trống trong .env là tắt, không đặt thì 1 giờ sáng.
+  SAO_LUU_TU_DONG_GIO: z.union([z.literal('').transform(() => null), soNguyen(1, 0, 23)]),
+  SAO_LUU_GIU_SO_BAN: soNguyen(30, 1, 365),
   // Ngày giả lập cho bản thử (mục 18.3.7). Ở đây chỉ kiểm dạng.
   NGAY_GIA_LAP: z.string().refine(laNgay, 'phải là ngày có thật dạng yyyy-mm-dd').optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'], { error: 'mức log không hợp lệ' })
     .default('info'),
+}).superRefine((v, ctx) => {
+  if (chongKhoTep(v.THU_MUC_SAO_LUU, v.THU_MUC_TEP)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['THU_MUC_SAO_LUU'],
+      message: 'không được trùng, nằm trong hay chứa thư mục kho tệp (THU_MUC_TEP). Chọn một thư mục khác.',
+    });
+  }
 });
 
 // Biến để trống coi như không đặt.
 const nguon = Object.fromEntries(
   Object.entries(process.env)
     .map(([k, v]) => [k, v?.trim()] as const)
-    .filter(([, v]) => v !== undefined && v !== ''),
+    // Riêng giờ tự sao lưu: để trống nghĩa là tắt, khác với không đặt.
+    .filter(([k, v]) => v !== undefined && (v !== '' || k === 'SAO_LUU_TU_DONG_GIO')),
 );
 
 const parsed = schema.safeParse(nguon);

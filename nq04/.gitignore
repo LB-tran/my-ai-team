@@ -5,6 +5,7 @@ dist
 !.env.example
 prisma/generated
 du-lieu
+/sao-luu/
 coverage
 *.log
 .DS_Store

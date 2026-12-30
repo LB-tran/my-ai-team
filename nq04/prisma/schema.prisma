@@ -35,6 +35,7 @@ model DonVi {
   mucViecRieng String? // "IV.7,IV.1"; null nếu không có
   bieuSoRieng  BieuSoRieng?
   laMau        Boolean      @default(false)
+  phienBan     Int          @default(0) // đợt 6: khóa lạc quan khi quản trị sửa
   taoLuc       DateTime     @default(now())
   capNhatLuc   DateTime     @updatedAt
   taiKhoan     TaiKhoan?
@@ -196,6 +197,8 @@ model NhiemVu {
   batBuocBanPdf Boolean     @default(false) // CHUNG-01: phải có bản PDF mới tính hoàn thành
   chiDanhDauMat Boolean     @default(false) // VPTU-01: "Chỉ báo tình trạng, không tải văn bản"
   anTuLuc       DateTime? // đợt 6: ẩn, không xóa
+  tuKyId        Int? // đợt 6: việc lặp lại thêm sau chỉ tính từ kỳ được thêm; null = từ đầu
+  phienBan      Int         @default(0)
   thuTu         Int
   taoLuc        DateTime    @default(now())
   capNhatLuc    DateTime    @updatedAt
@@ -357,6 +360,7 @@ model ChiTieu {
   aiBao       String? // cột "Ai báo"; số riêng không có
   tuKyId      Int? // đợt 6: ô mới chỉ tính từ kỳ được thêm; null = từ đầu
   anTuLuc     DateTime?
+  phienBan    Int          @default(0)
   thuTu       Int
   taoLuc      DateTime     @default(now())
   capNhatLuc  DateTime     @updatedAt

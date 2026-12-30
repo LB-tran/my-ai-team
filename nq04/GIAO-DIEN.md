@@ -416,7 +416,7 @@ Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang)
 - Bộ lọc: loại đơn vị; có số cao bất thường; còn ô chưa có số liệu; chưa nộp báo cáo. Ô tìm theo tên, gõ có dấu hoặc không dấu đều được.
 - Ô số `0` hiện là `0`. Ô chưa có số liệu hiện dấu "–" kèm chữ "Chưa có số liệu" (đặt trong chú thích hàng hoặc tiêu đề phụ, không chỉ dấu gạch).
 - Dòng cộng: chỉ tính báo cáo đã xác nhận. Ghi rõ dòng cộng là "Cộng (báo cáo đã xác nhận)".
-- Ô cao bất thường (cảnh báo số cao, mục 9 của đặc tả): nền `--canh`, chữ `--nen` đậm (10,41:1), ký hiệu "!" và chữ "Cao bất thường". Khác hẳn ô đậm nhạt thường; không đưa vào thang đậm nhạt của cột.
+- Ô cao bất thường (cảnh báo số cao, mục 9 của đặc tả): nền `--canh`, chữ `--nen` đậm (10,41:1), nhãn chữ "Cao bất thường" có vạch đứng bên trái (không dấu chấm than, đợt 6 INFO-95). Khác hẳn ô đậm nhạt thường; không đưa vào thang đậm nhạt của cột.
 - Ô đậm nhạt (đề xuất, bản mẫu chưa có; chưa dựng): nền `--khoi` cho ô thấp, nền `#4A2E1C` cho ô cao bình thường, chữ `--chu` (12,53:1 trên `--khoi`, 10,30:1 trên `#4A2E1C`). Hai nền chỉ lệch nhau 1,22:1, nên hai mức này không đủ để nhìn ra ngay số lớn và số nhỏ. Đã chốt và đã dựng (mục 22): ba mức nền `--khoi` (mức 1), `#4A2E1C` (mức 2), `#4A3327` (mức 3); mức 0 không tô. Dấu hiệu ngoài màu là một, hai hoặc ba vạch đứng trong ô, vẽ bằng SVG màu `--nhan` (vạch trên `#4A3327` đạt 4,18:1, đồ họa cần 3:1). Chữ trong ô luôn `--chu` (12,53:1 trên `--khoi`, 10,30:1 trên `#4A2E1C`, 9,75:1 trên `#4A3327`). Chú giải bắt buộc nêu rõ ô đậm là số lớn.
 - Cột toàn số nhỏ (lớn nhất dưới 4) không làm nổi bật số 1.
 - Số có dấu chấm ngăn nghìn (mục 4.3): `tabular-nums` nếu phông hỗ trợ. Căn phải.
@@ -564,7 +564,7 @@ Quá hạn xử lý là dấu hiệu tự tính (đặc tả mục 7). Không ph
 | Quá hạn (dấu hiệu nhiệm vụ) | `--qua` `#F39A8D` | Nhãn đặc | không | 8,17:1 |
 | Chưa nộp (đơn vị) | `--thieu` `#D9822B` | Nhãn đặc | ! | 5,97:1 |
 | Chưa có số liệu (ô số; ở mức một việc: việc chưa có bản khai) | dấu "–" kèm chữ, không màu | Chữ `--chu-phu` | – | 8,72:1 trên nền trang |
-| Cao bất thường (đề xuất, bản mẫu chưa có) | `--canh` `#F2C14E` | Nhãn đặc, chữ "Cao bất thường" | ! | 10,41:1 |
+| Cao bất thường (đề xuất, bản mẫu chưa có) | `--canh` `#F2C14E` | Nhãn đặc, chữ "Cao bất thường" | vạch đứng | 10,41:1 |
 | Lỗi chặn gửi | `--loi` `#FF8A7A` | Nhãn đặc "Lỗi" | × | 7,63:1 |
 | Cảnh báo, vẫn gửi được | `--canh` `#F2C14E` | Nhãn đặc "Cảnh báo" | ! | 10,41:1 |
 | Đạt | `--ok` `#8FD29A` | Nhãn đặc "Đạt" | không | 9,87:1 |
@@ -723,7 +723,7 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 38. Ô địa bàn dự án chọn nhiều xã, phường bằng bàn phím, tìm được cả khi gõ không dấu; các xã đã chọn là nhãn gỡ được; tối đa 30?
 39. Trang so sánh: trường khác nhau có chữ "Khác" (không chỉ màu); ở 390px hai mục vẫn so được theo từng trường?
 40. Nút "Gộp hai mục" mờ khi không đủ điều kiện, lý do ghi ngay trong nút; không có nút gộp ở trang của đơn vị?
-41. Bảng từng đơn vị: ba mức đậm nhạt có vạch (1, 2, 3) ngoài màu; mức 0 không tô; ô cao bất thường có "!" và chữ "Cao bất thường"; không có nút sắp theo số?
+41. Bảng từng đơn vị: ba mức đậm nhạt có vạch (1, 2, 3) ngoài màu; mức 0 không tô; ô cao bất thường có chữ "Cao bất thường" (không dấu chấm than; INFO-95); không có nút sắp theo số?
 42. Số bấm được là nút; số null là "–" và không bấm; số 0 hiện "0" và vẫn bấm được (mở danh sách trống "Không có đơn vị nào.")?
 43. Biểu đồ theo quý: quý chưa có số không vẽ cột và hiện "–"; trên điện thoại là thanh ngang có số và nhãn; câu so sánh có đủ chữ của máy chủ?
 44. Không có chữ "hạng", "top", "cao nhất", "thấp nhất" trên trang tổng hợp và trong tệp xuất; không có nút sắp theo số?
@@ -1017,3 +1017,43 @@ Nhãn xã dài (INFO-81): nhãn xã có nút "Gỡ" bo 22px, tên xuống dòng 
 **Tiêu đề bảng trên điện thoại (đã làm):** dưới 720 px, bảng thật có `caption` bị ẩn khi có bản thu gọn, nên bản thu gọn có tiêu đề riêng: `BangSoTongHop` với `gonTrenDienThoai` hiện `tieu` trong `p.bang-so-dt__tieu`; `BangTungDonVi` hiện "Bảng từng đơn vị" trong `p.bang-tong-dt__ten-bang`. Từ 720 px tiêu đề ẩn và caption hiện (không hiện hai lần). `BangSoLieuCacQuy` và bảng trong `KhoiDanhSachDonVi` giữ `caption` hiển thị trên điện thoại nên không cần tiêu đề riêng. Đo trên bản mẫu tĩnh: ở 320 px và 375 px tiêu đề hiện, caption của bảng gọn ẩn, không tràn ngang; ở 720 px và 1280 px ngược lại. Khoảng cách 16 px dưới mỗi khối gọn để hai bảng liền nhau tách nhóm rõ. Không đổi tên thuộc tính.
 
 **Việc cần xử lý trước (đã làm):** các ô trong cùng hàng canh đỉnh (`align-items: start`, `align-content: flex-start`): nhãn và câu của hai ô thẳng hàng dù một câu dài hai, ba dòng. Đo trên bản mẫu với một câu dài: 1024 px và 1280 px nhãn và câu cùng hàng (chênh 0 px); 320 px và 375 px một cột, không tràn ngang.
+
+## 23. Thành phần của đợt 6 (quản trị danh mục, ngưỡng, sao lưu, hướng dẫn; ARCHITECTURE.md mục 21)
+
+Mã nguồn: `src/components/ui/quan-tri.tsx`, `src/styles/dot-6.css` (đã nạp trong `index.css`). Mẫu: `src/components/ui/_mau/Dot6Mau.tsx` (cuối trang mẫu, số giả "Xã Mẫu 01", "Sở Mẫu A", mã "CHUNG-03", "S13"). Chỉ trình bày: trạng thái và gọi API ở frontend; không đọc số liệu đơn vị; không dangerouslySetInnerHTML; không thuộc tính style.
+
+Thành phần (tên và props để frontend nối):
+- **BangDanhMuc** (tieu, cot[], dong[{id, ma, nhan, phu?, o[], anTuLuc?, khongAnDuoc?, onSua?, onAn?, onHien?}], rong?): bảng danh mục cho nhiệm vụ và biểu số liệu. Dòng đã ẩn có nhãn chữ "Đã ẩn từ dd/mm/yyyy" và nút "Hiện lại"; dòng không ẩn được (`khongAnDuoc`) ghi "Không ẩn được. <lý do>" thay cho nút Ẩn. Trên điện thoại mỗi dòng là một khối (cùng quy tắc bảng ở mục 9.3).
+- **KhoiNhomDanhMuc** (ma, ten, soViec, mo?, children): khối thu gọn một nhóm (14 nhóm); tiêu đề có mã nhóm, tên và "N việc"; dấu +/− bằng CSS.
+- **KhoiAnhHuong** (dong[], canhBao[]): khối "Ảnh hưởng" hiện trước khi lưu; cảnh báo quá hạn là dải "Lưu ý".
+- **KhoiGoXacNhan** (maCan, value, onDoi, nhanNut, onXacNhan, dangXuLy?): ô gõ lại mã; nút khóa tới khi gõ đúng, lý do khóa đọc được.
+- **ThongBaoCoNguoiSua()**: thông báo 409 "Có người vừa sửa".
+- **BieuViecQuanTri** (gia: GiaTriViec, loi?, kyChon[], onDoi, laThem, thoiHanGhi?): việc; nội dung có đếm ký tự đến 1.000; tên rút gọn; thời hạn; chu kỳ; kỳ bắt đầu (chỉ việc lặp lại); cần nộp; hai ô đánh dấu.
+- **BieuOSoLieuQuanTri** (gia: GiaTriOSo, loi?, kyChon[], onDoi, laThem, maGoiY?, canhBaoKy?): ô số liệu; mã và kiểu, thuộc biểu chỉ sửa được khi thêm (theo 21.4); cảnh báo kỳ đã có báo cáo đã gửi.
+- **BieuNguongCanhBao** (nguong[{ma, nhan, giaiThich, khoang, macDinh, gia, loi?}], onDoi, onVeMacDinh): sáu ô; mỗi ô có câu lời thường, khoảng cho phép, mặc định; câu "Cảnh báo tính lại theo ngưỡng mới mỗi lần mở trang."
+- **BieuDonViQuanTri** (ten, loai, cacLoai[], nhomRieng[13], chonNhom[], bieu, cacBieu[], loi?, onDoiTen, onDoiLoai, onDoiNhom, onDoiBieu): sửa đơn vị; mục việc riêng là hộp chọn nhiều. Đi kèm KhoiAnhHuong, KhoiGoXacNhan và ThongBaoTuChoiDonVi.
+- **ThongBaoTuChoiDonVi()** và hằng **CAU_TU_CHOI_DON_VI**: "Đơn vị đã có báo cáo đã gửi hoặc đã xác nhận nên không đổi được phần này. Cần đổi thì báo người hỗ trợ."
+- **TinhTrangSaoLuu** (lanGanNhat, canhBao, dangChay, onSaoLuuNgay, ban[{gio, co, ketQua, pdfThieu?}]): tình trạng, nút "Sao lưu ngay" (đổi thành "Đang sao lưu…" khi chạy), bảng các bản, câu "Phục hồi chỉ làm trên máy chủ, theo hướng dẫn sao lưu và phục hồi." Không có nút tải, xóa, phục hồi.
+- **DaiCanhBaoSaoLuu** (soNgay): dải cảnh báo đầu khu Quản trị khi chưa có bản nào trong hai ngày.
+- **HuongDanTrang** (mucLuc[{id, nhan}], children): mục lục đầu trang và vùng chữ. Frontend dựng children từ tập con Markdown bằng các phần tử có sẵn trong `.huong-dan`: h2, h3, h4, p, ol, ul, strong, table (không HTML, không ảnh). Mục lục ẩn khi in.
+- **KhoiViecKhongConApDung** (dong[{id, ma, ten, lyDo, xem?}]): khối thu gọn chỉ đọc cuối trang Việc và cuối hồ sơ (không hiện khi rỗng). **DaiChiXemViec()**: "Việc này không còn áp dụng cho đơn vị. Chỉ xem được." cho trang một việc.
+
+Quyết định của ui-layout (đợt 6):
+- Thanh mục con của Quản trị (chín mục) xuống nhiều hàng khi không vừa; không cuộn ngang. Thanh mục chính (bảy mục của Thẩm định) đặt trên một hàng từ 1024 px; dưới 720 px thanh thu vào như đợt trước.
+- Việc lặp lại: kỳ bắt đầu là bắt buộc khi thêm (chọn ở trang, không mặc định trong thành phần).
+- Hộp chọn "Mục việc riêng" dùng nhãn 44 px (ô đánh dấu 24 px nằm trong nhãn đó).
+
+Số đo (bản mẫu tĩnh, cổng tạm, Playwright):
+- Tràn ngang: không ở 320, 375, 768, 1024, 1280 px.
+- Chữ dưới 16 px: không.
+- Nút và liên kết cao dưới 44 px: không trong thành phần mới. Ô nhập dưới 44 px còn lại là ô chọn tệp và ô đánh dấu của mẫu đợt 2 đến 4 (nhãn bấm được 44 px).
+- Thanh mục chính (bảy mục): một hàng ở 1024 px (mép phải 882 px) và 1280 px (890 px); ở 375 px và 768 px thanh thu vào (đúng thiết kế điện thoại).
+- Thanh mục con (chín mục): 320 px cao 289 px (bốn đến năm hàng); 375 px cao 241 px; 1024 px cao 97 px; 1280 px cao 49 px (một hàng). Không mục nào vượt mép phải.
+- Nút xác nhận gõ: khóa khi gõ sai, mở khi gõ đúng (đo).
+
+Chưa làm và điều còn ngờ:
+- Đo độ tương phản và kiểu in của các trạng thái mới (nhãn "Đã ẩn", dải "Lưu ý", bảng sao lưu) chưa đo bằng máy; kiểu in của bảng danh mục chưa đo.
+- Trang thật (quyền quản trị, nhiệm vụ 14 nhóm, sao lưu thật) chưa dựng; mẫu chỉ có một nhóm mở và hai nhóm thu gọn.
+- Nhãn trạng thái "Cảnh báo" có ký hiệu "!" (dòng 360, đề xuất cũ về nhãn trạng thái); không thuộc INFO-95 (nhãn "Cao bất thường") nên để nguyên.
+- Kiểm tra tĩnh (`quet-tinh`): một test đỏ về `.env.example` (kho mã, đợt 6 của backend), không thuộc tệp ui.
+

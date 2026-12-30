@@ -18,6 +18,8 @@ import type {
   TrangThaiTaiKhoan,
   ViecHienThi,
 } from '@/core/kieu';
+import { boHieuLuc } from '@/core/danh-muc';
+import type { HieuLuc, NhiemVuCoKy } from '@/core/danh-muc';
 import { ngayCua } from '@/core/ngay';
 import { tenHanhDong, tenKy } from '@/core/nhan';
 import { quyenHanCua, trangDauCua } from '@/core/permissions';
@@ -188,6 +190,12 @@ export function sangNhomNhiemVu(n: NhomNhiemVu): NhomNhiemVu {
 
 type DongNhiemVu = Omit<NhiemVu, 'nhomMa' | 'nhomTen' | 'laViecChung'>;
 
+/** `ngayCuoiKy`: id kỳ → ngày cuối kỳ. */
+export const sangHieuLuc = (x: { tuKyId: number | null; anTuLuc: Date | null }, ngayCuoiKy: ReadonlyMap<number, Ngay>): HieuLuc => ({
+  tuNgay: x.tuKyId === null ? null : (ngayCuoiKy.get(x.tuKyId) ?? null),
+  anTuNgay: x.anTuLuc && ngayCua(x.anTuLuc),
+});
+
 export function sangNhiemVu(n: DongNhiemVu, nhom: Pick<NhomNhiemVu, 'ma' | 'ten' | 'laViecChung'>): NhiemVu {
   return {
     id: n.id,
@@ -250,10 +258,10 @@ export const viecXet = (v: DongViec): ViecXet => ({
 });
 
 /** `v` null: đơn vị chưa khai việc này. */
-export function sangViecHienThi(nhiemVu: NhiemVu, v: DongViec | null, homNay: Ngay): ViecHienThi {
+export function sangViecHienThi(nhiemVu: NhiemVu | NhiemVuCoKy, v: DongViec | null, homNay: Ngay): ViecHienThi {
   return {
     id: v?.id ?? null,
-    nhiemVu,
+    nhiemVu: 'tuNgay' in nhiemVu ? boHieuLuc(nhiemVu) : nhiemVu,
     ...xetViec(nhiemVu, v && viecXet(v), homNay),
     trangThai: v?.trangThai ?? null,
     deNghi: v?.deNghi ?? null,

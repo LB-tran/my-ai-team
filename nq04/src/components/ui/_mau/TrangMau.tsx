@@ -6,6 +6,7 @@ import { Dot2Mau } from "./Dot2Mau";
 import { Dot3Mau } from "./Dot3Mau";
 import { Dot4Mau } from "./Dot4Mau";
 import { Dot5Mau } from "./Dot5Mau";
+import { Dot6Mau } from "./Dot6Mau";
 import {
   KhungTrang,
   TieuDeTrang,
@@ -70,7 +71,11 @@ export function TrangMau() {
       mucChinh={[
         { nhan: "Tổng quan", href: "#", dangMo: true },
         { nhan: "Chờ xác nhận", href: "#", soDem: 4 },
+        { nhan: "Số liệu", href: "#" },
+        { nhan: "Bảng đơn vị", href: "#" },
+        { nhan: "Khó khăn, đề xuất", href: "#" },
         { nhan: "Hồ sơ đơn vị", href: "#" },
+        { nhan: "Hướng dẫn", href: "#" },
       ]}
       hoTen="Cán bộ Mẫu"
       tenQuyen="Thẩm định"
@@ -275,6 +280,8 @@ export function TrangMau() {
       <Dot4Mau />
 
       <Dot5Mau />
+
+      <Dot6Mau />
     </KhungTrang>
   );
 }

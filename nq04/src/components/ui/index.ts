@@ -85,3 +85,7 @@ export type { TinhTrangTaiSan, DongTaiSanProps, ChonDiaBanProps, KhoiDonViKhongC
 /* Đợt 5: tổng hợp của Ban (ARCHITECTURE.md mục 20). Chỉ hiển thị; số bấm được là liên kết do người gọi truyền. */
 export { SoLienKet, SoBam, ThanhTienDo, BieuDoCotQuy, DaiLoaiDonVi, BangSoTongHop, BangTungDonVi, ChuThichDamNhat, KhoiDanhSachDonVi, KhoiKhoKhanDeXuat, VongTinhHinhBaoCao, KhoiViecCanXuLyTruoc, CauSoLieuTongHop, ChonKyTongHop, KhoiXuatBaoCao, BangSoLieuCacQuy, DieuHuongDonVi } from "./tong-hop";
 export type { MaNhomDem, ThanhTienDoProps, BieuDoCotQuyProps, DaiLoaiDonViProps, BangSoTongHopProps, BangTungDonViProps, KhoiDanhSachDonViProps } from "./tong-hop";
+
+/* Đợt 6: quản trị danh mục, ngưỡng, sao lưu, hướng dẫn (ARCHITECTURE.md mục 21). Trình bày thuần. */
+export { BangDanhMuc, KhoiNhomDanhMuc, KhoiAnhHuong, KhoiGoXacNhan, ThongBaoCoNguoiSua, CAU_TU_CHOI_DON_VI, ThongBaoTuChoiDonVi, BieuViecQuanTri, BieuOSoLieuQuanTri, BieuNguongCanhBao, DaiCanhBaoSaoLuu, TinhTrangSaoLuu, HuongDanTrang, KhoiViecKhongConApDung, DaiChiXemViec, BieuDonViQuanTri } from "./quan-tri";
+export type { DongDanhMuc, BangDanhMucProps, ChuKyViec, GiaTriViec, BieuViecQuanTriProps, GiaTriOSo, BieuOSoLieuQuanTriProps, NguongMuc, BanSaoLuu, BieuDonViQuanTriProps } from "./quan-tri";

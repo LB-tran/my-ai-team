@@ -104,7 +104,7 @@ interface NguCanhBaoCao {
   theoKy: ReadonlyMap<number, DongBaoCao>;
   cacKy: ReadonlyMap<number, DongKy>;
   o: ChiTieuCoKy[];
-  viec: NhiemVu[];
+  viec: NhiemVuCoKy[];
   dau: SoDauQuy;
   trangThaiNen: TrangThaiBaoCao | null;
 }
@@ -154,7 +154,7 @@ export function taoBaoCaoService(db: Db, tep: TepService) {
       theoKy,
       cacKy: new Map(cacKy.map((k) => [k.id, k])),
       o: oCuaDonVi(chiTieu, phamVi, ky.denNgay),
-      viec: viecThuongXuyen(phamVi.viec, ky.quy),
+      viec: viecThuongXuyen(phamVi.viec, ky),
       dau,
       trangThaiNen: nen?.trangThai ?? null,
     };
@@ -298,7 +298,7 @@ export function taoBaoCaoService(db: Db, tep: TepService) {
       duocSua: ky.trangThai === 'DANG_MO' && donViDuocSua(trangThai),
       soLieu,
       soTuTinh,
-      ketQuaViec: nc.viec.map((nhiemVu) => ({ nhiemVu, noiDung: ketQua.get(nhiemVu.id) ?? null })),
+      ketQuaViec: nc.viec.map((nhiemVu) => ({ nhiemVu: boHieuLuc(nhiemVu), noiDung: ketQua.get(nhiemVu.id) ?? null })),
       soBaoCao: b?.soBaoCao ?? null,
       ngayKy: b?.ngayKy ?? null,
       khoKhan: b?.khoKhan ?? null,

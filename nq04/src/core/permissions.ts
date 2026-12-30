@@ -1,4 +1,4 @@
-// Ma trận quyền hạn (ARCHITECTURE.md mục 4, 17.4, 18.4, 19.4). Thuần, trình duyệt dùng được.
+// Ma trận quyền hạn (ARCHITECTURE.md mục 4, 17.4, 18.4, 19.4, 21.1). Thuần, trình duyệt dùng được.
 import type { Quyen } from './kieu';
 
 export const CAC_QUYEN_HAN = [
@@ -15,6 +15,8 @@ export const CAC_QUYEN_HAN = [
   'danh_muc.xem',
   'ky.xem',
   'ky.quan_ly',
+  'danh_muc.sua',
+  'sao_luu.thuc_hien',
 ] as const;
 export type QuyenHan = (typeof CAC_QUYEN_HAN)[number];
 
@@ -32,6 +34,8 @@ const MA_TRAN: Readonly<Record<Quyen, ReadonlySet<QuyenHan>>> = {
     'danh_muc.xem',
     'ky.xem',
     'ky.quan_ly',
+    'danh_muc.sua',
+    'sao_luu.thuc_hien',
   ]),
 };
 
