@@ -175,8 +175,17 @@ function tomTatNhom(n: TongQuan['viecRieng'][number]): string {
 
 export function ViecGiaoRieng({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
-  // Số của danh mục không do đơn vị tạo nên: không bấm được.
-  const danhMuc = (n: number) => ({ chu: String(n) });
+  // Số của danh mục không do đơn vị tạo nên: mở trang Danh mục nhiệm vụ.
+  const DANH_MUC = 'danh-muc';
+  const lienKetHoacDanhMuc = (khoa: string, chu: string) =>
+    khoa === DANH_MUC ? (
+      <Link className="so-bam" to="/nhiem-vu">
+        {chu}
+      </Link>
+    ) : (
+      lienKet(khoa, chu)
+    );
+  const danhMuc = (n: number) => ({ chu: String(n), khoa: DANH_MUC });
   // Chữ "–" ghi thẳng: ô trống ở dòng cộng sẽ bị hiểu là "Chưa có số liệu".
   const boTrong = { chu: '–' };
   // Tên và thứ tự các cột tình trạng theo máy chủ.
@@ -189,7 +198,7 @@ export function ViecGiaoRieng({ d }: { d: TongQuan }) {
         <p>Tình trạng các việc có thời hạn, tính đến hôm nay. Mỗi việc của mỗi đơn vị tính là một.</p>
         <BangSoTongHop
           tieu="Việc giao riêng theo nhóm"
-          renderLienKet={lienKet}
+          renderLienKet={lienKetHoacDanhMuc}
           cot={['Đơn vị', 'Số việc', 'Có thời hạn', 'Mỗi quý', 'Mỗi năm', ...cotTinhTrang.map((t) => t.ten)]}
           gonTrenDienThoai
           dong={d.viecRieng.map((n) => ({
