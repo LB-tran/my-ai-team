@@ -436,7 +436,19 @@ describe('Lệnh cài đặt cập nhật CSDL đợt 1 lên đợt 2; chạy l�
     const r1 = caiDat(tep);
     expect([r1.ma, r1.loi]).toEqual([0, '']);
     expect(r1.ra).toContain('Đã nạp danh mục: 14 nhóm, 79 nhiệm vụ.');
-    expect(r1.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
+    // INFO-111 (đợt 6): màn hình của lần cập nhật CÓ thay đổi. Dòng sao lưu trước khi cập nhật, các dòng nạp, rồi dòng nói rõ
+    // cơ sở dữ liệu ĐÃ được cập nhật đứng ngay trước dòng tài khoản; không còn câu "Không thay đổi gì." đứng cuối màn hình.
+    const dong1 = r1.ra.split('\n');
+    expect(dong1[0]).toMatch(/^Đã sao lưu dữ liệu trước khi cập nhật: bản lúc \d{2}:\d{2} ngày \d{2}\/\d{2}\/\d{4}\.$/);
+    expect(dong1.slice(1)).toEqual([
+      'Đã nạp danh mục: 14 nhóm, 79 nhiệm vụ.',
+      'Đã nạp biểu số liệu quý: 20 chỉ tiêu, 4 kỳ quý, 6 ngưỡng cảnh báo.',
+      'Đã cập nhật cơ sở dữ liệu lên bản mới.',
+      'Tài khoản quantri đã có, giữ nguyên.',
+      'Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri',
+      '',
+    ]);
+    expect(r1.ra).not.toContain('Không thay đổi gì');
     expect(r1.ra).not.toContain(matKhauQuanTri);
     expect(migrationDaChay(tep)).toEqual(MIGRATION);
     expect(cacBang(tep)).toEqual(expect.arrayContaining([...BANG_DOT_2, ...BANG_DOT_3, ...BANG_DOT_4]));
@@ -477,7 +489,13 @@ describe('Lệnh cài đặt cập nhật CSDL đợt 1 lên đợt 2; chạy l�
       const r = caiDat(tep);
       expect([r.ma, r.loi]).toEqual([0, '']);
       expect(r.ra).not.toContain('Đã nạp danh mục');
-      expect(r.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
+      // Chạy lại: không sao lưu thêm, không nói "đã cập nhật"; đúng ba dòng.
+      expect(r.ra.split('\n')).toEqual([
+        'Cơ sở dữ liệu đã ở bản mới nhất.',
+        'Tài khoản quantri đã có, giữ nguyên.',
+        'Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri',
+        '',
+      ]);
       expect(chupHet(tep)).toBe(anh);
     }
 

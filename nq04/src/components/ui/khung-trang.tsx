@@ -199,7 +199,9 @@ export function KhungTrang({
             </ul>
           </nav>
           <div className="nguoi">
-            <span className="nguoi__ten">{hoTen}</span>
+            <span className="nguoi__ten" title={hoTen}>
+              {hoTen}
+            </span>
             <span className="nguoi__quyen">{tenQuyen}</span>
             {taiKhoan}
             {dangXuat}

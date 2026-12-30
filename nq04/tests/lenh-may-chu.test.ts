@@ -100,6 +100,9 @@ describe('npm run cai-dat', () => {
     expect(r.loi).toBe('');
     expect(r.ma).toBe(0);
     expect(r.ra).toContain('Đã tạo tài khoản quantri.');
+    // INFO-111 (đợt 6): dòng nói về cơ sở dữ liệu đứng TRƯỚC dòng tài khoản. Ở đây cấu trúc đã tạo từ lần chạy đầu của tệp
+    // test (lần bị từ chối mật khẩu) nên màn hình đúng hai dòng, không có dòng nào nói "giữ nguyên" hay "không thay đổi".
+    expect(r.ra.split('\n')).toEqual(['Cơ sở dữ liệu đã ở bản mới nhất.', 'Đã tạo tài khoản quantri.', '']);
     expect(r.ra + r.loi).not.toContain(mkDau);
     const d = await mo();
     const ds = await d.taiKhoan.findMany();
@@ -140,8 +143,16 @@ describe('npm run cai-dat', () => {
     for (let lan = 0; lan < 2; lan++) {
       const r = chay('cai-dat', tep, `${matKhauMoi()}\n`);
       expect(r.ma).toBe(0);
-      expect(r.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
-      expect(r.ra).toContain('npm run dat-lai-quan-tri');
+      // INFO-111 (đợt 6): màn hình chạy lại là đúng ba dòng này. Câu cũ "Tài khoản quantri đã có. Không thay đổi gì." từng
+      // làm người chạy tưởng việc cập nhật không được làm; nay dòng đầu nói rõ về cơ sở dữ liệu, dòng hai chỉ nói về tài khoản.
+      expect(r.ra.split('\n')).toEqual([
+        'Cơ sở dữ liệu đã ở bản mới nhất.',
+        'Tài khoản quantri đã có, giữ nguyên.',
+        'Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri',
+        '',
+      ]);
+      expect(r.ra).not.toContain('Không thay đổi gì');
+      expect(r.loi).toBe('');
       expect(r.ra).not.toContain('Đã nạp danh mục');
       expect(await chup()).toEqual(truoc);
     }

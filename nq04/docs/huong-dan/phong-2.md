@@ -104,7 +104,9 @@ Các bộ lọc gồm: "Loại đơn vị", "Có số cao bất thường", "Cò
 
 Dòng "Cộng" ở dưới cùng luôn tính trên toàn bộ loại đang chọn, không đổi theo ô tìm hay bộ lọc.
 
-Nút "Ý nghĩa các cột" mở giải thích tên đầy đủ của từng cột số, theo mã ô.
+Khối gập "Ý nghĩa các cột" giải thích dấu "–" (chưa có số liệu) và các mức vạch tô trong ô số: không tô (số 0, hoặc số lớn nhất của cột dưới 4), một vạch (đến 1/3 số lớn nhất của cột), hai vạch (đến 2/3), ba vạch (trên 2/3), và ô "Cao bất thường" (không tính vào cột).
+
+Khối gập "Tên đầy đủ các cột" liệt kê tên đầy đủ và đơn vị tính của từng cột, theo mã ô.
 
 ## Khó khăn, đề xuất
 

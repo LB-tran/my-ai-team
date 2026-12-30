@@ -213,7 +213,16 @@ describe('CSDL đợt 3 có dữ liệu: cập nhật lên đợt 4 giữ nguyê
 
     const r = caiDat(tep);
     expect([r.ma, r.loi]).toEqual([0, '']);
-    expect(r.ra).toContain('Tài khoản quantri đã có. Không thay đổi gì.');
+    // INFO-111 (đợt 6): CSDL đợt 3 đã có danh mục nên không có dòng nạp; màn hình nói rõ ĐÃ cập nhật rồi mới tới dòng tài khoản.
+    const dongRa = r.ra.split('\n');
+    expect(dongRa[0]).toMatch(/^Đã sao lưu dữ liệu trước khi cập nhật: bản lúc \d{2}:\d{2} ngày \d{2}\/\d{2}\/\d{4}\.$/);
+    expect(dongRa.slice(1)).toEqual([
+      'Đã cập nhật cơ sở dữ liệu lên bản mới.',
+      'Tài khoản quantri đã có, giữ nguyên.',
+      'Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri',
+      '',
+    ]);
+    expect(r.ra).not.toContain('Không thay đổi gì');
     expect(migrationDaChay(tep)).toEqual(MIGRATION);
     expect(cacBang(tep)).toEqual(expect.arrayContaining(BANG_DOT_4));
     const sau = chupHet(tep);

@@ -175,7 +175,9 @@ describe('Chữ Quản trị gõ vào danh mục: ra trang đơn vị, Excel, Wo
       const qua = await goiThemViec(qt, { ...thanViec({ [truong]: dai(n + 1), chuKy: 'MOI_QUY' }), nhomId });
       expect([qua.status, loiO(qua)], truong).toEqual([400, [{ path: truong, message: `Chỉ viết tối đa ${hien} ký tự.` }]]);
       const tho = await goiThemViec(qt, { ...thanViec({ [truong]: dai(n * 2 + 1), chuKy: 'MOI_QUY' }), nhomId });
-      expect([tho.status, loiO(tho)], truong).toEqual([400, [{ path: truong, message: `Chỉ viết tối đa ${n} ký tự.` }]]);
+      // INFO-104 (đợt 6 phần 2): câu của cổng vào (chữ thô quá hai lần giới hạn) nay cũng viết "1.000" có dấu chấm hàng nghìn,
+      // giống câu của lớp đếm sau chuẩn hóa ngay trên; trước đó cổng vào viết "1000".
+      expect([tho.status, loiO(tho)], truong).toEqual([400, [{ path: truong, message: `Chỉ viết tối đa ${hien} ký tự.` }]]);
     }
     // Đúng giới hạn ở cả ba trường; nội dung gõ dạng tổ hợp (a + dấu rời) dài gấp đôi khi còn thô.
     const toHop = 'a\u0306'.repeat(1000);
