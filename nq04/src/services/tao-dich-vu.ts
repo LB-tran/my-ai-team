@@ -19,8 +19,12 @@ import { taoPhieuGiaoService } from './phieu-giao-service';
 import { taoSoLieuNenService } from './so-lieu-nen-service';
 import { taoTaiSanService } from './tai-san-service';
 import { taoTepService } from './tep-service';
+import { taoTongHopService } from './tong-hop-service';
 import { taoViecService } from './viec-service';
+import { taoXuatNhiemVuService } from './xuat-nhiem-vu-service';
+import { taoXuatSoLieuService } from './xuat-so-lieu-service';
 import { taoXuatTaiSanService } from './xuat-tai-san-service';
+import { taoXuatWordService } from './xuat-word-service';
 
 export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
   const phieuGiao = taoPhieuGiaoService(db, cauHinh);
@@ -50,6 +54,10 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
     taiSan,
     nhapTaiSan: taoNhapTaiSanService(db),
     xuatTaiSan: taoXuatTaiSanService(db),
+    tongHop: taoTongHopService(db),
+    xuatSoLieu: taoXuatSoLieuService(db),
+    xuatNhiemVu: taoXuatNhiemVuService(db),
+    xuatWord: taoXuatWordService(db),
     banNhap: taoBanNhapService(db),
     /**
      * Mọi việc phải làm trước khi máy chủ nhận yêu cầu đầu tiên. Chỉ máy chủ gọi, các lệnh khác thì không:

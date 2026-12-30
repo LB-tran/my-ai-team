@@ -4,7 +4,7 @@ import { NGUONG_MAC_DINH, hienGiaTri, nguongCuaO } from './canh-bao';
 import type { NguongCanhBao } from './canh-bao';
 import { chuanHoaDoanVan, chuanHoaTen } from './chuan-hoa';
 import type { ValidationIssue } from './errors';
-import type { BaoCaoQuy, ChiTieu, KetQuaKiemTra, MaSoTuTinh, MucKiemTra, Ngay, OSoLieu, SoTuTinh } from './kieu';
+import type { BaoCaoQuy, BieuSoRieng, ChiTieu, KetQuaKiemTra, MaSoTuTinh, MucKiemTra, Ngay, NhiemVu, OSoLieu, SoTuTinh } from './kieu';
 import { CAU_NGAY_SAI, hienNgay, laNgay } from './ngay';
 import { DON_TON_TOI_DA, TIEN_NGHIN_TOI_DA, hienSo, hienTienTrieu, laDonTon, laTienNghin } from './so';
 import type { KetQuaKiem } from './viec';
@@ -15,6 +15,25 @@ export const KHO_KHAN_TOI_DA = 1000;
 export const SO_BAO_CAO_TOI_DA = 50;
 export const NGUOI_LAP_TOI_DA = 100;
 export const SDT_TOI_DA = 20;
+
+// ---------- Đơn vị phải báo những gì ----------
+
+/** `tuNgay` là ngày cuối của kỳ đầu tiên phải báo ô này, null: từ đầu. */
+export type ChiTieuCoKy = ChiTieu & { tuNgay: Ngay | null };
+
+/** Các ô một đơn vị phải nhập ở kỳ kết thúc ngày `denNgay`. Đơn vị không nhập số thì không có ô nào. */
+export const oCuaDonVi = (
+  ds: readonly ChiTieuCoKy[],
+  donVi: { nhapSo: boolean; bieuSoRieng: BieuSoRieng | null },
+  denNgay: Ngay,
+): ChiTieuCoKy[] =>
+  donVi.nhapSo
+    ? ds.filter((c) => (c.bieuSoRieng === null || c.bieuSoRieng === donVi.bieuSoRieng) && (c.tuNgay === null || c.tuNgay <= denNgay))
+    : [];
+
+/** Mỗi quý báo việc mỗi quý; riêng quý IV thêm việc mỗi năm (đặc tả mục 8). */
+export const viecThuongXuyen = (viec: readonly NhiemVu[], quy: number): NhiemVu[] =>
+  viec.filter((v) => v.chuKy === 'MOI_QUY' || (quy === 4 && v.chuKy === 'MOI_NAM'));
 
 // ---------- Sáu số tự tính (18.3.3) ----------
 

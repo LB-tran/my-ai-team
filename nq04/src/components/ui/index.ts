@@ -81,3 +81,7 @@ export type { DauHieuBaoCaoMa, DongBaoCaoChoXacNhanProps, KhoiBaoCaoChiXemProps 
 /* Đợt 4: dự án, nhà đất (ARCHITECTURE.md mục 19). Trình bày thuần. */
 export { CAU_NHAC_MUC_12, NhanTinhTrangTaiSan, BonSoTaiSan, DongTaiSan, ChonDiaBan, boDau, KhoiDonViKhongCo, LichSuTaiSan, BangXemTruocTaiSan, ChuyenCheDoTaiSan, DongCoTheTrung, KhoiMucDaGop, DongDaGopVao, DongDemPhan2, SoSanhTaiSan, KhoiBieuTaiSan, ThongBaoTrungTaiSan, BieuMotMucTaiSan, PHUONG_AN_TAI_SAN } from "./tai-san";
 export type { TinhTrangTaiSan, DongTaiSanProps, ChonDiaBanProps, KhoiDonViKhongCoProps, LichSuTaiSanProps, BangXemTruocTaiSanProps, ChuyenCheDoTaiSanProps, SoSanhTaiSanProps, BieuMotMucTaiSanProps } from "./tai-san";
+
+/* Đợt 5: tổng hợp của Ban (ARCHITECTURE.md mục 20). Chỉ hiển thị; số bấm được là liên kết do người gọi truyền. */
+export { SoLienKet, SoBam, ThanhTienDo, BieuDoCotQuy, DaiLoaiDonVi, BangSoTongHop, BangTungDonVi, ChuThichDamNhat, KhoiDanhSachDonVi, KhoiKhoKhanDeXuat, VongTinhHinhBaoCao, KhoiViecCanXuLyTruoc, CauSoLieuTongHop, ChonKyTongHop, KhoiXuatBaoCao, BangSoLieuCacQuy, DieuHuongDonVi } from "./tong-hop";
+export type { MaNhomDem, ThanhTienDoProps, BieuDoCotQuyProps, DaiLoaiDonViProps, BangSoTongHopProps, BangTungDonViProps, KhoiDanhSachDonViProps } from "./tong-hop";

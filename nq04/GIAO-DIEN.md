@@ -408,7 +408,7 @@ Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang)
 - Tiêu đề khối không ghi số nhóm hay số việc.
 - Trên điện thoại: mỗi nhóm là một khối một cột, mỗi ô có nhãn 16px đứng trước (ví dụ "Việc mỗi quý: "), tiêu đề hàng ẩn.
 
-### 9.3. Bảng từng đơn vị (đề xuất, bản mẫu chưa có)
+### 9.3. Bảng từng đơn vị (đã chốt, đợt 5)
 
 - Mỗi đơn vị một dòng. Sắp theo loại đơn vị rồi theo tên. Không có nút sắp từ cao xuống thấp.
 - So sánh chỉ trong cùng loại đơn vị và cùng một số liệu (đặc tả mục 11). Khi so, bỏ qua các ô cao bất thường.
@@ -416,8 +416,8 @@ Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang)
 - Bộ lọc: loại đơn vị; có số cao bất thường; còn ô chưa có số liệu; chưa nộp báo cáo. Ô tìm theo tên, gõ có dấu hoặc không dấu đều được.
 - Ô số `0` hiện là `0`. Ô chưa có số liệu hiện dấu "–" kèm chữ "Chưa có số liệu" (đặt trong chú thích hàng hoặc tiêu đề phụ, không chỉ dấu gạch).
 - Dòng cộng: chỉ tính báo cáo đã xác nhận. Ghi rõ dòng cộng là "Cộng (báo cáo đã xác nhận)".
-- Ô cao bất thường (cảnh báo số cao, mục 9 của đặc tả): nền `--canh`, chữ `--nen` đậm, ký hiệu "!" và chữ "Cao bất thường". Khác hẳn ô đậm nhạt thường.
-- Ô đậm nhạt (đề xuất, bản mẫu chưa có; chưa dựng): nền `--khoi` cho ô thấp, nền `#4A2E1C` cho ô cao bình thường, chữ `--chu` (12,53:1 trên `--khoi`, 10,30:1 trên `#4A2E1C`). Hai nền chỉ lệch nhau 1,22:1, nên hai mức này không đủ để nhìn ra ngay số lớn và số nhỏ. Cần thêm một dấu hiệu ngoài màu (ví dụ thêm mức thứ ba, hoặc chữ trong ô); cách làm chốt sau khi dựng thử. Chú giải bắt buộc nêu rõ ô đậm là số lớn.
+- Ô cao bất thường (cảnh báo số cao, mục 9 của đặc tả): nền `--canh`, chữ `--nen` đậm (10,41:1), ký hiệu "!" và chữ "Cao bất thường". Khác hẳn ô đậm nhạt thường; không đưa vào thang đậm nhạt của cột.
+- Ô đậm nhạt (đề xuất, bản mẫu chưa có; chưa dựng): nền `--khoi` cho ô thấp, nền `#4A2E1C` cho ô cao bình thường, chữ `--chu` (12,53:1 trên `--khoi`, 10,30:1 trên `#4A2E1C`). Hai nền chỉ lệch nhau 1,22:1, nên hai mức này không đủ để nhìn ra ngay số lớn và số nhỏ. Đã chốt và đã dựng (mục 22): ba mức nền `--khoi` (mức 1), `#4A2E1C` (mức 2), `#4A3327` (mức 3); mức 0 không tô. Dấu hiệu ngoài màu là một, hai hoặc ba vạch đứng trong ô, vẽ bằng SVG màu `--nhan` (vạch trên `#4A3327` đạt 4,18:1, đồ họa cần 3:1). Chữ trong ô luôn `--chu` (12,53:1 trên `--khoi`, 10,30:1 trên `#4A2E1C`, 9,75:1 trên `#4A3327`). Chú giải bắt buộc nêu rõ ô đậm là số lớn.
 - Cột toàn số nhỏ (lớn nhất dưới 4) không làm nổi bật số 1.
 - Số có dấu chấm ngăn nghìn (mục 4.3): `tabular-nums` nếu phông hỗ trợ. Căn phải.
 - Trên điện thoại: mỗi đơn vị là một khối, các số đặt thành lưới hai cột có nhãn 16px. Không có cột cuộn ngang.
@@ -444,16 +444,18 @@ Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang)
 - Mỗi vòng có chú giải bằng chữ và số đầy đủ mọi trạng thái, kể cả đoạn 0 ("0"). Không chỉ phân biệt bằng màu.
 - Hoa văn trống đồng nằm sau vòng lớn cùng tâm (mục 6.2).
 
-### 10.2. Thanh tiến độ (đề xuất, bản mẫu chưa có)
+### 10.2. Thanh tiến độ (đã chốt, đợt 5)
 
 - Thanh ngang, cao 16px, nền rãnh `--chim`, bo 3px. Đoạn màu theo bảng trạng thái (mục 11), đoạn đầu là trạng thái tốt nhất.
+- Đã dựng (`ThanhTienDo`): một thanh SVG có đoạn theo nhóm (màu: hoàn thành `--ok`; đang làm còn hạn `--dang`; quá hạn `--qua`; chưa có số liệu `--chua`; thiếu bản kế hoạch `--thieu`; chờ xác nhận `--chu`; không phát sinh `--duong`); đoạn 0 không vẽ; chú giải dưới thanh có số của mọi nhóm, kể cả 0.
 - Nhãn bên trái: tên việc (16px). Nhãn bên phải: "13/20" (số bấm được).
 - Có chữ số của mỗi đoạn trong chú giải dưới thanh, 16px. Đoạn 0 ghi "0".
 - Không dùng thanh để so sánh đơn vị với nhau.
 
-### 10.3. Biểu đồ cột theo quý (đề xuất, bản mẫu chưa có)
+### 10.3. Biểu đồ cột theo quý (đã chốt, đợt 5)
 
 - Cột màu `--nhan` trên nền `--khoi`; độ tương phản của cột với nền 5,37:1 (đạt 3:1 cho đồ họa).
+- Đã dựng (`BieuDoCotQuy`): cột SVG từ 720px; dưới 720px là thanh ngang `<meter>`, mỗi thanh có số và nhãn quý ngay trên. Quý chưa có số là "–", không vẽ cột. Câu so sánh do máy chủ viết, chỉ hiện.
 - Số trên đầu mỗi cột là HTML 16px đậm, không chữ trong SVG.
 - Dưới mỗi cột: nhãn quý (16px, `--chu-phu`).
 - Mức tăng, giảm: ghi bằng chữ bên cạnh số của quý hiện tại, ví dụ "tăng 5,5 lần so với quý I/2027". Không ghi tỷ lệ phần trăm nếu quý trước bằng 0.
@@ -461,9 +463,10 @@ Khối kiểm tra trước khi gửi (đặt cuối trang, trước chân trang)
 - Trục đứng không cần; số trên cột thay trục.
 - Trên điện thoại: cột nằm ngang (thanh), mỗi thanh có số và nhãn quý ngay trên đầu thanh.
 
-### 10.4. Biểu đồ theo loại đơn vị (đề xuất, bản mẫu chưa có)
+### 10.4. Biểu đồ theo loại đơn vị (đã chốt, đợt 5)
 
 - Ba nhóm: xã, phường; sở, ngành; cơ quan có việc riêng (mục 11 của đặc tả). Mỗi nhóm một dải thanh ngang với số và nhãn.
+- Đã dựng (`DaiLoaiDonVi`): ba thẻ theo loại, mỗi thẻ có số và "Tính trên N đơn vị đã khai; M đơn vị chưa khai."; từ 720px ba cột, dưới 720px xếp dọc.
 - Màu thanh không phải là cách duy nhất phân biệt: nhãn nhóm đứng ngay bên trái.
 
 ### 10.5. Quy tắc chung của biểu đồ
@@ -720,6 +723,10 @@ Trả lời "có" hoặc "không". Mục kiểm bằng mắt hoặc bằng đo (
 38. Ô địa bàn dự án chọn nhiều xã, phường bằng bàn phím, tìm được cả khi gõ không dấu; các xã đã chọn là nhãn gỡ được; tối đa 30?
 39. Trang so sánh: trường khác nhau có chữ "Khác" (không chỉ màu); ở 390px hai mục vẫn so được theo từng trường?
 40. Nút "Gộp hai mục" mờ khi không đủ điều kiện, lý do ghi ngay trong nút; không có nút gộp ở trang của đơn vị?
+41. Bảng từng đơn vị: ba mức đậm nhạt có vạch (1, 2, 3) ngoài màu; mức 0 không tô; ô cao bất thường có "!" và chữ "Cao bất thường"; không có nút sắp theo số?
+42. Số bấm được là nút; số null là "–" và không bấm; số 0 hiện "0" và vẫn bấm được (mở danh sách trống "Không có đơn vị nào.")?
+43. Biểu đồ theo quý: quý chưa có số không vẽ cột và hiện "–"; trên điện thoại là thanh ngang có số và nhãn; câu so sánh có đủ chữ của máy chủ?
+44. Không có chữ "hạng", "top", "cao nhất", "thấp nhất" trên trang tổng hợp và trong tệp xuất; không có nút sắp theo số?
 
 ## 20. Mẫu cho các loại trang chưa có trong bản mẫu
 
@@ -901,6 +908,39 @@ Mẫu nằm ở `src/components/ui/_mau/Dot4Mau.tsx`. Mọi chữ có trong 19.6
 
 Chữ bất tiện (để báo người dùng, không đổi trong đợt này): "Đơn vị không có nhà, đất dôi dư" và "Đơn vị không có dự án, công trình tồn đọng" dài, xuống hai dòng trên điện thoại; "Chưa có phương án" dùng cho cả tình trạng mục và lựa chọn phương án (cùng một chữ, hai nghĩa).
 
+
+## 22. Thành phần của tổng hợp (đợt 5; ARCHITECTURE.md mục 20)
+
+Mẫu nằm ở `src/components/ui/_mau/Dot5Mau.tsx`. Chỉ hiển thị: nhận giá trị đã định dạng (1.250,5; 30,6%; "–" khi chưa có số). Không có dấu hiệu xếp hạng: không sắp theo số, không chữ "hạng", "top", "cao nhất", "thấp nhất".
+
+- **ThanhTienDo** (tieu, nhom[{ma, nhan, so}], tong): thanh tiến độ một việc theo bảy nhóm đếm (`CAC_NHOM_DEM`, mục 10.2). Chú giải có số của mọi nhóm, kể cả 0. Đoạn vẽ bằng SVG có lớp theo nhóm (`thanh-tien-do__doan--…`).
+- **BieuDoCotQuy** (quy[{nhan, gia, chu}], cauSoSanh?): cột theo quý (mục 10.3). `gia` là số để vẽ, `chu` là chữ đã định dạng; `gia` null thì không vẽ cột và hiện "–".
+- **DaiLoaiDonVi** (loai[{ten, chu, khai, chuaKhai}]): ba thẻ theo loại (mục 10.4).
+- **SoBam** (chu, khoa?, onBam?): số bấm được là nút (lớp `so-bam`, có "›"); `chu` null thì hiện "–", không bấm; không có `khoa` thì là chữ thường.
+- **BangTungDonVi** (cot[], dong[{id, ten, loai, o[{chu, muc, cao}], tinhTrang}], cong[], ghiChuCong?, ghiChu?, onBamTen?): bảng từng đơn vị (mục 9.3). `muc` 0 đến 3 là mức đậm nhạt; `cao` là ô cao bất thường. Trên điện thoại mỗi đơn vị là một khối, ô có nhãn cột (`data-nhan`), không cuộn ngang.
+- **ChuThichDamNhat**: chú giải ba mức và mức 0 cho bảng từng đơn vị.
+- **KhoiDanhSachDonVi** (tieu, dong[{id, ten, loai, phan?}], rong?, quayLai?): danh sách đơn vị của một con số (mục 20.2.9); rỗng hiện "Không có đơn vị nào.".
+- **KhoiXuatBaoCao** (ky[{id, nhan}], kyChon, onDoiKy, onXuat(loai), dangXuat?): chọn kỳ và bốn nút: "Bảng số liệu từng đơn vị (Excel)", "Danh mục nhiệm vụ (Excel)", "Danh mục dự án, nhà đất (Excel)", "Dự thảo báo cáo trình Ban Thường vụ Tỉnh ủy (Word)". Đang xuất: nút mờ theo `dangXuLy` của nút.
+- **BangSoLieuCacQuy** (quy[], hang[{nhan, cac[], tuDauNam, mucGiua}], ghiChu?): hồ sơ đơn vị, cột các quý, "Từ đầu năm" và "Mức giữa đơn vị cùng loại" (mục 20.4).
+- **DieuHuongDonVi** (ten, onTruoc?, onSau?): nút "Đơn vị trước", "Đơn vị sau".
+- Lớp CSS: `dot-5.css` (đã nạp trong `index.css`). Không dùng thuộc tính `style`.
+
+Chữ đã dùng: "Bảng từng đơn vị", "Cộng (báo cáo đã xác nhận)", "Số liệu các quý", "Từ đầu năm", "Mức giữa đơn vị cùng loại", "Không có đơn vị nào.", "Xuất báo cáo", "Đơn vị trước", "Đơn vị sau", "Cao bất thường", "Chưa có số để so sánh" (câu máy chủ). Chữ đề xuất (chưa có trong mục 20.8): tiêu đề các phần trang của frontend.
+
+**Rà lượt 2 (đã làm):**
+- Số bấm được là liên kết, không phải nút: mọi con số của trang tổng hợp (chú giải `ThanhTienDo`, nhãn "11/20", từng cột của `BieuDoCotQuy`, số của `DaiLoaiDonVi`, từng ô và dòng cộng của `BangTungDonVi`/`BangSoTongHop`, "Quay lại", tên đơn vị) nhận `renderLienKet(khoa, chu)` để trả về liên kết của frontend (Link của React Router mang lớp `so-bam`). Số là null thì hiện chữ ("–", "Chưa có số liệu", "Không phát sinh") và không bấm. Vùng bấm 44px là quy tắc chung trong `dot-5.css` (không định nghĩa lại `.so-bam`, đã bỏ bản trùng).
+- `ThanhTienDo` có ba kiểu: `NHIEU` (bảy nhóm đếm, mục 10.2), `HAI_DOAN` (việc mỗi quý: "Đã báo cáo" và "Chưa báo cáo hoặc báo cáo chưa được xác nhận", kèm câu `cau` của máy chủ) và `NHAC_QUY_IV` (việc mỗi năm ở quý khác IV: không vẽ thanh, chữ "Nhắc ở quý IV.").
+- `DaiLoaiDonVi`: tên loại; số (`chu`) là liên kết; loại chưa có số hiện "Chưa có số liệu" và không vẽ thanh; `dongPhu` là dòng phụ do người gọi truyền ("Tính trên 5/12 đơn vị đã xác nhận"). Thanh là `<meter>` theo nhóm.
+- `VongTinhHinhBaoCao` (mục 10.1): vòng bốn đoạn, số giữa vòng là HTML, chú giải có số của mọi đoạn kể cả 0.
+- `BangSoTongHop` cho mục 9.1 (đếm theo loại) và 9.2 (việc giao riêng); `KhoiViecCanXuLyTruoc` cho tám dòng ở 20.2.7; `KhoiKhoKhanDeXuat` cho mục 20.5 (tên, loại, tình trạng báo cáo, hai đoạn chữ giữ xuống dòng); `CauSoLieuTongHop` cho câu "Số liệu tổng hợp đang tính trên X/Y đơn vị đã xác nhận."; `ChonKyTongHop` cho ô chọn kỳ.
+- `KhoiDanhSachDonVi`: tiêu đề và con số ở đầu; `cot` nhiều cột đóng góp, mỗi dòng `phan: (string | null)[]` (kiểu tỷ lệ là hai cột tử số và mẫu số); `cong` là dòng cộng; `tenLienKet` và `lienKetPhu` là `ReactNode` (liên kết "Xem các mục" ở kiểu đếm mục); `quayLai` là `ReactNode`.
+- Hồ sơ đơn vị: `BangSoLieuCacQuy` có `tinhDen` ("tính đến quý II/2027") ở cột "Từ đầu năm". Khối sáu số tự tính dùng lại `KhoiSoTuTinh` (đợt 3). Bốn số dự án, nhà đất dùng lại `BonSoTaiSan` (đợt 4) chỉ đọc; chưa có liên kết danh sách mục (cần frontend hoặc lượt sau).
+- Đo trên trang mẫu ở 320, 390, 1024, 1440 px: không tràn ngang; không chữ dưới 16px; không nút, liên kết hay ô dưới 44px, trừ số "11/20" của mẫu đợt 1 (đã chấp nhận) và số bấm được trong bảng/biểu đều 44px; vòng có ba đoạn (đoạn 0 không vẽ); không có chữ "hạng", "top", "cao nhất", "thấp nhất" trong giao diện mẫu.
+- INFO-81 (nhãn xã ba dòng ở 320 px): nhãn "Phường Mẫu 02 với tên xã rất dài…" xuống ba dòng; nút "Gỡ" cao 44 px nằm hoàn toàn trong viền nhãn (không lấn ra ngoài đường bo); không tràn ngang.
+- Chưa làm: đo thanh mục chính ở 1024 px (sáu mục của Thẩm định) trên trang thật; in; bàn phím qua các liên kết số và bảng (viền tiêu điểm đã có, chưa đo đủ); tương phản bằng máy (chỉ tính tay).
+
+
+Nhãn xã dài (INFO-81): nhãn xã có nút "Gỡ" bo 22px, tên xuống dòng khi dài, nút "Gỡ" nằm trong nhãn và không lấn ra ngoài viền.
 
 ## Kiểm tra của người viết (ghi lại khi viết file này)
 

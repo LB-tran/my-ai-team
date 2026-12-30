@@ -2207,3 +2207,21 @@ Không có migration mới ở đợt 5 (bộ tính chỉ đọc). Nếu thật 
 - **INFO-78 (`core-lead`, `frontend`):** tách hai ý ở phản hồi thêm, sửa, khôi phục mục của đơn vị: `coTheTrungConNua` (đã thấy hơn 5 mục) giữ nghĩa cũ **chỉ khi có ít nhất một câu nhắc**; thêm `coTheTrungChuaDoHet: boolean` (máy hết ngân sách). Trang đơn vị: chưa thấy mục nào mà chưa dò hết thì hiện "Danh mục của đơn vị rất lớn nên máy chưa so hết. Xem lại danh sách đã khai để không khai hai lần." Trang một mục của Ban: danh sách rỗng thì không hiện danh sách rỗng, chỉ hiện dòng lưu ý.
 - **INFO-81 (`ui-layout`):** nhãn xã, phường dài từ ba dòng: góc nút "Gỡ" không lấn ra ngoài đường bo của nhãn.
 - **Để sau (đợt đưa lên Internet):** INFO-80 (phân trang danh sách mục của chính đơn vị ở mức trần), INFO-79 (đo lại trên máy chủ thật).
+
+### 20.14. Bổ sung của Leader trong lúc thực thi
+
+1. **Sau giai đoạn A (báo cáo của `core-lead`, `ui-layout`, `ops-docs`):**
+   - **Bộ mẫu không đổi.** Số đối chiếu độc lập (tính thẳng từ `mocks/`, không qua mã) khớp bộ tính: quý I/2027 có 8 đơn vị đã xác nhận, 12 số chung tính trên 8/22 đơn vị phải nhập số, tình hình báo cáo tính trên 23 đơn vị.
+   - **Mỗi con số sinh từ chính `khoa` của nó:** máy tính danh sách đơn vị trước, con số là số dòng hoặc tổng của danh sách đó. Nhờ vậy số trên trang và danh sách mở ra không thể lệch nhau.
+   - **Số bấm được là liên kết** (điều hướng), không phải nút: mở `/tong-hop/danh-sach?khoa=…`; tên đơn vị mở `/don-vi/:id`. Thành phần của `ui-layout` nhận `renderLienKet` để `frontend` đưa `Link` vào.
+   - **Việc giao riêng:** số việc, số có thời hạn, mỗi quý, mỗi năm là số của **danh mục**, không do đơn vị tạo nên, nên là liên kết sang trang Danh mục nhiệm vụ. Số đơn vị và bảy nhóm tình trạng thì mở danh sách đơn vị như mọi số khác.
+   - **"Báo cáo quý chờ xác nhận"** ở khối việc cần xử lý trước đếm trên **mọi kỳ đang mở** (bằng số trên thanh mục), trang ghi rõ "ở các kỳ đang mở".
+   - **Hồ sơ đơn vị** hiện số của mọi báo cáo quý đã có bản ghi, kèm nhãn tình trạng (Ban vốn đọc được báo cáo của đơn vị ở mọi tình trạng từ đợt 3); cột "Từ đầu năm" chỉ cộng báo cáo đã xác nhận. Bảng từng đơn vị vẫn chỉ hiện `DA_GUI` và `DA_XAC_NHAN` (20.3).
+   - **Cả năm** không có tỷ lệ thu hồi và tỷ lệ giải quyết đơn (đặc tả không nêu cách tính cho cả năm); bản Word cả năm ghi tỷ lệ của từng quý.
+   - **Ngưỡng "lớn nhất dưới 4"** với ô tiền hiểu là 4 triệu đồng (số người đọc thấy).
+   - **Bản Word:** phần khó khăn, đề xuất chỉ lấy báo cáo đã xác nhận (trang `/kho-khan-de-xuat` gồm cả báo cáo đã gửi); vượt 500 dòng thì ghi "Còn N dòng, xem ở trang Khó khăn, đề xuất." (sửa câu ở 20.7).
+   - **Cỡ phản hồi:** mục tiêu 300 KB tính cho dữ liệu thường. Riêng khó khăn, đề xuất có trần cứng bằng số đơn vị × 2.000 ký tự (đo được 551 KB khi cả 192 đơn vị viết kín hai ô); không phân trang để Ban đọc liền một mạch.
+   - **INFO-78 (chốt):** `coTheTrungConNua` bật khi có ít nhất một câu nhắc và (đã thấy hơn 5 mục hoặc máy chưa dò hết); `coTheTrungChuaDoHet` báo riêng, kể cả khi không có câu nhắc nào.
+   - **Chữ của danh mục gốc** có "sau sắp xếp" (CHUNG-02) và "người đứng đầu" (tên số liệu): đó là chữ của Kế hoạch, không gắn với đơn vị, không phải xếp hạng. Phép quét chữ cấm bỏ qua chữ lấy từ danh mục.
+   - **Số đo của `core-lead`** ở 192 đơn vị × 4 quý, một đơn vị 5.000 mục tài sản: tổng quan 80 ms, số liệu 99 ms, bảng đơn vị 163 ms (125 KB), danh sách một số 66 ms, hồ sơ 90 ms, hai tệp Excel dưới 310 ms, Word 480 đến 605 ms (giữ luồng chính khoảng 370 ms). Không cần luồng phụ.
+   - **Hàm cho `backend`:** `dv.tongHop.tongQuan`, `soLieu`, `bangDonVi`, `donViCuaSo`, `khoKhanDeXuat`, `hoSo`; `dv.xuatSoLieu.xuatExcel`, `dv.xuatNhiemVu.xuatExcel`, `dv.xuatWord.xuatWord`. Controller kiểm "đúng một trong `kyId`, `nam`", độ dài `tim`, giới hạn tần suất xuất.

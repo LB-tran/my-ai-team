@@ -1,5 +1,5 @@
-// Ghi tệp .xlsx (ARCHITECTURE.md mục 19.3.9, 19.3.10). Mọi ô đều là chữ: nội dung bắt đầu bằng =, +, -, @ không bao giờ
-// thành công thức.
+// Ghi tệp .xlsx (ARCHITECTURE.md mục 19.3.9, 19.3.10, 20.6). Ô là chữ hoặc số, không bao giờ là công thức, kể cả chữ bắt đầu
+// bằng =, +, -, @.
 //
 // Thư viện dựng khung tệp (kiểu chữ, bề rộng cột, danh sách trang). Phần ô và bảng chuỗi tự ghi, vì thư viện dựng cả
 // bảng một mạch: tệp 20.000 dòng làm máy chủ đứng hơn một giây. Ở đây ghi từng đoạn rồi nhường, và nén ở luồng của zlib.
@@ -14,7 +14,7 @@ export interface TrangTinh {
   ten: string;
   /** Bề rộng từng cột, tính theo số chữ. */
   rong: readonly number[];
-  dong: readonly (readonly (string | null)[])[];
+  dong: readonly (readonly (string | number | null)[])[];
   /** Số thứ tự (từ 0) của các dòng in đậm. */
   dam?: readonly number[];
 }
@@ -25,6 +25,7 @@ export interface TepExcel {
 
 // Ký tự XML không nhận (điều khiển, nửa cặp thay thế, U+FFFE, U+FFFF) làm Excel báo cả tệp bị hỏng.
 const KY_TU_HONG = /[^\P{Cc}\n\t]|[\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/gu;
+export const boKyTuHong = (s: string): string => s.replace(KY_TU_HONG, '');
 /** Số dòng, hoặc số chuỗi, ghi liền một mạch. */
 const MOI_DOAN = 1000;
 
@@ -54,13 +55,22 @@ const mucChuoi = (s: string): string => `<si><t${s.trim().length === s.length ? 
 
 const O_THUONG = { value: 'x', type: String, wrap: true, alignVertical: 'top' } as const satisfies CellObject;
 const O_DAM = { ...O_THUONG, fontWeight: 'bold' } as const satisfies CellObject;
+// Chỉ thêm vào khung khi trang có ô số, để tệp toàn chữ giữ nguyên như trước.
+const oSo = (format: string, dam: boolean) =>
+  ({ value: 1, type: Number, format, alignVertical: 'top', ...(dam ? { fontWeight: 'bold' } : {}) }) as const satisfies CellObject;
+const CAC_O_SO = [oSo('#,##0', false), oSo('#,##0.0##', false), oSo('#,##0', true), oSo('#,##0.0##', true)];
 /** Hai chỗ của trang khung được thay bằng nội dung thật. */
 const KHUNG = /^([\s\S]*)<dimension ref="[^"]*"\/>([\s\S]*)<sheetData>([\s\S]*)<\/sheetData>([\s\S]*)$/;
 
 export async function taoTepExcel(trang: readonly TrangTinh[]): Promise<Buffer> {
+  const coSo = trang.map((t) => t.dong.some((d) => d.some((v) => typeof v === 'number')));
   const khung = await moGoi(
     await writeXlsxFile(
-      trang.map((t) => ({ sheet: t.ten, columns: t.rong.map((width) => ({ width })), data: [[(t.dam ?? []).length > 0 ? O_DAM : null, O_THUONG]] })),
+      trang.map((t, k) => ({
+        sheet: t.ten,
+        columns: t.rong.map((width) => ({ width })),
+        data: [coSo[k] ? [O_DAM, O_THUONG, ...CAC_O_SO] : [(t.dam ?? []).length > 0 ? O_DAM : null, O_THUONG]],
+      })),
     ).toBuffer(),
   );
   const phan = new Map(khung.map((m) => [m.ten, [m.noiDung]]));
@@ -71,15 +81,23 @@ export async function taoTepExcel(trang: readonly TrangTinh[]): Promise<Buffer> 
     const m = KHUNG.exec(phan.get(ten)!.toString());
     const kieu = [...(m?.[3] ?? '').matchAll(/ s="(\d+)"/g)].map((x) => x[1]!);
     if (!m || kieu.length === 0) throw new Error('Thư viện ghi Excel đổi dạng tệp, bang-tinh.ts chưa theo kịp.');
-    const [kieuDam, kieuThuong] = [kieu[0]!, kieu.at(-1)!];
+    const [kieuDam, kieuThuong] = [kieu[0]!, coSo[k] ? kieu[1]! : kieu.at(-1)!];
+    const kieuSo = kieu.slice(2);
+    if (coSo[k] && kieuSo.length !== CAC_O_SO.length) throw new Error('Thư viện ghi Excel đổi dạng ô số, bang-tinh.ts chưa theo kịp.');
     const dam = new Set(t.dam ?? []);
     const cot = Array.from({ length: Math.max(0, ...t.dong.map((d) => d.length)) }, (_, i) => tenCot(i));
     const cacDong = await ghiTungDoan(t.dong, (d, i) => {
       const s = dam.has(i) ? kieuDam : kieuThuong;
       let o = '';
       for (let c = 0; c < d.length; c++) {
-        if (!d[c]) continue;
-        const chu = d[c]!.replace(KY_TU_HONG, '');
+        const v = d[c];
+        if (typeof v === 'number') {
+          if (!Number.isFinite(v)) throw new Error('Ô số của tệp Excel không phải là số.');
+          o += `<c r="${cot[c]!}${i + 1}" s="${kieuSo[(dam.has(i) ? 2 : 0) + (Number.isInteger(v) ? 0 : 1)]!}"><v>${v}</v></c>`;
+          continue;
+        }
+        if (!v) continue;
+        const chu = boKyTuHong(v);
         if (chu === '') {
           o += `<c r="${cot[c]!}${i + 1}" s="${s}"/>`;
           continue;

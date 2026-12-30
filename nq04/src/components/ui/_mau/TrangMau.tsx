@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dot2Mau } from "./Dot2Mau";
 import { Dot3Mau } from "./Dot3Mau";
 import { Dot4Mau } from "./Dot4Mau";
+import { Dot5Mau } from "./Dot5Mau";
 import {
   KhungTrang,
   TieuDeTrang,
@@ -272,6 +273,8 @@ export function TrangMau() {
       <Dot3Mau />
 
       <Dot4Mau />
+
+      <Dot5Mau />
     </KhungTrang>
   );
 }

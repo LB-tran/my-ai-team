@@ -140,7 +140,7 @@ export const DANG_TINH = { boLuc: null, gopVaoId: null } as const satisfies Pris
 const theoTen = (a: { ten: string }, b: { ten: string }): number => soChuoi(a.ten, b.ten);
 const THU_TU_LOAI_DON_VI = Object.keys(TEN_LOAI_DON_VI);
 /** Loại đơn vị rồi tên. Không nơi nào sắp theo số lượng. */
-const theoDonVi = (a: DonViTomTat, b: DonViTomTat): number =>
+export const theoDonVi = (a: DonViTomTat, b: DonViTomTat): number =>
   THU_TU_LOAI_DON_VI.indexOf(a.loai) - THU_TU_LOAI_DON_VI.indexOf(b.loai) || theoTen(a, b) || a.id - b.id;
 /** Sắp theo loại rồi số của mã. Mỗi mã chỉ tách số một lần. */
 export function xepTheoMa<T extends { loai: LoaiTaiSan; ma: string }>(ds: readonly T[]): T[] {
@@ -183,7 +183,7 @@ const cacDiaBanThem = (v: unknown): number[] => [...new Set(Object.values(docDia
 
 const CUA_PHONG_2: ReadonlySet<HanhDongTaiSan> = new Set(['GOP', 'HUY_GOP', 'GIU_RIENG', 'BO_GIU_RIENG']);
 
-function gom<T, K>(ds: readonly T[], khoa: (x: T) => K): Map<K, T[]> {
+export function gom<T, K>(ds: readonly T[], khoa: (x: T) => K): Map<K, T[]> {
   const m = new Map<K, T[]>();
   for (const x of ds) {
     const k = khoa(x);
@@ -197,7 +197,7 @@ function gom<T, K>(ds: readonly T[], khoa: (x: T) => K): Map<K, T[]> {
 const laGiuRieng = (h: HanhDongTaiSan): boolean => h === 'GIU_RIENG' || h === 'BO_GIU_RIENG';
 
 /** Câu "Tính trên N đơn vị": mọi đơn vị có tài khoản đều phải khai (mục 19.7). */
-const PHAI_KHAI = { taiKhoan: { isNot: null } } as const satisfies Prisma.DonViWhereInput;
+export const PHAI_KHAI = { taiKhoan: { isNot: null } } as const satisfies Prisma.DonViWhereInput;
 
 /**
  * Tình trạng khai của một đơn vị, dùng cho số liệu nền. `chuaKhai`: các loại còn thiếu.
@@ -472,16 +472,17 @@ export function taoTaiSanService(db: Db, tep: TepService) {
   }
 
   /** Câu nhắc trùng cho đơn vị: chỉ so trong mục của chính đơn vị. */
-  async function nhacTrung(kho: Tx, id: number, donViId: number): Promise<Pick<KetQuaLuuTaiSan, 'coTheTrung' | 'coTheTrungConNua'>> {
+  async function nhacTrung(kho: Tx, id: number, donViId: number): Promise<Pick<KetQuaLuuTaiSan, 'coTheTrung' | 'coTheTrungConNua' | 'coTheTrungChuaDoHet'>> {
     const ds = await docMucSoTen(kho, { donViId });
     const m = ds.find((x) => x.id === id);
-    if (!m) return { coTheTrung: [], coTheTrungConNua: false };
+    if (!m) return { coTheTrung: [], coTheTrungConNua: false, coTheTrungChuaDoHet: false };
     // Lọc theo mục, không theo đơn vị: nối hai lần với bảng mục thì chậm theo bình phương số mục.
     const giuRieng = await docGiuRieng(kho, { OR: [{ mucNhoId: id }, { mucLonId: id }] });
     const { trung, chuaDoHet } = trungVoi(m, ds, giuRieng, SO_CAU_NHAC + 1);
     return {
       coTheTrung: trung.slice(0, SO_CAU_NHAC).map((x) => ({ id: x.id, ma: x.ma, ten: x.ten, thongBao: cauNhacTrung(x.ma) })),
-      coTheTrungConNua: chuaDoHet || trung.length > SO_CAU_NHAC,
+      coTheTrungConNua: trung.length > SO_CAU_NHAC || (trung.length > 0 && chuaDoHet),
+      coTheTrungChuaDoHet: chuaDoHet,
     };
   }
 

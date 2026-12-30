@@ -8,10 +8,13 @@ import type {
   LoaiKy,
   LoaiMinhChung,
   LoaiTaiSan,
+  MaNhomViec,
   MaSoTuTinh,
+  PhamViLoai,
   PhuongAnXuLy,
   Quyen,
   TinhTrangKhai,
+  TinhTrangNop,
   TinhTrangTaiSan,
   TinhTrangViec,
   TrangThaiBaoCao,
@@ -161,13 +164,35 @@ export const TEN_TINH_TRANG_KHAI: Readonly<Record<TinhTrangKhai, string>> = {
   CHUA_KHAI: 'Chưa khai',
 };
 
+// ---------- Tổng hợp (mục 20) ----------
+
+/** Bảy nhóm đếm việc có thời hạn (GIAO-DIEN.md mục 11.2b). */
+export const TEN_NHOM_VIEC: Readonly<Record<MaNhomViec, string>> = {
+  HOAN_THANH: 'Hoàn thành',
+  DANG_LAM_CON_HAN: 'Đang làm, còn hạn',
+  QUA_HAN: 'Quá hạn',
+  CHUA_CO_SO_LIEU: 'Chưa có số liệu',
+  THIEU_BAN_KE_HOACH: 'Thiếu bản kế hoạch',
+  CHO_XAC_NHAN: 'Chờ xác nhận',
+  KHONG_PHAT_SINH: 'Không phát sinh',
+};
+
+export const TEN_TINH_TRANG_NOP: Readonly<Record<TinhTrangNop, string>> = {
+  DA_XAC_NHAN: 'Đã xác nhận',
+  DA_GUI: 'Đã gửi, chờ xác nhận',
+  TRA_LAI: 'Trả lại',
+  CHUA_NOP: 'Chưa nộp',
+};
+
+export const TEN_PHAM_VI_LOAI: Readonly<Record<PhamViLoai, string>> = { ...TEN_LOAI_DON_VI, TAT_CA: 'Tất cả đơn vị' };
+
 /** "Số liệu nền đến 31/12/2026", "Quý I/2027". */
 export function tenKy(k: { loai: LoaiKy; nam: number; quy: number; denNgay: string }): string {
   if (k.loai === 'SO_LIEU_NEN') return `Số liệu nền đến ${hienNgay(k.denNgay)}`;
   return `Quý ${['I', 'II', 'III', 'IV'][k.quy - 1] ?? k.quy}/${k.nam}`;
 }
 
-/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8, 19.3.11). */
+/** Hành động nhật ký (mục 6.9, 17.3.12, 18.3.8, 19.3.11, 20.6). */
 export const TEN_HANH_DONG = {
   'dang_nhap.thanh_cong': 'Đăng nhập',
   'dang_nhap.that_bai': 'Đăng nhập không thành công',
@@ -209,6 +234,8 @@ export const TEN_HANH_DONG = {
   'tai_san.bo_giu_rieng': 'Bỏ quyết định giữ riêng hai mục dự án, nhà đất',
   'tai_san.nhap_excel': 'Nhập dự án, nhà đất từ Excel',
   'tai_san.xuat_excel': 'Xuất Excel danh mục dự án, nhà đất',
+  'tong_hop.xuat_excel': 'Xuất Excel tổng hợp',
+  'tong_hop.xuat_word': 'Xuất Word dự thảo báo cáo',
   'quan_tri.khoi_tao': 'Tạo tài khoản quản trị trên máy chủ',
   'quan_tri.dat_lai_tu_may_chu': 'Đặt lại mật khẩu quản trị trên máy chủ',
 } as const satisfies Record<string, string>;

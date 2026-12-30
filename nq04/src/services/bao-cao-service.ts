@@ -9,11 +9,13 @@ import {
   kiemTraBaoCao,
   laKyTruocCuoiQuy,
   laTangGiamManh,
+  oCuaDonVi,
   phanSoBaoCao,
   soDauQuySau,
   tinhSoTuTinh,
+  viecThuongXuyen,
 } from '@/core/bao-cao';
-import type { NoiDungBaoCao, SoDauQuy } from '@/core/bao-cao';
+import type { ChiTieuCoKy, NoiDungBaoCao, SoDauQuy } from '@/core/bao-cao';
 import { canhBaoSoCao, laSoCao, nguongCuaO } from '@/core/canh-bao';
 import type { NguongCanhBao } from '@/core/canh-bao';
 import { boDau, chuanHoaTen } from '@/core/chuan-hoa';
@@ -40,8 +42,7 @@ import { catTrang } from '@/models/repositories/phan-trang';
 import type { Trang } from '@/models/repositories/phan-trang';
 import { ghiNhatKy } from './audit-service';
 import { docNguong } from './cau-hinh-service';
-import { docChiTieu, oCuaDonVi } from './chi-tieu-service';
-import type { ChiTieuCoKy } from './chi-tieu-service';
+import { docChiTieu } from './chi-tieu-service';
 import { docNhom, docPhamViDonVi } from './danh-muc-service';
 import type { PhamViDonVi } from './danh-muc-service';
 import { DA_DOI_NOI_KHAC, giaoDichPhienBan, trungKhoaThanhConflict } from './giao-dich';
@@ -89,10 +90,6 @@ type DongBaoCao = Prisma.BaoCaoKyGetPayload<{ include: typeof kemNoiDung }>;
 type DongKy = Prisma.KyBaoCaoGetPayload<object>;
 
 const donViDuocSua = (t: TrangThaiBaoCao | null): boolean => t === null || t === 'NHAP' || t === 'TRA_LAI';
-
-/** Mỗi quý báo việc mỗi quý; riêng quý IV thêm việc mỗi năm (đặc tả mục 8). */
-const viecThuongXuyen = (viec: readonly NhiemVu[], quy: number): NhiemVu[] =>
-  viec.filter((v) => v.chuKy === 'MOI_QUY' || (quy === 4 && v.chuKy === 'MOI_NAM'));
 
 const giaTriTheoO = (b: Pick<DongBaoCao, 'soLieu'> | undefined): Map<number, number | null> =>
   new Map(b?.soLieu.map((s) => [s.chiTieuId, sangTien(s.giaTri)]));
