@@ -1,7 +1,7 @@
 /* Sao lưu (ARCHITECTURE.md mục 21.7, 21.14 điểm 2). Không tải, không xóa, không phục hồi qua trang web. */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { api } from '@app/lib/api-client';
+import { api, choTheoMayChu } from '@app/lib/api-client';
 import { dinhDangNgayGio } from '@app/lib/dinh-dang';
 import { chuDungLuong } from '@/components/chung/dung-luong';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
@@ -25,12 +25,14 @@ export function SaoLuuPage() {
   const dangChay = q.data?.dangChay != null;
 
   // Đang có lượt chạy thì hỏi lại mỗi 3 giây; rời trang hay chạy xong thì dừng.
-  const { refetch, dataUpdatedAt, errorUpdatedAt } = q;
+  // Bị máy chủ bảo chờ (429) thì đợi đúng khoảng đó rồi mới hỏi tiếp.
+  const { refetch, dataUpdatedAt, errorUpdatedAt, error } = q;
+  const nhip = Math.max(NHIP_HOI_MS, choTheoMayChu(error));
   useEffect(() => {
     if (!dangChay) return;
-    const hen = setTimeout(() => void refetch(), NHIP_HOI_MS);
+    const hen = setTimeout(() => void refetch(), nhip);
     return () => clearTimeout(hen);
-  }, [dangChay, dataUpdatedAt, errorUpdatedAt, refetch]);
+  }, [dangChay, dataUpdatedAt, errorUpdatedAt, refetch, nhip]);
 
   function saoLuu() {
     const truoc = q.data?.banGanNhat?.luc ?? '';

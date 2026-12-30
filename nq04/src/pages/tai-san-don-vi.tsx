@@ -1,7 +1,7 @@
 /* Dự án, nhà đất của đơn vị (ARCHITECTURE.md mục 19.6.1). */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { api } from '@app/lib/api-client';
+import { api, choTheoMayChu } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { LoiGhi } from '@/components/viec/loi-ghi';
 import { GOC_DON_VI } from '@/components/tai-san/chung';
@@ -32,7 +32,8 @@ export function TaiSanDonViPage() {
       try {
         queryClient.setQueryData(khoa, await api.put<TaiSanCuaDonVi>('/tai-san-cua-toi/khong-co', { loai, khongCo }));
       } catch (e) {
-        void q.refetch();
+        // Bị giới hạn (429) thì không gọi thêm ngay.
+        if (!choTheoMayChu(e)) void q.refetch();
         throw e;
       }
     });

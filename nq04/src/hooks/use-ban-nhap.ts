@@ -1,6 +1,6 @@
 /* Bản nháp tự lưu (ARCHITECTURE.md mục 17.3.10): ngừng gõ 20 giây thì gửi một lần, không gửi theo chu kỳ. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@app/lib/api-client';
+import { api, choTheoMayChu } from '@app/lib/api-client';
 import { boNhoBanNhap, dangKyLuuNgay, ghiNhoBanNhap, ghiNhoLuuLoi } from '@app/lib/ban-nhap-da-luu';
 import { dinhDangGio, dinhDangNgayGio } from '@app/lib/dinh-dang';
 import type { BanNhap } from '@/core/kieu';
@@ -29,6 +29,8 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
   const coTrenMayChu = useRef(false);
   const chuaGui = useRef<string | null>(null);
   const hen = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Máy chủ bảo chờ (429): chưa tới mốc này thì không tự lưu nháp.
+  const choDen = useRef(0);
   // Xếp hàng ghi và xóa, để lệnh xóa không bị lệnh ghi đến sau làm sống lại bản nháp.
   const hang = useRef<Promise<unknown>>(Promise.resolve());
   const moi = useRef({ khoiPhuc, chuoi });
@@ -46,7 +48,8 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
           coTrenMayChu.current = true;
           ghiNhoBanNhap(khoa);
           setGioLuu(dinhDangGio(b.capNhatLuc));
-        } catch {
+        } catch (e) {
+          choDen.current = Date.now() + choTheoMayChu(e);
           ghiNhoLuuLoi(khoa); // lần gõ sau thử lại
         }
       });
@@ -118,7 +121,7 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     }
     if (chuoi === daGui.current) return;
     chuaGui.current = chuoi;
-    hen.current = setTimeout(() => gui(chuoi), CHO_NGUNG_GO);
+    hen.current = setTimeout(() => gui(chuoi), Math.max(CHO_NGUNG_GO, choDen.current - Date.now()));
     return () => clearTimeout(hen.current);
   }, [chuoi, gui, xoa]);
 

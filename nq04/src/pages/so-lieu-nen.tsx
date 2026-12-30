@@ -148,7 +148,8 @@ function NoiDung({ d, taiLai }: { d: SoLieuNen; taiLai: () => void }) {
         setThongBao('Đã gửi số liệu nền.');
       } catch (e) {
         // Người khác vừa sửa (409 CONFLICT) thì chờ người dùng bấm "Tải lại dữ liệu", không tự làm tiếp.
-        if (!(e instanceof ApiError && e.code === 'CONFLICT')) taiLai();
+        // Bị giới hạn (429) thì không gọi thêm ngay.
+        if (!(e instanceof ApiError && (e.code === 'CONFLICT' || e.status === 429))) taiLai();
         throw e;
       }
     });

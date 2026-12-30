@@ -22,13 +22,14 @@ type DuLieu = z.infer<typeof LUOC_DO>;
 function cauLoi(loi: unknown): string {
   if (loi instanceof ApiError) {
     if (loi.code === 'INVALID_CREDENTIALS') return 'Tên đăng nhập hoặc mật khẩu chưa đúng.';
-    if (loi.code === 'RATE_LIMITED') return 'Đăng nhập quá nhiều lần. Chờ ít phút rồi thử lại.';
+    // Câu của máy chủ có số phút thì giữ nguyên; câu chung không nói phải chờ bao lâu thì thay bằng câu của trang này.
+    if (loi.code === 'RATE_LIMITED' && !/\d+ phút/.test(loi.message)) return 'Đăng nhập quá nhiều lần. Chờ ít phút rồi thử lại.';
   }
   return thongDiepLoi(loi);
 }
 
 export function DangNhapPage() {
-  const { trangThai, toi, dangNhap, taiLai } = usePhien();
+  const { trangThai, toi, loi: loiPhien, dangNhap, taiLai } = usePhien();
   const state = useLocation().state as TrangThaiToiDangNhap | null;
   const coDuLieuMau = useCoDuLieuMau();
   const { dangGui, loi, chay } = useGui();
@@ -49,7 +50,7 @@ export function DangNhapPage() {
       {state?.thongBao && <ThongBao loai="luu-y">{state.thongBao}</ThongBao>}
       {trangThai === 'loi' && (
         <ThongBao loai="loi">
-          Chưa kết nối được máy chủ.{' '}
+          {loiPhien ?? 'Chưa kết nối được máy chủ.'}{' '}
           <button type="button" className="nut" onClick={taiLai}>
             Thử lại
           </button>

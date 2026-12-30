@@ -12,14 +12,25 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details: unknown;
+  /** Máy chủ dặn chờ bao lâu (header `Retry-After`); undefined khi không dặn. */
+  readonly choMs: number | undefined;
 
-  constructor(status: number, code: string, message: string, details?: unknown) {
+  constructor(status: number, code: string, message: string, details?: unknown, choMs?: number) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
+    this.choMs = choMs;
   }
+}
+
+/** Khi máy chủ không nói rõ phải chờ bao lâu. */
+const CHO_MAC_DINH_MS = 60_000;
+
+/** Bị máy chủ giới hạn (429) thì còn phải chờ bao lâu trước khi tự gọi lại; 0 khi không phải lỗi đó. */
+export function choTheoMayChu(loi: unknown): number {
+  return loi instanceof ApiError && loi.status === 429 ? (loi.choMs ?? CHO_MAC_DINH_MS) : 0;
 }
 
 export interface TrangDuLieu<T> {
@@ -94,7 +105,8 @@ async function docLoi(res: Response): Promise<ApiError> {
   } catch {
     /* thân không phải JSON: giữ câu mặc định */
   }
-  return new ApiError(res.status, code, message, details);
+  const giay = Number(res.headers?.get('Retry-After') ?? '');
+  return new ApiError(res.status, code, message, details, giay > 0 ? giay * 1000 : undefined);
 }
 
 /** Hết phiên, phải đổi mật khẩu: xử lý một chỗ cho mọi lệnh gọi. */

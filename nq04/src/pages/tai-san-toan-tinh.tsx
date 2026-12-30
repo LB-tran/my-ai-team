@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { api } from '@app/lib/api-client';
+import { api, thongDiepLoi } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { bonSo, GOC_BAN, ngayHoacTrong, taiTepTaiSan, tenDiaBan } from '@/components/tai-san/chung';
 import {
@@ -227,7 +227,9 @@ function DanhSach({
         {chon('trangThaiMuc', 'Mục đang tính / Đã bỏ / Đã gộp', [['da-bo', 'Đã bỏ'], ['da-gop', 'Đã gộp']], 'Mục đang tính')}
       </BoLoc>
       {(diaBan.isError || donVi.isError) && (
-        <ThongBao loai="loi">Không tải được danh sách để lọc. Tải lại trang để thử lại.</ThongBao>
+        <ThongBao loai="loi">
+          Không tải được danh sách để lọc. {thongDiepLoi(diaBan.error ?? donVi.error)}
+        </ThongBao>
       )}
       <Nut onClick={xuat}>Xuất Excel</Nut>
       {loiXuat && <ThongBao loai="loi">{loiXuat}</ThongBao>}

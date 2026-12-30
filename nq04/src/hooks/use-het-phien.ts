@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { api } from '@app/lib/api-client';
+import { api, choTheoMayChu } from '@app/lib/api-client';
 
 /** Chỉ lưu một mốc thời gian thao tác cuối, dùng chung giữa các thẻ. Không lưu gì khác. */
 const KHOA_MOC = 'nq04.hoatDongCuoi';
@@ -77,8 +77,10 @@ export function useHetPhien(phut: number, khiHet: () => void): void {
       }
       if (gio - lanBao >= nhipBao) {
         lanBao = gio;
-        api.post('/auth/hoat-dong').catch(() => {
-          /* mất phiên đã được xử lý chung; lỗi mạng thì lần thao tác sau báo lại */
+        api.post('/auth/hoat-dong').catch((loi: unknown) => {
+          // Mất phiên đã được xử lý chung; lỗi mạng thì lần thao tác sau báo lại.
+          // Máy chủ bảo chờ (429) lâu hơn nhịp thường thì lùi lần báo kế tiếp cho đủ.
+          lanBao = Math.max(lanBao, Date.now() + choTheoMayChu(loi) - nhipBao);
         });
       }
     }
