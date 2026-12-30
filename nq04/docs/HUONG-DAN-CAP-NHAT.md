@@ -90,11 +90,21 @@ Các câu lỗi đầy đủ và cách xử lý khi phục hồi nằm trong `do
 
 Dùng khi bản đợt 6 có sự cố không tự xử lý được và cần chạy lại bản đợt 5.
 
-1. Đóng **chay.bat**.
-2. Trong `C:\nq04`, đổi tên thư mục **du-lieu** hiện có thành **du-lieu-loi**. Giữ lại, không xóa.
-3. Chép thư mục **du-lieu** đã làm ở Bước 2 vào `C:\nq04`, rồi đổi tên thành **du-lieu**. Mở thư mục vừa chép và kiểm tra có đủ nội dung như ở Bước 2.
-4. Nếu có bản chương trình đợt 5 đã chép ở Bước 2 (thư mục `nq04-truoc-dot-6`), chép bản đó đè lên `C:\nq04`. Nếu không có, báo người hỗ trợ trước khi làm tiếp.
-5. Bấm đúp **chay.bat** để kiểm tra. Nếu thấy "Cơ sở dữ liệu thuộc bản mới hơn" vẫn còn, dừng và báo người hỗ trợ, không chạy lại **cai-dat.bat**.
+**Vì sao không được chép đè:** bản đợt 6 có thêm tệp mà bản đợt 5 không có (ví dụ thư mục migration của đợt 6). Nếu chép bản đợt 5 đè lên thư mục đang có bản đợt 6, các tệp của bản mới còn sót lại, và bản đợt 5 sẽ không chịu chạy. Vì vậy phải đổi tên thư mục hiện có đi và chép **nguyên thư mục** bản cũ.
+
+1. Đóng **chay.bat**, đợi cửa sổ đóng hẳn.
+2. Trong `C:\`, đổi tên thư mục `C:\nq04` thành `nq04-loi`. **Không xóa.**
+3. Chép nguyên thư mục bản đợt 5 đã giữ ở Bước 2 (`nq04-truoc-dot-6`) vào `C:\` rồi đổi tên thành `nq04`. Chép cả thư mục, **không chép đè** lên thư mục đang có. Nếu không có thư mục `nq04-truoc-dot-6`, dừng và báo người hỗ trợ trước khi làm tiếp.
+4. Trong `C:\nq04` vừa chép, đổi tên thư mục `du-lieu` thành `du-lieu-loi`.
+5. Chép thư mục `du-lieu` đã làm ở Bước 2 vào `C:\nq04`, rồi đổi tên thành `du-lieu`. Mở thư mục vừa chép và kiểm tra có đủ nội dung như ở Bước 2.
+6. Bấm đúp **chay.bat**. Đăng nhập tài khoản Phòng 2 và mở **Tổng quan**: số đơn vị đã xác nhận và số việc chung phải giống như trước khi cập nhật.
+
+Nếu cửa sổ in một trong hai câu sau, làm như dưới đây.
+
+- Câu `Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.`: **KHÔNG chạy cai-dat.bat.** Câu này nghĩa là thư mục `C:\nq04` còn tệp của bản mới. Đóng chay.bat, làm lại từ bước 2: đổi tên `C:\nq04` (không xóa), rồi chép lại nguyên thư mục bản đợt 5.
+- Câu `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.`: dữ liệu trong `du-lieu` vẫn là của bản mới, chưa được chép lại từ Bước 2. Đóng chay.bat, làm lại bước 4 và bước 5. **Không chạy cai-dat.bat.**
+
+Nếu vẫn không mở được sau khi làm lại, dừng và báo người hỗ trợ.
 
 ---
 
@@ -153,7 +163,23 @@ Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi ch
 
 ### Quay về bản đợt 4
 
-Làm như mục **Quay về bản cũ** của Phần 3, với bản đợt 4 thay cho bản đợt 3: đóng **chay.bat**, chép lại thư mục `du-lieu` từ bản sao lưu ở Bước 2 vào `C:\nq04`, đổi tên thành `du-lieu`, rồi chép bản đợt 4 đè lên.
+Dùng khi bản đợt 5 có sự cố không tự xử lý được và cần chạy lại bản đợt 4. Bản đợt 4 phải có sẵn, lấy từ người phát triển, vì bước sao lưu của đợt 4 chỉ chép dữ liệu, không chép chương trình.
+
+**Vì sao không được chép đè:** bản đợt 5 có thể có tệp mới mà bản đợt 4 không có. Nếu chép bản đợt 4 đè lên thư mục đang có bản đợt 5, các tệp của bản mới còn sót lại, và bản đợt 4 sẽ không chịu chạy. Vì vậy phải đổi tên thư mục hiện có đi và chép **nguyên thư mục** bản cũ.
+
+1. Đóng **chay.bat**, đợi cửa sổ đóng hẳn.
+2. Trong `C:\`, đổi tên thư mục `C:\nq04` thành `nq04-loi`. **Không xóa.**
+3. Chép nguyên thư mục bản đợt 4 vào `C:\` rồi đổi tên thành `nq04`. Chép cả thư mục, **không chép đè** lên thư mục đang có.
+4. Trong `C:\nq04` vừa chép, đổi tên thư mục `du-lieu` thành `du-lieu-loi`.
+5. Chép thư mục `du-lieu` đã làm ở Bước 2 của Phần 4 vào `C:\nq04`, rồi đổi tên thành `du-lieu`. Mở thư mục vừa chép và kiểm tra có đủ nội dung.
+6. Bấm đúp **chay.bat**. Đăng nhập tài khoản Phòng 2 và mở **Tổng quan**: số liệu phải giống như trước khi cập nhật.
+
+Nếu cửa sổ in một trong hai câu sau, làm như dưới đây.
+
+- Câu `Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.`: **KHÔNG chạy cai-dat.bat.** Câu này nghĩa là thư mục `C:\nq04` còn tệp của bản mới. Đóng chay.bat, làm lại từ bước 2, chép lại nguyên thư mục bản đợt 4.
+- Câu `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.`: dữ liệu trong `du-lieu` vẫn là của bản mới, chưa được chép lại từ Bước 2. Đóng chay.bat, làm lại bước 4 và bước 5. **Không chạy cai-dat.bat.**
+
+Nếu vẫn không mở được sau khi làm lại, dừng và báo người hỗ trợ.
 
 ---
 
@@ -227,7 +253,23 @@ Trình tự này đã chốt: xóa trong giao diện, đóng **chay.bat**, chạ
 
 ### Quay về bản đợt 3
 
-Làm như mục **Quay về bản cũ** của Phần 2, với bản đợt 3 thay cho bản đợt 2: đóng **chay.bat**, chép lại thư mục `du-lieu` từ bản sao lưu ở Bước 2 vào `C:\nq04`, đổi tên thành `du-lieu`, rồi chép bản đợt 3 đè lên.
+Dùng khi bản đợt 4 có sự cố không tự xử lý được và cần chạy lại bản đợt 3. Bản đợt 3 phải có sẵn, lấy từ người phát triển, vì bước sao lưu của đợt 3 chỉ chép dữ liệu, không chép chương trình.
+
+**Vì sao không được chép đè:** bản đợt 4 có thể có tệp mới mà bản đợt 3 không có. Nếu chép bản đợt 3 đè lên thư mục đang có bản đợt 4, các tệp của bản mới còn sót lại, và bản đợt 3 sẽ không chịu chạy. Vì vậy phải đổi tên thư mục hiện có đi và chép **nguyên thư mục** bản cũ.
+
+1. Đóng **chay.bat**, đợi cửa sổ đóng hẳn.
+2. Trong `C:\`, đổi tên thư mục `C:\nq04` thành `nq04-loi`. **Không xóa.**
+3. Chép nguyên thư mục bản đợt 3 vào `C:\` rồi đổi tên thành `nq04`. Chép cả thư mục, **không chép đè** lên thư mục đang có.
+4. Trong `C:\nq04` vừa chép, đổi tên thư mục `du-lieu` thành `du-lieu-loi`.
+5. Chép thư mục `du-lieu` đã làm ở Bước 2 của Phần 3 vào `C:\nq04`, rồi đổi tên thành `du-lieu`. Mở thư mục vừa chép và kiểm tra có đủ nội dung.
+6. Bấm đúp **chay.bat**. Đăng nhập tài khoản Phòng 2 và mở **Tổng quan**: số liệu phải giống như trước khi cập nhật.
+
+Nếu cửa sổ in một trong hai câu sau, làm như dưới đây.
+
+- Câu `Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.`: **KHÔNG chạy cai-dat.bat.** Câu này nghĩa là thư mục `C:\nq04` còn tệp của bản mới. Đóng chay.bat, làm lại từ bước 2, chép lại nguyên thư mục bản đợt 3.
+- Câu `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.`: dữ liệu trong `du-lieu` vẫn là của bản mới, chưa được chép lại từ Bước 2. Đóng chay.bat, làm lại bước 4 và bước 5. **Không chạy cai-dat.bat.**
+
+Nếu vẫn không mở được sau khi làm lại, dừng và báo người hỗ trợ.
 
 ---
 
@@ -302,9 +344,23 @@ Nếu bản thử đang có dữ liệu mẫu của đợt 2 (các đơn vị "X
 
 ### Quay về bản đợt 2
 
-Làm như mục **Quay về bản cũ** của Phần 1, với một khác biệt: bản cũ là bản đợt 2 có thư mục `nq04-truoc-dot-3`. Bước chép lại `du-lieu` **từ bản sao lưu ở Bước 2** là **bắt buộc**. Bản đợt 2 gặp dữ liệu đã lên đợt 3 thì **từ chối chạy** với câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.". Vì vậy phải chép lại `du-lieu` từ bản sao lưu, như trên, rồi mới mở được.
+Dùng khi bản đợt 3 có sự cố không tự xử lý được và cần chạy lại bản đợt 2. Bản đợt 2 **từ chối chạy** trên dữ liệu đã lên đợt 3. Dùng bản chương trình đợt 2 đã chép ở Bước 2 của Phần 2 (`nq04-truoc-dot-3`).
 
-Nếu bản đợt 2 không mở được và cửa sổ in câu "Cơ sở dữ liệu thuộc bản mới hơn phần mềm này...", thì đó là dấu hiệu dữ liệu đã lên đợt 3: làm lại các bước trên bằng đúng bản sao lưu `du-lieu` ở Bước 2.
+**Vì sao không được chép đè:** bản đợt 3 có thể có tệp mới mà bản đợt 2 không có. Nếu chép bản đợt 2 đè lên thư mục đang có bản đợt 3, các tệp của bản mới còn sót lại, và bản đợt 2 sẽ không chịu chạy. Vì vậy phải đổi tên thư mục hiện có đi và chép **nguyên thư mục** bản cũ.
+
+1. Đóng **chay.bat**, đợi cửa sổ đóng hẳn.
+2. Trong `C:\`, đổi tên thư mục `C:\nq04` thành `nq04-loi`. **Không xóa.**
+3. Chép nguyên thư mục bản đợt 2 đã giữ (`nq04-truoc-dot-3`) vào `C:\` rồi đổi tên thành `nq04`. Chép cả thư mục, **không chép đè** lên thư mục đang có.
+4. Trong `C:\nq04` vừa chép, đổi tên thư mục `du-lieu` thành `du-lieu-loi`.
+5. Chép thư mục `du-lieu` đã làm ở Bước 2 của Phần 2 vào `C:\nq04`, rồi đổi tên thành `du-lieu`. Mở thư mục vừa chép và kiểm tra có đủ nội dung.
+6. Bấm đúp **chay.bat**. Đăng nhập tài khoản Phòng 2 và mở **Tổng quan**: số liệu phải giống như trước khi cập nhật.
+
+Nếu cửa sổ in một trong hai câu sau, làm như dưới đây.
+
+- Câu `Cơ sở dữ liệu chưa được cập nhật cho bản mới. Chạy cai-dat.bat (hoặc npm run cai-dat) rồi khởi động lại.`: **KHÔNG chạy cai-dat.bat.** Câu này nghĩa là thư mục `C:\nq04` còn tệp của bản mới. Đóng chay.bat, làm lại từ bước 2, chép lại nguyên thư mục bản đợt 2.
+- Câu `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này. Dùng đúng bản phần mềm đã tạo dữ liệu, hoặc phục hồi bản sao lưu của bản cũ.`: dữ liệu trong `du-lieu` vẫn là của bản mới, chưa được chép lại từ Bước 2. Đóng chay.bat, làm lại bước 4 và bước 5. **Không chạy cai-dat.bat.**
+
+Nếu vẫn không mở được sau khi làm lại, dừng và báo người hỗ trợ.
 
 ---
 

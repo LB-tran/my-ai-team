@@ -330,7 +330,7 @@ Khi có bản mới, làm theo [Hướng dẫn cập nhật phần mềm](HUONG-
 
 1. **Sao lưu** cả thư mục `du-lieu` (Phần 7).
 2. **Tắt hệ thống:** đóng cửa sổ `chay.bat` (Bước 9).
-3. Chép đè các tệp mới vào `C:\nq04`. **Giữ nguyên** thư mục `du-lieu` và tệp `.env` (nếu có).
+3. Chép đè các tệp mới vào `C:\nq04`. **Giữ nguyên** thư mục `du-lieu` và tệp `.env` (nếu có). Khi cần **lùi về bản cũ**, không chép đè: làm theo mục "Quay về bản cũ" trong hướng dẫn cập nhật, đổi tên thư mục cũ rồi chép nguyên thư mục bản cũ.
 4. Bấm đúp **cai-dat.bat**. Việc này không làm mất dữ liệu. Không hỏi lại mật khẩu `quantri` vì tài khoản đã có.
 5. Bấm đúp **chay.bat** để mở hệ thống. Nếu cửa sổ báo "Cơ sở dữ liệu chưa được cập nhật cho bản mới", chạy lại `cai-dat.bat` rồi mở lại.
 

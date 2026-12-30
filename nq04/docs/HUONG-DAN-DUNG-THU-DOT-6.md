@@ -199,7 +199,7 @@ Trang **Sao lưu** nay có thêm bản vừa làm bằng dòng lệnh.
 | 1 | Đăng nhập `quantri`, mở **Sao lưu**, bấm **Sao lưu ngay**. Chờ đến khi có chữ **Đã sao lưu xong** | Bản mới đứng đầu bảng. Đây là bản để phục hồi về |
 | 2 | Sửa vài thứ: đổi tên đơn vị thử (bài 4a) về **Xã Mẫu 01**, và ẩn việc CHUNG-11 (bài 4b) | Hai thay đổi được lưu |
 | 3 | Đóng **chay.bat** và đợi cửa sổ đóng hẳn | Hệ thống dừng |
-| 4 | Bấm đúp **phuc-hoi.bat**. Máy liệt kê các bản: **Chạy lệnh trên máy chủ**, **Quản trị bấm sao lưu**, **Tự động hằng ngày**. Gõ số của bản **Quản trị bấm sao lưu** | Bảng hai cột **BẢN SẮP PHỤC HỒI** và **DỮ LIỆU HIỆN CÓ**. Với dữ liệu mẫu, các dòng là: **Đơn vị 23 / 23**, **Tài khoản 26 / 26**, **Báo cáo quý 17 / 17**, **Tệp PDF 30 / 30** |
+| 4 | Bấm đúp **phuc-hoi.bat**. Máy liệt kê các bản, mỗi bản kèm lý do: **Trước khi cập nhật phần mềm** (bản của bài 1), **Quản trị bấm sao lưu** (bản bạn bấm ở bài 8a và ở bước 1 của bài này), **Chạy lệnh trên máy chủ** (bản ở bài 8b). Bản chụp tự động chỉ xuất hiện sau 1 giờ sáng hôm sau. Gõ số của bản **Quản trị bấm sao lưu** mới nhất | Bảng hai cột **BẢN SẮP PHỤC HỒI** và **DỮ LIỆU HIỆN CÓ**. Với dữ liệu mẫu, các dòng là: **Đơn vị 23 / 23**, **Tài khoản 26 / 26**, **Báo cáo quý 17 / 17**, **Tệp PDF 30 / 30** |
 | 5 | Gõ **PHUC HOI** rồi bấm Enter | Chờ đến khi có **ĐÃ PHỤC HỒI bản chụp lúc ...**, dòng **Tệp PDF còn thiếu: 0**, và **Mọi người phải đăng nhập lại.** |
 | 6 | Mở chay.bat, đăng nhập `quantri`, mở **Hồ sơ đơn vị**, bấm **Xã Mẫu 01 (thử)**, rồi mở **Nhiệm vụ** nhóm **Việc chung** | Tên đơn vị về **Xã Mẫu 01 (thử)**. CHUNG-11 hiện lại, không bị ẩn |
 | 7 | Mở **Dữ liệu mẫu** | Số đơn vị mẫu và tài khoản mẫu như trước khi phục hồi |
@@ -241,7 +241,8 @@ Sau khi làm các bài trên, kiểm lại các số đã biết của đợt 5.
 |---|---|
 | **Tổng quan**, Quý I/2027 | Số liệu tổng hợp đang tính trên **8 / 23** đơn vị đã xác nhận, và **10 việc chung** |
 | **Số liệu**, Quý I/2027 | Tính trên **8 / 22**, dòng **Chỉ tính các đơn vị phải nhập 12 số chung** |
-| **Tổng quan**, Quý II/2027 | Vẫn **1 / 23** đã xác nhận. Có thêm việc CHUNG-11 từ bài 3 và thêm ô S13 từ bài 2 |
+| **Tổng quan**, Quý II/2027 | Vẫn **1 / 23** đã xác nhận. Có thêm việc CHUNG-11 từ bài 3 (**11 việc chung**) |
+| **Số liệu**, Quý II/2027 | Có ô **S13** (từ bài 2) và dòng **Chỉ tính các đơn vị phải nhập 13 số chung** |
 
 Đăng nhập `lanhdao_mau1` và mở **Tổng quan**. Lãnh đạo không thấy mục **Chờ xác nhận**.
 
