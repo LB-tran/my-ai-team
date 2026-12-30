@@ -152,9 +152,9 @@ Mở hệ thống bằng chay.bat rồi kiểm tra như sau.
 
 ## Dữ liệu cũ nằm ở đâu, khi nào xóa
 
-Trước khi phục hồi, máy không xóa dữ liệu hiện có. Dữ liệu cũ được giữ lại thành một nhóm tệp trong thư mục dữ liệu. Nhóm này gồm tệp cơ sở dữ liệu chính và các tệp phụ đi kèm (`-wal` và `-shm`, nếu có). Mỗi tệp thêm đuôi `.truoc-phuc-hoi-năm-tháng-ngày-giờ`.
+Trước khi phục hồi, máy không xóa dữ liệu hiện có. Máy đổi tên tệp cơ sở dữ liệu cũ trong thư mục dữ liệu thành dạng `nq04.db.truoc-phuc-hoi-năm-tháng-ngày-giờ`. Nếu lúc đó có các tệp cùng tên thêm đuôi `-wal` và `-shm`, các tệp này cũng được đổi tên như vậy.
 
-Muốn dùng lại dữ liệu cũ, phải đổi tên cả nhóm tệp, không đổi riêng tệp chính. Nếu chỉ đổi tên tệp chính, có thể thiếu các thay đổi gần nhất mà máy không báo lỗi nào. Việc này nên nhờ người hỗ trợ kỹ thuật làm.
+Muốn dùng lại dữ liệu cũ, đổi tên lại cả nhóm: tệp chính và, nếu có, các tệp cùng tên thêm đuôi `-wal` và `-shm`. Nếu chỉ đổi tên tệp chính khi còn tệp `-wal` có thay đổi gần nhất, có thể thiếu các thay đổi đó mà máy không báo lỗi nào. Việc này nên nhờ người hỗ trợ kỹ thuật làm.
 
 Không xóa dữ liệu cũ khi chưa kiểm tra xong và chưa hỏi người hỗ trợ.
 

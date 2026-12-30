@@ -37,11 +37,23 @@ Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi ch
 ### Bước 4. Chạy cài đặt để cập nhật cơ sở dữ liệu
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
-2. Nếu cơ sở dữ liệu cần cập nhật, trước hết máy báo đã sao lưu dữ liệu trước khi cập nhật, kèm giờ và ngày của bản sao lưu đó.
-3. Sau đó máy báo cơ sở dữ liệu đã được cập nhật.
-4. Nếu máy có báo đã tính lại tên tìm kiếm của đơn vị, đây là việc bình thường, không cần làm gì.
-5. Tài khoản `quantri` được giữ nguyên. Không đặt lại mật khẩu `quantri`.
-6. Khi cửa sổ báo cài đặt đã xong và mở chay.bat được, bấm phím bất kỳ để đóng cửa sổ.
+2. Cửa sổ chạy lần lượt năm bước, mỗi bước có một dòng ghi số thứ tự (ví dụ `[Buoc 3/5] Tao co so du lieu ...`). Khi nâng cấp từ bản đợt 5, cửa sổ in ra đúng các dòng sau, theo thứ tự này:
+
+> Đã sao lưu dữ liệu trước khi cập nhật: bản lúc 22:56 ngày 30/12/2026.
+>
+> Đã cập nhật cơ sở dữ liệu.
+>
+> Cơ sở dữ liệu đã ở bản mới nhất.
+>
+> Tài khoản quantri đã có, giữ nguyên.
+>
+> Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri
+
+Giờ và ngày trong dòng sao lưu là giờ và ngày thật của máy lúc chạy.
+
+3. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
+
+Dòng `Tài khoản quantri đã có, giữ nguyên.` có nghĩa là tài khoản quản trị không bị đổi, không phải đặt lại mật khẩu `quantri`.
 
 Nếu cài đặt dừng và báo lỗi, làm theo mục "Sự cố khi cập nhật (đợt 6)" bên dưới. **Không xóa thư mục `du-lieu`** trong mọi trường hợp.
 
@@ -116,7 +128,7 @@ Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi ch
 ### Bước 4. Chạy cài đặt
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
-2. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
+2. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có, giữ nguyên.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
 3. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
 
 ### Bước 5. Mở hệ thống và kiểm tra
@@ -253,7 +265,7 @@ Làm như Bước 1 của Phần 1: đóng cửa sổ **chay.bat** và đợi ch
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
 2. Khi xong, cửa sổ hiện `CAI DAT XONG. Chay tep chay.bat de mo he thong.`. Bấm phím bất kỳ để đóng.
-3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không phải đặt lại mật khẩu `quantri`.
+3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có, giữ nguyên.` Đây là đúng. Không phải đặt lại mật khẩu `quantri`.
 
 Bước này thêm các bảng của báo cáo quý và tạo bốn kỳ quý năm 2027 ở trạng thái **chưa mở**. Quản trị mở từng kỳ khi cần (xem bản hướng dẫn thử đợt 3).
 
@@ -349,7 +361,7 @@ Nếu Windows hỏi "Có muốn thay thế thư mục `du-lieu`?", chọn **Bỏ
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**.
 2. Cửa sổ chạy lần lượt các bước: cài thư viện (cần mạng Internet), tạo mã kết nối cơ sở dữ liệu, **cập nhật cơ sở dữ liệu** (thêm các bảng của đợt 2), dựng giao diện, và bước tạo tài khoản quản trị.
-3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. **Không** phải đặt lại mật khẩu `quantri`.
+3. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có, giữ nguyên.` Đây là đúng. **Không** phải đặt lại mật khẩu `quantri`.
 4. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
 
 Ghi chú: danh mục 79 nhiệm vụ được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.

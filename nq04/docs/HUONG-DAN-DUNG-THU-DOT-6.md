@@ -56,10 +56,10 @@ Làm như Phần 5 của hướng dẫn cập nhật (`docs/HUONG-DAN-CAP-NHAT.m
 |---|---|---|
 | 1 | Đóng chay.bat, chép cả thư mục du-lieu sang chỗ khác (Bước 2 của Phần 5) | Thư mục mới có đủ nội dung |
 | 2 | Chép bản đợt 6 đè lên, giữ `du-lieu`, `.env` và `sao-luu` | Không có tệp dữ liệu nào bị ghi đè |
-| 3 | Chạy `cai-dat.bat` | Máy báo đã sao lưu dữ liệu trước khi cập nhật, kèm giờ và ngày của bản sao lưu đó; sau đó máy báo cơ sở dữ liệu đã được cập nhật. Nếu cơ sở dữ liệu không cần đổi gì thì không có dòng sao lưu, và đó là bình thường |
+| 3 | Chạy `cai-dat.bat` | Cửa sổ in lần lượt: **Đã sao lưu dữ liệu trước khi cập nhật: bản lúc ... ngày ...** (giờ thật của máy); **Đã cập nhật cơ sở dữ liệu.**; **Cơ sở dữ liệu đã ở bản mới nhất.**; **Tài khoản quantri đã có, giữ nguyên.**; **Nếu quên mật khẩu, chạy: npm run dat-lai-quan-tri** |
 | 4 | Mở chay.bat, đăng nhập `quantri`, mở mục **Sao lưu** | Bảng **Các bản sao lưu** có một dòng mới, kết quả **Xong** |
 
-**Thấy gì là đúng:** dòng báo đã sao lưu trước khi cập nhật xuất hiện trước dòng báo đã cập nhật cơ sở dữ liệu; bản sao lưu đó nằm trong danh sách sao lưu; tài khoản `quantri` giữ nguyên, không có yêu cầu đặt lại mật khẩu.
+**Thấy gì là đúng:** đúng năm dòng trên, theo thứ tự đó, và dòng sao lưu có trong danh sách sao lưu của Bước 4 bên dưới. Nếu chạy lại `cai-dat.bat` lần thứ hai, cửa sổ in **Cơ sở dữ liệu đã đúng bản, không cần cập nhật.** rồi **Cơ sở dữ liệu đã ở bản mới nhất.**, **Tài khoản quantri đã có, giữ nguyên.** và dòng hướng dẫn đặt lại mật khẩu.
 
 ### Bài 2. Thêm ô số liệu S13 từ Quý II/2027
 
