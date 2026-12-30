@@ -6,7 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, realpathSync } from 'node:fs';
 import type { Stats } from 'node:fs';
-import { chmod, lstat, mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { chmod, lstat, mkdir, open, readFile, readdir, rename, rm, stat, statfs } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import Database from 'better-sqlite3';
@@ -94,6 +94,21 @@ export const xemTep = (p: string): Promise<Stats | null> =>
     if (khongCo(e)) return null;
     throw e;
   });
+
+/** Tạo cả các thư mục cha. Không dùng tùy chọn `recursive` của Node: nó lặp vô hạn ở vài nơi không tạo được thư mục (như /proc). */
+export async function taoThuMucSau(p: string): Promise<void> {
+  try {
+    await mkdir(p, { mode: QUYEN_THU_MUC });
+  } catch (e) {
+    if (maLoi(e) === 'EEXIST') return;
+    const cha = path.dirname(p);
+    // Đã có sẵn: Windows báo EPERM khi tạo lại gốc ổ đĩa, ổ chỉ đọc báo EROFS.
+    if ((await stat(p).catch(() => null))?.isDirectory()) return;
+    if (maLoi(e) !== 'ENOENT' || cha === p) throw e;
+    await taoThuMucSau(cha);
+    await mkdir(p, { mode: QUYEN_THU_MUC });
+  }
+}
 
 /** Tạo nếu chưa có, quyền chỉ cho chủ (Windows bỏ qua); thư mục có sẵn thì không đổi quyền. Thư mục là liên kết tới nơi khác thì từ chối. */
 export async function taoThuMucRieng(p: string): Promise<void> {
@@ -499,7 +514,7 @@ export function taoSaoLuuService(cauHinh: CauHinhSaoLuu, phuThuoc: { db?: Db | n
 
   async function chuanBiThuMuc(): Promise<void> {
     // Thư mục gốc có thể do quản trị tạo sẵn hoặc là ổ rời: chỉ đặt quyền khi chính ta tạo ra.
-    await mkdir(goc, { recursive: true, mode: QUYEN_THU_MUC });
+    await taoThuMucSau(goc);
     for (const p of [thuMucCsdl(goc), thuMucTepSaoLuu(goc), thuMucTam(goc)]) {
       await taoThuMucRieng(p);
       // Siết lại quyền nếu ai đó đã nới. Windows và vài loại ổ rời không có quyền kiểu này: bỏ qua.
@@ -548,6 +563,10 @@ export function taoSaoLuuService(cauHinh: CauHinhSaoLuu, phuThuoc: { db?: Db | n
     try {
       ban.pragma('journal_mode = DELETE');
       if (!nguyenVen(ban)) throw invalidState(CAU_CSDL_HONG);
+    } catch (e) {
+      // Ổ gần đầy: SQLite có lúc báo lỗi vào ra chung chung thay vì báo đầy.
+      const o = /^SQLITE_IOERR/.test(maLoi(e)) ? await statfs(goc).catch(() => null) : null;
+      throw o && o.bavail * o.bsize < 1024 * 1024 ? storageFull(CAU_DIA_DAY) : e;
     } finally {
       ban.close();
     }
@@ -610,8 +629,10 @@ export function taoSaoLuuService(cauHinh: CauHinhSaoLuu, phuThuoc: { db?: Db | n
           else if (k.nguon !== null && k.nguon !== 'DUNG') tepKhoHong.push(muc(k.nguon));
         }
 
-        // Hai lượt trong cùng một giây: lùi tên tới giây chưa dùng. Đang giữ khóa nên không ai chen vào.
-        let gioTen = chup.luc;
+        // Tên phải đứng sau mọi bản vừa tạo, kể cả khi nhiều lượt rơi vào cùng một giây: thứ tự tên là thứ tự bỏ bản cũ.
+        // Bản mang giờ ở tương lai xa (đồng hồ từng sai) thì không theo. Đang giữ khóa nên không ai chen vào.
+        const ganDay = (await tenCacBan(goc)).map((t) => gioCuaBan(t)!.getTime()).filter((t) => t < chup.luc.getTime() + 10 * PHUT);
+        let gioTen = new Date(Math.max(chup.luc.getTime(), ...ganDay.map((t) => t + 1000)));
         let ten = tenBanSaoLuu(gioTen);
         const coRoi = async (t: string): Promise<boolean> =>
           (await xemTep(path.join(thuMucCsdl(goc), t))) !== null || (await xemTep(path.join(thuMucCsdl(goc), tenTepThongTin(t)))) !== null;

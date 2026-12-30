@@ -11,7 +11,10 @@ import { sangChiTieu, sangHieuLuc } from './mappers';
 export async function docChiTieu(kho: Tx): Promise<ChiTieuCoKy[]> {
   const ds = await kho.chiTieu.findMany({ orderBy: { thuTu: 'asc' } });
   const ngay = await docNgayCuoiKy(kho, ds);
-  return ds.map((c) => ({ ...sangChiTieu(c), ...sangHieuLuc(c, ngay) }));
+  // Số chung đứng trước số riêng, kể cả ô chung thêm sau.
+  return ds
+    .map((c) => ({ ...sangChiTieu(c), ...sangHieuLuc(c, ngay) }))
+    .sort((a, b) => Number(a.bieuSoRieng !== null) - Number(b.bieuSoRieng !== null));
 }
 
 export function taoChiTieuService(db: Db) {

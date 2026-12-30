@@ -2301,7 +2301,7 @@ Sáu ngưỡng ở 18.2, mỗi ngưỡng một ô số có giới hạn: gấp b
 
 ### 21.6. Sửa đơn vị (việc hẹn từ đợt 1, mục 6.5)
 
-Quản trị sửa được tên, loại đơn vị, mục việc riêng, biểu số riêng của một đơn vị (không xóa đơn vị). Vào từ nút "Sửa đơn vị" trên trang `/don-vi/:id` (chỉ Quản trị thấy), trang sửa ở `/quan-tri/don-vi/:id/sua`. Tên mới đi qua đúng bộ chuẩn hóa của lúc nhập (`chuanHoaTen`), `tenKhongDau` tính lại. Trước khi lưu, trang liệt kê: số việc sẽ thêm, số việc đã khai sẽ thành "không còn áp dụng" (21.3), biểu số riêng thay đổi. Phải gõ xác nhận khi có việc đã khai bị ảnh hưởng. Tên mới không trùng tên đơn vị khác (so không dấu, không phân biệt hoa thường, như lúc nhập). Nhật ký `don_vi.sua` kèm trước và sau. Không sửa đơn vị mẫu thành đơn vị thật và ngược lại.
+Quản trị sửa được tên, loại đơn vị, mục việc riêng, biểu số riêng của một đơn vị (không xóa đơn vị). Vào từ nút "Sửa đơn vị" trên trang `/don-vi/:id` (chỉ Quản trị thấy), trang sửa ở `/quan-tri/don-vi/:id/sua`. Tên mới đi qua đúng bộ chuẩn hóa của lúc nhập (`chuanHoaTen`), `tenKhongDau` tính lại. Trước khi lưu, trang liệt kê: số việc sẽ thêm, số việc đã khai sẽ thành "không còn áp dụng" (21.3), biểu số riêng thay đổi. Phải gõ xác nhận khi có việc đã khai bị ảnh hưởng. Tên mới không trùng tên đơn vị khác (so đúng như lúc nhập danh sách: cùng hàm `khoaTen`, có giữ dấu). Nhật ký `don_vi.sua` kèm trước và sau. Không sửa đơn vị mẫu thành đơn vị thật và ngược lại.
 
 Giới hạn để không làm sai số đã chốt:
 
@@ -2346,6 +2346,7 @@ API (mọi lệnh ghi: CSRF, zod chặt, khóa lạc quan `phienBan` → 409, nh
 | Tuyến | Việc |
 |---|---|
 | `GET /api/quan-tri/nhiem-vu` | cả việc đã ẩn, kèm số đơn vị có việc, số đơn vị đã khai |
+| `POST /api/quan-tri/nhiem-vu/xem-truoc`, `POST /api/quan-tri/chi-tieu/xem-truoc` | xem trước ảnh hưởng, không ghi gì (vẫn cần CSRF như mọi `POST`) |
 | `POST /api/quan-tri/nhiem-vu`, `PUT /api/quan-tri/nhiem-vu/:id`, `POST …/:id/an`, `POST …/:id/hien` | 21.3; lệnh cần xác nhận nhận `xacNhan` là mã việc |
 | `GET /api/quan-tri/chi-tieu`, `POST`, `PUT …/:id`, `POST …/:id/an`, `POST …/:id/hien` | 21.4 |
 | `GET /api/quan-tri/nguong`, `PUT /api/quan-tri/nguong`, `POST /api/quan-tri/nguong/mac-dinh` | 21.5 |
@@ -2404,3 +2405,40 @@ Cổng chạy thử như các đợt trước (Leader 3104, `frontend` 3105, `ba
 | C | `frontend` | Các trang 21.9, bộ hiển thị hướng dẫn, INFO-75, INFO-92, INFO-93 |
 | D | `ops-docs` | Năm bản hướng dẫn 21.8, `docs/HUONG-DAN-DUNG-THU-DOT-6.md`, `.env.example`, phần cập nhật đợt 5 lên đợt 6 trong `docs/HUONG-DAN-CAP-NHAT.md`, `README.md` |
 | E | `security-qa` | Hai phần như các đợt trước: phần 1 trên dịch vụ và API (sau B), phần 2 trên trang và hướng dẫn (sau D) |
+
+### 21.14. Bổ sung của Leader trong lúc thực thi
+
+1. **Sao lưu, phục hồi (sau khi lõi bàn giao, 30/12/2026).** Leader duyệt các lựa chọn của người viết lõi:
+   - Chụp bằng API sao lưu của `better-sqlite3` trên một kết nối riêng chỉ đọc (không chặn máy chủ; chạy được trên cấu trúc cũ).
+   - Phục hồi: xóa phiên đăng nhập và ghi nhật ký `sao_luu.phuc_hoi` vào **bản tạm** trước, rồi mới đổi tên vào chỗ tệp CSDL (lỗi ở hai bước này không đụng tới CSDL đang có). Lõi không chạy migration; `scripts/phuc-hoi.ts` gọi cập nhật CSDL ngay sau đó (không chụp thêm bản "trước cập nhật" trong lượt phục hồi).
+   - Hai loại tệp lỗi: `tepThieu` (bản sao lưu không có bản đúng) và `tepKhoHong` (kho đang dùng hỏng nhưng bản sao lưu còn bản tốt).
+   - Tên bản, lịch tự chạy, cảnh báo "quá 2 ngày" theo **giờ thật**, không theo `NGAY_GIA_LAP`.
+   - Lượt tự động lỗi thì thử lại sau 30 phút, tối đa 3 lần một ngày; máy bật sau giờ hẹn mà hôm đó chưa có bản nào thì chụp bù sau 5 phút.
+   - CSDL không qua được kiểm tra toàn vẹn thì không tạo bản sao lưu; lệnh cập nhật vì thế cũng dừng, không chạy migration.
+   - Thư mục sao lưu có thêm `tam/` và tệp `khoa-luot.db` (khóa giữa các tiến trình; luôn nằm đó).
+   - Tệp khóa máy chủ: `<tệp CSDL>.dang-chay`. Thứ tự tắt máy chủ: dừng lịch sao lưu (chờ xong), đóng CSDL, gỡ khóa.
+2. **"Sao lưu ngay" không giữ yêu cầu HTTP:** mỗi lượt đọc và băm lại cả kho PDF nên có thể mất vài phút. `POST /api/quan-tri/sao-luu` chỉ **bắt đầu** lượt chụp và trả `202` kèm tình trạng; trang hỏi lại `GET /api/quan-tri/sao-luu` vài giây một lần trong lúc `dangChay`, xong thì hiện bản mới hoặc `loiGanNhat`. Đang có lượt khác: `409`. Quá 6 lượt mỗi giờ: `429`. `GET` không trả mã lưu tệp, không trả đường dẫn trên máy chủ.
+3. **Thư mục sao lưu** (luật của `backend`, Leader duyệt): không được là chính thư mục cài đặt; không nằm trong `app`, `dist`, `node_modules`, `prisma`, `public`, `src`; không trùng, không nằm trong, không chứa `THU_MUC_TEP`; xét cả đường dẫn thật qua liên kết tượng trưng. Mặc định `./sao-luu`. Tắt sao lưu tự động: ghi `SAO_LUU_TU_DONG_GIO=` (để trống) trong tệp `.env`.
+4. **Migration chỉ thêm cột:** `cap-nhat-csdl.ts` xét migration không tạo bảng bằng các cột nó thêm (`ADD COLUMN`); vẫn bắt buộc một giao dịch.
+5. **Quản trị danh mục (sau khi lõi bàn giao, 30/12/2026).** Leader duyệt các lựa chọn của `core-lead`:
+   - Kỳ bắt đầu: không chọn được kỳ đã khóa, cũng không chọn được kỳ mà sau nó đã có kỳ khóa; thêm xong thì không sửa kỳ bắt đầu.
+   - Ô kiểu tiền bắt buộc đơn vị tính "Triệu đồng". Ô hệ thống không đổi mã, kiểu, biểu.
+   - Một việc không cùng lúc vừa "phải có bản PDF" vừa "chỉ đánh dấu gửi theo đường văn bản mật".
+   - Ngưỡng là số nguyên; tỷ trọng nhập bằng phần trăm nguyên.
+   - Sửa thời hạn làm việc thành quá hạn ngay cũng phải gõ xác nhận. Ẩn và hiện lại không đòi gõ mã, trang hỏi lại một lần kèm số đơn vị đã khai.
+   - **Đổi chu kỳ** của việc lặp lại đã có kết quả trong báo cáo đã gửi hoặc đã xác nhận: từ chối (`409`).
+   - Việc chỉ có thời hạn (không lặp lại) không gắn với kỳ: thêm sau vẫn hiện khi xem các quý trước.
+   - `thoiHanGhi`: sửa việc mà không đổi hạn, chu kỳ thì giữ nguyên chữ gốc (78/79 việc gốc ghép lại ra đúng chữ đang lưu; `UBND-01` có cách ghi riêng).
+   - Excel nhiệm vụ ghi "Không áp dụng" ở kỳ mà việc lặp lại không áp dụng, và "(đã ẩn từ …)" sau thời hạn của việc đã ẩn.
+6. **Bỏ một nhóm việc riêng của đơn vị** (bổ sung 21.6): từ chối (`409`, cùng câu ở 21.6) khi báo cáo quý đã gửi hoặc đã xác nhận của đơn vị đã có kết quả việc lặp lại thuộc nhóm đó. Lý do: báo cáo đã chốt không được mất nội dung. Thêm nhóm thì luôn được. Việc có thời hạn đã khai của nhóm bị bỏ (khi được bỏ) chuyển sang "Việc không còn áp dụng".
+7. **Nhật ký sửa danh mục ghi đủ nội dung trước và sau** (nội dung việc đến 1.000 ký tự, cần nộp 300, tên ô 200, căn cứ 300): không cắt ở 500 ký tự như các mục nhật ký khác.
+8. **Tập con Markdown của hướng dẫn (21.8), chốt để `ops-docs` viết và `frontend` hiển thị cho khớp:**
+   - Tiêu đề: dòng bắt đầu bằng `# ` (đúng một dòng, đầu tệp), `## `, `### `.
+   - Đoạn văn: các dòng liền nhau; cách nhau bằng một dòng trống.
+   - Danh sách một cấp: mỗi mục một dòng, bắt đầu bằng `- ` hoặc `1. `, `2. `… Không lồng danh sách.
+   - Khối lưu ý: các dòng liền nhau bắt đầu bằng `> `.
+   - Trong dòng: `**chữ đậm**` và `` `tên tệp, tên nút gõ nguyên văn` ``. Không có gì khác (không liên kết, không ảnh, không HTML, không khối mã, không chữ nghiêng).
+   - Bảng: dòng tiêu đề `| A | B |`, dòng ngăn `|---|---|`, rồi các dòng nội dung; ô là chữ thường, được dùng hai kiểu trong dòng ở trên.
+   - Cú pháp ngoài tập con hiện nguyên văn như chữ thường; `security-qa` có test rà năm tệp chỉ dùng tập con này.
+   - Trang `/huong-dan` tự lập mục lục từ các tiêu đề `## `.
+9. **`/so-lieu?chiTieu=<mã>` ở kỳ không có ô đó** trả `404` với câu "Biểu số liệu quý I/2027 không có ô S13."; trang bỏ tham số `chiTieu` khi đổi sang kỳ không có ô đang chọn.

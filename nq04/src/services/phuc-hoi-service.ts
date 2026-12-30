@@ -5,7 +5,7 @@
 //
 // KHÔNG chạy migration: bản sao lưu có thể ở cấu trúc cũ, người gọi phải chạy lệnh cập nhật CSDL ngay sau khi hàm trả về.
 import { randomBytes } from 'node:crypto';
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { AppError, invalidState, isAppError, notFound } from '@/core/errors';
@@ -47,6 +47,7 @@ import {
   nguyenVen,
   taoTepMoi,
   taoThuMucRieng,
+  taoThuMucSau,
   thuMucCsdl,
   thuMucTepSaoLuu,
   xemTep,
@@ -330,7 +331,7 @@ export function taoPhucHoiService(cauHinh: CauHinhPhucHoi) {
         async () => {
           const { duongDan, tin } = await moBan(ten);
           const trongMa = await migrationCuaPhanMem();
-          await mkdir(thuMucDb, { recursive: true, mode: 0o700 });
+          await taoThuMucSau(thuMucDb);
           await donTam();
           await kiemBam(duongDan, tin, tam);
           const db = new Database(tam, { fileMustExist: true });
@@ -342,7 +343,7 @@ export function taoPhucHoiService(cauHinh: CauHinhPhucHoi) {
             const duoi = await chonDuoi();
             const thuMucTam = path.join(cauHinh.thuMucTep, 'tam');
             if (dongTep.length > 0) {
-              await mkdir(cauHinh.thuMucTep, { recursive: true, mode: 0o700 });
+              await taoThuMucSau(cauHinh.thuMucTep);
               await taoThuMucRieng(thuMucTam);
             }
             const tepThieu: TepCoVanDe[] = [];

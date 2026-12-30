@@ -16,6 +16,10 @@ import { taoKyService } from './ky-service';
 import { taoNhapDanhSachService } from './nhap-danh-sach-service';
 import { taoNhapTaiSanService } from './nhap-tai-san-service';
 import { taoPhieuGiaoService } from './phieu-giao-service';
+import { taoQuanTriChiTieuService } from './quan-tri-chi-tieu-service';
+import { taoQuanTriDonViService } from './quan-tri-don-vi-service';
+import { taoQuanTriNguongService } from './quan-tri-nguong-service';
+import { taoQuanTriNhiemVuService } from './quan-tri-nhiem-vu-service';
 import { taoSoLieuNenService } from './so-lieu-nen-service';
 import { taoTaiSanService } from './tai-san-service';
 import { taoTepService } from './tep-service';
@@ -59,6 +63,10 @@ export function taoDichVu(db: Db, cauHinh: CauHinhXacThuc) {
     xuatNhiemVu: taoXuatNhiemVuService(db),
     xuatWord: taoXuatWordService(db),
     banNhap: taoBanNhapService(db),
+    quanTriNhiemVu: taoQuanTriNhiemVuService(db),
+    quanTriChiTieu: taoQuanTriChiTieuService(db),
+    quanTriNguong: taoQuanTriNguongService(db),
+    quanTriDonVi: taoQuanTriDonViService(db),
     /**
      * Mọi việc phải làm trước khi máy chủ nhận yêu cầu đầu tiên. Chỉ máy chủ gọi, các lệnh khác thì không:
      * lệnh chạy lúc máy chủ đang bật sẽ xóa nhầm tệp đang tải lên. Kết quả để ghi log.
