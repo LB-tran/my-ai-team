@@ -24,7 +24,8 @@ export interface TepExcel {
 }
 
 // Ký tự XML không nhận (điều khiển, nửa cặp thay thế, U+FFFE, U+FFFF) làm Excel báo cả tệp bị hỏng.
-const KY_TU_HONG = /[^\P{Cc}\n\t]|[\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/gu;
+// Ký tự định dạng không nhìn thấy (\p{Cf}) làm chữ hiện ra khác nội dung thật; dữ liệu cũ còn có thể chứa.
+const KY_TU_HONG = /[^\P{Cc}\n\t]|[\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/gu;
 export const boKyTuHong = (s: string): string => s.replace(KY_TU_HONG, '');
 /** Số dòng, hoặc số chuỗi, ghi liền một mạch. */
 const MOI_DOAN = 1000;

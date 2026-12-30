@@ -8,14 +8,18 @@ export const HO_TEN_TOI_DA = 100;
 export const CAU_TEN_DANG_NHAP_KHONG_HOP_LE =
   'Tên đăng nhập phải viết liền, không dấu, dài 3 đến 50 ký tự, chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang và bắt đầu bằng chữ hoặc số.';
 
-/** NFC, bỏ khoảng trắng hai đầu, gộp khoảng trắng liền nhau. Dùng cho tên đơn vị, họ tên. */
+// Ký tự định dạng không nhìn thấy (đảo chiều chữ, khoảng trắng không độ rộng...): làm chữ hiện ra khác nội dung thật, hoặc hai
+// tên giống hệt nhau thành khác nhau. Bỏ TRƯỚC khi ghép NFC, vì nó có thể nằm giữa chữ cái và dấu.
+const boVoHinh = (s: string): string => s.replace(/\p{Cf}/gu, '');
+
+/** NFC, bỏ ký tự vô hình, bỏ khoảng trắng hai đầu, gộp khoảng trắng liền nhau. Dùng cho tên đơn vị, họ tên. */
 export function chuanHoaTen(s: string): string {
-  return s.normalize('NFC').replace(/\s+/gu, ' ').trim();
+  return boVoHinh(s).normalize('NFC').replace(/\s+/gu, ' ').trim();
 }
 
-/** Đoạn văn người dùng viết (lý do, ý kiến, trích yếu): giữ xuống dòng, bỏ ký tự điều khiển khác. */
+/** Đoạn văn người dùng viết (lý do, ý kiến, trích yếu): giữ xuống dòng, bỏ ký tự điều khiển khác và ký tự vô hình. */
 export function chuanHoaDoanVan(s: string): string {
-  return s
+  return boVoHinh(s)
     .normalize('NFC')
     .replace(/\r\n?/g, '\n')
     .replace(/[^\P{Cc}\n\t]/gu, '')
@@ -26,7 +30,7 @@ export function chuanHoaDoanVan(s: string): string {
 export function boDau(s: string): string {
   return s
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+    .replace(/[\p{M}\p{Cf}]/gu, '')
     .toLowerCase()
     .replace(/đ/g, 'd');
 }

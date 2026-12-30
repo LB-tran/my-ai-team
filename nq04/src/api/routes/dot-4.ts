@@ -1,6 +1,7 @@
 // Các endpoint của đợt 4 (ARCHITECTURE.md mục 19.5), trừ tuyến nhận PDF ở ./tep.
 // Đường tĩnh (khong-co, tep-mau, nhap, dem...) phải đứng TRƯỚC đường có :id.
 import type { Router } from 'express';
+import { chiNhanGet } from '@/api/middleware/chi-nhan-get';
 import { gioiHanTepExcel } from '@/api/middleware/rate-limit';
 import type { ChanXuatTep } from '@/api/middleware/rate-limit';
 import { nhanTepExcelDanhMuc } from '@/api/middleware/upload';
@@ -54,7 +55,7 @@ export function ganTuyenDot4(r: Router, nc: NguCanhUngDung, xuatTep: ChanXuatTep
   r.get('/tai-san', xem, validate({ query: dsTaiSanQuery }), ts.danhSach);
   r.get('/tai-san/dem', xem, validate(), ts.dem);
   r.get('/tai-san/co-the-trung', xem, validate({ query: coTheTrungQuery }), ts.coTheTrung);
-  r.get('/tai-san/xuat-excel', xem, validate({ query: xuatTaiSanQuery }), xuatTep.gioiHan, xuatTep.motLuot(ts.xuatExcel));
+  r.get('/tai-san/xuat-excel', xem, chiNhanGet, validate({ query: xuatTaiSanQuery }), xuatTep.gioiHan, xuatTep.motLuot(ts.xuatExcel));
   r.get('/tai-san/:id', xem, validate({ params: idParams }), ts.mot);
   r.get('/don-vi/:id/tai-san', xem, validate({ params: idParams }), ts.cuaDonVi);
 

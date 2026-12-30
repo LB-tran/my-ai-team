@@ -56,9 +56,9 @@ export const hienSo = (n: number): string => ngan(String(n));
 
 /** Nghìn đồng → chữ theo triệu đồng: 1234500 → "1.234,5"; gõ lại chữ này vào docTienTrieu() ra đúng số cũ. */
 export function hienTienTrieu(nghin: number): string {
-  const s = String(nghin).padStart(4, '0');
+  const s = String(Math.abs(nghin)).padStart(4, '0');
   const le = s.slice(-3).replace(/0+$/, '');
-  return ngan(s.slice(0, -3)) + (le && `,${le}`);
+  return (nghin < 0 ? '-' : '') + ngan(s.slice(0, -3)) + (le && `,${le}`);
 }
 
 /** Số tiền hợp lệ do API nhận: số nguyên nghìn đồng trong khoảng cho phép. */

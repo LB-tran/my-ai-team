@@ -722,6 +722,10 @@ export function taoBoTinh(anh: AnhChup) {
     chuaCoSo: so(`sochua:${ky.id}:${ma}:${loai}`),
   });
 
+  /** Số đơn vị đã xác nhận mà có ít nhất một số tự tính chưa tính được; đơn vị thiếu cả hai nhóm chỉ đếm một lần. */
+  const soDonViChuaTinhDuoc = (ky: KyBaoCao): number =>
+    nhapSo.TAT_CA.filter((d) => daXacNhan(ky.id, d) && CAC_MA_SO_TU_TINH.some((ma) => tuTinh(d, ky.id, ma)?.chuaTinhDuocVi != null)).length;
+
   function soTuTinh(ky: KyBaoCao): SoTuTinhTongHop[] {
     return CAC_MA_SO_TU_TINH.map((ma) => {
       const mot = (loai: PhamViLoai): OTuTinhTongHop => {
@@ -917,6 +921,7 @@ export function taoBoTinh(anh: AnhChup) {
     taiSan,
     soLieu,
     soTuTinh,
+    soDonViChuaTinhDuoc,
     bangDonVi,
     khoKhan,
     soLieuHoSo,

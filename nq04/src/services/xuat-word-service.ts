@@ -38,7 +38,7 @@ import type { TepTaiVe } from './phieu-giao-service';
 import { chupBoTinh, docPhamViXuat } from './tong-hop-service';
 import type { KyXuat, PhamViXuat } from './tong-hop-service';
 import { tenTinhTrang } from './xuat-nhiem-vu-service';
-import { CAU_MINH_HOA, coDuLieuMau, gioNgay, tinhTren } from './xuat-so-lieu-service';
+import { CAU_MINH_HOA, cauChuaTinhDuoc, chuOTrong, chuTrongCuoiNam, coDuLieuMau, gioNgay, tinhTren } from './xuat-so-lieu-service';
 
 /** Trần của mỗi danh sách dài. */
 export const SO_DONG_WORD_TOI_DA = 500;
@@ -118,16 +118,24 @@ function soLieuChung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
   const tuTinh: string[][] = pv.ky
     ? bo.soTuTinh(pv.ky).map((s) => [
         s.ten + (s.kieu === 'TIEN' ? ' (triệu đồng)' : s.kieu === 'DEM' ? ' (đơn)' : ''),
-        ...[s.toanTinh, ...s.theoLoai].map(
-          (o) => (s.kieu === 'TY_LE' ? chuTyLe(o.tyLe.tyLe) : chuSo(o.so.giaTri, s.kieu)) + (o.tamTinh ? ' (tạm tính)' : ''),
-        ),
+        ...[s.toanTinh, ...s.theoLoai].map((o) => {
+          const chu = s.kieu === 'TY_LE' ? chuTyLe(o.tyLe.tyLe) : chuSo(o.so.giaTri, s.kieu);
+          return chu === CHUA_CO ? chuOTrong(o, CHUA_CO) : chu + (o.tamTinh ? ' (tạm tính)' : '');
+        }),
       ])
     : (
         [
           ['Còn phải thu hồi cuối quý gần nhất (triệu đồng)', 'THU_HOI_CUOI', 'TIEN'],
           ['Đơn tồn cuối quý gần nhất (đơn)', 'DON_CUOI', 'DEM'],
         ] as const
-      ).map(([ten, ma, kieu]) => [ten, ...CAC_COT_LOAI.map((l) => chuSo(bo.so(`${goc}:${ma}:${l}`).giaTri, kieu))]);
+      ).map(([ten, ma, kieu]) => [
+        ten,
+        ...CAC_COT_LOAI.map((l) => {
+          const v = bo.so(`${goc}:${ma}:${l}`).giaTri;
+          const ds = bo.donViNhapSo.filter((d) => l === 'TAT_CA' || d.donVi.loai === l);
+          return v === null ? chuTrongCuoiNam(bo, pv.cacKy, ds, CHUA_CO) : chuSo(v, kieu);
+        }),
+      ]);
   const cauTren = pv.ky
     ? `Số liệu ${tenKyTrongCau(pv.ky)}, ${tinhTren(bo.dau(pv.ky, true))}.`
     : `Số liệu cộng các quý đã xác nhận của năm ${pv.nam}${den ? `, tính đến ${den}` : ''}: ${pv.cacKy
@@ -149,6 +157,10 @@ function soLieuChung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
       ],
     },
     ...(pv.ky ? [] : tyLeTungQuy(bo, pv)),
+    ...pv.cacKy.flatMap((ky): Khoi[] => {
+      const cau = cauChuaTinhDuoc(bo, ky, pv.ky ? 'tổng và tỷ lệ' : 'tỷ lệ');
+      return cau === null ? [] : [{ loai: 'doan', chu: `${ky.ten}: ${cau}` }];
+    }),
   ];
 }
 
@@ -159,9 +171,8 @@ function tyLeTungQuy(bo: BoTinh, pv: PhamViXuat): Khoi[] {
     if (dau.soDonViDaXacNhan === 0) return [];
     const tuTinh = bo.soTuTinh(ky);
     const o = (ma: MaSoTuTinh): string => {
-      const { tyLe, tamTinh } = tuTinh.find((s) => s.ma === ma)!.toanTinh;
-      // Đã có báo cáo được xác nhận mà vẫn không có phân số: mọi đơn vị đó đều thiếu số để tính.
-      return tyLe.tyLe === null ? 'Chưa tính được' : chuTyLe(tyLe.tyLe) + (tamTinh ? ' (tạm tính)' : '');
+      const x = tuTinh.find((s) => s.ma === ma)!.toanTinh;
+      return x.tyLe.tyLe === null ? chuOTrong(x, CHUA_CO) : chuTyLe(x.tyLe.tyLe) + (x.tamTinh ? ' (tạm tính)' : '');
     };
     return [[ky.ten, `${dau.soDonViDaXacNhan}/${dau.tongSoDonVi}`, o('TY_LE_THU_HOI'), o('TY_LE_DON')]];
   });

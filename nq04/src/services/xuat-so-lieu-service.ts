@@ -3,7 +3,7 @@
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { CAC_MA_SO_TU_TINH } from '@/core/kieu';
-import type { KieuChiTieu, KyBaoCao, SoTuTinh } from '@/core/kieu';
+import type { KieuChiTieu, KyBaoCao, OTuTinhTongHop, SoTuTinh } from '@/core/kieu';
 import { tenKyTrongCau } from '@/core/ky';
 import { TEN_LOAI_DON_VI, TEN_SO_TU_TINH, TEN_TINH_TRANG_NOP } from '@/core/nhan';
 import { bayGio, dinhDangGio, dinhDangNgay } from '@/core/thoi-gian';
@@ -27,6 +27,17 @@ export const gioNgay = (d: Date): string => `${dinhDangGio(d)} ngày ${dinhDangN
 
 export type OExcel = string | number | null;
 export const CHUA_CO = '–';
+export const CHUA_TINH_DUOC = 'Chưa tính được';
+/** Ô tổng không có số: có đơn vị đã xác nhận nhưng thiếu số để tính thì khác với chưa có báo cáo nào được xác nhận. */
+export const chuOTrong = (o: Pick<OTuTinhTongHop, 'chuaTinhDuoc'>, chuaCo: string): string => ((o.chuaTinhDuoc.giaTri ?? 0) > 0 ? CHUA_TINH_DUOC : chuaCo);
+/** Ô "cuối quý gần nhất" của bản cả năm không có số: cùng quy tắc, xét các đơn vị của ô đó. */
+export const chuTrongCuoiNam = (bo: BoTinh, cacKy: readonly KyBaoCao[], ds: BoTinh['donViNhapSo'], chuaCo: string): string =>
+  ds.some((d) => cacKy.some((k) => bo.daXacNhan(k.id, d))) ? CHUA_TINH_DUOC : chuaCo;
+/** `khongNamTrong`: "tổng", "tỷ lệ" hoặc cả hai. null khi mọi đơn vị đã xác nhận đều tính được. */
+export function cauChuaTinhDuoc(bo: BoTinh, ky: KyBaoCao, khongNamTrong: string): string | null {
+  const n = bo.soDonViChuaTinhDuoc(ky);
+  return n === 0 ? null : `${n} đơn vị đã xác nhận nhưng chưa tính được, không nằm trong ${khongNamTrong}.`;
+}
 /** Tiền ghi theo triệu đồng như trên trang. */
 const oSo = (v: number | null, kieu: KieuChiTieu): OExcel => (v === null ? CHUA_CO : kieu === 'TIEN' ? v / 1000 : v);
 /** Phần trăm, một chữ số thập phân. */
@@ -77,6 +88,7 @@ function trangCaNam(bo: BoTinh, { nam, cacKy }: PhamViXuat): TrangTinh {
   const cot = bo.soChung;
   const den = bo.tinhDen(nam);
   const so = (ma: string): number | null => bo.so(`nam:${nam}:${ma}:TAT_CA`).giaTri;
+  const oCuoi = (v: number | null, kieu: KieuChiTieu, ds: BoTinh['donViNhapSo']): OExcel => (v === null ? chuTrongCuoiNam(bo, cacKy, ds, CHUA_CO) : oSo(v, kieu));
   return dungTrang(bo, {
     ten: 'Cả năm',
     dan: [
@@ -95,11 +107,18 @@ function trangCaNam(bo: BoTinh, { nam, cacKy }: PhamViXuat): TrangTinh {
         d.donVi.ten,
         TEN_LOAI_DON_VI[d.donVi.loai],
         ...cot.map((c) => oSo(bo.tuDauNam(d, nam, c.ma), c.kieu)),
-        oSo(bo.tuDauNam(d, nam, 'THU_HOI_CUOI'), 'TIEN'),
-        oSo(bo.tuDauNam(d, nam, 'DON_CUOI'), 'DEM'),
+        oCuoi(bo.tuDauNam(d, nam, 'THU_HOI_CUOI'), 'TIEN', [d]),
+        oCuoi(bo.tuDauNam(d, nam, 'DON_CUOI'), 'DEM', [d]),
         cacKy.filter((k) => bo.daXacNhan(k.id, d)).length,
       ]),
-      [TEN_DONG_CONG, null, ...cot.map((c) => oSo(so(c.ma), c.kieu)), oSo(so('THU_HOI_CUOI'), 'TIEN'), oSo(so('DON_CUOI'), 'DEM'), null],
+      [
+        TEN_DONG_CONG,
+        null,
+        ...cot.map((c) => oSo(so(c.ma), c.kieu)),
+        oCuoi(so('THU_HOI_CUOI'), 'TIEN', bo.donViNhapSo),
+        oCuoi(so('DON_CUOI'), 'DEM', bo.donViNhapSo),
+        null,
+      ],
     ],
     dongDam: [bo.donViNhapSo.length],
   });
@@ -108,7 +127,7 @@ function trangCaNam(bo: BoTinh, { nam, cacKy }: PhamViXuat): TrangTinh {
 function trangTuTinh(bo: BoTinh, cacKy: readonly KyBaoCao[]): TrangTinh {
   const oTuTinh = (s: SoTuTinh | null): OExcel => {
     if (s === null) return CHUA_CO;
-    if (s.chuaTinhDuocVi !== null) return 'Chưa tính được';
+    if (s.chuaTinhDuocVi !== null) return CHUA_TINH_DUOC;
     return s.kieu === 'TY_LE' ? oTyLe(s.tyLe) : oSo(s.giaTri, s.kieu);
   };
   const dong: OExcel[][] = [];
@@ -131,17 +150,17 @@ function trangTuTinh(bo: BoTinh, cacKy: readonly KyBaoCao[]): TrangTinh {
       ]);
     }
     const tong = bo.soTuTinh(ky).map((s) => s.toanTinh);
-    const chua = Math.max(...tong.map((o) => o.chuaTinhDuoc.giaTri ?? 0));
     dongDam.push(dong.length);
     dong.push([
       ky.ten,
       TEN_DONG_CONG,
       null,
-      ...tong.map((o, i) => (CAC_MA_SO_TU_TINH[i]!.startsWith('TY_LE') ? oTyLe(o.tyLe.tyLe) : oSo(o.so.giaTri, i < 3 ? 'TIEN' : 'DEM'))),
+      ...tong.map((o, i) => {
+        const v = CAC_MA_SO_TU_TINH[i]!.startsWith('TY_LE') ? oTyLe(o.tyLe.tyLe) : oSo(o.so.giaTri, i < 3 ? 'TIEN' : 'DEM');
+        return v === CHUA_CO ? chuOTrong(o, CHUA_CO) : v;
+      }),
       null,
-      [...(tong.some((o) => o.tamTinh) ? ['Tạm tính.'] : []), ...(chua > 0 ? [`${chua} đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng.`] : [])].join(
-        ' ',
-      ) || null,
+      [tong.some((o) => o.tamTinh) ? 'Tạm tính.' : null, cauChuaTinhDuoc(bo, ky, 'tổng')].filter((c) => c !== null).join(' ') || null,
     ]);
   }
   return dungTrang(bo, {

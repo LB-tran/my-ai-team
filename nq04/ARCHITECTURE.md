@@ -421,6 +421,7 @@ Mọi mã máy chủ lấy giờ hiện tại qua `bayGio()` trong `src/core/tho
 | `FORBIDDEN` | 403 | Thiếu quyền hạn |
 | `CSRF_INVALID` | 403 | Thiếu hoặc sai CSRF token, sai nguồn |
 | `NOT_FOUND` | 404 | Không tồn tại, hoặc ngoài phạm vi đơn vị |
+| `METHOD_NOT_ALLOWED` | 405 | Lệnh `HEAD` vào đường dẫn xuất tệp (đợt 5, mục 20.14 điểm 6); kèm tiêu đề `Allow: GET` |
 | `CONFLICT` | 409 | Trùng tên đăng nhập; dữ liệu đã đổi |
 | `INVALID_STATE` | 409 | Hành động không hợp lệ ở trạng thái hiện tại |
 | `GONE` | 410 | Phiếu giao đã tải, hết hạn hoặc không còn |
@@ -2240,3 +2241,11 @@ Không có migration mới ở đợt 5 (bộ tính chỉ đọc). Nếu thật 
    - **Trên điện thoại** các bảng nhiều cột thu thành từng dòng mở ra được; dòng thu gọn có một câu tóm tắt do trang ghép từ số của máy chủ (ví dụ "1 đơn vị, 6 việc, 0 quá hạn"; "12 đơn vị, 7 chưa nộp"). Tổng quan ở 375px dài 9.692px (trước 20.912px); Bảng từng đơn vị 3.790px (trước 17.057px).
    - **Ba lựa chọn của `frontend` được nhận:** chú giải thứ hai "Tên đầy đủ các cột" dưới Bảng từng đơn vị (tiêu đề cột dùng tên rút gọn); tên đầy đủ của cột kèm đơn vị tính; ở Hồ sơ đơn vị, liên kết "Lý do xem ở báo cáo quý của đơn vị." mở đúng báo cáo của kỳ qua `?baoCao=<kỳ>`.
    - **Bản Word** khổ A4 **ngang**, có chữ "DỰ THẢO" và câu "Thể thức sẽ chỉnh theo mẫu của Ban" cho tới khi Ban cung cấp mẫu thể thức (đặc tả mục 17). **Bản Word cả năm** có thêm bảng "Tỷ lệ theo từng quý" (tỷ lệ thu hồi, tỷ lệ giải quyết đơn toàn tỉnh của từng quý đã có báo cáo được xác nhận), đúng câu ở điểm 1.
+6. **Sau kiểm toán phần 1 (phía máy chủ; không có phát hiện từ mức Thấp trở lên, chín ghi chú INFO-82 đến INFO-90):**
+   - **"Chưa tính được" và "Chưa có số liệu" (INFO-82, sửa cách ghi ở 20.2 và 20.7):** ô tổng của số tự tính ghi **"Chưa tính được"** khi có đơn vị đã xác nhận nhưng không đơn vị nào tính được; ghi "Chưa có số liệu" (Word, trang) hoặc "–" (Excel) chỉ khi không có báo cáo nào được xác nhận. Áp dụng cho trang `/so-lieu`, Word theo quý, Word cả năm (kể cả hai dòng cuối quý gần nhất và bảng tỷ lệ), Excel theo quý và cả năm.
+   - **Câu ghi chú khi có đơn vị chưa tính được (INFO-83):** Word theo quý: "Quý I/2027: 1 đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng và tỷ lệ."; bảng "Tỷ lệ theo từng quý" của Word cả năm: "…, không nằm trong tỷ lệ."; Excel giữ "…, không nằm trong tổng.". Số đơn vị trong câu là số đơn vị có **ít nhất một** số tự tính chưa tính được.
+   - **`HEAD` vào bốn đường dẫn xuất tệp (INFO-84):** sau khi qua kiểm đăng nhập và quyền (`401`, `403` giữ nguyên) thì trả `405 METHOD_NOT_ALLOWED` kèm `Allow: GET`; không dựng tệp, không trừ lượt, không ghi nhật ký. Lớp chặn: `src/api/middleware/chi-nhan-get.ts`.
+   - **Việc đã qua thời hạn mà đơn vị chưa khai gì (INFO-86):** giữ thiết kế 17.3.2 (xếp "Chưa có số liệu", không xếp "Quá hạn"); dòng "Đơn vị có việc quá hạn" ở Tổng quan ghi thêm: "Chưa gồm đơn vị chưa khai gì về việc đã qua thời hạn; các việc đó nằm ở nhóm "Chưa có số liệu"."
+   - **Ký tự định dạng không nhìn thấy (INFO-89):** bước chuẩn hóa chữ ở cửa vào (`chuanHoaTen`, `chuanHoaDoanVan`, `boDau`) và bước làm sạch khi xuất Excel, Word bỏ mọi ký tự nhóm `\p{Cf}` (đảo chiều chữ, khoảng trắng không độ rộng...), bỏ trước khi ghép NFC.
+   - **Số tiền âm nhỏ hơn 1 triệu đồng (INFO-88):** hiện "-0,5".
+   - **Để lại:** INFO-85 (cờ cao bất thường khi mức giữa bằng 0 hoặc 1: hỏi người dùng); INFO-87 (giới hạn số lần gọi sáu đường dẫn tổng hợp: làm ở đợt gia cố khi mở ra Internet).

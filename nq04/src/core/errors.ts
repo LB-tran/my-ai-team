@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'CSRF_INVALID'
   | 'NOT_FOUND'
+  | 'METHOD_NOT_ALLOWED'
   | 'CONFLICT'
   | 'INVALID_STATE'
   | 'KY_KHONG_MO'
@@ -32,6 +33,7 @@ export const ERROR_HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
   FORBIDDEN: 403,
   CSRF_INVALID: 403,
   NOT_FOUND: 404,
+  METHOD_NOT_ALLOWED: 405,
   CONFLICT: 409,
   INVALID_STATE: 409,
   KY_KHONG_MO: 409,
@@ -54,6 +56,7 @@ export const DEFAULT_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   FORBIDDEN: 'Tài khoản không có quyền thực hiện thao tác này.',
   CSRF_INVALID: 'Yêu cầu không hợp lệ. Tải lại trang rồi thử lại.',
   NOT_FOUND: 'Không tìm thấy dữ liệu.',
+  METHOD_NOT_ALLOWED: 'Đường dẫn này chỉ nhận lệnh GET.',
   CONFLICT: 'Dữ liệu bị trùng hoặc đã thay đổi.',
   INVALID_STATE: 'Không thực hiện được thao tác này ở trạng thái hiện tại.',
   KY_KHONG_MO: 'Kỳ báo cáo này không mở nên không thay đổi được.',
@@ -117,6 +120,7 @@ export const passwordChangeRequired = (): AppError => new AppError('PASSWORD_CHA
 export const forbidden = (message?: string): AppError => new AppError('FORBIDDEN', message);
 export const csrfInvalid = (message?: string): AppError => new AppError('CSRF_INVALID', message);
 export const notFound = (message?: string): AppError => new AppError('NOT_FOUND', message);
+export const methodNotAllowed = (message?: string): AppError => new AppError('METHOD_NOT_ALLOWED', message);
 export const conflict = (message?: string, details?: unknown): AppError => new AppError('CONFLICT', message, details);
 export const invalidState = (message?: string, details?: unknown): AppError =>
   new AppError('INVALID_STATE', message, details);

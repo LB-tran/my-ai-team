@@ -137,17 +137,19 @@ function NoiDung({ d }: { d: SoLieuTongHop }) {
 function SoTuTinhKhoi({ ds }: { ds: SoTuTinhTongHop[] }) {
   const lienKet = useLienKetSo();
   const oTuTinh = (kieu: string, x: OTuTinhTongHop) => {
+    // Ô trống vì có đơn vị đã xác nhận mà không tính được thì nói đúng như vậy (khớp tệp Word, Excel).
+    const nhanRong = (x.chuaTinhDuoc.giaTri ?? 0) > 0 ? 'Chưa tính được' : 'Chưa có số liệu';
     if (kieu === 'TY_LE') {
       const t = x.tyLe.tyLe;
       // Mẫu số 0: chữ thường, không bấm.
       return {
         chu: t ? phanTram(t) + (x.tamTinh ? ' (tạm tính)' : '') : null,
         khoa: t && t.mau !== 0 ? x.tyLe.khoa : null,
-        nhanRong: 'Chưa có số liệu',
+        nhanRong,
       };
     }
     const chu = chuSo(x.so.giaTri, kieu);
-    return { chu: chu && x.tamTinh ? `${chu} (tạm tính)` : chu, khoa: x.so.khoa, nhanRong: 'Chưa có số liệu' };
+    return { chu: chu && x.tamTinh ? `${chu} (tạm tính)` : chu, khoa: x.so.khoa, nhanRong };
   };
   const nhan = (s: SoTuTinhTongHop) => (s.kieu === 'TIEN' ? `${s.ten} (triệu đồng)` : s.ten);
   const cot = [...(ds[0]?.theoLoai.map((l) => TEN_PHAM_VI_LOAI[l.loai]) ?? []), TEN_PHAM_VI_LOAI.TAT_CA];

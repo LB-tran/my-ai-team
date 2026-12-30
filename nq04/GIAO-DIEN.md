@@ -1015,3 +1015,5 @@ Nhãn xã dài (INFO-81): nhãn xã có nút "Gỡ" bo 22px, tên xuống dòng 
 - Việc cần frontend: không có.
 
 **Tiêu đề bảng trên điện thoại (đã làm):** dưới 720 px, bảng thật có `caption` bị ẩn khi có bản thu gọn, nên bản thu gọn có tiêu đề riêng: `BangSoTongHop` với `gonTrenDienThoai` hiện `tieu` trong `p.bang-so-dt__tieu`; `BangTungDonVi` hiện "Bảng từng đơn vị" trong `p.bang-tong-dt__ten-bang`. Từ 720 px tiêu đề ẩn và caption hiện (không hiện hai lần). `BangSoLieuCacQuy` và bảng trong `KhoiDanhSachDonVi` giữ `caption` hiển thị trên điện thoại nên không cần tiêu đề riêng. Đo trên bản mẫu tĩnh: ở 320 px và 375 px tiêu đề hiện, caption của bảng gọn ẩn, không tràn ngang; ở 720 px và 1280 px ngược lại. Khoảng cách 16 px dưới mỗi khối gọn để hai bảng liền nhau tách nhóm rõ. Không đổi tên thuộc tính.
+
+**Việc cần xử lý trước (đã làm):** các ô trong cùng hàng canh đỉnh (`align-items: start`, `align-content: flex-start`): nhãn và câu của hai ô thẳng hàng dù một câu dài hai, ba dòng. Đo trên bản mẫu với một câu dài: 1024 px và 1280 px nhãn và câu cùng hàng (chênh 0 px); 320 px và 375 px một cột, không tràn ngang.

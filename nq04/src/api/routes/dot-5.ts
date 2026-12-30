@@ -1,5 +1,6 @@
 // Các endpoint của đợt 5 (ARCHITECTURE.md mục 20.10): chỉ GET, chỉ người có du_lieu.xem_tat_ca.
 import type { Router } from 'express';
+import { chiNhanGet } from '@/api/middleware/chi-nhan-get';
 import type { ChanXuatTep } from '@/api/middleware/rate-limit';
 import { requirePermission } from '@/auth/middleware';
 import type { NguCanhUngDung } from '@/controllers/ngu-canh';
@@ -28,7 +29,7 @@ export function ganTuyenDot5(r: Router, nc: NguCanhUngDung, xuatTep: ChanXuatTep
   r.get('/don-vi/:id/ho-so', xem, validate({ params: idParams, query: hoSoQuery }), th.hoSo);
 
   const { gioiHan, motLuot } = xuatTep;
-  r.get('/xuat/so-lieu.xlsx', xem, validate({ query: xuatQuery }), gioiHan, motLuot(th.xuatSoLieu));
-  r.get('/xuat/nhiem-vu.xlsx', xem, validate({ query: xuatQuery }), gioiHan, motLuot(th.xuatNhiemVu));
-  r.get('/xuat/bao-cao.docx', xem, validate({ query: xuatQuery }), gioiHan, motLuot(th.xuatWord));
+  r.get('/xuat/so-lieu.xlsx', xem, chiNhanGet, validate({ query: xuatQuery }), gioiHan, motLuot(th.xuatSoLieu));
+  r.get('/xuat/nhiem-vu.xlsx', xem, chiNhanGet, validate({ query: xuatQuery }), gioiHan, motLuot(th.xuatNhiemVu));
+  r.get('/xuat/bao-cao.docx', xem, chiNhanGet, validate({ query: xuatQuery }), gioiHan, motLuot(th.xuatWord));
 }

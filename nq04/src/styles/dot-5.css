@@ -319,3 +319,7 @@ nav.di-toi { min-height: 0; color: var(--chu-phu); text-decoration: none; text-u
 .bang-so-dt__tieu, .bang-tong-dt__ten-bang { margin: 0; padding: 0; font: 600 16px/1.4 var(--sans); color: var(--chu); }
 .bang-so-dt { margin-block-end: 16px; }
 .bang-tong-dt { margin-block-end: 16px; }
+
+/* Việc cần xử lý trước: các ô trong cùng hàng canh đỉnh; nội dung của mỗi ô không giãn theo ô dài hơn (nhãn và số thẳng hàng trên). */
+.viec-can-xu-ly ul { align-items: start; }
+.viec-can-xu-ly li { align-content: flex-start; }

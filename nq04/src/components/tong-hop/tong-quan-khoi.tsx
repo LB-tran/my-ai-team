@@ -143,7 +143,8 @@ export function ViecCanXuLyTruoc({ d }: { d: TongQuan }) {
   const lienKet = useLienKetSo();
   const trongKy = d.ky ? `Trong ${tenKy(d.ky)}.` : 'Chưa có kỳ báo cáo quý nào.';
   const cau: Record<MaViecCanXuLy, string> = {
-    VIEC_QUA_HAN: 'Tính đến hôm nay.',
+    VIEC_QUA_HAN:
+      'Tính đến hôm nay. Chưa gồm đơn vị chưa khai gì về việc đã qua thời hạn; các việc đó nằm ở nhóm "Chưa có số liệu".',
     THIEU_BAN_KE_HOACH: 'Tính đến hôm nay.',
     VIEC_CHO_XAC_NHAN: 'Tính đến hôm nay.',
     BAO_CAO_CHO_XAC_NHAN: 'Ở các kỳ đang mở.',
