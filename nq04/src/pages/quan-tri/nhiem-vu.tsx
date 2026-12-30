@@ -16,6 +16,7 @@ import {
   KhoiNhomDanhMuc,
   Nut,
   ThongBao,
+  ThongBaoCoNguoiSua,
   TieuDeTrang,
 } from '@/components/ui';
 import type { GiaTriViec } from '@/components/ui';
@@ -43,12 +44,14 @@ export function NhiemVuQuanTriPage() {
   const [hoi, setHoi] = useState<{ viec: NhiemVuQuanTri; an: boolean } | null>(null);
   const [nhomMo, setNhomMo] = useState<number | null>(null);
   const [thongBao, setThongBao] = useState<string | null>(null);
+  const [biSua, setBiSua] = useState(false);
   const ghi = useGui();
   const oXong = useGiuTieuDiem<HTMLDivElement>(thongBao);
 
   const lamMoi = () => queryClient.invalidateQueries();
 
   function xong(cau: string) {
+    setBiSua(false);
     setSua(null);
     setThongBao(cau);
     void lamMoi();
@@ -88,6 +91,7 @@ export function NhiemVuQuanTriPage() {
         </div>
       )}
       <LoiQuanTri loi={ghi.loi} />
+      {biSua && sua !== null && <ThongBaoCoNguoiSua />}
       <TaiDuLieu q={q}>
         {(d) => {
           if (sua) {
@@ -100,8 +104,14 @@ export function NhiemVuQuanTriPage() {
                 viec={viec}
                 kyBatDau={d.kyBatDau}
                 onXong={xong}
-                onNguoiKhacSua={() => void lamMoi()}
-                onHuy={() => setSua(null)}
+                onNguoiKhacSua={() => {
+                  setBiSua(true);
+                  void lamMoi();
+                }}
+                onHuy={() => {
+                  setBiSua(false);
+                  setSua(null);
+                }}
               />
             );
           }
@@ -163,7 +173,6 @@ const O_CUA: Record<string, keyof GiaTriViec> = {
   tenRutGon: 'tenRutGon',
   hanNgay: 'thoiHan',
   canNop: 'canNop',
-  tuKyId: 'kyBatDau',
 };
 
 function BieuViec({

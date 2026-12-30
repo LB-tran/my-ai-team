@@ -8,6 +8,8 @@ import type { CauHinhUngDung } from '@/api/app';
 import { createLogger } from '@/api/middleware/logger';
 import { env } from '@/models/env';
 import type { PrismaClient } from '@/models/db';
+import { cauHinhSaoLuuTu, taoSaoLuuService } from '@/services/sao-luu-service';
+import type { SaoLuuService } from '@/services/sao-luu-service';
 import { taoDichVu } from '@/services/tao-dich-vu';
 import type { DichVu } from '@/services/tao-dich-vu';
 import { moCsdl } from './csdl';
@@ -17,6 +19,11 @@ export interface BoThu {
   app: Express;
   db: PrismaClient;
   dv: DichVu;
+  /**
+   * Dịch vụ sao lưu của ứng dụng thử (đợt 6, ARCHITECTURE.md mục 21.7): chụp đúng tệp CSDL tạm của bộ thử này, ghi vào
+   * `env.THU_MUC_SAO_LUU` (thư mục tạm của file test, đặt ở tests/setup/moi-truong.ts). Không bật lịch tự sao lưu.
+   */
+  saoLuu: SaoLuuService;
   env: CauHinhUngDung;
   csdl: CsdlThu;
   /** Các dòng log HTTP đã ghi (chỉ có khi `batLog`). */
@@ -40,7 +47,9 @@ export interface TuyChonBoThu {
 export const KHONG_GIAO_DIEN = (): string => path.join(inject('thuMucTam'), 'khong-co-giao-dien');
 
 function dung(csdl: CsdlThu, tuyChon: TuyChonBoThu): BoThu {
-  const cauHinh: CauHinhUngDung = { ...env, LOGIN_RATE_LIMIT: 100_000, ...tuyChon.env };
+  // DATABASE_URL của module env là một tệp mặc định không ai mở (tests/setup/moi-truong.ts); dịch vụ sao lưu phải chụp
+  // đúng tệp CSDL tạm của bộ thử này.
+  const cauHinh: CauHinhUngDung = { ...env, LOGIN_RATE_LIMIT: 100_000, DATABASE_URL: csdl.url, ...tuyChon.env };
   const log: string[] = [];
   const luongGhi = new Writable({
     write(khoi, _ma, xong) {
@@ -49,10 +58,12 @@ function dung(csdl: CsdlThu, tuyChon: TuyChonBoThu): BoThu {
     },
   });
   const dv = taoDichVu(csdl.db, cauHinh);
+  const saoLuu = taoSaoLuuService(cauHinhSaoLuuTu(cauHinh), { db: csdl.db });
   const app = createApp({
     db: csdl.db,
     env: cauHinh,
     dichVu: dv,
+    saoLuu,
     staticDir: tuyChon.staticDir ?? KHONG_GIAO_DIEN(),
     ...(tuyChon.batLog ? { logger: createLogger('info', luongGhi) } : { logging: false }),
   });
@@ -60,6 +71,7 @@ function dung(csdl: CsdlThu, tuyChon: TuyChonBoThu): BoThu {
     app,
     db: csdl.db,
     dv,
+    saoLuu,
     env: cauHinh,
     csdl,
     log,

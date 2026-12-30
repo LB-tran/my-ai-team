@@ -13,6 +13,7 @@ import {
   KhoiGoXacNhan,
   Nut,
   ThongBao,
+  ThongBaoCoNguoiSua,
   ThongBaoTuChoiDonVi,
   TieuDeTrang,
 } from '@/components/ui';
@@ -43,6 +44,9 @@ function Trang({ id }: { id: string }) {
     queryKey: ['nhiem-vu'],
     queryFn: ({ signal }) => api.get<DanhMucNhiemVu>('/nhiem-vu', { signal }),
   });
+  // Giữ ở đây: biểu dựng lại khi bản ghi đổi phiên bản, thông báo không được mất theo.
+  const [ketQua, setKetQua] = useState<'da-luu' | 'nguoi-khac-sua' | null>(null);
+  const oKetQua = useGiuTieuDiem<HTMLDivElement>(ketQua);
   if (q.error instanceof ApiError && q.error.status === 404) return <TrangKhongTimThayPage />;
   return (
     <>
@@ -53,14 +57,27 @@ function Trang({ id }: { id: string }) {
           Về hồ sơ đơn vị
         </Link>
       </p>
+      {ketQua && (
+        <div ref={oKetQua} tabIndex={-1}>
+          {ketQua === 'da-luu' ? <ThongBao loai="dat">Đã lưu đơn vị.</ThongBao> : <ThongBaoCoNguoiSua />}
+        </div>
+      )}
       <TaiDuLieu q={danhMuc}>
-        {(dm) => <TaiDuLieu q={q}>{(d) => <Bieu key={d.phienBan} d={d} danhMuc={dm} />}</TaiDuLieu>}
+        {(dm) => <TaiDuLieu q={q}>{(d) => <Bieu key={d.phienBan} d={d} danhMuc={dm} onKetQua={setKetQua} />}</TaiDuLieu>}
       </TaiDuLieu>
     </>
   );
 }
 
-function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
+function Bieu({
+  d,
+  danhMuc,
+  onKetQua,
+}: {
+  d: DonViDeSua;
+  danhMuc: DanhMucNhiemVu;
+  onKetQua: (k: 'da-luu' | 'nguoi-khac-sua' | null) => void;
+}) {
   const queryClient = useQueryClient();
   const [gia, setGia] = useState<NoiDungDonVi>({
     ten: d.ten,
@@ -71,9 +88,7 @@ function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [anhHuong, setAnhHuong] = useState<XemTruocDonVi | null>(null);
   const [goXacNhan, setGoXacNhan] = useState('');
-  const [thongBao, setThongBao] = useState<string | null>(null);
   const ghi = useGui();
-  const oXong = useGiuTieuDiem<HTMLDivElement>(thongBao);
   const oAnhHuong = useGiuTieuDiem<HTMLDivElement>(anhHuong ? JSON.stringify(anhHuong) : null);
 
   const nhomRieng = danhMuc.nhom.filter((n) => !n.laViecChung);
@@ -81,7 +96,7 @@ function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
   function doi(p: Partial<NoiDungDonVi>) {
     setGia((g) => ({ ...g, ...p }));
     setAnhHuong(null);
-    setThongBao(null);
+    onKetQua(null);
   }
 
   function docBieu(): NoiDungDonVi | null {
@@ -99,7 +114,10 @@ function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
         await lenh();
       } catch (e) {
         setLoi(loiTheoO(e));
-        if (laNguoiKhacSua(e)) await queryClient.invalidateQueries({ queryKey: ['quan-tri', 'don-vi'] });
+        if (laNguoiKhacSua(e)) {
+          onKetQua('nguoi-khac-sua');
+          await queryClient.invalidateQueries({ queryKey: ['quan-tri', 'don-vi'] });
+        }
         throw e;
       }
     });
@@ -108,7 +126,7 @@ function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
   function xemTruoc() {
     ghi.xoaLoi();
     setAnhHuong(null);
-    setThongBao(null);
+    onKetQua(null);
     const n = docBieu();
     if (!n) return;
     guiLen(async () => {
@@ -124,7 +142,7 @@ function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
     guiLen(async () => {
       await api.put(`/quan-tri/don-vi/${d.id}`, { ...n, phienBan: d.phienBan, xacNhan });
       setAnhHuong(null);
-      setThongBao('Đã lưu đơn vị.');
+      onKetQua('da-luu');
       await queryClient.invalidateQueries();
     });
   }
@@ -197,11 +215,6 @@ function Bieu({ d, danhMuc }: { d: DonViDeSua; danhMuc: DanhMucNhiemVu }) {
         <ThongBaoTuChoiDonVi />
       ) : (
         <LoiQuanTri loi={ghi.loi} />
-      )}
-      {thongBao && (
-        <div ref={oXong} tabIndex={-1}>
-          <ThongBao loai="dat">{thongBao}</ThongBao>
-        </div>
       )}
       {anhHuong ? (
         <div ref={oAnhHuong} tabIndex={-1} className="chong-khoi">

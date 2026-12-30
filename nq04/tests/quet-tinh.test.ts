@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest';
 const GOC = path.resolve(import.meta.dirname, '..');
 /** Các thư mục không thuộc kho mã (đã nằm trong .gitignore) hoặc do công cụ sinh ra. */
 const BO_QUA = new Set(['node_modules', 'dist', 'du-lieu', 'coverage', '.git']);
-const BO_QUA_DUONG_DAN = new Set(['prisma/generated']);
+// 'sao-luu' (đợt 6, mục 21.7): thư mục sao lưu mặc định của máy đang chạy, nằm ở gốc nq04/ và đã có trong .gitignore
+// (dòng "/sao-luu/", test bên dưới ghim). So theo đường dẫn từ gốc, không theo tên: một thư mục sao-luu ở chỗ khác vẫn bị quét.
+const BO_QUA_DUONG_DAN = new Set(['prisma/generated', 'sao-luu']);
 /**
  * Tệp nhị phân DUY NHẤT ngoài phông chữ được phép có trong kho, từ đợt 2 (ARCHITECTURE.md mục 17.3.13): tệp PDF minh họa của dữ liệu mẫu.
  * Ngoại lệ là đúng MỘT đường dẫn, so nguyên văn (không theo mẫu, không theo thư mục), và tệp này bị kiểm chặt ở test riêng bên dưới.
@@ -478,9 +480,9 @@ function loiTepPdfMinhHoa(b: Buffer, tep: keyof typeof DONG_CHU_PDF = TEP_PDF_MI
 }
 
 describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân lạ', () => {
-  it('.gitignore loại trừ node_modules, dist, .env, du-lieu, prisma/generated; vẫn giữ .env.example', () => {
+  it('.gitignore loại trừ node_modules, dist, .env, du-lieu, prisma/generated, /sao-luu/ (đợt 6); vẫn giữ .env.example', () => {
     const dong = doc('.gitignore').split('\n').map((d) => d.trim());
-    for (const can of ['node_modules', 'dist', '.env', '.env.*', '!.env.example', 'prisma/generated', 'du-lieu']) expect(dong, can).toContain(can);
+    for (const can of ['node_modules', 'dist', '.env', '.env.*', '!.env.example', 'prisma/generated', 'du-lieu', '/sao-luu/']) expect(dong, can).toContain(can);
   });
 
   it('không có tệp cơ sở dữ liệu, bảng tính, văn bản Word, tệp nén, khóa, chứng thư trong kho; tệp PDF chỉ là hai tệp minh họa của dữ liệu mẫu', () => {
@@ -638,12 +640,17 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     expect(dong.every((d) => d.startsWith('#'))).toBe(true);
     const bien = dong.map((d) => /^#\s*([A-Z][A-Z0-9_]*)=/.exec(d)?.[1]).filter(Boolean);
     // Đợt 3 (mục 18.9) thêm đúng một biến: NGAY_GIA_LAP. Không phải bí mật; chỉ có hiệu lực ở bản thử có dữ liệu mẫu.
-    expect(bien.sort()).toEqual(['ALLOWED_HOSTS', 'COOKIE_SECURE', 'DATABASE_URL', 'HOST', 'LOGIN_LOCK_MINUTES', 'LOGIN_MAX_FAILURES', 'LOGIN_RATE_LIMIT', 'LOG_LEVEL', 'NGAY_GIA_LAP', 'NODE_ENV', 'PORT', 'SESSION_ABSOLUTE_HOURS', 'SESSION_IDLE_MINUTES', 'TEP_MOI_DON_VI_MB', 'TEP_TONG_GB', 'THU_MUC_TEP', 'TRUST_PROXY']);
+    // Đợt 6 (mục 21.7, 21.13) thêm đúng ba biến của sao lưu; không biến nào là bí mật.
+    expect(bien.sort()).toEqual(['ALLOWED_HOSTS', 'COOKIE_SECURE', 'DATABASE_URL', 'HOST', 'LOGIN_LOCK_MINUTES', 'LOGIN_MAX_FAILURES', 'LOGIN_RATE_LIMIT', 'LOG_LEVEL', 'NGAY_GIA_LAP', 'NODE_ENV', 'PORT', 'SAO_LUU_GIU_SO_BAN', 'SAO_LUU_TU_DONG_GIO', 'SESSION_ABSOLUTE_HOURS', 'SESSION_IDLE_MINUTES', 'TEP_MOI_DON_VI_MB', 'TEP_TONG_GB', 'THU_MUC_SAO_LUU', 'THU_MUC_TEP', 'TRUST_PROXY']);
     // Ba biến của kho tệp (mục 17.8): giá trị mẫu là đúng mặc định của kiến trúc, kho tệp nằm trong du-lieu/ (đã có trong .gitignore).
     const giaTri = new Map(dong.map((d) => /^#\s*([A-Z][A-Z0-9_]*)=(.*)$/.exec(d)).filter((m) => m !== null).map((m) => [m[1]!, m[2]!.trim()]));
     expect(giaTri.get('THU_MUC_TEP')).toBe('./du-lieu/tep');
     expect(giaTri.get('TEP_MOI_DON_VI_MB')).toBe('300');
     expect(giaTri.get('TEP_TONG_GB')).toBe('40');
+    // Ba biến của sao lưu: giá trị mẫu là đúng mặc định của mã (src/models/env.ts, src/models/duong-dan.ts).
+    expect(giaTri.get('THU_MUC_SAO_LUU')).toBe('./sao-luu');
+    expect(giaTri.get('SAO_LUU_TU_DONG_GIO')).toBe('1');
+    expect(giaTri.get('SAO_LUU_GIU_SO_BAN')).toBe('30');
     // Ngày giả lập mẫu là đúng ngày của dữ liệu mẫu (mục 18.3.7, 18.10); dòng này đang là chú thích (đã kiểm ở trên), và
     // phần chú giải phải nói rõ bản chính để trống và chỉ có hiệu lực khi có dữ liệu mẫu.
     expect(giaTri.get('NGAY_GIA_LAP')).toBe('2027-07-15');

@@ -7,7 +7,7 @@ import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';
 import { laNguoiKhacSua, LoiQuanTri } from '@/components/quan-tri/chung';
 import { ngayVN } from '@/components/viec/hien-viec';
 import { loiTheoO } from '@/components/viec/loi-ghi';
-import { BangDanhMuc, BieuOSoLieuQuanTri, HopXacNhan, KhoiAnhHuong, Nut, ThongBao, TieuDeTrang } from '@/components/ui';
+import { BangDanhMuc, BieuOSoLieuQuanTri, HopXacNhan, KhoiAnhHuong, Nut, ThongBao, ThongBaoCoNguoiSua, TieuDeTrang } from '@/components/ui';
 import type { GiaTriOSo } from '@/components/ui';
 import { CAU_O_HE_THONG, DON_VI_TINH_TIEN, kiemChiTieu } from '@/core/danh-muc';
 import type { NoiDungChiTieu } from '@/core/danh-muc';
@@ -31,11 +31,13 @@ export function BieuSoLieuPage() {
   const [sua, setSua] = useState<number | 'moi' | null>(null);
   const [hoi, setHoi] = useState<{ o: ChiTieuQuanTri; an: boolean } | null>(null);
   const [thongBao, setThongBao] = useState<string | null>(null);
+  const [biSua, setBiSua] = useState(false);
   const ghi = useGui();
   const oXong = useGiuTieuDiem<HTMLDivElement>(thongBao);
   const lamMoi = () => queryClient.invalidateQueries();
 
   function xong(cau: string) {
+    setBiSua(false);
     setSua(null);
     setThongBao(cau);
     void lamMoi();
@@ -74,6 +76,7 @@ export function BieuSoLieuPage() {
         </div>
       )}
       <LoiQuanTri loi={ghi.loi} />
+      {biSua && sua !== null && <ThongBaoCoNguoiSua />}
       <TaiDuLieu q={q}>
         {(d) => {
           if (sua !== null) {
@@ -84,8 +87,14 @@ export function BieuSoLieuPage() {
                 o={o}
                 d={d}
                 onXong={xong}
-                onNguoiKhacSua={() => void lamMoi()}
-                onHuy={() => setSua(null)}
+                onNguoiKhacSua={() => {
+                  setBiSua(true);
+                  void lamMoi();
+                }}
+                onHuy={() => {
+                  setBiSua(false);
+                  setSua(null);
+                }}
               />
             );
           }
@@ -233,7 +242,6 @@ function BieuO({
     });
   }
 
-  const loiBieu = { ...loi, bieu: loi.bieuSoRieng, kyBatDau: loi.tuKyId };
 
   return (
     <div className="chong-khoi">
@@ -243,7 +251,7 @@ function BieuO({
       {o?.laHeThong && <ThongBao loai="luu-y">{CAU_O_HE_THONG}</ThongBao>}
       <BieuOSoLieuQuanTri
         gia={gia}
-        loi={loiBieu}
+        loi={loi}
         kyChon={[
           ...(d.kyBatDau.macDinhId === null ? [{ id: '', nhan: 'Chọn kỳ' }] : []),
           ...d.kyBatDau.cacKy.map((k) => ({ id: String(k.id), nhan: k.ten })),
@@ -252,7 +260,14 @@ function BieuO({
         maGoiY={o ? undefined : (d.maKeTiep[gia.bieu] ?? undefined)}
         onDoi={doi}
       />
-      {loi.tuKyId && <ThongBao loai="loi">{loi.tuKyId}</ThongBao>}
+      {/* Các ô chọn của biểu không hiện được lỗi ngay tại ô. */}
+      {Object.entries(loi)
+        .filter(([k]) => !['ma', 'ten', 'donViTinh', 'canCu', 'aiBao'].includes(k))
+        .map(([k, v]) => (
+          <ThongBao key={k} loai="loi">
+            {v}
+          </ThongBao>
+        ))}
       <LoiQuanTri loi={ghi.loi} />
       {o ? (
         <Nut bien="chinh" dangXuLy={ghi.dangGui} onClick={luu}>
