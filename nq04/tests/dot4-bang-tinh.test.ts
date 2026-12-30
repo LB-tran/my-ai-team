@@ -13,8 +13,11 @@ import { dungUngDung } from './helpers/ung-dung';
 import type { BoThu } from './helpers/ung-dung';
 import { docZip } from './helpers/zip';
 
-/** Ký tự bộ ghi phải bỏ: điều khiển (trừ xuống dòng, tab), nửa cặp thay thế, ký tự không hợp lệ của Unicode, U+FFFD. */
-const HONG = /[^\P{Cc}\n\t]|[\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/gu;
+/**
+ * Ký tự bộ ghi phải bỏ: điều khiển (trừ xuống dòng, tab), ký tự định dạng không nhìn thấy (đảo chiều chữ, khoảng trắng
+ * không độ rộng, dấu thứ tự byte; INFO-89), nửa cặp thay thế, ký tự không hợp lệ của Unicode, U+FFFD.
+ */
+const HONG = /[^\P{Cc}\n\t]|[\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/gu;
 /** Ký tự XML 1.0 cho phép. */
 const NGOAI_XML = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
 
@@ -119,6 +122,12 @@ describe('bang-tinh.ts: ghi chuỗi độc hại rồi đọc lại', () => {
       expect([dong[0], dong[1] ?? null, dong[2] ?? null], `chuỗi thứ ${i + 1}: ${JSON.stringify(goc).slice(0, 50)}`).toEqual([String(i + 1), mongDoi, mongDoi]);
     });
     expect(t2[0]!.map((x) => x ?? '')).toEqual(CHUOI_DOC_HAI.slice(0, 60).map((s) => s.replace(HONG, '')));
+    // INFO-89, viết tay (không qua biểu thức HONG ở trên): ký tự đảo chiều chữ, khoảng trắng không độ rộng và dấu thứ tự byte
+    // không vào tệp, kể cả khi dữ liệu cũ còn chứa; chữ có dấu tổ hợp và dấu xuống dòng kiểu Unicode giữ nguyên.
+    const oCua = (goc: string): string | null => t1[CHUOI_DOC_HAI.indexOf(goc) + 1]![1] ?? null;
+    expect([oCua('\u202Edao chieu'), oCua('a\u200Bb'), oCua('\uFEFFbom')]).toEqual(['dao chieu', 'ab', 'bom']);
+    expect([oCua('e\u0301 (to hop)'), oCua('a\u2028b'), oCua('a\u2029b')]).toEqual(['e\u0301 (to hop)', 'a\u2028b', 'a\u2029b']);
+    for (const xml of [...docZip(tep).values()].map((nd) => nd.toString('utf8'))) expect(/\p{Cf}/u.test(xml)).toBe(false);
     expect(t2[1]).toEqual([null, null, null, 'sau ô trống']);
     // Các phần của gói: đúng những mục khung của thư viện, không mục lạ.
     expect([...docZip(tep).keys()].filter((t) => !/^(\[Content_Types\]\.xml|_rels\/\.rels|docProps\/.*|xl\/(workbook\.xml|styles\.xml|sharedStrings\.xml|theme\/.*|_rels\/workbook\.xml\.rels|worksheets\/sheet\d+\.xml|worksheets\/_rels\/sheet\d+\.xml\.rels))$/.test(t))).toEqual([]);

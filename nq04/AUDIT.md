@@ -1,3 +1,230 @@
+Trạng thái: `PASSED` (đợt 5, kết luận sau phần 2, ở commit `8ef3dc0` cộng các tệp test và báo cáo này chưa commit: ba phát hiện mức Thấp của phần 2 là D7-01, D7-02, D7-03 đã sửa và kiểm lại đạt; không còn phát hiện từ mức Thấp trở lên; `npm test` trọn bộ một lượt xanh hết). Đợt 4: `PASSED` ở commit `198629b`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 5 (tổng quan, biểu đồ, bảng từng đơn vị, hồ sơ đơn vị, xuất Excel và Word), phần 2: trang trên trình duyệt thật, giao diện, hướng dẫn, rà soát chung; kết luận của đợt 5
+
+- **Trạng thái:** `PASSED`. Phần 2 có ba phát hiện mức Thấp: D7-01 (`frontend`), D7-02 và D7-03 (`ops-docs`). Cả ba đã sửa, người kiểm đo lại đạt và đã ghim bằng test. Không có phát hiện mức Trung bình, Cao hay Nghiêm trọng. Sáu ghi chú INFO của phần 1 đã được xử lý và kiểm lại (INFO-82, 83, 84, 86, 88, 89); ba ghi chú còn lại do Leader quyết (INFO-85 chờ hỏi người dùng, INFO-87 để đợt gia cố, INFO-90 đã rút). Phần 2 thêm 6 ghi chú INFO (INFO-91 đến INFO-96), không tính vào trạng thái.
+- **Ngày kiểm:** 30/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của các agent khác).
+- **Mốc mã:** commit `8ef3dc0`. Ngoài thư mục `tests/` và tệp báo cáo này, cây làm việc sạch. Mã tính năng đứng yên từ commit `143d6f9`; hai commit sau đó (`7bc3d7b`, `8ef3dc0`) chỉ đổi ba tệp tài liệu. Cây `src` (255 tệp) có mã băm gộp `84f0aa770b09`; mã phía máy chủ (130 tệp) có mã băm gộp `b2eda87b2f06` (cách tính ở 5.2.13). Trong lúc kiểm phần 2 mã đổi ba lần (`139d6c8`, `ebc019c`, `143d6f9`); phép đo nào làm trên bản nào được ghi ở từng mục, và các phép đo chính trên trang đã làm lại trên bản dựng cuối.
+- **`npm test`:** 68 tệp, **2.274 test: 2.274 đạt, 0 hỏng, 0 bỏ qua**, mã thoát 0, một lượt chạy trọn trong 718 giây. `npm run typecheck` đạt. `npm run build` trên bản sao tạm đạt (39 tệp, trùng từng byte với bản dựng Leader đưa). `npm audit`: 0 lỗ hổng.
+- **Cách đọc báo cáo:** phần "ĐỢT 5, PHẦN 2" ngay dưới đây là kết quả hiện hành và là kết luận của đợt 5. Báo cáo phần 1 của đợt 5 và toàn bộ hồ sơ đợt 4, đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 5, PHẦN 1". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 5, PHẦN 2
+
+## 5.2.1 Kết luận của đợt 5
+
+Bốn điều kiện nghiệm thu của đợt 5 (đặc tả mục 15):
+
+1. **Tổng trên biểu đồ bằng tổng trong bảng và trong tệp Excel:** đạt. Phần 1 đã chứng minh ở phía máy chủ (5.1.6). Phần 2 đọc số từ chính màn hình: 12 số chung × 2 quý, mỗi số lấy từ 8 nơi (cột của biểu đồ, bảng theo loại đơn vị, tổng các dòng của bảng từng đơn vị, dòng cộng, tệp Excel, tệp Word và hai phép cộng tay): 0 chỗ lệch (5.2.5).
+2. **Báo cáo chưa xác nhận không được tính:** đạt. Ngoài test của phần 1 (5.1.5), người kiểm làm đúng Bài 4 của hướng dẫn trong trình duyệt: trước khi xác nhận báo cáo quý II của Xã Mẫu 02, ô S01 là 2 và trang ghi 1/22; bấm xác nhận thì thành 5 và 2/22. Test làm lại đúng việc đó trên bộ mẫu và đo thêm: hủy xác nhận thì mọi số trở lại đúng như cũ (5.2.8).
+3. **Không chỗ nào hiện thứ hạng:** đạt. Không có chữ xếp hạng trên 17 trạng thái trang của bốn vai; bảng từng đơn vị không có nút sắp theo số; thứ tự dòng luôn là loại đơn vị rồi tên (5.2.5).
+4. **Các trang đúng `GIAO-DIEN.md`:** đạt. Đo ở 320, 375, 768, 1280 px: không tràn ngang, chữ từ 16 px, vùng bấm cao từ 44 px, tương phản từ 5,37:1, vòng tiêu điểm thấy được ở mọi điểm dừng của phím Tab (5.2.5).
+
+Các điều khác đã kiểm trong phần 2:
+
+5. **Bấm được mọi con số (đặc tả mục 11):** sau khi sửa D7-01, mọi con số do đơn vị tạo nên trên trang tổng hợp đều mở đúng danh sách đơn vị; số của danh mục mở trang Danh mục nhiệm vụ. Những chỗ còn là chữ thường được xét từng chỗ ở 5.2.7 và đều là ngoại lệ hợp lý.
+6. **Quyền trên trang thật:** đơn vị chỉ thấy hồ sơ của mình, không thấy mức giữa và cờ cao bất thường (cả trong trang và trong dữ liệu trình duyệt nhận về); quản trị gặp trang "Không có quyền"; chưa đăng nhập thì bị đưa về trang đăng nhập và API trả 401; đăng xuất rồi bấm Back không lộ số (5.2.5).
+7. **Chèn mã trên trang (XSS):** tên đơn vị, khó khăn, đề xuất, lý do chậm chứa thẻ HTML, mã lệnh, liên kết `javascript:`, chuỗi 260 ký tự không khoảng trắng, ký tự đảo chiều chữ: 20 trạng thái trang đều hiện nguyên văn, không mã nào chạy, không phần tử lạ, không tràn ngang; tệp Excel và Word không có ô công thức, liên kết hay trường (5.2.5).
+8. **Sáu chỗ sửa theo ghi chú của phần 1** đúng như mô tả, có test (5.2.4).
+9. **Hướng dẫn:** mười bài của hướng dẫn tự thử đợt 5 đi được từ đầu tới cuối trên bộ mẫu sau khi sửa D7-02; Phần 4 của hướng dẫn cập nhật (đợt 4 lên đợt 5) làm thật trên bản sao: không mất gì, không đổi lược đồ; README và `.env.example` khớp mã (5.2.8).
+10. **Rà soát chung:** không bí mật trong mã và tài liệu; không tên đơn vị thật, tên đăng nhập thật ngoài các tên được phép; `npm audit` 0 lỗ hổng; đợt 5 không thêm gói phụ thuộc nào (5.2.9).
+11. **Kết luận của đợt 5: `PASSED`.** Sáu ghi chú INFO mới ở 5.2.10 để Leader cân nhắc; không ghi chú nào chặn kết luận.
+
+## 5.2.2 Bảng phát hiện
+
+| Mã | Mức | Nội dung ngắn | Thuộc về | Tình trạng |
+|---|---|---|---|---|
+| D7-01 | Thấp | Bảng "Việc giao riêng" của trang Tổng quan: 56 số của bốn cột danh mục (số việc, có thời hạn, mỗi quý, mỗi năm) là chữ thường, không bấm được. Trái đặc tả mục 11 ("mọi con số trên trang tổng hợp đều bấm vào được") và thiết kế 20.14 điểm 1 (các số này là liên kết sang trang Danh mục nhiệm vụ) | `frontend` | Đã sửa ở `143d6f9`, kiểm lại đạt (5.2.6) |
+| D7-02 | Thấp | Hướng dẫn tự thử đợt 5: Bài 7 và Bài 10 ghi số của lúc chưa làm Bài 4 dù hướng dẫn bảo làm theo thứ tự; Bài 8 bảo Lãnh đạo bấm một nút không có; sáu chỗ trích chữ không đúng màn hình | `ops-docs` | Đã sửa ở `7bc3d7b` và `8ef3dc0`, kiểm lại đạt (5.2.8) |
+| D7-03 | Thấp | `README.md` chưa cập nhật cho đợt 5: còn ghi bản đợt 4, còn kể tổng hợp và xuất tệp là việc chưa có, thiếu liên kết tới hướng dẫn đợt 5 | `ops-docs` | Đã sửa ở `7bc3d7b`, kiểm lại đạt (5.2.8) |
+
+Ghi chú INFO của phần 1 sau phần 2:
+
+| Mã | Kết quả |
+|---|---|
+| INFO-82, INFO-83 | `core-lead` đã sửa ở `ebc019c`: hai tình huống ô trống được ghi khác nhau và thống nhất giữa Word, Excel, trang; có câu ghi chú khi có đơn vị đã xác nhận mà chưa tính được. Kiểm lại đạt (5.2.4) |
+| INFO-84 | `backend` đã sửa ở `ebc019c`: `HEAD` vào ba đường dẫn xuất tệp nhận 405, không dựng tệp, không trừ lượt, không ghi nhật ký. Kiểm lại đạt (5.2.4) |
+| INFO-85 | Leader hỏi người dùng (quy tắc của đặc tả mục 9). Không chặn kết luận |
+| INFO-86 | Giữ thiết kế 17.3.2; `frontend` thêm một câu chú ở dòng "Đơn vị có việc quá hạn", hướng dẫn thêm điểm 21. Kiểm lại đạt (5.2.4) |
+| INFO-87 | Leader để vào đợt gia cố khi mở ra Internet. Không chặn kết luận |
+| INFO-88 | `core-lead` đã sửa ở `ebc019c`. Kiểm lại đạt (5.2.4) |
+| INFO-89 | `core-lead` đã sửa ở `ebc019c`: bỏ ký tự định dạng không nhìn thấy ở cửa vào và khi xuất tệp. Kiểm lại đạt; phần còn lại ghi ở INFO-94 |
+| INFO-90 | `ops-docs` rút lại; hướng dẫn đợt 5 không có câu đó |
+
+## 5.2.3 Năm test đỏ để lại từ phần 1
+
+Cả năm là test quét trang hoặc quét tài liệu, đỏ vì trang và tài liệu đổi đúng theo thiết kế đợt 5, không vì lỗi mã. Đã sửa test cho khớp hiện trạng, không nới ý nghĩa:
+
+- `tests/dot3-tai-lieu.test.ts`: bảng đếm số bài của các bản hướng dẫn thêm bản đợt 5 (10 bài, 10 dòng phiếu).
+- `tests/dot4-phan-2.test.ts`: đoạn mở đầu của hướng dẫn cập nhật nay có bốn phần, Phần 4 là phần dùng cho bản hiện tại; test ghim đủ bốn tiêu đề theo đúng thứ tự.
+- `tests/dot4-phan-3.test.ts` (2 test): câu lưu ý của INFO-77 nay nói "trên đây" vì đứng dưới danh sách; khối rỗng của INFO-78 có câu riêng; test ghim vị trí câu so với danh sách và ghim rằng hai câu không cùng hiện.
+- `tests/quet-tinh.test.ts`: nơi gọi hàm tải tệp tăng từ bốn lên sáu (hồ sơ đơn vị của Ban, khối "Xuất báo cáo"); test ghim thêm rằng hai nơi mới chỉ đưa vào địa chỉ mã số do máy chủ trả về hoặc một trong bốn đường dẫn cố định, và bốn đường dẫn ấy đòi quyền xem toàn tỉnh trước mọi bước khác.
+
+Bốn tệp này: 72 test, 72 đạt.
+
+## 5.2.4 Kiểm lại các chỗ sửa theo ghi chú của phần 1 (commit `ebc019c`)
+
+Test: `tests/dot5-phan-2.test.ts` (17 test), `tests/dot5-tong-hop.test.ts` (18 test, sửa các test về ô trống cho thiết kế mới), `tests/dot4-bang-tinh.test.ts`, `tests/dot4-muc.test.ts`.
+
+- **INFO-82, INFO-83.** Hai tình huống: (A) chưa có báo cáo nào được xác nhận: Word ghi "Chưa có số liệu", Excel ghi dấu gạch ngang; (B) có đơn vị đã xác nhận nhưng không đơn vị nào tính được: cả hai tệp ghi "Chưa tính được". Đúng ở sáu số tự tính của Word theo quý, hai dòng cuối quý và bảng tỷ lệ của Word cả năm, dòng cộng và hai cột cuối quý của Excel (kể cả dòng từng đơn vị). Câu ghi chú có mặt đúng lúc và đúng chữ ở ba nơi. Số "chưa tính được" API trả về bằng số người kiểm tự đếm trên bộ dữ liệu tự tạo. Trên trang thật (bản `143d6f9`): hạ một số liệu nền đã xác nhận về chưa xác nhận thì cột của loại đơn vị đó ở trang Số liệu ghi "Chưa tính được" ở cả sáu dòng, tệp Excel và Word ghi cùng chữ (sửa thẳng trong CSDL của bản sao, đo xong thì trả CSDL về bản gốc).
+- **INFO-84.** Thẩm định và Lãnh đạo gửi `HEAD` vào bốn địa chỉ xuất và sáu địa chỉ sai tham số: đều 405, có `Allow: GET`, không tên tệp, thân rỗng. Chưa đăng nhập vẫn 401, đơn vị và quản trị vẫn 403 (quyền được xét trước). 40 lệnh `HEAD` liên tiếp không ghi dòng nhật ký nào và không trừ lượt: sau đó vẫn tải được đủ 30 tệp, tệp thứ 31 mới bị 429, nhật ký có đúng 30 dòng xuất. Các đường dẫn đọc khác của đợt 5 trả lời `HEAD` như `GET` và không ghi nhật ký (xem thêm INFO-96).
+- **INFO-86.** Câu trên trang đúng từng chữ: "Tính đến hôm nay. Chưa gồm đơn vị chưa khai gì về việc đã qua thời hạn; các việc đó nằm ở nhóm "Chưa có số liệu"." Thấy trên trang Tổng quan thật, ngay dưới dòng "Đơn vị có việc quá hạn".
+- **INFO-88.** Bảng số âm viết tay (ví dụ âm 500 nghìn đồng hiện "-0,5", âm 1.234.500 nghìn đồng hiện "-1.234,5") và phép đối xứng với số dương cho 3.000 giá trị: đạt. Ô nhập vẫn từ chối số âm.
+- **INFO-89.** 18 ký tự không nhìn thấy và toàn bộ nhóm ký tự định dạng của Unicode (hơn 150 mã) bị bỏ ở bốn hàm chuẩn hóa; 134 chữ cái tiếng Việt ở cả hai dạng mã không bị đổi; tên đăng nhập có ký tự lạ vẫn bị từ chối chứ không bị sửa ngầm. Qua đường thật: nhập danh sách đơn vị có tên chỉ khác nhau ở ký tự không nhìn thấy thì bị báo trùng; đơn vị lưu khó khăn, đề xuất có ký tự đảo chiều thì CSDL nhận chữ sạch; dữ liệu cũ còn ký tự lạ (ghi thẳng vào CSDL) thì ba tệp xuất không còn ký tự nào thuộc nhóm đó, chữ còn lại nguyên vẹn.
+
+## 5.2.5 Trang trên trình duyệt thật
+
+Cách làm: dựng bản sản xuất từ một bản sao tạm ngoài kho, chạy ở cổng 3110 với ngày giả lập 15/07/2027 và bộ mẫu 23 đơn vị; trình duyệt Chromium không giao diện, điều khiển bằng kịch bản; đăng nhập qua trang thật bằng chín tài khoản của bốn vai (tám tài khoản mẫu và quản trị). Sáu trang của đợt 5: Tổng quan, Số liệu, Bảng từng đơn vị, Khó khăn và đề xuất, danh sách mở từ một con số, Hồ sơ đơn vị. Mỗi lần mã đổi, người kiểm dựng lại và đo lại; số dưới đây là của bản dựng cuối (`143d6f9`, mã của `8ef3dc0`) trừ khi ghi khác.
+
+- **Số đọc từ màn hình.** 12 số chung × 2 quý; mỗi số lấy từ 8 nơi: nhãn cột của biểu đồ, dòng cộng của bảng theo loại đơn vị, tổng ba loại, dòng cộng của bảng từng đơn vị, tổng người kiểm tự cộng các dòng "Đã xác nhận" trên màn hình, ô cộng trong Excel, tổng tự cộng các dòng đã xác nhận trong Excel, bảng số liệu trong Word. 24 bộ số, 0 chỗ lệch. Chiều cao cột của biểu đồ tỷ lệ với số (sai không quá 2 px). Dòng cộng quý I: 18, 5, 10, 2, 1, 4, 32, 17, 23, 5, 17, 10 (8 đơn vị đã xác nhận); quý II: 2, 0, 1, 0, 0, 1, 5, 6, 4, 0, 3, 1 (1 đơn vị).
+- **Con số bấm được.** 963 liên kết số trên 11 trạng thái trang (Tổng quan 2 kỳ, Số liệu 6 lựa chọn kỳ và chỉ tiêu, Bảng từng đơn vị 3 kiểu xem), 460 địa chỉ khác nhau: 459 mở danh sách đơn vị, 1 mở trang Danh mục nhiệm vụ. Mở cả 459 danh sách: số dòng (hoặc tổng các dòng, hoặc tỷ lệ) khớp con số trên trang và con số ở tiêu đề danh sách; dòng xếp theo loại đơn vị rồi theo tên: 0 chỗ lệch (4 chỗ kịch bản báo vì chữ của liên kết kèm chữ "đơn vị"; xét tay: 22 trên trang, 22 ở tiêu đề, 22 dòng). Bấm chuột thật 57 con số trên ba trang: mở đúng địa chỉ, con số ở tiêu đề khớp, nút "Quay lại" về đúng trang cũ; 4 trong số đó là số danh mục và mở trang Danh mục nhiệm vụ. Trước khi sửa D7-01 (bản `139d6c8`) phép đo này ra 851 liên kết; phần chênh 112 đúng bằng 56 số danh mục trên hai kỳ của trang Tổng quan.
+- **Bảng từng đơn vị (đặc tả mục 11).** Hai kỳ, mỗi kỳ 22 dòng: xếp theo loại đơn vị rồi theo tên; không tiêu đề cột nào bấm được, không thuộc tính sắp xếp, không nút hay ô chọn nào có chữ sắp, xếp; bấm và bấm đôi 15 tiêu đề cột không làm đổi thứ tự. Số 0 hiện là 0 (42 ô ở quý I, 36 ô ở quý II); ô chưa có số liệu hiện dấu gạch kèm chữ "Chưa có số liệu". Ô cao bất thường (Xã Mẫu 07, quý II, số 30) có nền màu hổ phách sáng, chữ sẫm đậm và chữ "Cao bất thường", khác hẳn bốn mức đậm nhạt thường (mỗi mức có vạch riêng ngoài màu). Người kiểm tính lại mức đậm nhạt của mọi ô theo quy tắc 20.3: 0 ô sai. Bốn kiểu lọc (loại đơn vị; có số cao bất thường; còn ô chưa có số liệu; chưa nộp báo cáo) cho đúng tập dòng; tìm tên có dấu và không dấu cho cùng kết quả (6 cặp từ khóa); dòng cộng không đổi khi lọc hay tìm, và trang ghi rõ "Dòng cộng là của cả tập theo loại đang chọn, không chỉ các dòng đang hiện." Báo cáo chờ xác nhận có hiện và có ghi tình trạng; dòng cộng chỉ tính báo cáo đã xác nhận (8/22 ở quý I, 1/22 ở quý II).
+- **Vai và quyền.** 35 trạng thái trang của thẩm định, lãnh đạo và đơn vị: không chữ nào thuộc nhóm xếp hạng (hạng, xếp, đứng đầu, đứng cuối, cao nhất, thấp nhất, dẫn đầu, đội sổ, thi đua và các chữ tương tự), cả phần nhìn thấy và phần ẩn. Đơn vị (Xã Mẫu 01) mở hồ sơ của mình: không có "Mức giữa", "Cao bất thường", "Từ đầu năm", không tên đơn vị khác; trình duyệt chỉ gọi ba địa chỉ (thông tin phiên, đơn vị của mình, trạng thái hệ thống). Đơn vị gõ thẳng 9 địa chỉ của Ban hoặc của đơn vị khác: không lời gọi tổng hợp nào được gửi đi, lời gọi tới đơn vị khác nhận 404, không số nào của nơi khác hiện ra. Quản trị gõ 5 địa chỉ tổng hợp: trang "Không có quyền", không lời gọi tổng hợp; quản trị mở hồ sơ một đơn vị thì chỉ thấy phần thông tin để quản lý tài khoản, không có số tổng hợp. Chưa đăng nhập: 7 địa chỉ trang đều bị đưa về trang đăng nhập; 3 địa chỉ API và tệp xuất trả 401. Sau khi đăng xuất: không còn cookie phiên, các kho lưu của trình duyệt trống (chỉ còn một mốc thời gian hoạt động); bấm Back bốn lần không hiện lại số nào.
+- **Hồ sơ đơn vị của Ban.** Có cột "Từ đầu năm" và "Mức giữa đơn vị cùng loại"; hai số cuối quý lấy số của quý gần nhất, không cộng dồn; số riêng CA1, CA2 của Cơ quan Mẫu B hiện ở đây và không có trong danh sách chọn chỉ tiêu của trang Số liệu. Bộ mẫu không có đơn vị mang biểu riêng của Viện Kiểm sát hay Tòa án nên hai biểu đó chỉ được kiểm ở phía máy chủ (phần 1).
+- **Khó khăn, đề xuất.** Ban xem được danh sách của mọi đơn vị trong kỳ, lọc theo loại đơn vị.
+- **Đo theo `GIAO-DIEN.md` (mục 19, 22).** Bảy trạng thái trang (Tổng quan, Số liệu, Bảng từng đơn vị, Khó khăn và đề xuất, danh sách mở từ con số, hồ sơ một xã, hồ sơ Cơ quan Mẫu B) × bốn bề rộng (320, 375, 768, 1280 px) × hai trạng thái (dòng thu gọn đóng, mở): 56 lần đo. Không lần nào tràn ngang; không chữ nào dưới 16 px; mọi vùng bấm cao từ 44 px. Ở 320 và 375 px mọi vùng bấm cũng rộng từ 44 px; ở 768 và 1280 px các liên kết số trong bảng dày hẹp hơn 44 px theo chiều ngang (299 liên kết ở Tổng quan, 38 ở Số liệu, 13 đến 35 ở Bảng từng đơn vị), đúng điều đã chốt ở `GIAO-DIEN.md` mục 22 (từ 720 px vùng bấm của con số cao 44 px, rộng theo chữ, để bảng 12 cột không giãn). Tương phản chữ thấp nhất 5,37:1. Không thuộc tính `style` hay mã lệnh viết thẳng trong trang. Dải "Số liệu minh họa" có trên mọi trang. Ngày do hệ thống viết đều đủ hai chữ số ngày và tháng (chuỗi "16/3/2022" trên hồ sơ Cơ quan Mẫu B là chữ trong tên một nhiệm vụ của danh mục). Mỗi bề rộng 120 yêu cầu mạng, 0 yêu cầu ra ngoài; không lỗi trên bảng điều khiển của trình duyệt.
+- **Bàn phím.** Bấm phím Tab thật qua 7 trang ở 1280 px (thẩm định) và 375 px (lãnh đạo): mọi điểm dừng đều có vòng tiêu điểm nhìn thấy (viền liền 3 px, cách 2 px; trên nền tối dùng màu sáng), không điểm dừng nào nằm ngoài màn hình; trang Tổng quan ở 1280 px có 316 điểm dừng.
+- **Điện thoại (375 px).** Khối tình hình và bảng từng đơn vị chuyển thành các dòng thu gọn; mở ra thì các số bấm được; không thanh cuộn ngang.
+- **Chèn mã trên trang.** Ghi thẳng vào CSDL của bản sao: tên đơn vị, khó khăn, đề xuất, lý do chậm chứa thẻ `<script>`, thẻ ảnh có `onerror`, liên kết `javascript:`, chuỗi 260 ký tự liền, ký tự đảo chiều chữ. 10 trang × 2 bề rộng: chữ hiện nguyên văn, không hộp thoại nào bật, không phần tử nào bị chèn, không tràn ngang, không yêu cầu nào ra ngoài. Ô tìm tên với chuỗi có thẻ: vô hại. Mã trang không có chỗ chèn HTML thô (test quét đã ghim từ các đợt trước, vẫn đạt).
+- **Lời nhắc của đặc tả mục 12.** Đợt 5 không thêm ô viết tự do hay nút tải lên nào (chỉ có ô tìm tên đơn vị). Hai ô viết của Ban trên hồ sơ đơn vị ("Lý do hủy xác nhận", "Ý kiến trả lại") có lời nhắc ngay cạnh.
+- **Mạng và bộ nhớ trình duyệt.** Không yêu cầu nào ra ngoài máy chủ của hệ thống; không lỗi trên bảng điều khiển của trình duyệt; không số liệu nào nằm lại trong bộ nhớ của trình duyệt sau khi đăng xuất.
+
+## 5.2.6 D7-01: 56 số danh mục ở bảng "Việc giao riêng"
+
+- **Trước khi sửa** (`139d6c8`, `ebc019c`): bốn cột số việc, có thời hạn, mỗi quý, mỗi năm của 13 nhóm và dòng cộng là chữ thường. Thiết kế 20.14 điểm 1 ghi các số này là liên kết sang trang Danh mục nhiệm vụ.
+- **Sau khi sửa** (`143d6f9`, chỉ đổi `src/components/tong-hop/tong-quan-khoi.tsx`): bảng có 160 liên kết ở cả 1280 px và 375 px: 56 liên kết tới `/nhiem-vu`, 104 liên kết mở danh sách đơn vị, không liên kết nào khác; 8 ô còn lại là dấu gạch của dòng cộng (cột không có nghĩa khi cộng). Vùng bấm 17 × 44 px ở 1280 px và 44 × 44 px ở 375 px. Bấm chuột và bấm Enter đều mở trang "Danh mục nhiệm vụ" (79 dòng, 14 bảng nhóm). Không yêu cầu ra ngoài, không tràn ngang.
+- **Test:** `tests/dot5-phan-2.test.ts` dựng bảng với dữ liệu thật của bộ dữ liệu tự tạo: số liên kết tới `/nhiem-vu` bằng (số nhóm + 1) × 4, đúng từng số theo thứ tự, dòng cộng bằng tổng các nhóm, không còn chữ số trần nào ngoài liên kết.
+- Liên kết mở cả trang danh mục, không nhảy tới nhóm của dòng: xem INFO-92.
+
+## 5.2.7 Những con số còn là chữ thường: xét theo đặc tả mục 11 và thiết kế 20.2.9
+
+Đặc tả: "Mọi con số trên trang tổng hợp đều bấm vào được để xem danh sách đơn vị tạo nên số đó." Thiết kế 20.2.9: mỗi con số tổng hợp đi kèm một khóa; có khóa thì bấm được. Người kiểm liệt kê mọi chữ số không nằm trong liên kết trên sáu trang và xét từng loại:
+
+| Chỗ | Vì sao không phải lỗi |
+|---|---|
+| Câu "Số liệu tổng hợp đang tính trên X/Y đơn vị đã xác nhận" | Câu nói về phạm vi. Số X bấm được ngay bên dưới ở cột "Đã xác nhận" của khối tình hình (Tổng quan) và ở bảng số đơn vị đã tính (Số liệu) |
+| Số giữa vòng tình hình ("1/23") | Nhãn của hình vẽ; chú giải cạnh vòng mang cùng các số và bấm được |
+| Số 12 trong câu "Chỉ tính các đơn vị phải nhập 12 số chung." | Hằng số của biểu, không do đơn vị tạo nên |
+| "Dòng cộng chỉ tính báo cáo đã xác nhận: 1/22 đơn vị." ở Bảng từng đơn vị | Câu nói về phạm vi; danh sách đơn vị nằm ngay trong bảng, có cột tình trạng |
+| Câu so với quý trước cạnh biểu đồ | Câu chữ; hai số của hai quý là hai cột của biểu đồ và hai ô của bảng, bấm được |
+| Ô số của từng đơn vị ở Bảng từng đơn vị và ở danh sách mở từ một con số | Số của đúng một đơn vị: "danh sách đơn vị tạo nên số đó" chính là dòng đó; tên đơn vị bấm được sang hồ sơ |
+| Số trong Hồ sơ đơn vị | Số của một đơn vị, như trên |
+| Câu tóm tắt trên dòng đang đóng ở điện thoại ("12 đơn vị, 7 chưa nộp") | Nhãn của nút mở; mở ra thì từng số bấm được |
+| Ngày, hạn nộp, mã nhiệm vụ | Không phải số tổng hợp |
+
+Người kiểm đánh giá: không chỗ nào trái đặc tả. Mọi số tổng hợp do nhiều đơn vị tạo nên đều có một chỗ bấm được trên cùng trang. Ghi lại ở INFO-91 để lần sau có người hỏi thì có sẵn câu trả lời.
+
+## 5.2.8 Hướng dẫn và tài liệu
+
+- **Hướng dẫn tự thử đợt 5** (`docs/HUONG-DAN-DUNG-THU-DOT-5.md`, 10 bài). Người kiểm làm từng bước bằng trình duyệt trên bản `143d6f9`: 78 điều đối chiếu khớp, các điều không khớp gom thành D7-02:
+  - Bài 7 (Excel, Word) và Bài 10 (điện thoại) ghi số của lúc chưa làm Bài 4, trong khi hướng dẫn bảo "Thử theo thứ tự các bài". Sau Bài 4 máy cho: Word quý II "tính trên 2/23" và "2/22"; dòng cộng Excel 5, 1, 2, 0, 0, 1, 7, 6, 6, 1, 3, 3; xã, phường có 2 đã xác nhận và 3 đã gửi; Xã Mẫu 02 "Đã xác nhận".
+  - Bài 8 bước 2 bảo Lãnh đạo "bấm Xác nhận" và chờ lỗi 403: Lãnh đạo không có nút đó ở trang nào.
+  - Sáu chỗ trích chữ không đúng màn hình: hạn nộp ở phần chọn kỳ; tên khối "Thanh tiến độ 10 việc chung"; "dòng Công an" ở phần số riêng; cột tình trạng "Chưa nộp báo cáo"; bảng tỷ lệ "cuối tệp"; bước tìm tên không nhắc đưa hai ô lọc về mặc định.
+  - **Sau khi sửa** (`7bc3d7b`, sót ba chỗ; `8ef3dc0` sửa nốt): các bài sau Bài 4 ghi số sau Bài 4 và nói rõ "sau Bài 4"; bảng số ở đầu có thêm dòng "Sau Bài 4" (toàn tỉnh 2 / 5 / 1 / 15; 2 / 22); Bài 8 dùng báo cáo đang chờ xác nhận của Xã Mẫu 03 và có bước đối chứng của Phòng 2 (người kiểm mở bằng hai tài khoản: Lãnh đạo không có nút thẩm định nào, Phòng 2 có "Xác nhận" và "Trả lại"); các chữ trích đúng màn hình; bảng "Tỷ lệ theo từng quý" được tả là ở cuối mục 2, ngay trước mục 3.
+  - **Test:** `tests/dot5-huong-dan.test.ts` (11 test). Bốn test dựng bộ mẫu rồi làm đúng việc của Bài 4 và đo số trước, sau, và sau khi hủy xác nhận (trang, Excel, Word), đọc vị trí bảng tỷ lệ trong Word cả năm. Năm test đọc hướng dẫn và so với các số đó. Chạy tệp test này với tài liệu của từng commit: 6 test đỏ với tài liệu của `143d6f9`, 3 test đỏ với `7bc3d7b`, xanh hết với `8ef3dc0`.
+- **README (D7-03).** Sau khi sửa: ghi bản hiện tại là đợt 5; có mục "Đợt 5 có gì" (bảy dòng, người kiểm đối chiếu từng dòng với trang thật: đúng) và "Đợt 5 chưa có gì"; dẫn tới đủ bảy tệp hướng dẫn trong `docs`; dòng về hướng dẫn cập nhật có đợt 4 lên đợt 5. Hai test ghim.
+- **Phần 4 của hướng dẫn cập nhật (đợt 4 lên đợt 5).** Làm thật trong thư mục tạm: lấy cây của commit `198629b` (đợt 4), dựng CSDL, tạo quản trị, nạp bộ mẫu; rồi chép cây của `143d6f9` đè lên, giữ thư mục dữ liệu; chạy lại các bước của `cai-dat.bat` bằng chính các lệnh `npm` mà tệp đó gọi (riêng bước `npm ci` không chạy vì người kiểm không được cài gói; dùng lại thư mục gói của kho, vốn khớp tệp khóa không đổi). Kết quả: bước cập nhật CSDL báo "Cơ sở dữ liệu đã đúng bản, không cần cập nhật."; bước tạo quản trị báo đúng câu "Tài khoản quantri đã có. Không thay đổi gì."; trước và sau đều 4 bước dựng CSDL, 25 bảng (tính cả bảng của công cụ dựng CSDL), 260 cột, cùng mã băm lược đồ; 17 báo cáo quý, 24 mục dự án và nhà đất, 23 đơn vị, 26 tài khoản y nguyên; dòng cộng quý I vẫn 18, 5, 10, 2, 1, 4, 32, 17, 23, 5, 17, 10; thanh mục của bốn vai đúng bảng trong hướng dẫn; bốn câu máy báo mà hướng dẫn trích đều có trong mã hoặc trong `cai-dat.bat`. Bản dựng từ cây này trùng từng byte với bản Leader đưa.
+- **Chỗ sửa ở hướng dẫn đợt 2, 3, 4.** Thanh mục có thêm "Số liệu"; hồ sơ đơn vị nay dẫn tới danh sách dự án, nhà đất bằng hai liên kết "Xem các mục: ..." thay cho liệt kê từng mục. Mở trên trang thật: đúng (hai liên kết mở danh sách đã lọc theo đơn vị).
+- **Hướng dẫn đợt 1.** Câu "Trang Tổng quan sẽ có ở đợt 5" đã bỏ.
+- **`.env.example`.** Đủ 17 biến, trùng tên với 17 biến mà `src/models/env.ts` đọc; mọi dòng là chú thích; đợt 5 không thêm biến. Tệp này và `package.json`, `package-lock.json`, `prisma/`, `scripts/`, các tệp `.bat` không đổi từ `198629b`.
+- **Không có trong tài liệu:** mật khẩu, tên đơn vị thật, lời hứa về tính năng chưa có. Mục "Đợt 5 chưa có gì" của README nói đúng ba việc để sau (quản trị danh mục và sao lưu ở đợt 6; mẫu thể thức của Ban cho bản Word; ý kiến của bộ phận công nghệ thông tin trước khi chạy chính thức).
+
+## 5.2.9 Rà soát chung
+
+- **Bí mật.** Hai tệp test quét (`tests/bi-mat.test.ts`, `tests/quet-tinh.test.ts`) đạt trên toàn bộ mã, tài liệu, test và báo cáo này: không khóa, không mật khẩu, không đường dẫn nội bộ của máy phát triển, không địa chỉ thư, không số điện thoại.
+- **Tên thật.** Người kiểm đọc tệp danh sách thật của Ban trong bộ nhớ (không chép vào kho, không in tên) rồi dò 195 tên đơn vị và 195 tên đăng nhập trong 390 tệp chữ của dự án. Tên đăng nhập thật: 0 lần xuất hiện. Tên đơn vị: 11 tên xuất hiện, cả 11 là tên được phép (tên Ban, và 10 tên cơ quan trùng với tên nhóm nhiệm vụ trong danh mục 14 nhóm của đặc tả). Dữ liệu mẫu, test và hướng dẫn chỉ dùng tên có chữ "Mẫu".
+- **`npm audit`:** 0 lỗ hổng trên 481 gói (315 gói chạy, 154 gói phát triển).
+- **Gói phụ thuộc.** Đợt 5 không thêm, không đổi gói nào: `package.json` và `package-lock.json` trùng từng byte với commit `198629b`. Hai thư viện `docx` (9.22.0) và `write-excel-file` (4.1.24) đã có trong danh sách phụ thuộc từ đợt 1, nay được dùng thêm cho bản Word và các tệp Excel của đợt 5; cả hai giấy phép MIT. 15 gói chạy trực tiếp: MIT, Apache-2.0, BSD-2-Clause. Trong 481 gói của tệp khóa không có gói nào thiếu giấy phép hay mang giấy phép kiểu GPL; 12 gói MPL-2.0 đều là gói phát triển; 1 gói EPL-2.0 đi theo công cụ dòng lệnh của Prisma và không nằm trong bản dựng.
+- **Mã phía trình duyệt.** Bản dựng không tải gì từ ngoài; không kiểu chữ, ảnh hay mã từ máy khác.
+
+## 5.2.10 Ghi chú INFO mới (không tính vào trạng thái)
+
+- **INFO-91 (Leader).** Các con số còn là chữ thường trên sáu trang là ngoại lệ hợp lý; bảng xét từng chỗ ở 5.2.7.
+- **INFO-92 (`frontend`).** 56 số danh mục mở cả trang Danh mục nhiệm vụ: trang này không nhận bộ lọc theo nhóm và liên kết không nhảy tới bảng của nhóm (mỗi bảng nhóm đã có mã neo riêng). Trang danh mục cũng không có nút "Quay lại" như các danh sách mở từ con số khác; nút Back của trình duyệt đưa về đúng chỗ. Đúng thiết kế 20.14; nếu muốn tiện hơn thì cho liên kết nhảy tới nhóm của dòng.
+- **INFO-93 (`frontend`).** Khối "Cả năm" của trang Số liệu vẫn ghi "Chưa có số liệu" ở tình huống đã có đơn vị được xác nhận nhưng chưa tính được, trong khi Word và Excel cả năm ghi "Chưa tính được". Bảng theo quý của cùng trang đã ghi đúng. Leader đã biết.
+- **INFO-94 (`core-lead`, `backend`).** Phần còn lại của INFO-89: tên không dấu đã lưu của các đơn vị nhập trước khi sửa không được tính lại; và trang hiện nguyên các ký tự không nhìn thấy đã nằm sẵn trong CSDL (cửa vào nay đã bỏ, tệp xuất đã bỏ). CSDL dùng thử chưa có dữ liệu thật nên chưa cần làm gì; nếu sau này cần thì chạy một lượt chuẩn hóa lại.
+- **INFO-95 (`ui-layout`).** `GIAO-DIEN.md` mục 9.3 và điểm 41 của bảng kiểm còn ghi ô cao bất thường có ký hiệu "!"; phần cập nhật đợt 5 của chính tệp đó và trang thật đã bỏ ký hiệu này (dùng vạch đứng và chữ "Cao bất thường"). Nên sửa hai dòng cũ cho khỏi lệch.
+- **INFO-96 (`backend`).** `HEAD` vào hai đường tải khác (tệp mẫu Excel của đơn vị, tệp PDF theo mã) vẫn được trả lời như `GET`. Hai đường này không có hạn mức và không ghi nhật ký tải, nên không có gì bị vượt qua; quyền vẫn được xét (thẩm định gọi tệp mẫu của đơn vị nhận 403). Test ghim hiện trạng.
+
+## 5.2.11 Test tự động, kiểm kiểu, dựng, thử đột biến
+
+Lệnh (đứng trong `nq04/`):
+
+```
+npm run typecheck
+npm test
+```
+
+| Tệp | Số test | Nội dung |
+|---|---|---|
+| `tests/dot5-phan-2.test.ts` (mới) | 17 | INFO-84, INFO-88, INFO-89 qua đường thật; câu của INFO-86 và INFO-82 trên trang; D7-01 |
+| `tests/dot5-huong-dan.test.ts` (mới) | 11 | Bài 4 trên bộ mẫu (trước, sau, hủy); vị trí bảng tỷ lệ; D7-02; D7-03 |
+| `tests/dot5-tong-hop.test.ts` (sửa) | 18 | Hai tình huống ô trống, ba câu ghi chú (INFO-82, INFO-83) |
+| `tests/dot4-bang-tinh.test.ts`, `tests/dot4-muc.test.ts` (sửa) | | Ký tự định dạng không nhìn thấy bị bỏ khi xuất và khi lưu |
+| `tests/quet-tinh.test.ts`, `tests/dot4-phan-2.test.ts`, `tests/dot4-phan-3.test.ts`, `tests/dot3-tai-lieu.test.ts` (sửa) | | Năm test của 5.2.3 |
+| `tests/helpers/dot-5.ts` (sửa) | (trợ giúp) | Đọc ô "Chưa tính được" trong Word |
+
+- **`npm test` trọn bộ, một lượt:** 68 tệp, **2.274 test, 2.274 đạt, 0 hỏng, 0 bỏ qua**, 718 giây, mã thoát 0. Chạy trên cây làm việc ở `8ef3dc0` cộng các tệp test của phần 2. Sau lượt chạy, người kiểm mới ghi báo cáo này, rồi chạy lại riêng các tệp test có đọc tài liệu và báo cáo (`tests/quet-tinh.test.ts`, `tests/bi-mat.test.ts`, `tests/dot3-tai-lieu.test.ts`, `tests/dot5-huong-dan.test.ts`): 4 tệp, 75 test, 75 đạt.
+- **`npm run typecheck`:** đạt (gồm cả thư mục `tests`).
+- **`npm run build`:** chạy trên bản sao tạm của cây `143d6f9`, không dựng vào `dist` của kho: đạt, 39 tệp, mã băm gộp `79e3a62ac686`, trùng từng byte với bản dựng Leader đưa.
+- **Thử đột biến** trên bản sao tạm (không đụng vào kho): cài từng lỗi, chạy tệp test liên quan, rồi trả lại tệp.
+
+| Lỗi cố ý cài vào | Kết quả |
+|---|---|
+| Bỏ bước chặn `HEAD` ở đường dẫn xuất Word | 3 test đỏ |
+| Hàm hiện tiền viết sai số âm nhỏ | 2 test đỏ |
+| Không bỏ ký tự không nhìn thấy ở cửa vào | 3 test đỏ |
+| Không bỏ ký tự không nhìn thấy khi xuất tệp | 2 test đỏ |
+| Số danh mục ở bảng "Việc giao riêng" thành chữ thường (D7-01 quay lại) | 2 test đỏ |
+| Bỏ câu chú ở dòng "Đơn vị có việc quá hạn" | 1 test đỏ |
+| Excel ghi dấu gạch thay cho "Chưa tính được" | 3 test đỏ |
+| Trang Số liệu ghi "Chưa có số liệu" thay cho "Chưa tính được" | 1 test đỏ |
+
+## 5.2.12 Những gì chưa kiểm (ghi thật)
+
+1. **Windows thật.** Máy kiểm chạy Linux. Các tệp `.bat` không được chạy; các bước của `cai-dat.bat` được làm bằng chính các lệnh `npm` mà tệp đó gọi. Các tệp `.bat` không đổi từ đợt 4.
+2. **Microsoft Excel và Microsoft Word thật.** Máy kiểm không có. Tệp xuất được đọc lại bằng openpyxl, python-docx và bộ đọc XML của test (phần 1 có thêm LibreOffice và pandoc). Cảnh báo của riêng Excel hay Word khi mở tệp, nếu có, người kiểm không thấy được. Cách dàn trang khi in cũng chưa xem.
+3. **Trình duyệt khác Chromium.** Chỉ đo trên Chromium không giao diện. Chưa đo Edge, Firefox, Safari; chưa dùng điện thoại thật (màn hình 375 px là giả lập, không có thao tác chạm thật); chưa dùng trình đọc màn hình (chỉ xét vai trò và tên của phần tử).
+4. **Mẫu thể thức của Ban cho bản Word.** Đặc tả mục 11 yêu cầu "thể thức theo mẫu Ban cung cấp"; mẫu chưa có nên bản Word là bố cục trung tính có chữ "DỰ THẢO" (thiết kế mục 20, README đã ghi). Chưa thể kiểm.
+5. **Biểu riêng của Viện Kiểm sát và Tòa án trên trang:** bộ mẫu không có đơn vị loại này; chỉ kiểm ở phía máy chủ.
+6. **Dữ liệu thật và tải thật qua mạng:** trang chỉ được đo với bộ mẫu 23 đơn vị; tải nặng 192 đơn vị đo ở phía máy chủ trong phần 1, chưa đo thời gian vẽ trang với 192 dòng trên máy yếu.
+7. **Nhiều người dùng cùng lúc trên trang** (người này xác nhận trong lúc người kia đang xem tổng hợp): chưa thử; trang không tự làm mới, người xem phải tải lại.
+8. **Đợt 1 đến đợt 4:** không kiểm lại ngoài việc chạy test cũ và đi lại ba chỗ sửa ở hướng dẫn.
+
+## 5.2.13 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh (chỉ dùng lệnh git chỉ đọc). Không cài gói.
+- Tệp test của phần 2: thêm `tests/dot5-phan-2.test.ts`, `tests/dot5-huong-dan.test.ts`; sửa `tests/dot5-tong-hop.test.ts`, `tests/helpers/dot-5.ts`, `tests/dot4-bang-tinh.test.ts`, `tests/dot4-muc.test.ts`, `tests/dot4-phan-2.test.ts`, `tests/dot4-phan-3.test.ts`, `tests/dot3-tai-lieu.test.ts`, `tests/quet-tinh.test.ts`.
+- Cổng 3104: không đụng. Máy chủ thử của người kiểm chạy ở cổng 3110 từ bản sao tạm ngoài kho và đã tắt đúng tiến trình mình bật. Mọi CSDL, kho tệp, tệp tải về, bản sao để dựng và để thử đột biến nằm trong thư mục tạm ngoài kho và đã xóa. Không dựng vào `dist` của kho.
+- `nq04/du-lieu`: người kiểm không ghi gì vào (thư mục trống).
+- Ra ngoài mạng: chỉ một lần `npm audit`.
+- Mật khẩu tạm của bộ mẫu chỉ nằm trong tệp nháp ngoài kho (đã xóa) và trong bộ nhớ của test; không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật; mọi ví dụ dùng đơn vị mẫu.
+- Mã băm SHA-256 (12 ký tự đầu) của danh sách `sha256sum` xếp theo tên, ở commit `8ef3dc0`: cây `src` (255 tệp): `84f0aa770b09`; mã phía máy chủ (130 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`, `mocks`): `b2eda87b2f06`. Các tệp đổi hoặc được đọc kỹ trong phần 2:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `src/components/tong-hop/tong-quan-khoi.tsx` | 268 | `552b5fa31847` |
+| `src/pages/so-lieu.tsx` | 175 | `b980fa2203a6` |
+| `src/core/chuan-hoa.ts` | 66 | `615a773bbcbb` |
+| `src/core/so.ts` | 69 | `6c6e5351a0c0` |
+| `src/core/tong-hop.ts` | 936 | `0cbb93df77ee` |
+| `src/api/routes/dot-5.ts` | 35 | `a0acdd87e22e` |
+| `src/services/xuat-so-lieu-service.ts` | 247 | `40ddf8dbf402` |
+| `src/services/xuat-word-service.ts` | 379 | `abb1624de903` |
+| `src/services/bang-tinh.ts` | 130 | `1aa3bd71ba01` |
+| `docs/HUONG-DAN-DUNG-THU-DOT-5.md` | 245 | `26f945d0b0d9` |
+| `docs/HUONG-DAN-CAP-NHAT.md` | 350 | `58b32b4f5216` |
+| `README.md` | 85 | `c2ac8df4eb09` |
+| `GIAO-DIEN.md` | 1019 | `26bc9c968488` |
+
+---
+
+# HỒ SƠ ĐỢT 5, PHẦN 1 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 5 phần 1 và, sau nó, toàn bộ hồ sơ đợt 4, đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần 2 của đợt 5. Các số và dòng trạng thái trong phần này là của thời điểm đó: dòng "ĐANG KIỂM" ngay dưới đây là trạng thái lúc xong phần 1; kết luận của đợt 5 nằm ở đầu tệp.
+
 Trạng thái: `ĐANG KIỂM` (đợt 5, phần 1: phía máy chủ đã kiểm xong ở commit `0a92110`, không có phát hiện từ mức Thấp trở lên, có 9 ghi chú INFO; đợt 5 CHƯA được kết luận, còn phần 2 gồm trang, giao diện, hướng dẫn, `npm test` trọn bộ và bản dựng thật). Mốc đã kết luận gần nhất: đợt 4 `PASSED` ở commit `198629b`.
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 5 (tổng quan, biểu đồ, bảng từng đơn vị, hồ sơ đơn vị, xuất Excel và Word), phần 1: phía máy chủ (bộ tính, dịch vụ, chín đường dẫn, ba tệp xuất)

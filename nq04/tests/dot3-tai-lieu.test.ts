@@ -196,9 +196,10 @@ describe('Tài liệu sau lượt kiểm toán 1 của đợt 3 (18.15 điểm 1
       const cuoi = dong.find((d) => d.startsWith('- Kết luận chung:')) ?? '';
       expect(cuoi.match(/☐/g)?.length, tep).toBe(2);
     }
-    // [số bài, số dòng của phiếu]: bản đợt 2 có 13 bài, bản đợt 3 có 14 bài, bản đợt 4 (thêm ở đợt 4) có 10 bài; phiếu của mỗi
-    // bản có đúng một dòng cho mỗi bài. Bản đợt 1 dùng một ô cho mỗi bước, không có cột ghi chú, nên không có dòng nào kiểu này.
-    expect(soDongPhieu).toEqual({ 'đợt 1': [0, 0], 'đợt 2': [13, 13], 'đợt 3': [14, 14], 'đợt 4': [10, 10] });
+    // [số bài, số dòng của phiếu]: bản đợt 2 có 13 bài, bản đợt 3 có 14 bài, bản đợt 4 (thêm ở đợt 4) có 10 bài, bản đợt 5
+    // (thêm ở đợt 5) có 10 bài; phiếu của mỗi bản có đúng một dòng cho mỗi bài. Bản đợt 1 dùng một ô cho mỗi bước, không có
+    // cột ghi chú, nên không có dòng nào kiểu này.
+    expect(soDongPhieu).toEqual({ 'đợt 1': [0, 0], 'đợt 2': [13, 13], 'đợt 3': [14, 14], 'đợt 4': [10, 10], 'đợt 5': [10, 10] });
     expect(lech).toEqual([]);
   });
 

@@ -26,6 +26,7 @@ import {
   TEN_DONG_CONG,
   bangDonVi,
   bangSauDoan,
+  CHUA_TINH_DUOC,
   docDocx,
   docXlsxCoKieu,
   dongTieuDe,
@@ -45,7 +46,7 @@ import {
   trangCua,
   tyLeTrongWord,
 } from './helpers/dot-5';
-import type { BoDot5, BoK, OTep, TenK, TepDocx, TepXlsx } from './helpers/dot-5';
+import type { BoDot5, BoK, ChuaTinhDuoc, OTep, TenK, TepDocx, TepXlsx } from './helpers/dot-5';
 import type { Khach } from './helpers/khach';
 
 // ---------- Tính lại độc lập từ các bảng của bộ K ----------
@@ -123,7 +124,17 @@ const taoMay = (bang: Bang) => {
         return q === undefined ? null : (chuoi(t)[q]![nhom]?.cuoi ?? null);
       }),
     );
-  return { thuoc, bc, daXacNhan, tap, cong, tongO, tongNam, chuoi, sauSo, cuoiNam };
+  /** Số đơn vị đã xác nhận trong phạm vi mà nhóm số tự tính (thu hồi, hoặc đơn) không tính được vì đứt chuỗi số tồn. */
+  const soChuaTinh = (quy: Quy, loai: Loai, nhom: 'thu' | 'don'): number => tap(quy, loai).filter((t) => chuoi(t)[quy]![nhom] === null).length;
+  /** Số đơn vị đã xác nhận có ít nhất một nhóm không tính được; đơn vị thiếu cả hai nhóm chỉ đếm một lần. */
+  const soDonViChuaTinh = (quy: Quy): number =>
+    tap(quy, 'TAT_CA').filter((t) => {
+      const c = chuoi(t)[quy]!;
+      return c.thu === null || c.don === null;
+    }).length;
+  /** Trong năm, phạm vi này có đơn vị nào đã có báo cáo được xác nhận hay chưa. */
+  const coXacNhanTrongNam = (loai: Loai): boolean => NHAP_SO_K.some((t) => thuoc(t, loai) && CAC_QUY.some((x) => daXacNhan(x, t)));
+  return { thuoc, bc, daXacNhan, tap, cong, tongO, tongNam, chuoi, sauSo, cuoiNam, soChuaTinh, soDonViChuaTinh, coXacNhanTrongNam };
 };
 type May = ReturnType<typeof taoMay>;
 const K = taoMay(BAO_CAO_K);
@@ -136,6 +147,13 @@ const oExcel = (v: number | null, tien: boolean): OTep => (v === null ? '–' : 
 const oTyLeExcel = (t: { tu: number; mau: number } | null): OTep => (t === null ? '–' : t.mau === 0 ? 'Không phát sinh' : phanTramMotLe(t.tu, t.mau));
 const tyLeWord = (t: { tu: number; mau: number } | null): number | 'KHONG_PHAT_SINH' | null =>
   t === null ? null : t.mau === 0 ? 'KHONG_PHAT_SINH' : phanTramMotLe(t.tu, t.mau);
+// Ô tổng không có số, hai trường hợp phải ghi khác nhau (INFO-82, INFO-83):
+// (A) phạm vi chưa có đơn vị nào được xác nhận: Word "Chưa có số liệu", Excel "–";
+// (B) có đơn vị đã xác nhận nhưng không đơn vị nào tính được: cả hai tệp ghi "Chưa tính được".
+const NHOM_TU_TINH: Record<string, 'thu' | 'don'> = { THU_HOI_DAU: 'thu', THU_HOI_CUOI: 'thu', TY_LE_THU_HOI: 'thu', DON_DAU: 'don', DON_CUOI: 'don', TY_LE_DON: 'don' };
+const CHU_CHUA_TINH = 'Chưa tính được';
+const rongWord = (coDonViChuaTinh: boolean): ChuaTinhDuoc | null => (coDonViChuaTinh ? CHUA_TINH_DUOC : null);
+const rongExcel = (coDonViChuaTinh: boolean): OTep => (coDonViChuaTinh ? CHU_CHUA_TINH : '–');
 
 /** Thứ tự dòng phải có ở mọi nơi: theo loại (xã, sở, cơ quan) rồi theo tên. Viết tay, không sắp bằng mã. */
 const THU_TU_NHAP_SO: TenK[] = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'S1', 'S2', 'S3', 'BNC', 'CA', 'TC'];
@@ -186,14 +204,20 @@ function kiemTuTinhExcel(tep: TepXlsx, quy: Quy, may: May): void {
   const t = trangCua(tep, 'Số tự tính');
   const cong = dongCong(t, 1, TEN_QUY_HOA[quy]);
   const s = may.sauSo(quy, 'TAT_CA');
+  const o = (ma: string, v: OTep): OTep => (v === '–' ? rongExcel(may.soChuaTinh(quy, 'TAT_CA', NHOM_TU_TINH[ma]!) > 0) : v);
   expect(cong.slice(3, 9), `Số tự tính, dòng cộng ${TEN_QUY[quy]}`).toEqual([
-    oExcel(s.so.THU_HOI_DAU!, true),
-    oExcel(s.so.THU_HOI_CUOI!, true),
-    oTyLeExcel(s.tyLe.TY_LE_THU_HOI!),
-    oExcel(s.so.DON_DAU!, false),
-    oExcel(s.so.DON_CUOI!, false),
-    oTyLeExcel(s.tyLe.TY_LE_DON!),
+    o('THU_HOI_DAU', oExcel(s.so.THU_HOI_DAU!, true)),
+    o('THU_HOI_CUOI', oExcel(s.so.THU_HOI_CUOI!, true)),
+    o('TY_LE_THU_HOI', oTyLeExcel(s.tyLe.TY_LE_THU_HOI!)),
+    o('DON_DAU', oExcel(s.so.DON_DAU!, false)),
+    o('DON_CUOI', oExcel(s.so.DON_CUOI!, false)),
+    o('TY_LE_DON', oTyLeExcel(s.tyLe.TY_LE_DON!)),
   ]);
+  // Cột ghi chú của dòng cộng: chỉ có câu này khi có đơn vị đã xác nhận mà chưa tính được; số đếm theo đơn vị.
+  const n = may.soDonViChuaTinh(quy);
+  expect(cong.filter((x) => typeof x === 'string' && x.includes('chưa tính được')), `ghi chú dòng cộng ${TEN_QUY[quy]}`).toEqual(
+    n === 0 ? [] : [`${n} đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng.`],
+  );
 }
 
 /** Bảng "Số liệu | Toàn tỉnh | Xã, phường | Sở, ngành | Cơ quan có việc riêng" của tệp Word, theo mã ô hoặc tên dòng. */
@@ -275,16 +299,24 @@ describe('Tổng trên biểu đồ = dòng cộng của bảng = ô cộng tron
           const mong = K.sauSo(quy, loai);
           const o = loai === 'TAT_CA' ? x.toanTinh : x.theoLoai[BA_LOAI.indexOf(loai)]!;
           expect(o.loai).toBe(loai);
+          // Số đơn vị đã xác nhận mà nhóm số này không tính được: API báo đúng số đó, và chữ của ô trống đi theo nó.
+          const chua = K.soChuaTinh(quy, loai, NHOM_TU_TINH[x.ma]!);
+          expect(o.chuaTinhDuoc.giaTri, `${x.ma} ${loai}: số đơn vị chưa tính được`).toBe(chua);
           if (laTyLe) {
             expect([o.tyLe.tyLe, o.so.giaTri], `${x.ma} ${loai}`).toEqual([mong.tyLe[x.ma]!, null]);
-            expect(tyLeTrongWord(word.get(TEN_WORD[x.ma]!)![j]!), `${x.ma} ${loai} trong Word`).toEqual(tyLeWord(mong.tyLe[x.ma]!));
+            expect(tyLeTrongWord(word.get(TEN_WORD[x.ma]!)![j]!), `${x.ma} ${loai} trong Word`).toEqual(tyLeWord(mong.tyLe[x.ma]!) ?? rongWord(chua > 0));
           } else {
             expect(o.so.giaTri, `${x.ma} ${loai}`).toBe(mong.so[x.ma]!);
-            expect(soTrongWord(word.get(TEN_WORD[x.ma]!)![j]!), `${x.ma} ${loai} trong Word`).toBe(trongTep(mong.so[x.ma]!, tien));
+            expect(soTrongWord(word.get(TEN_WORD[x.ma]!)![j]!), `${x.ma} ${loai} trong Word`).toBe(trongTep(mong.so[x.ma]!, tien) ?? rongWord(chua > 0));
           }
         }
       }
       kiemTuTinhExcel(tep, quy, K);
+      // Câu dưới bảng của Word: chỉ có khi có đơn vị đã xác nhận mà chưa tính được.
+      const n = K.soDonViChuaTinh(quy);
+      const cau = `${TEN_QUY_HOA[quy]}: ${n} đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng và tỷ lệ.`;
+      const vanBan = docDocx(await taiTepXuat(td, 'bao-cao.docx', { kyId: q[quy] }));
+      expect(vanBan.khoi.filter((k) => k.loai === 'doan' && k.chu.includes('chưa tính được')).map((k) => (k.loai === 'doan' ? k.chu : ''))).toEqual(n === 0 ? [] : [cau]);
     }, 120_000);
   }
 
@@ -315,8 +347,13 @@ describe('Tổng trên biểu đồ = dòng cộng của bảng = ô cộng tron
     expect([K.cuoiNam('thu', 'TAT_CA'), K.cuoiNam('don', 'TAT_CA')]).toEqual([18_500, 15]);
     const congDon = (nhom: 'thu' | 'don'): number => CAC_QUY.reduce((a, quy) => a + (K.sauSo(quy, 'TAT_CA').so[nhom === 'thu' ? 'THU_HOI_CUOI' : 'DON_CUOI'] ?? 0), 0);
     expect([congDon('thu'), congDon('don')]).toEqual([37_000, 29]);
-    expect(soWord.get('Còn phải thu hồi cuối quý gần nhất (triệu đồng)')!.map(soTrongWord)).toEqual(COT_WORD.map((l) => trongTep(K.cuoiNam('thu', l), true)));
-    expect(soWord.get('Đơn tồn cuối quý gần nhất (đơn)')!.map(soTrongWord)).toEqual(COT_WORD.map((l) => K.cuoiNam('don', l)));
+    // Ô không có số: loại chưa có đơn vị nào được xác nhận trong năm thì "Chưa có số liệu"; đã có mà không tính được thì "Chưa tính được".
+    expect(soWord.get('Còn phải thu hồi cuối quý gần nhất (triệu đồng)')!.map(soTrongWord)).toEqual(
+      COT_WORD.map((l) => trongTep(K.cuoiNam('thu', l), true) ?? rongWord(K.coXacNhanTrongNam(l))),
+    );
+    expect(soWord.get('Đơn tồn cuối quý gần nhất (đơn)')!.map(soTrongWord)).toEqual(COT_WORD.map((l) => K.cuoiNam('don', l) ?? rongWord(K.coXacNhanTrongNam(l))));
+    // Bộ K có đủ cả hai trường hợp ở hai dòng này, nên phép so trên không rỗng.
+    expect(new Set(COT_WORD.map((l) => (K.cuoiNam('thu', l) === null ? rongWord(K.coXacNhanTrongNam(l)) : 'co-so')))).toEqual(new Set(['co-so', CHUA_TINH_DUOC]));
     // Bản cả năm không có tỷ lệ cả năm (mục 20.2.4) và không có số đầu quý.
     expect([...soWord.keys()].filter((k) => /Tỷ lệ|đầu quý/.test(k))).toEqual([]);
     // Thay vào đó là bảng "Tỷ lệ theo từng quý" (mục 20.14 điểm 1), cuối mục 2, trước mục 3. Số viết tay:
@@ -351,11 +388,22 @@ describe('Tổng trên biểu đồ = dòng cộng của bảng = ô cộng tron
       const gan = dx.at(-1);
       expect(than[i]!.slice(2), ten).toEqual([
         ...MUOI_HAI_SO.map((ma) => oExcel(K.cong(dx.map((quy) => K.bc(quy, ten)!.so[ma])), laTien(ma))),
-        oExcel(gan === undefined ? null : (K.chuoi(ten)[gan]!.thu?.cuoi ?? null), true),
-        oExcel(gan === undefined ? null : (K.chuoi(ten)[gan]!.don?.cuoi ?? null), false),
+        // Chưa có quý nào được xác nhận: "–". Có rồi mà chuỗi số tồn bị đứt: "Chưa tính được" (INFO-83).
+        gan === undefined ? '–' : K.chuoi(ten)[gan]!.thu === null ? CHU_CHUA_TINH : oExcel(K.chuoi(ten)[gan]!.thu!.cuoi, true),
+        gan === undefined ? '–' : K.chuoi(ten)[gan]!.don === null ? CHU_CHUA_TINH : oExcel(K.chuoi(ten)[gan]!.don!.cuoi, false),
         dx.length,
       ]);
     }
+    // Bộ K có cả ba loại dòng ở hai cột cuối quý: có số, "–" và "Chưa tính được".
+    const haiCotCuoi = than.slice(0, -1).map((d) => (typeof d[14] === 'number' ? 'so' : d[14]));
+    expect(new Set(haiCotCuoi)).toEqual(new Set(['so', '–', CHU_CHUA_TINH]));
+    // 12 số cộng dồn không có trường hợp "Chưa tính được": ô chưa có số liệu vẫn là "–" ở mọi dòng.
+    expect(than.flatMap((d) => d.slice(2, 14)).filter((o) => o === CHU_CHUA_TINH)).toEqual([]);
+    // Dưới bảng tỷ lệ của Word cả năm: mỗi quý có đơn vị đã xác nhận mà chưa tính được thì một câu, đúng thứ tự quý.
+    expect(doan.filter((c) => c.includes('chưa tính được'))).toEqual(
+      CAC_QUY.filter((quy) => K.soDonViChuaTinh(quy) > 0).map((quy) => `${TEN_QUY_HOA[quy]}: ${K.soDonViChuaTinh(quy)} đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tỷ lệ.`),
+    );
+    expect(CAC_QUY.map((quy) => K.soDonViChuaTinh(quy)).some((n) => n > 0)).toBe(true);
     // Trang của từng quý và dòng cộng số tự tính của từng quý, trong cùng tệp.
     kiemTrangQuy(tep, 'Quý I', 1, K);
     kiemTrangQuy(tep, 'Quý II', 2, K);
@@ -660,8 +708,8 @@ describe('Bản Word cả năm, bảng "Tỷ lệ theo từng quý" (mục 20.14
     const MONG: Record<1 | 2 | 3, { tyLe: ({ tu: number; mau: number } | null)[]; tam: boolean; excel: OTep[] }> = {
       1: { tyLe: [{ tu: 2_000, mau: 10_000 }, { tu: 0, mau: 7 }], tam: true, excel: [20, 0] },
       2: { tyLe: [{ tu: 0, mau: 0 }, { tu: 0, mau: 0 }], tam: false, excel: ['Không phát sinh', 'Không phát sinh'] },
-      // Dòng cộng của Excel ghi "–" khi không đơn vị nào tính được, kèm ghi chú số đơn vị chưa tính được (Word ghi "Chưa tính được").
-      3: { tyLe: [null, null], tam: false, excel: ['–', '–'] },
+      // Có đơn vị đã xác nhận mà không đơn vị nào tính được: dòng cộng của Excel cũng ghi "Chưa tính được" như Word (INFO-82), kèm ghi chú số đơn vị.
+      3: { tyLe: [null, null], tam: false, excel: ['Chưa tính được', 'Chưa tính được'] },
     };
     for (const quy of [1, 2, 3] as const) {
       const st = (await soLieu(k, { kyId: t.ky.quy[quy] })).noiDung!.soTuTinh;
@@ -670,8 +718,34 @@ describe('Bản Word cả năm, bảng "Tỷ lệ theo từng quý" (mục 20.14
       expect([o('TY_LE_THU_HOI').tamTinh, o('TY_LE_DON').tamTinh], `quý ${quy}`).toEqual([MONG[quy].tam, MONG[quy].tam]);
       const cong = dongCong(tuTinh, 1, `Quý ${['I', 'II', 'III'][quy - 1]}/2027`);
       expect([cong[5], cong[8]], `Excel quý ${quy}`).toEqual(MONG[quy].excel);
-      if (quy === 3) expect(cong.filter((o) => typeof o === 'string' && o.includes('chưa tính được'))).toEqual(['1 đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng.']);
+      // Câu ghi chú chỉ có ở quý III; quý I và quý II mọi đơn vị đã xác nhận đều tính được nên không có câu.
+      expect(cong.filter((o) => typeof o === 'string' && o.includes('chưa tính được')), `ghi chú Excel quý ${quy}`).toEqual(
+        quy === 3 ? ['1 đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng.'] : [],
+      );
+      // Cả sáu ô của dòng cộng quý III đều là "Chưa tính được", không ô nào là "–" (có đơn vị đã xác nhận).
+      if (quy === 3) expect(cong.slice(3, 9)).toEqual(Array(6).fill('Chưa tính được'));
+      // API báo số đơn vị chưa tính được của từng ô; trang Số liệu dựa vào đó để ghi "Chưa tính được" thay cho "Chưa có số liệu".
+      expect(st.map((x) => x.toanTinh.chuaTinhDuoc.giaTri), `số đơn vị chưa tính được, quý ${quy}`).toEqual(Array(6).fill(quy === 3 ? 1 : 0));
     }
+    // Word cả năm: dưới bảng tỷ lệ có đúng một câu, của quý III.
+    expect(word.khoi.flatMap((x) => (x.loai === 'doan' && x.chu.includes('chưa tính được') ? [x.chu] : []))).toEqual([
+      'Quý III/2027: 1 đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tỷ lệ.',
+    ]);
+    // Word và Excel của riêng quý III: sáu số tự tính đều "Chưa tính được"; câu dưới bảng nói "không nằm trong tổng và tỷ lệ".
+    const wordQ3 = docDocx(await taiTepXuat(k, 'bao-cao.docx', { kyId: t.ky.quy[3] }));
+    const bangQ3 = bangSauDoan(wordQ3, 'Số liệu quý III/2027,');
+    expect(bangQ3.filter((d) => /thu hồi|Đơn tồn|giải quyết đơn/i.test(d[0]!) && !/^S\d\d\./.test(d[0]!)).map((d) => d[1])).toEqual(Array(6).fill('Chưa tính được'));
+    expect(wordQ3.khoi.flatMap((x) => (x.loai === 'doan' && x.chu.includes('chưa tính được') ? [x.chu] : []))).toEqual([
+      'Quý III/2027: 1 đơn vị đã xác nhận nhưng chưa tính được, không nằm trong tổng và tỷ lệ.',
+    ]);
+    // Cột loại không có đơn vị nào được xác nhận (sở, ngành; cơ quan có việc riêng) vẫn là "Chưa có số liệu", không lẫn sang "Chưa tính được".
+    expect(new Set(bangQ3.slice(1).flatMap((d) => d.slice(3)))).toEqual(new Set(['Chưa có số liệu']));
+    // Quý IV (chỉ có báo cáo chờ xác nhận): mọi ô số tự tính là "Chưa có số liệu" trong Word và "–" trong Excel; không có câu ghi chú.
+    const wordQ4 = docDocx(await taiTepXuat(k, 'bao-cao.docx', { kyId: t.ky.quy[4] }));
+    expect(wordQ4.chu).not.toContain('Chưa tính được');
+    expect(wordQ4.chu).not.toContain('chưa tính được');
+    const excelQ4 = trangCua(docXlsxCoKieu(await taiTepXuat(k, 'so-lieu.xlsx', { kyId: t.ky.quy[4] })), 'Số tự tính');
+    expect(dongCong(excelQ4, 1, 'Quý IV/2027').slice(3, 9)).toEqual(Array(6).fill('–'));
     // Quý IV chưa có báo cáo nào được xác nhận: không có dòng trong bảng tỷ lệ, cột biểu đồ là null.
     const q4 = (await soLieu(k, { kyId: t.ky.quy[4], chiTieu: 'S01' })).noiDung!;
     expect([q4.toanTinh.so.giaTri, q4.cotQuy[3]!.soDonViDaXacNhan.giaTri]).toEqual([null, 0]);

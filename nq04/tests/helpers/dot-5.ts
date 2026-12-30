@@ -267,10 +267,15 @@ export function bangSauMuc(tep: TepDocx, dauMuc: string): string[][][] {
   return ra;
 }
 
-/** "1.234,5" → 1234.5; "Chưa có số liệu" → null. Chữ khác thì ném lỗi, để test không lặng lẽ đọc sai. */
-export function soTrongWord(chu: string): number | null {
+/** Ô của tệp Word ghi "Chưa tính được": có đơn vị đã xác nhận trong phạm vi nhưng không đơn vị nào tính được (INFO-82, INFO-83). */
+export const CHUA_TINH_DUOC = 'CHUA_TINH_DUOC';
+export type ChuaTinhDuoc = typeof CHUA_TINH_DUOC;
+
+/** "1.234,5" → 1234.5; "Chưa có số liệu" → null; "Chưa tính được" → CHUA_TINH_DUOC. Chữ khác thì ném lỗi, để test không lặng lẽ đọc sai. */
+export function soTrongWord(chu: string): number | ChuaTinhDuoc | null {
   const s = chu.replace(/ \(tạm tính\)$/, '').trim();
   if (s === 'Chưa có số liệu') return null;
+  if (chu === 'Chưa tính được') return CHUA_TINH_DUOC;
   if (!/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(s)) throw new Error(`Không phải số trong Word: "${chu}"`);
   return Number(s.replaceAll('.', '').replace(',', '.'));
 }
@@ -529,10 +534,11 @@ export function bangSauDoan(tep: TepDocx, dauDoan: string): string[][] {
   return b.dong;
 }
 
-/** "25%" → { phanTram: 25 }; "Không phát sinh" → 'KHONG_PHAT_SINH'; "Chưa có số liệu" → null. */
-export function tyLeTrongWord(chu: string): number | 'KHONG_PHAT_SINH' | null {
+/** "25%" → 25; "Không phát sinh" → 'KHONG_PHAT_SINH'; "Chưa có số liệu" → null; "Chưa tính được" → CHUA_TINH_DUOC. */
+export function tyLeTrongWord(chu: string): number | 'KHONG_PHAT_SINH' | ChuaTinhDuoc | null {
   const s = chu.replace(/ \(tạm tính\)$/, '').trim();
   if (s === 'Chưa có số liệu') return null;
+  if (chu === 'Chưa tính được') return CHUA_TINH_DUOC;
   if (s === 'Không phát sinh') return 'KHONG_PHAT_SINH';
   const m = /^(\d+(?:,\d)?)%$/.exec(s);
   if (!m) throw new Error(`Không phải tỷ lệ trong Word: "${chu}"`);

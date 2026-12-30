@@ -308,7 +308,7 @@ describe('thêm mục (mục 19.3.1 đến 19.3.4)', () => {
     expect(await soDong('mucTaiSan')).toBe(truoc);
   });
 
-  it('tên, hiện trạng chứa thẻ HTML, câu SQL, ký tự công thức: lưu nguyên văn là chữ, không đổi gì khác trong CSDL', async () => {
+  it('tên, hiện trạng chứa thẻ HTML, câu SQL, ký tự công thức: lưu nguyên văn là chữ, không đổi gì khác trong CSDL; riêng ký tự đảo chiều chữ thì bỏ (INFO-89)', async () => {
     const xa = await xaMoi();
     const ten = `<script>alert(1)</script> Mẫu'); DROP TABLE muc_tai_san;-- "x" =1+1`;
     const hienTrang = `<img src=x onerror=alert(1)> ' OR '1'='1' -- \u202E (mẫu)`;
@@ -316,7 +316,10 @@ describe('thêm mục (mục 19.3.1 đến 19.3.4)', () => {
     const res = await taoMuc(xa.k, { ten, hienTrang });
     const { muc } = doi<KetQuaLuuTaiSan>(res, 201);
     expect(muc.ten).toBe(ten);
-    expect(muc.hienTrang).toBe(hienTrang);
+    // U+202E (đảo chiều chữ) không nhìn thấy và làm chữ hiện ra khác nội dung thật: bị bỏ khi lưu. Mọi ký tự khác giữ nguyên, kể cả hai dấu cách quanh nó.
+    const hienTrangLuu = `<img src=x onerror=alert(1)> ' OR '1'='1' --  (mẫu)`;
+    expect(muc.hienTrang).toBe(hienTrangLuu);
+    expect((await dongMuc(bo, muc.id)).hienTrang).toBe(hienTrangLuu);
     expect(res.headers['content-type']).toMatch(/^application\/json/);
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(await soDong('mucTaiSan')).toBe(truoc + 1);

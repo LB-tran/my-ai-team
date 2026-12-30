@@ -444,27 +444,51 @@ describe('câu trên trang đúng từng chữ với ARCHITECTURE.md mục 19.12
   const chiTiet = gonTrang(doc('src/pages/tai-san-chi-tiet.tsx'));
   const donViMuc = gonTrang(doc('src/pages/tai-san-don-vi-muc.tsx'));
 
-  it('trang một mục của Ban: dòng "Chỉ hiện ... mục đầu trong ... mục có thể trùng" chỉ hiện khi tổng lớn hơn số mục đang hiện; dòng "máy mới dò được một phần" chỉ hiện khi cờ bật', () => {
+  it('trang một mục của Ban: dòng "Chỉ hiện ... mục đầu trong ... mục có thể trùng" chỉ hiện khi tổng lớn hơn số mục đang hiện; dòng "máy mới dò được một phần" chỉ hiện khi cờ bật (câu của INFO-77, INFO-78 sau đợt 5)', () => {
     expect(kienTruc).toContain('"Chỉ hiện 20 mục đầu trong {tổng} mục có thể trùng. Xem đủ ở thẻ "Có thể trùng" của trang Dự án, nhà đất toàn tỉnh."');
     expect(chiTiet).toContain(
       '{m.coTheTrungTong > m.coTheTrung.length && ( <ThongBao loai="luu-y"> Chỉ hiện {m.coTheTrung.length} mục đầu trong {soVi(m.coTheTrungTong)} mục có thể trùng. Xem đủ ở thẻ "Có thể trùng" của trang Dự án, nhà đất toàn tỉnh. </ThongBao> )}',
     );
-    const cau = 'Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ.';
-    expect(kienTruc).toContain(cau);
+    // INFO-77 (mục 20.13, chốt ở 20.14 điểm 3): dòng lưu ý nằm DƯỚI danh sách nên câu nói "trên đây".
+    const cau = 'Danh mục rất lớn nên máy mới dò được một phần. Danh sách trên đây có thể chưa đủ.';
+    expect(kienTruc).toContain(`"${cau}"`);
     expect(chiTiet).toContain(`{m.coTheTrungChuaDoHet && ( <ThongBao loai="luu-y"> ${cau} </ThongBao> )}`);
-    // Khối hiện cả khi danh sách rỗng mà máy chưa dò hết, để dòng lưu ý không bị giấu.
-    expect(chiTiet).toContain('{(m.coTheTrung.length > 0 || m.coTheTrungChuaDoHet) && (');
+    // Trong tệp, dòng lưu ý đứng sau danh sách (thẻ <ul> của khối "Có thể trùng với").
+    const dauKhoi = chiTiet.indexOf('<h2 id="co-the-trung">');
+    const khoi = chiTiet.slice(dauKhoi, chiTiet.indexOf('</section>', dauKhoi));
+    expect(khoi.indexOf('</ul>')).toBeGreaterThan(0);
+    expect(khoi.indexOf('</ul>')).toBeLessThan(khoi.indexOf(cau));
+    // Trang chỉ có MỘT chỗ nói "trên đây"; câu cũ "dưới đây" không còn ở trang này (vẫn đúng ở thẻ "Có thể trùng" của trang
+    // toàn tỉnh, nơi dòng lưu ý đứng TRÊN danh sách).
+    expect(chiTiet.split('Danh sách trên đây có thể chưa đủ.').length - 1).toBe(1);
+    expect(chiTiet).not.toContain('Danh sách dưới đây có thể chưa đủ.');
+    expect(gonTrang(doc('src/pages/tai-san-toan-tinh.tsx'))).toContain(
+      '<ThongBao loai="luu-y">Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ.</ThongBao>',
+    );
+    // INFO-78: danh sách rỗng thì không dựng khối danh sách rỗng, chỉ hiện một dòng lưu ý riêng.
+    expect(chiTiet).toContain('{m.coTheTrung.length > 0 && ( <section className="khoi" aria-labelledby="co-the-trung">');
+    const cauRong = 'Danh mục rất lớn nên máy mới dò được một phần và chưa thấy mục nào có thể trùng.';
+    expect(kienTruc).toContain(`"${cauRong}"`);
+    expect(chiTiet).toContain(`{m.coTheTrung.length === 0 && m.coTheTrungChuaDoHet && ( <ThongBao loai="luu-y"> ${cauRong} </ThongBao> )}`);
+    // Hai câu không bao giờ cùng hiện: một câu nằm trong khối chỉ dựng khi có danh sách, câu kia chỉ khi danh sách rỗng.
+    expect(khoi).not.toContain(cauRong);
   });
 
-  it('trang mục của đơn vị: dòng "Còn những mục khác có tên gần giống..." đi cùng các câu nhắc, đặt và xóa một lượt', () => {
+  it('trang mục của đơn vị: dòng "Còn những mục khác có tên gần giống..." đi cùng các câu nhắc, đặt và xóa một lượt; câu "máy chưa so hết" chỉ hiện khi không có câu nhắc nào (INFO-78)', () => {
     const cau = 'Còn những mục khác có tên gần giống. Xem lại danh sách đã khai để không khai hai lần.';
     expect(kienTruc).toContain(`"${cau}"`);
     expect(donViMuc).toContain(`{trung.conNua && ( <ThongBao loai="luu-y"> ${cau} </ThongBao> )}`);
-    // Một trạng thái chung cho câu nhắc và dòng "còn nữa": không có chỗ nào đặt riêng một trong hai.
-    expect(donViMuc).toContain('setTrung({ cau: kq.coTheTrung, conNua: kq.coTheTrungConNua });');
-    expect(donViMuc).toContain('setTrung({ cau: [], conNua: false });');
+    // Một trạng thái chung cho câu nhắc, dòng "còn nữa" và cờ "chưa so hết": không có chỗ nào đặt riêng một trong ba.
+    expect(donViMuc).toContain('setTrung({ cau: kq.coTheTrung, conNua: kq.coTheTrungConNua, chuaDoHet: kq.coTheTrungChuaDoHet });');
+    expect(donViMuc).toContain('setTrung({ cau: [], conNua: false, chuaDoHet: false });');
     expect(donViMuc.match(/setTrung\(/g)!.length).toBe(2);
     expect(donViMuc).toContain('coTheTrungConNua: kq.coTheTrungConNua,');
+    expect(donViMuc).toContain('coTheTrungChuaDoHet: kq.coTheTrungChuaDoHet,');
+    // INFO-78 (mục 20.13): chưa thấy mục nào mà máy chưa so hết thì hiện đúng câu này, đúng một chỗ.
+    const cauChuaHet = 'Danh mục của đơn vị rất lớn nên máy chưa so hết. Xem lại danh sách đã khai để không khai hai lần.';
+    expect(kienTruc).toContain(`"${cauChuaHet}"`);
+    expect(donViMuc).toContain(`{trung.cau.length === 0 && trung.chuaDoHet && ( <ThongBao loai="luu-y"> ${cauChuaHet} </ThongBao> )}`);
+    expect(donViMuc.split(cauChuaHet).length - 1).toBe(1);
   });
 
   it('câu cảnh báo của đặc tả mục 12 (dạng gọn) nằm ngay dưới ô "Lý do bỏ (bắt buộc)" và ô "Lý do hủy gộp (bắt buộc)" (INFO-72)', () => {

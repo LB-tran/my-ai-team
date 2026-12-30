@@ -114,15 +114,22 @@ describe('Ba chỗ mức Thấp của đợt 4, phần 2 đã sửa ở phần 3
     expect(seThay).toContain('**Ẩn danh sách**');
   });
 
-  it('D6-08: đoạn mở đầu của hướng dẫn cập nhật nói đủ ba phần và chỉ Phần 3 là phần dùng cho bản hiện tại', () => {
+  it('D6-08: đoạn mở đầu của hướng dẫn cập nhật nói đủ số phần đang có và chỉ phần mới nhất là phần dùng cho bản hiện tại (đợt 5: bốn phần, Phần 4)', () => {
     const capNhat = doc('docs/HUONG-DAN-CAP-NHAT.md');
-    // Tệp đã có Phần 3 (đợt 3 lên đợt 4).
-    expect(capNhat).toContain('## Phần 3. Cập nhật từ bản đợt 3 lên bản đợt 4');
+    // Tệp có đủ bốn phần, phần mới nhất đứng trên cùng (đợt 5 thêm Phần 4: đợt 4 lên đợt 5).
+    const tieuDe = capNhat.split('\n').filter((d) => /^## Phần \d+\. /.test(d));
+    expect(tieuDe).toEqual([
+      '## Phần 4. Cập nhật từ bản đợt 4 lên bản đợt 5',
+      '## Phần 3. Cập nhật từ bản đợt 3 lên bản đợt 4',
+      '## Phần 2. Cập nhật từ bản đợt 2 lên bản đợt 3',
+      '## Phần 1. Cập nhật từ bản đợt 1 lên bản đợt 2',
+    ]);
     const moDau = capNhat.split('\n').slice(0, 6).join('\n');
-    expect(moDau).toContain('Phần 3');
-    expect(moDau).not.toContain('Phần 2, dùng cho bản hiện tại');
-    expect(moDau).toContain('Có ba phần');
-    expect(moDau).toContain('(Phần 3, dùng cho bản hiện tại)');
+    expect(moDau).toContain('Có bốn phần');
+    expect(moDau).toContain('(Phần 4, dùng cho bản hiện tại)');
+    for (const cu of ['Có ba phần', 'Có hai phần', 'Phần 3, dùng cho bản hiện tại', 'Phần 2, dùng cho bản hiện tại']) expect(moDau, cu).not.toContain(cu);
+    // Đoạn mở đầu nhắc đủ cả bốn phần.
+    for (const n of [1, 2, 3, 4]) expect(moDau, `Phần ${n}`).toContain(`Phần ${n}`);
     // Cả tệp chỉ có một chỗ nói phần nào dùng cho bản hiện tại.
     expect(capNhat.split('dùng cho bản hiện tại').length - 1).toBe(1);
   });
