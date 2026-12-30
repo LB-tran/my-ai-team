@@ -301,7 +301,7 @@ Việc xóa chỉ bỏ dữ liệu mẫu. Dữ liệu thật và nhật ký đư
 
 ---
 
-## Phần 7. Sao lưu và phục hồi (làm thủ công)
+## Phần 7. Sao lưu và phục hồi (tự động và thủ công)
 
 Từ bản đợt 6, máy có sao lưu tự động mỗi ngày và các lệnh `sao-luu.bat` và `phuc-hoi.bat`. Xem `docs/huong-dan/sao-luu-phuc-hoi.md`. Cách chép tay dưới đây vẫn dùng được và vẫn nên làm trước khi cập nhật.
 
@@ -411,11 +411,11 @@ Nếu không còn ai đăng nhập được quản trị:
   - Các địa chỉ cách nhau bằng dấu phẩy, có kèm cổng. Phải có `localhost:3004` để máy chủ tự vào được. Ghi không kèm cổng (ví dụ `192.168.1.10`) thì nhận mọi cổng.
   - Trong tệp `.env` của bản chính **không sửa dòng PORT**: bản chính dùng cổng mặc định 3004.
   - Sau khi sửa `.env`, đóng và mở lại `chay.bat`. Việc này do người hỗ trợ kỹ thuật làm; người dùng thường không cần sửa.
-- **Chưa có sao lưu tự động.** Phải sao lưu thủ công theo Phần 7.
+- **Có sao lưu tự động** mỗi ngày lúc 1 giờ sáng, từ bản đợt 6. Tự sao lưu chạy khi cửa sổ `chay.bat` đang mở. Vẫn nên sao lưu thủ công trước mỗi lần cập nhật, theo Phần 7. Cách đổi giờ, nơi cất bản sao lưu và cách phục hồi xem [Hướng dẫn sao lưu và phục hồi](huong-dan/sao-luu-phuc-hoi.md).
 - **Tệp PDF minh chứng** nằm trong thư mục `du-lieu\tep`, cùng với cơ sở dữ liệu. Vì vậy sao lưu và phục hồi phải làm với cả thư mục `du-lieu`.
 - **Danh mục 79 nhiệm vụ** được nạp tự động khi cài đặt, nếu danh mục còn trống. Không cần làm gì thêm.
 - **Các tài liệu khác trong thư mục `docs`:** [Hướng dẫn cập nhật](HUONG-DAN-CAP-NHAT.md), [Hướng dẫn tự thử đợt 2](HUONG-DAN-DUNG-THU-DOT-2.md) và [Hướng dẫn tự thử đợt 3: báo cáo quý](HUONG-DAN-DUNG-THU-DOT-3.md) và [Hướng dẫn tự thử đợt 4: dự án, nhà đất](HUONG-DAN-DUNG-THU-DOT-4.md).
-- **Các phần việc còn lại** (kết quả từng quý, báo cáo quý, dự án và nhà đất, tổng hợp, biểu đồ, xuất Word và Excel, quản trị danh mục) sẽ có ở các đợt sau.
+- **Các phần việc của hệ thống** (báo cáo quý, dự án và nhà đất, tổng hợp, biểu đồ, xuất Word và Excel, quản trị danh mục, sao lưu và phục hồi) đã có trong các bản từ đợt 3 đến đợt 6. Xem [README](../README.md).
 
 ---
 

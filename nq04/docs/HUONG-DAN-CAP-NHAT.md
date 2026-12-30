@@ -572,5 +572,5 @@ Sau khi quay về bản cũ, **không** chạy `cai-dat.bat` của bản mới t
 - Đã thử quay về bản đợt 1 trên Linux bằng một bản sao cơ sở dữ liệu đợt 2: bản đợt 1 vẫn chạy và không báo gì, đúng như mục "Quay về bản cũ" mô tả. Vì vậy bước chép lại `du-lieu` từ bản sao lưu là bắt buộc.
 - Bản cập nhật này **chưa được thử trên máy Windows thật**. Các bước ở trên dựa trên thiết kế của phần mềm.
 - Nên cập nhật ở bản thử trước. Khi bản thử chạy ổn, mới cập nhật bản chính.
-- Sao lưu thủ công là cách duy nhất ở đợt 2. Lệnh sao lưu tự động sẽ có ở đợt sau.
+- Ở bản đợt 2, sao lưu chỉ làm thủ công. Từ bản đợt 6 có sao lưu tự động mỗi ngày và trang Sao lưu trong mục Quản trị (xem Phần 7 của [Hướng dẫn cài đặt](HUONG-DAN-CAI-DAT.md) và [Hướng dẫn sao lưu và phục hồi](huong-dan/sao-luu-phuc-hoi.md)).
 - Đường cập nhật từ đợt 2 lên đợt 3 đã thử một phần trên Linux: xóa dữ liệu mẫu bằng giao diện quản trị, nạp lại bằng lệnh tương đương với `nap-du-lieu-mau.bat`, và chạy lại cài đặt (báo "Tài khoản quantri đã có. Không thay đổi gì."). Chưa thử được bản đợt 2 thật có dữ liệu đơn vị thật, chưa thử tệp `.bat` trên Windows.

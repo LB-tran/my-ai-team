@@ -107,6 +107,7 @@ Ghi chú:
 
 - Giá trị `0` của giới hạn nghĩa là tắt giới hạn đó. **Không nên tắt ở bản chạy thật.**
 - **Mức giới hạn có cần đổi không.** Một người làm việc bình thường không chạm 600 lượt mỗi 5 phút (`API_GIOI_HAN_TAI_KHOAN`, mặc định 600). Giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút) cần để ý nếu nhiều đơn vị ra Internet chung một địa chỉ, nhất là những ngày gần hạn nộp. Khi đó người quản máy nâng mức này trong `.env`. Trang Sao lưu đang chờ gọi khoảng 20 lượt mỗi phút, nằm trong giới hạn theo tài khoản. Số đo này do nhóm giao diện làm, chưa đo trên máy chủ thật.
+- **Tệp `.env` trên máy chủ thuộc `root`, nhóm `nq04`, quyền `640`.** Lý do: phần mềm chỉ đọc được, không sửa được tệp cấu hình. Mọi lần sửa phải dùng `sudo` (ví dụ `sudo nano /opt/nq04/.env`), rồi `sudo systemctl restart nq04`. (Chưa thử trên máy Ubuntu thật.)
 - `NGAY_GIA_LAP` **không đặt** ở bản chính. Biến này chỉ dùng cho bản thử có dữ liệu mẫu.
 - Phần mềm tính ngày theo UTC+7 cố định, không phụ thuộc giờ của máy. Máy chủ có đặt múi giờ UTC vẫn cho kết quả đúng (chưa kiểm hết, xem 2.10).
 
@@ -174,6 +175,17 @@ Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
 - **Bản chính không chạy lệnh nạp dữ liệu mẫu** (`du-lieu-mau`) và **không đặt `NGAY_GIA_LAP`**. Nếu trang nào còn hiện dòng "Số liệu minh họa.", đó chưa phải bản chính.
 - Lệnh `du-lieu-mau` chỉ được chạy ở bản thử. Mã có một câu từ chối khi máy đã có đơn vị thật: `Hệ thống đã có đơn vị thật. Không nạp dữ liệu mẫu vào bản chính. Chỉ nạp ở bản thử.` Câu này không cứu được máy mới cài còn trống: vì vậy chỉ chạy lệnh đó ở bản thử, không chạy trên máy chính.
 - **Kiểm xuất tệp:** đăng nhập bằng tài khoản Thẩm định (Phòng 2) hoặc Lãnh đạo, xuất một tệp Excel và một tệp Word. Mở được là đạt. Chưa thử trên máy thật.
+
+### 2.13. Nếu gặp lỗi khi cài
+
+- Lệnh cài đã chạy một phần, và đã có bản phần mềm ở `/opt/nq04`: máy in `Đã có bản phần mềm ở /opt/nq04: giữ nguyên mã, chỉ làm lại phần cấu hình.` Đó không phải lỗi. Muốn đổi bản thì chạy `cap-nhat-may-chu.sh` trong thư mục bản mới, không chạy lại lệnh cài.
+- Lỗi về tệp cấu hình, máy chỉ đúng dòng:
+  - `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi tên miền, nhiều tên thì cách nhau dấu phẩy, không ghi gì thêm trên dòng đó. Sửa tệp rồi chạy lại.`
+  - `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi số cổng từ 1 đến 65535. Sửa tệp rồi chạy lại.`
+  - Sửa bằng `sudo nano /opt/nq04/.env` (tệp thuộc `root`), rồi chạy lại lệnh cài.
+- Lỗi khác: máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` Chụp màn hình, gửi người hỗ trợ.
+
+(Các câu trên lấy từ tệp cài trong kho; chưa thử trên máy Ubuntu thật.)
 
 ---
 

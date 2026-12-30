@@ -195,6 +195,16 @@ Trang nào có ô nhập hoặc nút tải tệp đều có câu nhắc: "Không
 | `Đường truyền ngừng quá 30 giây nên đã hủy lượt tải. Kiểm tra mạng rồi tải lại.` | Mạng chậm hoặc bị ngắt giữa chừng. | Kiểm tra mạng, rồi tải lại tệp đó. |
 | `Tải tệp quá 15 phút chưa xong nên đã hủy. Kiểm tra mạng rồi tải lại.` | Tệp lớn so với tốc độ mạng hiện tại. | Thử lại lúc mạng tốt hơn. Tệp PDF không quá 20 MB. |
 
+Câu chờ hiện trong **khung vàng có nhãn "Chờ một lát"**. Đây **không phải lỗi của anh** và **không mất dữ liệu**. Chờ hết khoảng thời gian ghi trong câu, rồi bấm **Thử lại** hoặc làm lại thao tác. Khung màu đỏ là chuyện khác, ví dụ câu về tạm khóa khi nhập sai mật khẩu nhiều lần.
+
+### Khi biểu báo "Chưa đọc được bản nháp"
+
+Khi mở một biểu (báo cáo quý, việc, số liệu nền, dự án và nhà đất), hệ thống đọc bản nháp đã lưu trước đó. Lúc đọc, màn hình hiện "Đang đọc bản nháp đã lưu...". Nếu chưa đọc được, vì mạng chập chờn hoặc máy chủ đang bận, biểu tạm khóa và hiện câu:
+
+> Chưa đọc được bản nháp đã lưu. Bấm Thử lại trước khi nhập tiếp, để không mất phần đã lưu.
+
+Làm như sau: bấm **Thử lại**. Đừng tải lại trang nhiều lần liên tiếp. Phần đã lưu trước đó vẫn còn nguyên trên máy chủ.
+
 ## Cần giúp thì báo ai
 
 Nếu gặp lỗi, không tìm cách vượt qua. Ghi lại điều đang làm và câu máy báo, rồi báo cho:

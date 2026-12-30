@@ -654,7 +654,8 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     const bien = dong.map((d) => /^#\s*([A-Z][A-Z0-9_]*)=/.exec(d)?.[1]).filter(Boolean);
     // Đợt 3 (mục 18.9) thêm đúng một biến: NGAY_GIA_LAP. Không phải bí mật; chỉ có hiệu lực ở bản thử có dữ liệu mẫu.
     // Đợt 6 (mục 21.7, 21.13) thêm đúng ba biến của sao lưu; không biến nào là bí mật.
-    expect(bien.sort()).toEqual(['ALLOWED_HOSTS', 'COOKIE_SECURE', 'DATABASE_URL', 'HOST', 'LOGIN_LOCK_MINUTES', 'LOGIN_MAX_FAILURES', 'LOGIN_RATE_LIMIT', 'LOG_LEVEL', 'NGAY_GIA_LAP', 'NODE_ENV', 'PORT', 'SAO_LUU_GIU_SO_BAN', 'SAO_LUU_TU_DONG_GIO', 'SESSION_ABSOLUTE_HOURS', 'SESSION_IDLE_MINUTES', 'TEP_MOI_DON_VI_MB', 'TEP_TONG_GB', 'THU_MUC_SAO_LUU', 'THU_MUC_TEP', 'TRUST_PROXY']);
+    // Đợt 7 (mục 22.2, 22.3) thêm đúng năm biến: bật chế độ Internet, ba giới hạn số lần gọi, trần tải tệp cùng lúc; không biến nào là bí mật.
+    expect(bien.sort()).toEqual(['ALLOWED_HOSTS', 'API_GIOI_HAN_IP', 'API_GIOI_HAN_TAI_KHOAN', 'CHAY_TREN_INTERNET', 'COOKIE_SECURE', 'DATABASE_URL', 'HOST', 'LOGIN_LOCK_MINUTES', 'LOGIN_MAX_FAILURES', 'LOGIN_RATE_LIMIT', 'LOGIN_SAI_GIOI_HAN_IP', 'LOG_LEVEL', 'NGAY_GIA_LAP', 'NODE_ENV', 'PORT', 'SAO_LUU_GIU_SO_BAN', 'SAO_LUU_TU_DONG_GIO', 'SESSION_ABSOLUTE_HOURS', 'SESSION_IDLE_MINUTES', 'TEP_MOI_DON_VI_MB', 'TEP_TAI_CUNG_LUC', 'TEP_TONG_GB', 'THU_MUC_SAO_LUU', 'THU_MUC_TEP', 'TRUST_PROXY']);
     // Ba biến của kho tệp (mục 17.8): giá trị mẫu là đúng mặc định của kiến trúc, kho tệp nằm trong du-lieu/ (đã có trong .gitignore).
     const giaTri = new Map(dong.map((d) => /^#\s*([A-Z][A-Z0-9_]*)=(.*)$/.exec(d)).filter((m) => m !== null).map((m) => [m[1]!, m[2]!.trim()]));
     expect(giaTri.get('THU_MUC_TEP')).toBe('./du-lieu/tep');
@@ -664,6 +665,17 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     expect(giaTri.get('THU_MUC_SAO_LUU')).toBe('./sao-luu');
     expect(giaTri.get('SAO_LUU_TU_DONG_GIO')).toBe('1');
     expect(giaTri.get('SAO_LUU_GIU_SO_BAN')).toBe('30');
+    // Năm biến của đợt 7: giá trị mẫu của bốn biến số là đúng mặc định của mã (src/models/env.ts); dòng mẫu của chế độ
+    // Internet ghi 1 (cách bật), còn mặc định là 0 và phần chú giải phải nói rõ điều đó cùng bốn điều kiện từ chối chạy.
+    expect(giaTri.get('API_GIOI_HAN_IP')).toBe('3000');
+    expect(giaTri.get('API_GIOI_HAN_TAI_KHOAN')).toBe('600');
+    expect(giaTri.get('LOGIN_SAI_GIOI_HAN_IP')).toBe('100');
+    expect(giaTri.get('TEP_TAI_CUNG_LUC')).toBe('20');
+    expect(giaTri.get('CHAY_TREN_INTERNET')).toBe('1');
+    const viTriInternet = dong.findIndex((d) => /^#\s*CHAY_TREN_INTERNET=/.test(d));
+    const chuGiaiInternet = dong.slice(viTriInternet - 5, viTriInternet).join(' ');
+    expect(chuGiaiInternet).toMatch(/Mặc định: 0/);
+    for (const can of ['ALLOWED_HOSTS', 'TRUST_PROXY=0', 'COOKIE_SECURE=false', 'HOST', '127.0.0.1']) expect(chuGiaiInternet, can).toContain(can);
     // Ngày giả lập mẫu là đúng ngày của dữ liệu mẫu (mục 18.3.7, 18.10); dòng này đang là chú thích (đã kiểm ở trên), và
     // phần chú giải phải nói rõ bản chính để trống và chỉ có hiệu lực khi có dữ liệu mẫu.
     expect(giaTri.get('NGAY_GIA_LAP')).toBe('2027-07-15');

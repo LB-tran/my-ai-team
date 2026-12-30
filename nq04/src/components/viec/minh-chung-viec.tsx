@@ -153,7 +153,7 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
         }}
         onXoa={(id) => setXoaId(Number(id))}
       />
-      {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
+      {loiTai?.cho && loiTai.dongId !== null && <ThongBaoGioiHan cau={loiTai.cau} />}
       {loiTai && !loiTai.cho && loiTai.dongId !== null && <ThongBao loai="loi">{loiTai.cau}</ThongBao>}
       {loiTai?.xungDot && <Nut onClick={onTaiLai}>Tải lại dữ liệu</Nut>}
       <BaoLoi loi={loiTaiVe} />
@@ -203,17 +203,20 @@ export function MinhChungViec({ viec, chiXem, homNay, vanBan = VAN_BAN_TRONG, on
             </Nut>
           )}
           {!nv.chiDanhDauMat && !duMuoi && (dangTai === null || dangTai.dongId === null) && (
-            <KhoiTepPdf
-              idTep={`tep-pdf-${nv.id}`}
-              batBuoc={nv.batBuocBanPdf}
-              dangTaiLen={dangTai !== null}
-              tenTep={dangTai?.ten}
-              dungLuong={dangTai?.dungLuong}
-              tienTrinh={dangTai?.phanTram}
-              loi={loiTai?.dongId === null && !loiTai.cho ? loiTai.cau : undefined}
-              onChon={(tep) => chonTep(tep, null)}
-              onHuy={() => huyTai.current?.abort()}
-            />
+            <>
+              <KhoiTepPdf
+                idTep={`tep-pdf-${nv.id}`}
+                batBuoc={nv.batBuocBanPdf}
+                dangTaiLen={dangTai !== null}
+                tenTep={dangTai?.ten}
+                dungLuong={dangTai?.dungLuong}
+                tienTrinh={dangTai?.phanTram}
+                loi={loiTai?.dongId === null && !loiTai.cho ? loiTai.cau : undefined}
+                onChon={(tep) => chonTep(tep, null)}
+                onHuy={() => huyTai.current?.abort()}
+              />
+              {loiTai?.cho && loiTai.dongId === null && <ThongBaoGioiHan cau={loiTai.cau} />}
+            </>
           )}
         </>
       )}

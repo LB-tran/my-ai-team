@@ -83,8 +83,7 @@ export function TepBaoCao({ d, ban, onCapNhat, onDangTai, onTaiLai, onKyKhoa }: 
   }
 
   return (
-    <div ref={vung} tabIndex={-1}>
-      {loi?.cho && <ThongBaoGioiHan cau={loi.cau} />}
+    <div ref={vung} tabIndex={-1} className="chong-khoi">
       <KhoiTepBaoCao
         idTep="tep-bao-cao"
         tenTep={dangTai ? dangTai.ten : d.tep?.tenGoc}
@@ -97,6 +96,7 @@ export function TepBaoCao({ d, ban, onCapNhat, onDangTai, onTaiLai, onKyKhoa }: 
         onTaiVe={taiVe}
         onXoa={() => setHoiXoa(true)}
       />
+      {loi?.cho && <ThongBaoGioiHan cau={loi.cau} />}
       {loi?.xungDot && (
         <Nut
           onClick={() => {

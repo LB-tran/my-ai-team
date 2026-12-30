@@ -12,11 +12,14 @@ import {
   ThongBaoCoNguoiSua,
   ThongBaoTuChoiDonVi,
   ThongBaoGioiHan,
+  HopChon,
   TrangLoiTai,
   BieuViecQuanTri,
   BieuOSoLieuQuanTri,
   BieuNguongCanhBao,
   BieuDonViQuanTri,
+  OChu,
+  OChon,
   TinhTrangSaoLuu,
   DaiCanhBaoSaoLuu,
   HuongDanTrang,
@@ -256,6 +259,18 @@ export function Dot6Mau() {
           </section>
         );
       })}
+
+      <section className="khoi" aria-labelledby="dot6-tam-khoa">
+        <h2 id="dot6-tam-khoa">Biểu tạm khóa (chưa đọc được bản nháp)</h2>
+        <div inert>
+          <ThongBaoGioiHan cau="Chưa đọc được bản nháp. Biểu tạm khóa; thử lại sau ít phút." onThuLai={() => undefined} />
+          <OChu nhan="Tên người nhập" value="Nguyễn Mẫu" onChange={() => undefined} />
+          <OChon nhan="Kỳ" value="2027-Q2" onChange={() => undefined}>
+            <option value="2027-Q2">Quý II/2027</option>
+          </OChon>
+          <HopChon nhan="Đồng ý gửi" checked onChange={() => undefined} />
+        </div>
+      </section>
 
       <section className="khoi" aria-labelledby="dot6-sao-luu">
         <DaiCanhBaoSaoLuu soNgay={2} />

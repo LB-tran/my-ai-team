@@ -180,7 +180,6 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
                   Đánh dấu "Gửi theo đường văn bản mật"
                 </Nut>
               )}
-              {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
               <KhoiTepPdf
                 idTep="ts-tep-pdf"
                 dangTaiLen={dangTai !== null}
@@ -191,6 +190,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
                 onChon={chonTep}
                 onHuy={() => huyTai.current?.abort()}
               />
+              {loiTai?.cho && <ThongBaoGioiHan cau={loiTai.cau} />}
             </>
           )}
           <HopXacNhan

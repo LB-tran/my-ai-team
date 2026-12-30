@@ -736,7 +736,7 @@ export function ThongBaoGioiHan({
       {cau}
       {onThuLai && (
         <span className="thong-bao__hanh">
-          <Nut onClick={onThuLai} khoa={khoaThuLai} lyDoKhoa="Chờ hết thời gian máy chủ yêu cầu rồi thử lại." dangXuLy={dangThuLai}>
+          <Nut onClick={onThuLai} khoa={khoaThuLai} lyDoKhoa={khoaThuLai ? "Chờ hết thời gian máy chủ yêu cầu rồi thử lại." : undefined} dangXuLy={dangThuLai}>
             Thử lại
           </Nut>
         </span>

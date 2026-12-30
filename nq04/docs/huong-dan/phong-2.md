@@ -100,7 +100,7 @@ Khối "Số hệ thống tự tính" cho các số tổng như còn phải thu 
 
 Trang này mở từ mục "Bảng từng đơn vị" của trang Số liệu. Mỗi đơn vị một dòng, sắp theo loại đơn vị rồi theo tên. Trang không có nút sắp theo số.
 
-Các bộ lọc gồm: "Loại đơn vị", "Có số cao bất thường", "Còn ô chưa có số liệu", "Chưa nộp báo cáo" và ô tìm theo tên. Tìm được cả khi gõ không dấu.
+Các bộ lọc gồm: "Loại đơn vị", "Có số cao bất thường", "Còn ô chưa có số liệu", "Chưa nộp báo cáo" và ô tìm theo tên. Tìm được cả khi gõ không dấu. Ngừng gõ một chút thì bảng mới lọc theo chữ đã gõ.
 
 Dòng "Cộng" ở dưới cùng luôn tính trên toàn bộ loại đang chọn, không đổi theo ô tìm hay bộ lọc.
 
@@ -175,6 +175,8 @@ Các nhãn sau hiện trên trang. Đọc theo nghĩa dưới đây.
 | Câu máy báo | Nghĩa là | Làm gì |
 |---|---|---|
 | `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Trong một lúc, hệ thống nhận quá nhiều thao tác từ máy này. | Chờ đúng số phút máy báo (N), rồi thử lại. Không cần làm gì khác. |
+
+Câu chờ hiện trong **khung vàng có nhãn "Chờ một lát"**. Đây **không phải lỗi của anh** và **không mất dữ liệu**. Chờ hết khoảng thời gian ghi trong câu, rồi bấm **Thử lại** hoặc làm lại thao tác. Khung màu đỏ là chuyện khác, ví dụ câu về tạm khóa khi nhập sai mật khẩu nhiều lần.
 
 ## Điều cần nhớ
 

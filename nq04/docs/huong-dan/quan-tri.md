@@ -242,6 +242,8 @@ Khi cần một thao tác trên báo cáo của đơn vị, báo Phòng 2.
 | `Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp.` | Khi nhập danh sách đơn vị từ Excel, tệp trước của tài khoản này vẫn đang được tải. | Chờ tệp đó xong, rồi tải tiếp. |
 | `Đường truyền ngừng quá 30 giây nên đã hủy lượt tải. Kiểm tra mạng rồi tải lại.` | Khi tải tệp Excel, mạng chậm hoặc bị ngắt. | Kiểm tra mạng, rồi tải lại tệp Excel đó. |
 
+Câu chờ hiện trong **khung vàng có nhãn "Chờ một lát"**. Đây **không phải lỗi của anh** và **không mất dữ liệu**. Chờ hết khoảng thời gian ghi trong câu, rồi bấm **Thử lại** hoặc làm lại thao tác. Khung màu đỏ là chuyện khác, ví dụ câu về tạm khóa khi nhập sai mật khẩu nhiều lần.
+
 ## Mở lại kỳ đã khóa
 
 Đơn vị cần sửa báo cáo của kỳ đã khóa thì báo Phòng 2. Phòng 2 báo Quản trị. Chỉ Quản trị mở lại được kỳ. Trình tự:

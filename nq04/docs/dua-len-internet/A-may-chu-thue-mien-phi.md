@@ -185,7 +185,7 @@ Cài đặt chạy bằng một tệp duy nhất. Tệp này tự làm hết: c�
 3. Nếu máy hỏi mật khẩu của tài khoản `ubuntu` (do lệnh `sudo`), gõ mật khẩu rồi bấm Enter. Khi gõ không hiện chữ. Nếu máy không hỏi thì bỏ qua. Trên ảnh Oracle, việc có hỏi hay không chưa xác minh.
 4. Nếu máy báo `Cần chạy bằng sudo: sudo bash ...`, chạy lại đúng lệnh có `sudo` ở bước 2.
 
-Các dòng màn hình sẽ lần lượt hiện theo từng mục, có dạng `== Tên bước ==`, theo thứ tự: `Chuẩn bị máy`, `Cài Node.js 22`, `Tạo người dùng chạy phần mềm`, `Chép mã phần mềm vào /opt/nq04`, `Cài thư viện và dựng phần mềm`, `Thư mục dữ liệu và cấu hình`, `Cơ sở dữ liệu và tài khoản quản trị`, `Cài dịch vụ tự chạy`, `Cài Caddy (lớp HTTPS)`, `Tường lửa`.
+Các dòng màn hình sẽ lần lượt hiện theo từng mục, có dạng `== Tên bước ==`, theo thứ tự: `Chuẩn bị máy`, `Cài Node.js 22`, `Tạo người dùng chạy phần mềm`, `Dựng phần mềm vào /opt/nq04`, `Thư mục dữ liệu và cấu hình`, `Cơ sở dữ liệu và tài khoản quản trị`, `Cài dịch vụ tự chạy`, `Cài Caddy (lớp HTTPS)`, `Tường lửa`.
 
 Các dòng đáng chú ý:
 
@@ -207,7 +207,9 @@ Máy hỏi lại cho đến khi đúng.
 
 Nếu đã có tệp cấu hình từ lần chạy trước, máy không hỏi nữa mà báo `Đã có tệp cấu hình, giữ nguyên (tên miền: ...)`. Tệp cấu hình được giữ nguyên.
 
-Với máy mới, máy ghi tệp `/opt/nq04/.env` có các dòng chính: bật chế độ Internet (`CHAY_TREN_INTERNET=1`), tên miền vừa gõ (`ALLOWED_HOSTS`), `TRUST_PROXY=1`, `HOST=127.0.0.1` và `PORT=3004`. Màn hình báo `Đã ghi tệp cấu hình /opt/nq04/.env`. Tệp này chỉ người quản trị máy đọc được.
+Với máy mới, máy ghi tệp `/opt/nq04/.env` có các dòng chính: bật chế độ Internet (`CHAY_TREN_INTERNET=1`), tên miền vừa gõ (`ALLOWED_HOSTS`), `TRUST_PROXY=1`, `HOST=127.0.0.1` và `PORT=3004`. Màn hình báo `Đã ghi tệp cấu hình /opt/nq04/.env`.
+
+Tệp `/opt/nq04/.env` thuộc `root`, nhóm `nq04`, quyền `640`. Phần mềm (người dùng `nq04`) chỉ đọc được, không sửa được tệp cấu hình. Vì vậy **mọi lần sửa `.env` trên máy chủ đều phải dùng `sudo`**, ví dụ `sudo nano /opt/nq04/.env`, rồi chạy `sudo systemctl restart nq04`. (Chưa thử trên máy Ubuntu thật.)
 
 ### 2.3. Đặt mật khẩu quản trị
 
@@ -239,6 +241,21 @@ Lần đầu có thể phải chờ vài phút để máy chủ lấy chứng ch
 ```
 
 Nếu có lỗi, máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` và dòng `Chụp lại màn hình này và gửi người hỗ trợ. Xử lý xong thì chạy lại đúng lệnh cũ.` Xử lý lỗi theo bảng "Khi gặp trục trặc" cuối trang.
+
+**Chạy lại lệnh cài khi đã có bản cài.** Nếu lệnh cài đã chạy một phần và đã có bản phần mềm ở `/opt/nq04`, máy in:
+
+`Đã có bản phần mềm ở /opt/nq04: giữ nguyên mã, chỉ làm lại phần cấu hình.`
+
+`Muốn đổi sang bản mới thì chạy cap-nhat-may-chu.sh trong thư mục bản mới.`
+
+Lúc này chỉ làm lại phần cấu hình. **Không** dùng lệnh cài để đổi sang bản mới; muốn đổi bản, làm theo Phần 4.
+
+Nếu máy báo lỗi về tệp cấu hình, đọc đúng dòng máy chỉ ra và sửa bằng `sudo nano /opt/nq04/.env`, rồi chạy lại lệnh cài:
+
+- `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi tên miền, nhiều tên thì cách nhau dấu phẩy, không ghi gì thêm trên dòng đó. Sửa tệp rồi chạy lại.`
+- `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi số cổng từ 1 đến 65535. Sửa tệp rồi chạy lại.`
+
+(Các câu này lấy từ tệp cài trong kho, chưa thử trên máy Ubuntu thật.)
 
 Nếu bước "Cài dịch vụ tự chạy" không chạy được phần mềm, máy in: `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`. Gõ đúng lệnh đó để xem lý do.
 
@@ -279,7 +296,7 @@ Máy in:
 
 **Ghi lại mật khẩu tạm ngay** vào sổ riêng. Không chụp ảnh lưu. Vì máy này nằm trên Internet, **đổi mật khẩu các tài khoản mẫu ngay**, hoặc chỉ phát cho người thử đã được hướng dẫn.
 
-Sau khi lệnh chạy xong, máy có thể in thêm dòng `Trên máy chủ: nếu phía trên bảo thêm dòng NGAY_GIA_LAP ...`. Đó là phần dành cho thử báo cáo quý bằng ngày giả. Chỉ làm theo dòng đó khi anh cần thử báo cáo quý. Làm theo thì sửa tệp `/opt/nq04/.env` rồi chạy `sudo systemctl restart nq04`. Chưa thử.
+Sau khi lệnh chạy xong, máy có thể in thêm dòng `Trên máy chủ: nếu phía trên bảo thêm dòng NGAY_GIA_LAP thì sửa tệp bằng lệnh: sudo nano /opt/nq04/.env , rồi chạy: sudo systemctl restart nq04`. Đó là phần dành cho thử báo cáo quý bằng ngày giả. Chỉ làm theo dòng đó khi anh cần thử báo cáo quý: dùng `sudo nano /opt/nq04/.env`, thêm dòng `NGAY_GIA_LAP=` do màn hình chỉ, rồi chạy `sudo systemctl restart nq04`. Chưa thử.
 
 ### 3.2. Mở thử bằng điện thoại
 
@@ -342,12 +359,12 @@ CÁCH LÙI VỀ BẢN CŨ (chạy lần lượt từng dòng):
   sudo mv /opt/nq04 /opt/nq04.hong
   sudo mv /opt/nq04.truoc-<ngày-giờ> /opt/nq04
   sudo mv /opt/nq04.hong/du-lieu /opt/nq04.hong/sao-luu /opt/nq04.hong/.env /opt/nq04/
-Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc <giờ trên màn hình>):
-  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi <tên bản trên màn hình>
+Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc 30/12/2026 22:56):
+  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi nq04-20261230-225600.db
   sudo systemctl start nq04
 ```
 
-Cách phục hồi bản sao lưu chi tiết ở Phần 5.3.
+Giờ và tên bản trong khối trên là ví dụ; dòng thật do máy in ra. Nếu máy ghi `lúc không rõ` hoặc không có tên bản, **dừng và báo người hỗ trợ**, không tự chọn bản. Cách phục hồi bản sao lưu chi tiết ở Phần 5.3.
 
 ---
 
@@ -451,6 +468,9 @@ Lệnh này tự tắt phần mềm trước và tự bật lại sau. Máy in v
 | Không thấy máy hỏi mật khẩu quantri | Chạy `sudo bash /opt/nq04/scripts/may-chu/lenh.sh dat-lai-quan-tri` (Phần 2.3) |
 | `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50` | Chạy lệnh đó, chụp màn hình gửi người hỗ trợ |
 | `LỖI ở bước: ...` | Chụp màn hình, gửi người hỗ trợ; xử lý xong thì chạy lại đúng lệnh cũ |
+| `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: ...` | Mở tệp bằng `sudo nano /opt/nq04/.env`, sửa đúng dòng đó, rồi chạy lại lệnh cài |
+| `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: ...` | Mở tệp bằng `sudo nano /opt/nq04/.env`, sửa dòng `PORT` thành số cổng từ 1 đến 65535, rồi chạy lại lệnh cài |
+| `Đã có bản phần mềm ở /opt/nq04: giữ nguyên mã, chỉ làm lại phần cấu hình.` | Không phải lỗi. Máy chỉ làm lại phần cấu hình. Muốn đổi bản thì làm theo Phần 4 |
 | `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Chờ đúng số phút màn hình báo, rồi thử lại |
 | Trình duyệt không mở được tên miền | Kiểm `nslookup`, kiểm cổng 80 và 443 ở cả hai nơi (Bước 3) |
 | Trình duyệt báo không an toàn hoặc không có ổ khóa | Chờ vài phút rồi thử lại; nếu vẫn lỗi, báo đội kỹ thuật |

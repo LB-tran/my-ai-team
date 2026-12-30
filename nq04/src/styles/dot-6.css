@@ -156,17 +156,36 @@
 /* INFO-114: khung bảng trong khối nhóm thu gọn là chiều rộng tự tính (lề 12px), không thò ra khỏi viền khối. */
 .bang-nhiem-vu__nhom--thu-gon > .bang-wrap { width: auto; }
 /* INFO-116: dưới 720px khung bảng bị ẩn (danh sách thẻ nằm ngoài khung), nên không là điểm dừng Tab. */
-@media (max-width: 719px) { .bang-tong-khung { display: none; } }
+@media (max-width: 719px) { .bang-tong-hop-wrap:has(> .bang-tong-ban) { display: none; } }
 /* INFO-115: in: chuỗi liền trong tên và chữ ngắt được trong ô, bảng vẫn trong trang; ô số không ngắt. */
 @media print {
   .bang-du-lieu th, .bang-du-lieu td, .bang-tong-ban th, .bang-tong-ban td { overflow-wrap: anywhere; }
   .bang-du-lieu .o-so, .bang-tong-ban .o-tong, .bang-tong-ban td { overflow-wrap: normal; }
   .bang-tong-ban th[scope="row"], .bang-du-lieu th[scope="row"] { overflow-wrap: anywhere; }
 }
-/* Khung bảng là phần tử nhận tiêu điểm nên chính nó là khung cuộn (INFO-116). */
-.bang-tong-khung { overflow-x: auto; scroll-padding-inline: 12px; }
+/* Khung bảng từng đơn vị (.bang-tong-hop-wrap chứa bảng) là khung cuộn và điểm dừng Tab (INFO-116). */
 /* Đợt 7: câu chờ của máy chủ (ThongBaoGioiHan): nút Thử lại xuống hàng riêng, cao 44 px. */
 .thong-bao__hanh { display: block; margin-top: 8px; }
 /* Đợt 7: trang chờ vì giới hạn (429): khung cảnh báo vàng, không đỏ. */
 .trang-trang-thai--cho { border-color: var(--canh); }
 .trang-trang-thai--cho .trang-trang-thai__tieu { color: var(--canh); }
+
+/* Đợt 7 lượt 2: biểu tạm khóa (vùng [inert], khi chưa đọc được bản nháp). Ô nhập nền chim, viền nét đứt, không con trỏ nhập;
+   nhãn và chữ vẫn đọc được (chữ phụ trên chim 6,4:1). Câu báo và nút trong vùng không bị làm mờ (tương phản giữ nguyên).
+   Dấu hiệu không dựa vào màu: viền nét đứt và câu báo "tạm khóa" ở đầu biểu. Bản in không mờ. */
+[inert] input:not([type="checkbox"]):not([type="radio"]),
+[inert] select,
+[inert] textarea {
+  background: var(--chim);
+  border-style: dashed;
+  color: var(--chu-phu);
+  cursor: default;
+}
+[inert] .hop-chon,
+[inert] .truong__nhan { cursor: default; color: var(--chu-phu); }
+[inert] .truong__goi-y { color: var(--chu-phu); }
+[inert] input[type="checkbox"], [inert] input[type="radio"] { cursor: default; }
+@media print {
+  [inert] input, [inert] select, [inert] textarea { background: transparent !important; color: inherit !important; border-style: solid !important; }
+  [inert] .truong__nhan, [inert] .hop-chon, [inert] .truong__goi-y { color: inherit !important; }
+}

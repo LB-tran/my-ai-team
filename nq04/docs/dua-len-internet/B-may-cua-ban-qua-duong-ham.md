@@ -69,7 +69,7 @@ Sửa tệp .env rồi khởi động lại.
 
 Sau đó cửa sổ dừng lại. Bấm phím bất kỳ để đóng. Các câu có thể gặp, và cách sửa:
 
-| Câu máy báo (nguyên văn) | Làm gì |
+| Câu máy báo (phần đầu là nguyên văn; phần ví dụ hoặc chỉ dẫn dài ở cuối được bỏ bớt) | Làm gì |
 |---|---|
 | `ALLOWED_HOSTS đang để trống. Ghi tên miền mà người dùng gõ.` | Ghi tên địa chỉ HTTPS vào dòng `ALLOWED_HOSTS=`, theo Phần 4 |
 | `TRUST_PROXY đang là 0. Ở chế độ Internet luôn có một lớp chuyển tiếp đứng trước: đặt TRUST_PROXY bằng số lớp đó (thường là 1).` | Sửa dòng thành `TRUST_PROXY=1` |
