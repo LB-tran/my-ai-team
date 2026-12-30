@@ -3,11 +3,13 @@
 // Con số nào bấm được cũng sinh từ `khoa` của nó: tính ra danh sách đơn vị trước, con số là số dòng hoặc tổng của danh sách
 // đó. Vì vậy số trên trang và danh sách mở ra từ số đó không thể lệch nhau.
 import { oCuaDonVi, soDauQuySau, tinhSoTuTinh, viecThuongXuyen } from './bao-cao';
-import type { ChiTieuCoKy, SoDauQuy } from './bao-cao';
+import type { SoDauQuy } from './bao-cao';
 import { trungVi } from './canh-bao';
 import type { NguongCanhBao } from './canh-bao';
 import { boDau, chuanHoaTen } from './chuan-hoa';
 import { damNhatCuaCot } from './dam-nhat';
+import { O_DON, O_THU_HOI, apDungChoKy, boHieuLuc } from './danh-muc';
+import type { ChiTieuCoKy, HieuLuc, NhiemVuCoKy } from './danh-muc';
 import { CAC_LOAI_DON_VI, CAC_LOAI_TAI_SAN, CAC_MA_SO_TU_TINH, CAC_PHAM_VI_LOAI, CAC_TINH_TRANG_NOP, CAC_VIEC_CAN_XU_LY } from './kieu';
 import type {
   BangDonVi,
@@ -85,8 +87,8 @@ export interface DonViAnh {
   laDonViCuaBan: boolean;
   /** Chỉ đơn vị có tài khoản mới phải khai dự án, nhà đất. */
   coTaiKhoan: boolean;
-  /** Mọi việc của đơn vị, theo thứ tự danh mục. */
-  nhiemVu: readonly NhiemVu[];
+  /** Mọi việc của đơn vị, theo thứ tự danh mục, kèm phần lặp lại của việc đã ẩn. */
+  nhiemVu: readonly NhiemVuCoKy[];
   /** Theo id nhiệm vụ, đủ mọi việc có thời hạn của đơn vị kể cả việc chưa khai. */
   viec: ReadonlyMap<number, ViecAnh>;
   nen: { trangThai: TrangThaiBaoCao; conPhaiThuHoi: number | null; donTon: number | null; nopSauHan: boolean } | null;
@@ -108,8 +110,9 @@ export interface AnhChup {
   homNay: Ngay;
   /** Đã sắp theo loại rồi tên. */
   donVi: readonly DonViAnh[];
-  /** Danh mục, đã bỏ việc ẩn. */
-  nhom: readonly (NhomNhiemVu & { nhiemVu: readonly NhiemVu[] })[];
+  /** Danh mục như docDanhMuc() trả: việc đã ẩn chỉ còn phần lặp lại. */
+  nhom: readonly (NhomNhiemVu & { nhiemVu: readonly NhiemVuCoKy[] })[];
+  /** Kể cả ô đã ẩn. */
   chiTieu: readonly ChiTieuCoKy[];
   /** Kỳ quý đã từng mở, cũ trước mới sau. */
   ky: readonly KyBaoCao[];
@@ -248,8 +251,9 @@ const MAU_KHOA = {
   /** Mục dự án, nhà đất; tình trạng khai. */
   ts: [mau(CAC_LOAI_TAI_SAN), mau(O_TAI_SAN)],
   khai: [mau(CAC_LOAI_TAI_SAN), mau(CAC_TINH_TRANG_KHAI)],
-  /** Đơn vị không phải nhập 12 số chung. */
+  /** Đơn vị không phải nhập số chung; `mienky` khi số ô của kỳ khác với kỳ mặc định. */
   mien: [P_LOAI],
+  mienky: [P_ID, P_LOAI],
 } as const satisfies Record<string, readonly RegExp[]>;
 type KieuKhoa = keyof typeof MAU_KHOA;
 
@@ -268,7 +272,13 @@ export function taoBoTinh(anh: AnhChup) {
   const { donVi: tatCa, homNay } = anh;
   const kyTheoId = new Map(anh.ky.map((k) => [k.id, k]));
   const chiTieuTheoMa = new Map(anh.chiTieu.map((c) => [c.ma, c]));
-  const soChung = anh.chiTieu.filter((c) => c.bieuSoRieng === null);
+  /** Ít nhất một trong các kỳ có dùng; không nêu kỳ nào thì xét danh mục đang dùng. */
+  const apDung = (x: HieuLuc, cacKy: readonly KyBaoCao[]): boolean =>
+    cacKy.length === 0 ? x.anTuNgay === null : cacKy.some((k) => apDungChoKy(x, k.denNgay));
+  const motKy = (ky: KyBaoCao | null): KyBaoCao[] => (ky ? [ky] : []);
+  const soChungCua = (cacKy: readonly KyBaoCao[]): ChiTieuCoKy[] => anh.chiTieu.filter((c) => c.bieuSoRieng === null && apDung(c, cacKy));
+  /** Việc có mặt khi xem các kỳ này: việc có thời hạn thì luôn có, việc chỉ lặp lại thì theo kỳ. */
+  const viecApDung = (v: NhiemVuCoKy, cacKy: readonly KyBaoCao[]): boolean => v.hanNgay !== null || apDung(v, cacKy);
   const viecTheoMa = new Map(anh.nhom.flatMap((n) => n.nhiemVu.map((v) => [v.ma, v] as const)));
   const viecCua = new Map(tatCa.map((d) => [d.donVi.id, new Set(d.nhiemVu.map((v) => v.id))]));
   const baoCao = new Map<number, Map<number, BaoCaoAnh>>();
@@ -408,8 +418,8 @@ export function taoBoTinh(anh: AnhChup) {
   const tenViec = (v: NhiemVu): string => `${v.ma}. ${v.tenRutGon ?? v.noiDung}`;
   const donViTu = (ma: MaSoTuTinh): readonly [KieuChiTieu, string] =>
     ma.startsWith('DON') || ma === 'TY_LE_DON'
-      ? ['DEM', chiTieuTheoMa.get('S11')?.donViTinh ?? 'Đơn']
-      : ['TIEN', chiTieuTheoMa.get('S08')?.donViTinh ?? 'Triệu đồng'];
+      ? ['DEM', chiTieuTheoMa.get(O_DON.bot)?.donViTinh ?? 'Đơn']
+      : ['TIEN', chiTieuTheoMa.get(O_THU_HOI.bot)?.donViTinh ?? 'Triệu đồng'];
 
   function theoTinhTrang(
     dau: Dau,
@@ -514,9 +524,13 @@ export function taoBoTinh(anh: AnhChup) {
           tatCa.filter((d) => d.coTaiKhoan && d.taiSan[loai].khai === b),
         );
       }
-      case 'mien': {
-        const loai = a as PhamViLoai;
-        return dem(dauChung('Đơn vị không phải nhập 12 số chung', tenLoai(loai)), moiDonVi[loai].filter((d) => !d.nhapSo));
+      case 'mien':
+      case 'mienky': {
+        const ky = tach.kieu === 'mien' ? kyMacDinh(anh.ky) : kyTheoId.get(Number(a));
+        const loai = (tach.kieu === 'mien' ? a : b) as PhamViLoai;
+        if (ky === undefined) return null;
+        const ten = `Đơn vị không phải nhập ${soChungCua(motKy(ky)).length} số chung`;
+        return dem(dauChung(ten, tenLoai(loai)), moiDonVi[loai].filter((d) => !d.nhapSo));
       }
       default:
         return moKhoaTheoKy(tach.kieu, a, b, c);
@@ -547,7 +561,7 @@ export function taoBoTinh(anh: AnhChup) {
         );
       case 'kq': {
         const v = viecTheoMa.get(b);
-        if (!v || viecThuongXuyen([v], ky.quy).length === 0) return null;
+        if (!v || viecThuongXuyen([v], ky).length === 0) return null;
         const ds = tatCa.filter((d) => viecCua.get(d.donVi.id)!.has(v.id));
         const daBao = (d: DonViAnh): boolean => daXacNhan(ky.id, d)?.ketQua.has(v.id) ?? false;
         if (c === 'DA_XAC_NHAN') return dem(dauKy(tenViec(v), 'Báo cáo đã xác nhận', tenKy(ky)), ds.filter((d) => daXacNhan(ky.id, d)));
@@ -558,7 +572,7 @@ export function taoBoTinh(anh: AnhChup) {
       case 'soco':
       case 'sochua': {
         const o = chiTieuTheoMa.get(b);
-        if (!o) return null;
+        if (!o || !apDungChoKy(o, ky.denNgay)) return null;
         const cac = daChot(loai).map((d) => [d, soCuaO(d, ky, o, daXacNhan(ky.id, d)!)] as const);
         if (kieu === 'so') return tong(dauKy(tenO(o), tenKy(ky), tenLoai(loai)), [o.kieu, o.donViTinh], cac);
         const co = kieu === 'soco';
@@ -625,15 +639,15 @@ export function taoBoTinh(anh: AnhChup) {
   const demNhom = (gocKhoa: string): DemNhomViec[] =>
     CAC_NHOM_DEM.map((ma) => ({ ma, ten: TEN_NHOM_VIEC[ma], so: so(`${gocKhoa}:${ma}`) }));
 
-  function demThuongXuyen(v: NhiemVu, ky: KyBaoCao | null): DemThuongXuyen | null {
-    if (v.chuKy === 'KHONG') return null;
+  function demThuongXuyen(v: NhiemVuCoKy, ky: KyBaoCao | null): DemThuongXuyen | null {
+    if (v.chuKy === 'KHONG' || !apDung(v, motKy(ky))) return null;
     const nhacOQuyIV = v.chuKy === 'MOI_NAM' && ky?.quy !== 4;
     const s = (phan: (typeof PHAN_THUONG_XUYEN)[number]): SoBam => (ky ? so(`kq:${ky.id}:${v.ma}:${phan}`) : TRONG);
     return { nhacOQuyIV, coViec: so(`coviec:${v.ma}`), daXacNhan: s('DA_XAC_NHAN'), daBaoCao: s('DA_BAO_CAO'), conLai: s('CON_LAI') };
   }
 
   /** Mọi con số của một việc trong danh mục, việc chung cũng như việc riêng. */
-  const demViec = (v: NhiemVu, ky: KyBaoCao | null): ViecChungTongHop => ({
+  const demViec = (v: NhiemVuCoKy, ky: KyBaoCao | null): ViecChungTongHop => ({
     nhiemVu: {
       id: v.id,
       ma: v.ma,
@@ -651,6 +665,7 @@ export function taoBoTinh(anh: AnhChup) {
     anh.nhom
       .filter((n) => n.laViecChung)
       .flatMap((n) => n.nhiemVu)
+      .filter((v) => viecApDung(v, motKy(ky)))
       .map((v) => demViec(v, ky));
 
   function viecCanXuLy(ky: KyBaoCao | null): ViecCanXuLy[] {
@@ -670,18 +685,22 @@ export function taoBoTinh(anh: AnhChup) {
     });
   }
 
-  const nhomRieng = (): NhomRiengTongHop[] =>
+  const nhomRieng = (ky: KyBaoCao | null): NhomRiengTongHop[] =>
     anh.nhom
       .filter((n) => !n.laViecChung)
-      .map((n) => ({
-        nhom: { ma: n.ma, muc: n.muc, ten: n.ten, ghiChu: n.ghiChu },
-        soDonVi: so(`nhom:${n.ma}:DON_VI`),
-        soViec: n.nhiemVu.length,
-        coThoiHan: n.nhiemVu.filter((v) => v.hanNgay !== null).length,
-        moiQuy: n.nhiemVu.filter((v) => v.chuKy === 'MOI_QUY').length,
-        moiNam: n.nhiemVu.filter((v) => v.chuKy === 'MOI_NAM').length,
-        tinhTrang: demNhom(`nhom:${n.ma}`),
-      }));
+      .map((n) => {
+        const viec = n.nhiemVu.filter((v) => viecApDung(v, motKy(ky)));
+        const lapLai = viec.filter((v) => apDung(v, motKy(ky)));
+        return {
+          nhom: { ma: n.ma, muc: n.muc, ten: n.ten, ghiChu: n.ghiChu },
+          soDonVi: so(`nhom:${n.ma}:DON_VI`),
+          soViec: viec.length,
+          coThoiHan: viec.filter((v) => v.hanNgay !== null).length,
+          moiQuy: lapLai.filter((v) => v.chuKy === 'MOI_QUY').length,
+          moiNam: lapLai.filter((v) => v.chuKy === 'MOI_NAM').length,
+          tinhTrang: demNhom(`nhom:${n.ma}`),
+        };
+      });
 
   const taiSan = (): TaiSanTongHop[] =>
     CAC_LOAI_TAI_SAN.map((loai) => {
@@ -699,7 +718,7 @@ export function taoBoTinh(anh: AnhChup) {
     });
 
   function tongQuan(ky: KyBaoCao | null): TongQuan {
-    const viecRieng = nhomRieng();
+    const viecRieng = nhomRieng(ky);
     const cong = (o: 'soViec' | 'coThoiHan' | 'moiQuy' | 'moiNam'): number => viecRieng.reduce((t, n) => t + n[o], 0);
     return {
       ...dau(ky, tatCa),
@@ -762,13 +781,12 @@ export function taoBoTinh(anh: AnhChup) {
     donTon: so(`nam:${nam}:DON_CUOI:TAT_CA`),
   });
 
-  const boTuNgay = ({ tuNgay: _, ...c }: ChiTieuCoKy): ChiTieu => c;
-
-  /** Null khi `ma` không phải một trong 12 số chung. */
+  /** Null khi `ma` không phải một trong các số chung của kỳ. */
   function soLieu(ky: KyBaoCao | null, ma?: string): SoLieuTongHop | null {
+    const soChung = soChungCua(motKy(ky));
     const c = ma === undefined ? soChung[0] : soChung.find((x) => x.ma === ma);
     if (!c) return null;
-    const chung = { ...dau(ky, nhapSo.TAT_CA), cacChiTieu: soChung.map(boTuNgay), chiTieu: boTuNgay(c) };
+    const chung = { ...dau(ky, nhapSo.TAT_CA), cacChiTieu: soChung.map(boHieuLuc), chiTieu: boHieuLuc(c) };
     if (!ky) return { ...chung, noiDung: null };
     const tongCua = (k: KyBaoCao): SoBam => so(`so:${k.id}:${c.ma}:TAT_CA`);
     const soXacNhan = (k: KyBaoCao): SoBam => so(`xn:${k.id}:TAT_CA`);
@@ -805,7 +823,10 @@ export function taoBoTinh(anh: AnhChup) {
   function bangDonVi(ky: KyBaoCao | null, loc: { loai?: PhamViLoai; loc?: LocBangDonVi; tim?: string } = {}): BangDonVi {
     const loai = loc.loai ?? 'TAT_CA';
     const ds = nhapSo[loai];
-    const chung = { ...dau(ky, ds), loai, cot: soChung.map(boTuNgay), khongNhapSo: so(`mien:${loai}`) };
+    const soChung = soChungCua(motKy(ky));
+    // Tên của con số này có số ô: chỉ kỳ có số ô khác kỳ mặc định mới cần khóa riêng.
+    const mien = ky && soChung.length !== soChungCua(motKy(kyMacDinh(anh.ky))).length ? `mienky:${ky.id}` : 'mien';
+    const chung = { ...dau(ky, ds), loai, cot: soChung.map(boHieuLuc), khongNhapSo: so(`${mien}:${loai}`) };
     if (!ky) return { ...chung, dong: [], cong: soChung.map(() => TRONG) };
     // Đậm nhạt so trong cùng loại đơn vị nên tính riêng từng loại, và trước khi lọc.
     const moiDong = CAC_LOAI_DON_VI.flatMap((l) => {
@@ -878,9 +899,10 @@ export function taoBoTinh(anh: AnhChup) {
     const cacKy = kyCuaNam(nam);
     // Cùng cách nối số với trang báo cáo của chính đơn vị, để hai nơi hiện một số.
     const chuoi = chuoiTuTinh(d, false);
-    const hang = oCuaDonVi(anh.chiTieu, d, cacKy.at(-1)?.denNgay ?? '').map(
+    const o = anh.chiTieu.filter((c) => cacKy.some((k) => oCuaDonVi([c], d, k.denNgay).length > 0));
+    const hang = o.map(
       (c): HangSoLieuHoSo => ({
-        chiTieu: boTuNgay(c),
+        chiTieu: boHieuLuc(c),
         cac: cacKy.map((k) => {
           const b = baoCaoCua(k.id, d);
           return b && (soCuaO(d, k, c, b) ?? null);
@@ -908,7 +930,9 @@ export function taoBoTinh(anh: AnhChup) {
     anh,
     kyTheoId: (id: number): KyBaoCao | null => kyTheoId.get(id) ?? null,
     kyCuaNam,
-    soChung: soChung.map(boTuNgay),
+    soChungCua,
+    apDung,
+    viecApDung,
     donViNhapSo: nhapSo.TAT_CA,
     dau: (ky: KyBaoCao | null, chiNhapSo: boolean): DauTongHop => dau(ky, chiNhapSo ? nhapSo.TAT_CA : tatCa),
     moKhoa,

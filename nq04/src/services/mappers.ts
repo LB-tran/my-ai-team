@@ -279,6 +279,10 @@ export function sangViecHienThi(nhiemVu: NhiemVu | NhiemVuCoKy, v: DongViec | nu
   };
 }
 
+/** Việc không còn áp dụng thì không còn gì để quá hạn: việc chưa xong chỉ hiện "Đang làm" hoặc "Chưa làm". */
+export const sangViecKhongConApDung = (nhiemVu: NhiemVu, v: DongViec, homNay: Ngay): ViecHienThi =>
+  sangViecHienThi(nhiemVu, v, nhiemVu.hanNgay ?? homNay);
+
 // ---------- Kỳ, số liệu nền, báo cáo quý ----------
 
 export const sangHuyXacNhan = (

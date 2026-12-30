@@ -253,6 +253,8 @@ export interface HuyXacNhan {
 export interface ViecChiTiet extends ViecHienThi {
   donVi: DonViTomTat;
   minhChung: MinhChung[];
+  /** Việc đã ẩn hoặc ngoài tập việc của đơn vị: chỉ xem, `duocSua` luôn false. */
+  khongConApDung: boolean;
   /** Trạng thái hiện tại cho phép đơn vị sửa. */
   duocSua: boolean;
   laDonViCuaBan: boolean;
@@ -269,6 +271,8 @@ export interface ViecCuaDonVi {
   coThoiHan: ViecHienThi[];
   moiQuy: NhiemVu[];
   moiNam: NhiemVu[];
+  /** Đã khai nhưng nay đã ẩn hoặc ngoài tập việc của đơn vị: chỉ xem, không tính vào đâu. */
+  khongConApDung: ViecHienThi[];
 }
 
 export interface KyBaoCao {
@@ -987,6 +991,8 @@ export interface HoSoDonVi {
   soLieu: { tinhDen: string | null; chung: HangSoLieuHoSo[]; rieng: HangSoLieuHoSo[]; tuTinh: HangTuTinhHoSo[] } | null;
   viecChung: ViecHienThi[];
   viecRieng: ViecHienThi[];
+  /** Như `ViecCuaDonVi.khongConApDung`. */
+  khongConApDung: ViecHienThi[];
   /** Việc mỗi quý, mỗi năm. `cac` theo thứ tự `cacQuy`; null: quý đó không phải báo việc này. */
   viecThuongXuyen: { nhiemVu: NhiemVu; cac: (boolean | null)[] }[];
   taiSan: { loai: LoaiTaiSan; tinhTrangKhai: TinhTrangKhai; dem: DemTaiSan }[];

@@ -114,7 +114,7 @@ export async function docPhamViDonVi(kho: Tx, donViId: number): Promise<PhamViDo
  * Việc không còn áp dụng (mục 21.3): đơn vị đã khai nhưng nay đã ẩn, đã bỏ thời hạn, hoặc nằm ngoài tập việc của đơn vị.
  * Trả nội dung việc như đang lưu, theo thứ tự danh mục.
  */
-export async function docViecKhongConApDung(kho: Tx, { viec }: Pick<PhamViDonVi, 'viec'>, daKhai: readonly { nhiemVuId: number }[]): Promise<NhiemVu[]> {
+export async function docViecKhongConApDung(kho: Tx, { viec }: { viec: readonly NhiemVu[] }, daKhai: readonly { nhiemVuId: number }[]): Promise<NhiemVu[]> {
   const dangLam = new Set(viec.filter((v) => v.hanNgay !== null).map((v) => v.id));
   const id = daKhai.map((v) => v.nhiemVuId).filter((x) => !dangLam.has(x));
   if (id.length === 0) return [];

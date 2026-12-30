@@ -2,7 +2,8 @@
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { viecThuongXuyen } from '@/core/bao-cao';
-import type { KyBaoCao, NhiemVu } from '@/core/kieu';
+import type { NhiemVuCoKy } from '@/core/danh-muc';
+import type { KyBaoCao } from '@/core/kieu';
 import { tenKyTrongCau } from '@/core/ky';
 import { hienNgay } from '@/core/ngay';
 import { TEN_LOAI_DON_VI, TEN_NHOM_VIEC, TEN_TINH_TRANG_VIEC, TEN_TRANG_THAI_VIEC } from '@/core/nhan';
@@ -19,6 +20,9 @@ import { CHUA_CO, dungTrang } from './xuat-so-lieu-service';
 import type { OExcel } from './xuat-so-lieu-service';
 
 const NHAC_QUY_IV = 'Nhắc ở quý IV';
+/** Việc lặp lại nhưng kỳ này chưa bắt đầu hoặc đã ẩn. */
+const KHONG_AP_DUNG = 'Không áp dụng';
+const thoiHan = (v: NhiemVuCoKy): string => v.thoiHanGhi + (v.anTuNgay === null ? '' : ` (đã ẩn từ ${hienNgay(v.anTuNgay)})`);
 /** Việc còn hạn thì ghi điều đơn vị đã khai: "Chưa làm" hoặc "Đang làm". */
 export const tenTinhTrang = (v: ViecAnh): string =>
   v.tinhTrang === 'CON_HAN' && v.trangThai ? TEN_TRANG_THAI_VIEC[v.trangThai] : TEN_TINH_TRANG_VIEC[v.tinhTrang];
@@ -27,18 +31,18 @@ async function trangDanhMuc(bo: BoTinh, cacKy: readonly KyBaoCao[]): Promise<Tra
   const dong: OExcel[][] = [];
   for (const n of bo.anh.nhom) {
     await nhuong();
-    for (const v of n.nhiemVu) {
+    for (const v of n.nhiemVu.filter((x) => bo.viecApDung(x, cacKy))) {
       const so = bo.demViec(v, null);
       dong.push([
         v.ma,
         n.ten,
         v.noiDung,
-        v.thoiHanGhi,
+        thoiHan(v),
         so.tong.giaTri,
         ...(so.nhom ? so.nhom.map((x) => x.so.giaTri) : CAC_NHOM_DEM.map(() => CHUA_CO)),
         ...cacKy.flatMap((k): OExcel[] => {
           const t = bo.demViec(v, k).thuongXuyen;
-          if (!t) return [CHUA_CO, CHUA_CO];
+          if (!t) return v.chuKy === 'KHONG' ? [CHUA_CO, CHUA_CO] : [KHONG_AP_DUNG, KHONG_AP_DUNG];
           return t.nhacOQuyIV ? [NHAC_QUY_IV, NHAC_QUY_IV] : [t.daXacNhan.giaTri, t.daBaoCao.giaTri];
         }),
       ]);
@@ -67,21 +71,22 @@ async function trangTungDonVi(bo: BoTinh, cacKy: readonly KyBaoCao[]): Promise<T
   const dong: OExcel[][] = [];
   for (const [i, d] of bo.anh.donVi.entries()) {
     if (i % 50 === 49) await nhuong();
-    const baoCao = (v: NhiemVu, k: KyBaoCao): string => {
+    const baoCao = (v: NhiemVuCoKy, k: KyBaoCao): string => {
       if (v.chuKy === 'KHONG') return CHUA_CO;
-      if (viecThuongXuyen([v], k.quy).length === 0) return NHAC_QUY_IV;
+      if (!bo.apDung(v, [k])) return KHONG_AP_DUNG;
+      if (viecThuongXuyen([v], k).length === 0) return NHAC_QUY_IV;
       const b = bo.daXacNhan(k.id, d);
       if (!b) return 'Báo cáo chưa được xác nhận';
       return b.ketQua.has(v.id) ? 'Đã báo cáo' : 'Chưa báo cáo';
     };
-    for (const v of d.nhiemVu) {
+    for (const v of d.nhiemVu.filter((x) => bo.viecApDung(x, cacKy))) {
       const x = d.viec.get(v.id);
       dong.push([
         d.donVi.ten,
         TEN_LOAI_DON_VI[d.donVi.loai],
         v.ma,
         v.tenRutGon ?? v.noiDung,
-        v.thoiHanGhi,
+        thoiHan(v),
         x ? tenTinhTrang(x) : CHUA_CO,
         x?.ngayXong ? hienNgay(x.ngayXong) : null,
         x?.lyDoCham ?? null,

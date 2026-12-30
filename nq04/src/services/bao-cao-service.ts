@@ -15,10 +15,12 @@ import {
   tinhSoTuTinh,
   viecThuongXuyen,
 } from '@/core/bao-cao';
-import type { ChiTieuCoKy, NoiDungBaoCao, SoDauQuy } from '@/core/bao-cao';
+import type { NoiDungBaoCao, SoDauQuy } from '@/core/bao-cao';
 import { canhBaoSoCao, laSoCao, nguongCuaO } from '@/core/canh-bao';
 import type { NguongCanhBao } from '@/core/canh-bao';
 import { boDau, chuanHoaTen } from '@/core/chuan-hoa';
+import { boHieuLuc } from '@/core/danh-muc';
+import type { ChiTieuCoKy, NhiemVuCoKy } from '@/core/danh-muc';
 import { conflict, fieldError, invalidState, kiemTraKhongDat, kyKhongMo, notFound } from '@/core/errors';
 import type {
   BaoCaoChoXacNhan,
@@ -29,7 +31,6 @@ import type {
   LoaiDonVi,
   MucKiemTra,
   Ngay,
-  NhiemVu,
   TrangThaiBaoCao,
 } from '@/core/kieu';
 import { cacQuyTruoc, cauKyKhongMo, quyLienTruoc, tenKyTrongCau, theoThuTuKy } from '@/core/ky';

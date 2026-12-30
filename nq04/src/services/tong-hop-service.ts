@@ -2,6 +2,7 @@
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { viecThuongXuyen } from '@/core/bao-cao';
+import { boHieuLuc } from '@/core/danh-muc';
 import { fieldError, notFound } from '@/core/errors';
 import { CAC_LOAI_TAI_SAN } from '@/core/kieu';
 import type {
@@ -19,7 +20,7 @@ import type {
   TongQuan,
   ViecHienThi,
 } from '@/core/kieu';
-import { theoThuTuKy } from '@/core/ky';
+import { tenKyTrongCau, theoThuTuKy } from '@/core/ky';
 import { homNay } from '@/core/ngay';
 import { demTaiSan, tinhTrangKhai } from '@/core/tai-san';
 import { kyMacDinh, tachKhoa, taoBoTinh } from '@/core/tong-hop';
@@ -27,7 +28,7 @@ import type { AnhChup, BaoCaoAnh, BoTinh, ViecAnh } from '@/core/tong-hop';
 import { phanLoaiDonVi, tinhTrangViec, viecCuaDonVi } from '@/core/viec';
 import { docNguong } from './cau-hinh-service';
 import { docChiTieu } from './chi-tieu-service';
-import { docDanhMuc } from './danh-muc-service';
+import { docDanhMuc, docViecKhongConApDung } from './danh-muc-service';
 import { giaoDich } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
 import {
@@ -41,6 +42,7 @@ import {
   sangMinhChung,
   sangTien,
   sangViecHienThi,
+  sangViecKhongConApDung,
 } from './mappers';
 import { DANG_TINH, gom, theoDonVi } from './tai-san-service';
 
@@ -269,11 +271,16 @@ export function taoTongHopService(db: Db) {
     return bo.tongQuan(chonKy(bo, loc.kyId));
   }
 
-  /** `chiTieu`: mã một trong 12 số chung; bỏ trống thì là số đầu tiên. */
+  /** `chiTieu`: mã một trong các số chung của kỳ; bỏ trống thì là số đầu tiên. */
   async function soLieu(loc: { kyId?: number | undefined; chiTieu?: string | undefined }, nguoi: NguoiThucHien): Promise<SoLieuTongHop> {
     const bo = await chup(nguoi);
-    const ket = bo.soLieu(chonKy(bo, loc.kyId), loc.chiTieu);
-    if (!ket) throw notFound('Không tìm thấy số liệu này.');
+    const ky = chonKy(bo, loc.kyId);
+    const ket = bo.soLieu(ky, loc.chiTieu);
+    if (!ket) {
+      // Ô có thật nhưng thêm sau, hoặc đã ẩn từ trước kỳ này.
+      const o = bo.anh.chiTieu.find((c) => c.ma === loc.chiTieu && c.bieuSoRieng === null);
+      throw notFound(o && ky ? `Biểu số liệu ${tenKyTrongCau(ky)} không có ô ${o.ma}.` : 'Không tìm thấy số liệu này.');
+    }
     return ket;
   }
 
@@ -366,11 +373,14 @@ export function taoTongHopService(db: Db) {
         soLieu: nam === null ? null : bo.soLieuHoSo(d, nam),
         viecChung,
         viecRieng: hienViec(false),
+        khongConApDung: (await docViecKhongConApDung(tx, { viec: d.nhiemVu }, [...daKhai.values()])).map((n) =>
+          sangViecKhongConApDung(n, daKhai.get(n.id)!, anh.homNay),
+        ),
         viecThuongXuyen: d.nhiemVu
-          .filter((n) => n.chuKy !== 'KHONG')
+          .filter((n) => n.chuKy !== 'KHONG' && bo.apDung(n, cacKy))
           .map((nhiemVu) => ({
-            nhiemVu,
-            cac: cacKy.map((k) => (viecThuongXuyen([nhiemVu], k.quy).length === 0 ? null : (bo.baoCaoCua(k.id, d)?.ketQua.has(nhiemVu.id) ?? false))),
+            nhiemVu: boHieuLuc(nhiemVu),
+            cac: cacKy.map((k) => (viecThuongXuyen([nhiemVu], k).length === 0 ? null : (bo.baoCaoCua(k.id, d)?.ketQua.has(nhiemVu.id) ?? false))),
           })),
         taiSan: CAC_LOAI_TAI_SAN.map((loai) => ({ loai, tinhTrangKhai: d.taiSan[loai].khai, dem: d.taiSan[loai].dem })),
         truoc: viTri > 0 ? ke(viTri - 1) : null,

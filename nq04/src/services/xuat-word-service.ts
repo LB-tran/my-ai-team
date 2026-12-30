@@ -20,7 +20,7 @@ import {
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { CAC_LOAI_DON_VI } from '@/core/kieu';
-import type { KieuChiTieu, MaSoTuTinh, PhamViLoai } from '@/core/kieu';
+import type { KieuChiTieu, KyBaoCao, MaSoTuTinh, PhamViLoai } from '@/core/kieu';
 import { tenKyTrongCau } from '@/core/ky';
 import { hienNgay } from '@/core/ngay';
 import { TEN_LOAI_DON_VI, TEN_LOAI_TAI_SAN, TEN_NHOM_VIEC, TEN_PHAM_VI_LOAI } from '@/core/nhan';
@@ -38,7 +38,7 @@ import type { TepTaiVe } from './phieu-giao-service';
 import { chupBoTinh, docPhamViXuat } from './tong-hop-service';
 import type { KyXuat, PhamViXuat } from './tong-hop-service';
 import { tenTinhTrang } from './xuat-nhiem-vu-service';
-import { CAU_MINH_HOA, cauChuaTinhDuoc, chuOTrong, chuTrongCuoiNam, coDuLieuMau, gioNgay, tinhTren } from './xuat-so-lieu-service';
+import { CAU_MINH_HOA, cauChuaTinhDuoc, cauPhaiNhap, chuOTrong, chuTrongCuoiNam, coDuLieuMau, gioNgay, tinhTren } from './xuat-so-lieu-service';
 
 /** Trần của mỗi danh sách dài. */
 export const SO_DONG_WORD_TOI_DA = 500;
@@ -58,6 +58,9 @@ const chuTyLe = (t: { tu: number; mau: number } | null): string =>
 const chiaDeu = (dau: number, soCot: number): number[] => [dau, ...Array.from({ length: soCot }, () => (100 - dau) / soCot)];
 const CAC_COT_LOAI: PhamViLoai[] = ['TAT_CA', ...CAC_LOAI_DON_VI];
 const TEN_COT_LOAI = CAC_COT_LOAI.map((l) => (l === 'TAT_CA' ? 'Toàn tỉnh' : TEN_PHAM_VI_LOAI[l]));
+
+/** Kỳ dùng cho số ô, số việc ghi trong câu: kỳ đang xuất, hoặc quý gần nhất của năm. `cacKy` không bao giờ rỗng. */
+const kyGanNhat = (pv: PhamViXuat): KyBaoCao => pv.ky ?? pv.cacKy.at(-1)!;
 
 /** Cắt ở trần và ghi rõ còn bao nhiêu dòng, xem ở đâu. */
 function catDai<T>(ds: readonly T[], xemO: string): { dau: T[]; con: Khoi[] } {
@@ -113,7 +116,7 @@ function viecChung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
 
 function soLieuChung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
   const goc = pv.ky ? `so:${pv.ky.id}` : `nam:${pv.nam}`;
-  const cot = bo.soChung;
+  const cot = bo.soChungCua(pv.cacKy);
   const den = bo.tinhDen(pv.nam);
   const tuTinh: string[][] = pv.ky
     ? bo.soTuTinh(pv.ky).map((s) => [
@@ -142,7 +145,7 @@ function soLieuChung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
         .map((k) => `${tenKyTrongCau(k)} ${tinhTren(bo.dau(k, true))}`)
         .join('; ')}.`;
   return [
-    { loai: 'doan', chu: `${cauTren} Chỉ gồm đơn vị phải nhập 12 số chung.` },
+    { loai: 'doan', chu: `${cauTren} ${cauPhaiNhap(bo, kyGanNhat(pv))}` },
     {
       loai: 'bang',
       cot: ['Số liệu', ...TEN_COT_LOAI],
@@ -185,7 +188,7 @@ function tyLeTungQuy(bo: BoTinh, pv: PhamViXuat): Khoi[] {
   ];
 }
 
-function viecRieng(bo: BoTinh): Khoi[] {
+function viecRieng(bo: BoTinh, pv: PhamViXuat): Khoi[] {
   return [
     { loai: 'doan', chu: `Tình trạng các việc có thời hạn đến ngày ${hienNgay(bo.anh.homNay)}.` },
     {
@@ -193,7 +196,7 @@ function viecRieng(bo: BoTinh): Khoi[] {
       cot: ['Nhóm việc', 'Số việc', 'Có thời hạn', ...CAC_NHOM_DEM.map((ma) => TEN_NHOM_VIEC[ma])],
       rong: chiaDeu(22, 9),
       cotSo: 1,
-      dong: bo.nhomRieng().map((n) => [n.nhom.ten, chuSo(n.soViec), chuSo(n.coThoiHan), ...n.tinhTrang.map((t) => chuSo(t.so.giaTri))]),
+      dong: bo.nhomRieng(kyGanNhat(pv)).map((n) => [n.nhom.ten, chuSo(n.soViec), chuSo(n.coThoiHan), ...n.tinhTrang.map((t) => chuSo(t.so.giaTri))]),
     },
   ];
 }
@@ -256,10 +259,10 @@ export function soanNoiDung(bo: BoTinh, pv: PhamViXuat): Khoi[] {
   return [
     muc('1. Tình hình báo cáo'),
     ...tinhHinhBaoCao(bo, pv),
-    muc(`2. Kết quả ${bo.viecChung(pv.ky).length} nhóm việc chung`),
+    muc(`2. Kết quả ${bo.viecChung(kyGanNhat(pv)).length} nhóm việc chung`),
     ...viecChung(bo, pv),
     muc('3. Việc giao riêng'),
-    ...viecRieng(bo),
+    ...viecRieng(bo, pv),
     muc('4. Dự án tồn đọng và nhà, đất dôi dư'),
     ...taiSan(bo),
     muc('5. Việc chậm và nguyên nhân'),

@@ -4,6 +4,7 @@
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { conflict, fieldError, invalidState, notFound, validationError } from '@/core/errors';
+import { boHieuLuc } from '@/core/danh-muc';
 import type { Ngay, NhiemVu, ViecChiTiet, ViecCuaDonVi } from '@/core/kieu';
 import type { HanhDong } from '@/core/nhan';
 import { homNay } from '@/core/ngay';
@@ -25,16 +26,17 @@ import {
 import type { KetQuaKiem } from '@/core/viec';
 import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from './audit-service';
-import { docPhamViDonVi } from './danh-muc-service';
+import { docPhamViDonVi, docViecKhongConApDung } from './danh-muc-service';
 import type { PhamViDonVi } from './danh-muc-service';
 import { DA_DOI_NOI_KHAC, giaoDichPhienBan, trungKhoaThanhConflict } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
-import { kemMinhChung, sangHuyXacNhan, sangMinhChung, sangViecHienThi, viecXet } from './mappers';
+import { kemMinhChung, sangHuyXacNhan, sangMinhChung, sangViecHienThi, sangViecKhongConApDung, viecXet } from './mappers';
 import type { DongViec } from './mappers';
 import type { TepGuiLen, TepService } from './tep-service';
 
 const KHONG_CO_VIEC = 'Không tìm thấy việc này.';
 const KHONG_CO_MINH_CHUNG = 'Không tìm thấy minh chứng này.';
+const KHONG_CON_AP_DUNG = 'Việc này không còn áp dụng với đơn vị nên chỉ xem được, không sửa được.';
 const KHONG_SUA_DUOC = 'Việc đang chờ xác nhận hoặc đã được xác nhận nên không sửa được.';
 
 /** Lấy giá trị đã chuẩn hóa, hoặc ném VALIDATION_ERROR kèm đủ các lỗi. */
@@ -87,15 +89,25 @@ interface NguCanhViec {
 export function taoViecService(db: Db, tep: TepService) {
   // ---------- Đọc ----------
 
-  async function docViec(kho: Tx, donViId: number, nhiemVuId: number): Promise<NguCanhViec> {
+  /** Để đọc: việc ngoài phạm vi mà đơn vị đã khai thì vẫn trả, kèm `khongConApDung`. */
+  async function docViecDeXem(kho: Tx, donViId: number, nhiemVuId: number): Promise<NguCanhViec & { khongConApDung: boolean }> {
     const phamVi = await docPhamViDonVi(kho, donViId);
-    const nhiemVu = phamVi.viec.find((v) => v.id === nhiemVuId);
-    if (!nhiemVu || nhiemVu.hanNgay === null) throw notFound(KHONG_CO_VIEC);
     const viec = await kho.viecDonVi.findUnique({
       where: { nhiemVuId_donViId: { nhiemVuId, donViId } },
       include: kemMinhChung,
     });
-    return { phamVi, nhiemVu, viec };
+    const nhiemVu = phamVi.viec.find((v) => v.id === nhiemVuId && v.hanNgay !== null);
+    if (nhiemVu) return { phamVi, nhiemVu, viec, khongConApDung: false };
+    const [cu] = viec ? await docViecKhongConApDung(kho, phamVi, [viec]) : [];
+    if (!cu) throw notFound(KHONG_CO_VIEC);
+    return { phamVi, nhiemVu: cu, viec, khongConApDung: true };
+  }
+
+  /** Để ghi. */
+  async function docViec(kho: Tx, donViId: number, nhiemVuId: number): Promise<NguCanhViec> {
+    const { khongConApDung, ...nc } = await docViecDeXem(kho, donViId, nhiemVuId);
+    if (khongConApDung) throw invalidState(KHONG_CON_AP_DUNG);
+    return nc;
   }
 
   /** Bản ghi theo id của ViecDonVi, cho người của Ban. */
@@ -108,16 +120,17 @@ export function taoViecService(db: Db, tep: TepService) {
   }
 
   async function chiTiet(kho: Tx, donViId: number, nhiemVuId: number, choBan: boolean): Promise<ViecChiTiet> {
-    const { phamVi, nhiemVu, viec } = await docViec(kho, donViId, nhiemVuId);
+    const { phamVi, nhiemVu, viec, khongConApDung } = await docViecDeXem(kho, donViId, nhiemVuId);
     const nguoiXacNhan =
       choBan && viec?.xacNhanBoiId
         ? await kho.taiKhoan.findUnique({ where: { id: viec.xacNhanBoiId }, select: { hoTen: true, tenDangNhap: true } })
         : null;
     return {
-      ...sangViecHienThi(nhiemVu, viec, homNay()),
+      ...(khongConApDung ? sangViecKhongConApDung(nhiemVu, viec!, homNay()) : sangViecHienThi(nhiemVu, viec, homNay())),
+      khongConApDung,
       donVi: phamVi.donVi,
       minhChung: viec?.minhChung.map(sangMinhChung) ?? [],
-      duocSua: duocSuaViec(viec?.trangThai ?? null),
+      duocSua: !khongConApDung && duocSuaViec(viec?.trangThai ?? null),
       laDonViCuaBan: phamVi.laDonViCuaBan,
       xacNhanBoiTen: nguoiXacNhan && (nguoiXacNhan.hoTen ?? nguoiXacNhan.tenDangNhap),
       huyXacNhan: sangHuyXacNhan(viec),
@@ -130,14 +143,18 @@ export function taoViecService(db: Db, tep: TepService) {
       (await db.viecDonVi.findMany({ where: { donViId }, include: kemMinhChung })).map((v) => [v.nhiemVuId, v]),
     );
     const hn = homNay();
+    const lapLai = (chuKy: NhiemVu['chuKy']): NhiemVu[] => viec.filter((n) => n.chuKy === chuKy && n.anTuNgay === null).map(boHieuLuc);
     return {
       donVi,
       homNay: hn,
       nhapSo,
       laDonViCuaBan,
       coThoiHan: viec.filter((n) => n.hanNgay !== null).map((n) => sangViecHienThi(n, daKhai.get(n.id) ?? null, hn)),
-      moiQuy: viec.filter((n) => n.chuKy === 'MOI_QUY'),
-      moiNam: viec.filter((n) => n.chuKy === 'MOI_NAM'),
+      moiQuy: lapLai('MOI_QUY'),
+      moiNam: lapLai('MOI_NAM'),
+      khongConApDung: (await docViecKhongConApDung(db, { viec }, [...daKhai.values()])).map((n) =>
+        sangViecKhongConApDung(n, daKhai.get(n.id)!, hn),
+      ),
     };
   }
 

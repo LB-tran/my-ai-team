@@ -33,6 +33,8 @@ export const chuOTrong = (o: Pick<OTuTinhTongHop, 'chuaTinhDuoc'>, chuaCo: strin
 /** Ô "cuối quý gần nhất" của bản cả năm không có số: cùng quy tắc, xét các đơn vị của ô đó. */
 export const chuTrongCuoiNam = (bo: BoTinh, cacKy: readonly KyBaoCao[], ds: BoTinh['donViNhapSo'], chuaCo: string): string =>
   ds.some((d) => cacKy.some((k) => bo.daXacNhan(k.id, d))) ? CHUA_TINH_DUOC : chuaCo;
+/** Bản cả năm: truyền kỳ quý gần nhất có trong tệp. */
+export const cauPhaiNhap = (bo: BoTinh, ky: KyBaoCao): string => `Chỉ gồm đơn vị phải nhập ${bo.soChungCua([ky]).length} số chung.`;
 /** `khongNamTrong`: "tổng", "tỷ lệ" hoặc cả hai. null khi mọi đơn vị đã xác nhận đều tính được. */
 export function cauChuaTinhDuoc(bo: BoTinh, ky: KyBaoCao, khongNamTrong: string): string | null {
   const n = bo.soDonViChuaTinhDuoc(ky);
@@ -85,7 +87,7 @@ function trangQuy(bo: BoTinh, ky: KyBaoCao, ten: string): TrangTinh {
 }
 
 function trangCaNam(bo: BoTinh, { nam, cacKy }: PhamViXuat): TrangTinh {
-  const cot = bo.soChung;
+  const cot = bo.soChungCua(cacKy);
   const den = bo.tinhDen(nam);
   const so = (ma: string): number | null => bo.so(`nam:${nam}:${ma}:TAT_CA`).giaTri;
   const oCuoi = (v: number | null, kieu: KieuChiTieu, ds: BoTinh['donViNhapSo']): OExcel => (v === null ? chuTrongCuoiNam(bo, cacKy, ds, CHUA_CO) : oSo(v, kieu));
@@ -184,7 +186,9 @@ function trangRieng(bo: BoTinh, pv: PhamViXuat): TrangTinh {
     for (const c of bo.anh.chiTieu) {
       if (c.bieuSoRieng === null || c.bieuSoRieng !== d.bieuSoRieng) continue;
       const dau = [d.donVi.ten, `${c.ma}. ${c.ten}`, c.donViTinh];
-      for (const ky of pv.cacKy) {
+      const cacKy = pv.cacKy.filter((k) => bo.apDung(c, [k]));
+      if (cacKy.length === 0) continue;
+      for (const ky of cacKy) {
         const b = bo.baoCaoCua(ky.id, d);
         const t = bo.tinhTrangNop(b);
         const hien = t === 'DA_GUI' || t === 'DA_XAC_NHAN';
@@ -219,7 +223,7 @@ function trangGhiChu(bo: BoTinh, pv: PhamViXuat): TrangTinh {
     dong: [
       ['Kỳ', pv.ten],
       ['Giờ xuất', gioNgay(bayGio())],
-      ...pv.cacKy.map((k) => [k.ten, `Số tổng hợp ${tinhTren(bo.dau(k, true))}. Chỉ gồm đơn vị phải nhập 12 số chung.`]),
+      ...pv.cacKy.map((k) => [k.ten, `Số tổng hợp ${tinhTren(bo.dau(k, true))}. ${cauPhaiNhap(bo, k)}`]),
       ['Dòng cộng', 'Chỉ cộng báo cáo đã xác nhận. Báo cáo đã gửi, chờ xác nhận vẫn hiện số ở dòng của đơn vị nhưng không vào dòng cộng.'],
       [`Dấu "${CHUA_CO}"`, 'Chưa có số liệu, hoặc đơn vị chưa nộp báo cáo, hoặc báo cáo đang bị trả lại (xem cột tình trạng). Khác với số 0.'],
       ['Đơn vị tiền', 'Triệu đồng.'],

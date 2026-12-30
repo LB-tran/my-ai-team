@@ -95,15 +95,13 @@ export const xemTep = (p: string): Promise<Stats | null> =>
     throw e;
   });
 
-/** Tạo nếu chưa có, đặt quyền chặt nhất hệ điều hành cho phép. Thư mục là liên kết tới nơi khác thì từ chối. */
+/** Tạo nếu chưa có, quyền chỉ cho chủ (Windows bỏ qua); thư mục có sẵn thì không đổi quyền. Thư mục là liên kết tới nơi khác thì từ chối. */
 export async function taoThuMucRieng(p: string): Promise<void> {
   await mkdir(p, { mode: QUYEN_THU_MUC }).catch((e: unknown) => {
     if (maLoi(e) !== 'EEXIST') throw e;
   });
   const t = await xemTep(p);
   if (!t?.isDirectory()) throw invalidState(CAU_THU_MUC_LA);
-  // Windows và vài loại ổ rời không có quyền kiểu này: bỏ qua.
-  if ((t.mode & 0o777) !== QUYEN_THU_MUC) await chmod(p, QUYEN_THU_MUC).catch(() => undefined);
 }
 
 /** Đổi tên; trên Windows phần mềm diệt vi-rút hay giữ tệp vừa ghi trong chốc lát nên thử lại vài lần. */
@@ -247,6 +245,26 @@ export async function dongBoTep(
   }
 }
 
+/**
+ * Chạy `viec` cho mọi tệp, vài việc cùng lúc. Một việc lỗi thì không nhận thêm việc mới, CHỜ các việc đang dở xong rồi
+ * mới ném lỗi: sau khi hàm này kết thúc không còn ai ghi vào thư mục nữa.
+ */
+export async function choMoiTep<A>(ds: readonly A[], viec: (a: A) => Promise<void>): Promise<void> {
+  let ke = 0;
+  let loi: { e: unknown } | null = null;
+  const tho = async (): Promise<void> => {
+    while (loi === null && ke < ds.length) {
+      try {
+        await viec(ds[ke++] as A);
+      } catch (e) {
+        loi ??= { e };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(SONG_SONG, ds.length) }, tho));
+  if (loi !== null) throw (loi as { e: unknown }).e;
+}
+
 export const maLuuAnToan = (t: DongTep): string | null => (/^[0-9a-f]{32}$/.test(t.maLuu) ? t.maLuu : null);
 
 // ---------- Đọc CSDL ở mọi phiên bản cấu trúc ----------
@@ -302,12 +320,14 @@ async function docBanPhanMem(): Promise<string> {
 
 // ---------- Lỗi ----------
 
+const LOI_THU_MUC = new Set(['EACCES', 'EPERM', 'EROFS', 'EBUSY', 'EIO', 'ENOENT', 'ENOTDIR', 'ENODEV', 'ENXIO', 'EEXIST']);
+
 /** Lỗi hệ thống → câu tiếng Việt, không lộ đường dẫn. `viec` đứng đầu câu cho lỗi không có câu riêng. */
 export function dichLoi(e: unknown, viec: string): AppError {
   if (isAppError(e)) return e;
   const ma = maLoi(e);
   if (['ENOSPC', 'EDQUOT', 'SQLITE_FULL'].includes(ma)) return storageFull(CAU_DIA_DAY);
-  if (['EACCES', 'EPERM', 'EROFS', 'EBUSY'].includes(ma) || /^SQLITE_(CANTOPEN|READONLY)/.test(ma)) return invalidState(CAU_KHONG_GHI_DUOC);
+  if (LOI_THU_MUC.has(ma) || /^SQLITE_(CANTOPEN|READONLY|IOERR)/.test(ma)) return invalidState(CAU_KHONG_GHI_DUOC);
   if (/^SQLITE_(BUSY|LOCKED)/.test(ma)) return invalidState(CAU_CSDL_BAN);
   if (/^SQLITE_(CORRUPT|NOTADB)/.test(ma)) return invalidState(CAU_CSDL_HONG);
   return new AppError('INTERNAL_ERROR', `${viec} Báo người hỗ trợ.${ma ? ` Mã lỗi: ${ma}.` : ''}`);
@@ -333,7 +353,7 @@ const chuaNhau = (a: string, b: string): boolean => {
 };
 
 /** Nếu trùng kho tệp thì "bản sao" chính là tệp gốc: hỏng một là mất cả hai. */
-function doiHoiKhongChung(cauHinh: CauHinhSaoLuu): void {
+export function doiHoiKhongChung(cauHinh: CauHinhSaoLuu): void {
   const a = duongThat(cauHinh.thuMucSaoLuu);
   const b = duongThat(cauHinh.thuMucTep);
   if (chuaNhau(a, b) || chuaNhau(b, a)) throw invalidState(CAU_CHUNG_THU_MUC);
@@ -480,7 +500,12 @@ export function taoSaoLuuService(cauHinh: CauHinhSaoLuu, phuThuoc: { db?: Db | n
   async function chuanBiThuMuc(): Promise<void> {
     // Thư mục gốc có thể do quản trị tạo sẵn hoặc là ổ rời: chỉ đặt quyền khi chính ta tạo ra.
     await mkdir(goc, { recursive: true, mode: QUYEN_THU_MUC });
-    for (const p of [thuMucCsdl(goc), thuMucTepSaoLuu(goc), thuMucTam(goc)]) await taoThuMucRieng(p);
+    for (const p of [thuMucCsdl(goc), thuMucTepSaoLuu(goc), thuMucTam(goc)]) {
+      await taoThuMucRieng(p);
+      // Siết lại quyền nếu ai đó đã nới. Windows và vài loại ổ rời không có quyền kiểu này: bỏ qua.
+      await chmod(p, QUYEN_THU_MUC).catch(() => undefined);
+    }
+    doiHoiKhongChung(cauHinh);
   }
 
   /** Tệp tạm của lượt bị ngắt (mất điện). Chỉ gọi khi đang giữ quyền làm việc một mình. */
@@ -544,7 +569,7 @@ export function taoSaoLuuService(cauHinh: CauHinhSaoLuu, phuThuoc: { db?: Db | n
       const duoiSangBen = `.hong-${tenBanSaoLuu(gioThat()).slice(5, -3)}`;
       const ketTep = new Map<number, KetQuaDongBo>();
       const chepTep = async (ds: readonly DongTep[]): Promise<void> => {
-        await chaySongSong(ds, SONG_SONG, async (d) => {
+        await choMoiTep(ds, async (d) => {
           ketTep.set(
             d.id,
             await dongBoTep(d, {
