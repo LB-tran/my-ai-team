@@ -152,6 +152,20 @@ Mỗi mục có phần "Lịch sử" ghi ai đã thêm hoặc sửa mục đó.
 
 Mỗi tài khoản được xuất tối đa 30 lần trong 15 phút. Mỗi lúc chỉ chạy một lượt xuất. Nếu xuất quá nhiều, chờ vài phút rồi thử lại.
 
+## Các nhãn trên trang
+
+Các nhãn sau hiện trên trang. Đọc theo nghĩa dưới đây.
+
+- "Mức giữa đơn vị cùng loại": số đứng giữa khi xếp các đơn vị cùng loại đã có báo cáo được xác nhận trong năm. Một nửa đơn vị cao hơn, một nửa thấp hơn. Chỉ để tham khảo, không phải thứ hạng.
+- "Số hệ thống tự tính": các số máy tự tính từ số đơn vị đã khai, theo công thức có sẵn. Không sửa được.
+- "Tỷ lệ thu hồi": số đã thu hồi trong quý chia cho (còn phải thu hồi đầu quý cộng số phải thu hồi thêm trong quý). Nếu mẫu số bằng 0 thì máy ghi "Không phát sinh".
+- "Tỷ lệ giải quyết đơn": số đơn đã giải quyết trong quý chia cho (đơn tồn đầu quý cộng số đơn tiếp nhận trong quý). Nếu mẫu số bằng 0 thì máy ghi "Không phát sinh".
+- "Chưa có số liệu": chưa có đơn vị được xác nhận có số cho ô đó. Không phải số 0.
+- "Chưa so sánh được": hai quý có số đơn vị khác nhau nên không so sánh tăng giảm.
+- "Chỉ xem": mục này chỉ để đọc. Không khai hay sửa ở đây.
+- "Khóa" hoặc kỳ "Đã khóa": kỳ đã đóng. Không ai sửa được số. Cần mở lại kỳ thì báo Quản trị.
+- "Số cao bất thường" và "Tăng, giảm mạnh so với quý trước": gợi ý để xem lại. Xem mục "Cảnh báo" ở trên.
+
 ## Điều cần nhớ
 
 - Phòng 2 không sửa số liệu của đơn vị. Muốn đơn vị sửa, hãy trả lại kèm ý kiến.

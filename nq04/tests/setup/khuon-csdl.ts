@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TestProject } from 'vitest/node';
+import { cauKhoMaBiGhi, chupKhoMa, soAnhKhoMa } from '../helpers/canh-kho-ma';
 
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -17,6 +18,8 @@ declare module 'vitest' {
 }
 
 export default function setup(project: TestProject): () => void {
+  // Phép canh (đợt 6, AUDIT.md INFO-97): chụp nq04/du-lieu và nq04/sao-luu trước lượt chạy, so lại khi xong.
+  const anhTruoc = chupKhoMa(GOC);
   const thuMucTam = mkdtempSync(path.join(os.tmpdir(), 'nq04-test-'));
   const tepKhuon = path.join(thuMucTam, 'khuon.db');
 
@@ -34,5 +37,13 @@ export default function setup(project: TestProject): () => void {
 
   project.provide('thuMucTam', thuMucTam);
   project.provide('tepKhuon', tepKhuon);
-  return () => rmSync(thuMucTam, { recursive: true, force: true });
+  return () => {
+    rmSync(thuMucTam, { recursive: true, force: true });
+    const cau = cauKhoMaBiGhi(soAnhKhoMa(anhTruoc, chupKhoMa(GOC)));
+    if (cau !== null) {
+      // Ném lỗi thôi chưa chắc làm lượt chạy đỏ ở mọi bản Vitest: đặt thẳng mã thoát.
+      process.exitCode = 1;
+      throw new Error(cau);
+    }
+  };
 }

@@ -149,7 +149,7 @@ Sau khi gửi, không sửa được báo cáo cho tới khi Phòng 2 trả lạ
 
 Để gửi quý này, báo cáo của quý trước phải đã được Phòng 2 xác nhận. Nếu chưa, máy báo: "Chưa gửi được vì báo cáo quý ... của đơn vị chưa được xác nhận." Khi kỳ đó đã khóa, hãy liên hệ Phòng 2 để được mở lại kỳ.
 
-Mỗi kỳ có hạn nộp ghi ngay dưới tên kỳ, ví dụ "Hạn nộp 10/07/2027". Nếu quá hạn, trang ghi "đã quá ... ngày". Nộp muộn vẫn được, nhưng trang sẽ ghi "Nộp sau hạn".
+Mỗi kỳ có hạn nộp ghi ngay dưới tên kỳ, ví dụ "Hạn nộp 10/07/2027". Nếu quá hạn, trang ghi "đã quá ... ngày". Sau hạn vẫn gửi được khi kỳ chưa khóa, và báo cáo mang nhãn "Nộp sau hạn". Kỳ đã khóa thì không gửi và không sửa được nữa. Cần thì báo Phòng 2 để được mở lại kỳ.
 
 Nếu Phòng 2 trả lại báo cáo, trang hiện dòng "Phòng 2 trả lại" kèm ngày và ý kiến. Sửa theo ý kiến, rồi gửi lại.
 
@@ -164,6 +164,8 @@ Nếu Phòng 2 trả lại báo cáo, trang hiện dòng "Phòng 2 trả lại" 
 | Đã xác nhận | Phòng 2 đã xác nhận. |
 | Trả lại | Phòng 2 trả lại kèm ý kiến. Đọc ý kiến rồi sửa và gửi lại. |
 | Chưa nộp | Chưa có báo cáo của kỳ này. |
+| Số hệ thống tự tính | Số máy tự tính từ số bạn khai. Không sửa được. |
+| Chỉ xem | Mục này chỉ để đọc, không khai ở đây. |
 | Nộp sau hạn | Đã nộp, nhưng sau ngày hạn. |
 | Đang mở | Kỳ báo cáo đang nhận số liệu. |
 | Đã khóa | Kỳ đã đóng. Không sửa được, trừ khi Phòng 2 mở lại. |

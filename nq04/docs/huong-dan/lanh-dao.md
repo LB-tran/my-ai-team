@@ -50,6 +50,19 @@ Các tệp có thể xuất gồm bảng số liệu từng đơn vị, danh m�
 
 Mỗi tài khoản được xuất tối đa 30 lần trong 15 phút. Nếu xuất quá nhiều, chờ vài phút rồi thử lại.
 
+## Các nhãn trên trang
+
+Các nhãn sau hiện trên trang. Đọc theo nghĩa dưới đây.
+
+- "Mức giữa đơn vị cùng loại": số đứng giữa khi xếp các đơn vị cùng loại đã có báo cáo được xác nhận trong năm. Một nửa đơn vị cao hơn, một nửa thấp hơn. Chỉ để tham khảo, không phải thứ hạng.
+- "Số hệ thống tự tính": các số máy tự tính từ số đơn vị đã khai, theo công thức có sẵn. Không sửa được.
+- "Tỷ lệ thu hồi" và "Tỷ lệ giải quyết đơn": tỷ lệ máy tính từ các số đã xác nhận. Nếu mẫu số bằng 0 thì máy ghi "Không phát sinh".
+- "Chưa có số liệu": chưa có đơn vị được xác nhận có số cho ô đó. Không phải số 0.
+- "Chưa so sánh được": hai quý có số đơn vị khác nhau nên không so sánh tăng giảm.
+- "Chỉ xem": mục này chỉ để đọc.
+- "Đã khóa": kỳ đã đóng. Số không đổi nữa.
+- "Số cao bất thường" và "Tăng, giảm mạnh so với quý trước": gợi ý để Phòng 2 xem lại. Không phải kết luận về đơn vị.
+
 ## Điều cần nhớ
 
 - Bạn không sửa được số liệu và không xác nhận báo cáo. Việc đó thuộc Phòng 2.

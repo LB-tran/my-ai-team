@@ -33,3 +33,11 @@ process.env.DATABASE_URL = `file:${path.join(inject('thuMucTam'), `mac-dinh-${ra
 // Kho tệp PDF (đợt 2, ARCHITECTURE.md mục 17.8): một thư mục tạm riêng cho mỗi file test, KHÔNG BAO GIỜ là nq04/du-lieu/tep.
 // Tiến trình con của test (lệnh máy chủ, máy chủ thật) thừa hưởng biến này qua process.env.
 process.env.THU_MUC_TEP = path.join(inject('thuMucTam'), `tep-${randomUUID()}`);
+// Sao lưu (đợt 6, ARCHITECTURE.md mục 21.7, 21.13): một thư mục tạm riêng cho mỗi file test, KHÔNG BAO GIỜ là nq04/sao-luu.
+// Lệnh cập nhật CSDL tự chụp bản "trước cập nhật" khi CSDL đã có dữ liệu: thiếu biến này thì mọi test gọi lệnh đó
+// trên CSDL cũ (tiến trình con thừa hưởng process.env) sẽ ghi bản sao lưu vào kho mã (INFO-97 trong AUDIT.md).
+process.env.THU_MUC_SAO_LUU = path.join(inject('thuMucTam'), `sao-luu-${randomUUID()}`);
+// Lịch tự sao lưu: để trống là TẮT (khác các biến khác: trống không phải là "mặc định"). Test nào thử lịch thì tự đặt.
+process.env.SAO_LUU_TU_DONG_GIO = '';
+// Trống = dùng mặc định của mã (30 bản), như các biến ở vòng lặp trên.
+process.env.SAO_LUU_GIU_SO_BAN = '';

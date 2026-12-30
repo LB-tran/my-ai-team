@@ -1,6 +1,94 @@
 # Hướng dẫn cập nhật phần mềm (Windows)
 
-Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có bốn phần: cập nhật từ bản đợt 4 lên bản đợt 5 (Phần 4, dùng cho bản hiện tại), cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+Hướng dẫn này dành cho người quản trị hệ thống. Mục tiêu: cập nhật phần mềm **mà không mất dữ liệu thật**. Có năm phần: cập nhật từ bản đợt 5 lên bản đợt 6 (Phần 5, dùng cho bản hiện tại), cập nhật từ bản đợt 4 lên bản đợt 5 (Phần 4), cập nhật từ bản đợt 3 lên bản đợt 4 (Phần 3), cập nhật từ bản đợt 2 lên bản đợt 3 (Phần 2), và cập nhật từ bản đợt 1 lên bản đợt 2 (Phần 1).
+
+---
+
+## Phần 5. Cập nhật từ bản đợt 5 lên bản đợt 6
+
+Bản đợt 6 **thay đổi cơ sở dữ liệu**, nhưng chỉ bằng cách **thêm cột** (không thêm bảng, không xóa cột). Trước khi đổi cơ sở dữ liệu, lệnh cập nhật **tự sao lưu**. Nếu không sao lưu được, lệnh dừng và dữ liệu không bị đổi.
+
+Lần này vẫn chép tay thư mục `du-lieu` ở Bước 2. Lý do: bản đợt 5 chưa có lệnh phục hồi, nên bản chép tay là cách duy nhất để quay về bản đợt 5 nếu cần.
+
+**Lưu ý trước khi bắt đầu:**
+
+- Làm đúng thứ tự. Bước 2 là bản sao lưu để quay về nếu có sự cố.
+- Bước 4 (chạy `cai-dat.bat`) vẫn cần **mạng Internet**.
+- Thư mục `sao-luu` (nếu có trong `C:\nq04`) là thư mục sao lưu tự động. Khi chép bản mới, **không xóa và không chép đè** thư mục này.
+- Không cần thêm biến nào trong `.env`. Nếu muốn đặt thư mục sao lưu ở ổ khác, xem mục "Nơi cất bản sao lưu" trong `docs/huong-dan/sao-luu-phuc-hoi.md` sau khi cập nhật xong.
+
+### Bước 1. Dừng hệ thống
+
+Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi cho cửa sổ đóng hẳn.
+
+### Bước 2. Sao lưu toàn bộ dữ liệu
+
+1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-6-dd-mm-yyyy`.
+2. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục `du-lieu` như trong `C:\nq04`. Nếu thiếu, dừng lại, không làm tiếp.
+3. Nên chép thêm cả thư mục `C:\nq04` (bản đợt 5, gồm cả chương trình) sang nơi khác, đặt tên `nq04-truoc-dot-6`, để có thể quay về bản đợt 5 nguyên vẹn.
+
+### Bước 3. Chép bản mới đè lên bản cũ
+
+1. Lấy bản mới của phần mềm từ người phát triển.
+2. Chép bản mới vào `C:\nq04`, đè lên các tệp cũ.
+3. **Giữ nguyên** thư mục **`du-lieu`**, tệp **`.env`** và thư mục **`sao-luu`** (nếu có) trong `C:\nq04`. Không chép đè các thứ này.
+4. Nếu Windows hỏi "Có muốn thay thế thư mục `du-lieu`?" hoặc "sao-luu", chọn **Bỏ qua** (không thay thế).
+
+### Bước 4. Chạy cài đặt để cập nhật cơ sở dữ liệu
+
+1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
+2. Nếu cơ sở dữ liệu cần cập nhật, máy báo trước hết dòng sao lưu:
+
+> Đã sao lưu dữ liệu trước khi cập nhật: bản lúc 20:35 ngày 30/12/2026.
+
+3. Tiếp theo máy báo:
+
+> Đã cập nhật cơ sở dữ liệu.
+
+4. Nếu có dòng "Đã tính lại tên tìm kiếm của N đơn vị.", đây là việc bình thường, không cần làm gì.
+5. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
+6. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
+
+Nếu cài đặt dừng và báo lỗi, làm theo mục "Sự cố khi cập nhật (đợt 6)" bên dưới. **Không xóa thư mục `du-lieu`** trong mọi trường hợp.
+
+### Bước 5. Mở hệ thống và kiểm tra
+
+1. Bấm đúp **chay.bat**. Nếu cửa sổ báo `Cơ sở dữ liệu chưa được cập nhật cho bản mới`, đóng cửa sổ, làm lại Bước 4, rồi mở lại.
+2. Mở trình duyệt, vào `http://localhost:3004` (bản thử: `http://localhost:3005`).
+3. Kiểm tra theo bảng sau.
+
+| Đăng nhập bằng | Phải thấy |
+|---|---|
+| `canbo_mau1` (Phòng 2) | Thanh mục có **Số liệu**, ngay sau **Chờ xác nhận**. Trang **Tổng quan** mở được |
+| `lanhdao_mau1` (Lãnh đạo Ban) | Thanh mục có **Số liệu**. Không có **Chờ xác nhận** |
+| `xa_mau01` (đơn vị) | Thanh mục **không** có **Số liệu**. Các mục cũ (**Việc của đơn vị**, **Số liệu nền**, **Dự án, nhà đất**, **Báo cáo quý**) vẫn có |
+| `quantri` | Thanh mục có **Sao lưu**. Mục **Quản trị** vẫn mở được. Trang **Sao lưu** có nút **Sao lưu ngay** và bảng **Các bản sao lưu** |
+
+Với tài khoản `quantri`, bấm **Sao lưu ngay** một lần để chắc chắn tự sao lưu mới hoạt động. Trang báo "Đã sao lưu xong. Bản mới nằm đầu bảng." là đúng.
+
+### Sự cố khi cập nhật (đợt 6)
+
+Mỗi câu dưới đây là chữ máy in ra. Làm đúng việc ghi trong cột bên phải.
+
+| Câu máy báo | Làm gì |
+|---|---|
+| `CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG THÀNH CÔNG. Dữ liệu chưa bị đổi.` | Đóng **chay.bat** (nếu đang mở), chạy lại **cai-dat.bat**. Nếu vẫn hỏng, chụp màn hình gửi người hỗ trợ. Không cần phục hồi, vì dữ liệu chưa đổi. |
+| `CHƯA CẬP NHẬT CƠ SỞ DỮ LIỆU vì không sao lưu được trước khi cập nhật. Dữ liệu chưa bị đổi.` | Đọc dòng lý do ngay bên dưới, xử lý lý do đó, rồi chạy lại **cai-dat.bat**. Không xóa `du-lieu`. |
+| `CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG HOÀN TẤT. Chưa xác định được dữ liệu đã đổi đến đâu.` | Đừng mở hệ thống, đừng chạy lại, đừng xóa `du-lieu`. Bấm đúp **phuc-hoi.bat**, chọn bản mới nhất ghi **Trước khi cập nhật phần mềm** (phục hồi xong, hệ thống tự cập nhật lại). Nếu không làm được, chụp màn hình gửi người hỗ trợ. |
+| `CHÚ Ý: N tệp PDF không có bản sao đúng trong bản sao lưu này. Báo người hỗ trợ.` | Cập nhật vẫn xong, nhưng báo người hỗ trợ số tệp này. |
+| `Cơ sở dữ liệu thuộc bản mới hơn phần mềm này` | Phần mềm đang chạy là bản cũ. Làm như mục **Quay về bản đợt 5** bên dưới. |
+
+Các câu lỗi đầy đủ và cách xử lý khi phục hồi nằm trong `docs/huong-dan/sao-luu-phuc-hoi.md`.
+
+### Quay về bản đợt 5
+
+Dùng khi bản đợt 6 có sự cố không tự xử lý được và cần chạy lại bản đợt 5.
+
+1. Đóng **chay.bat**.
+2. Trong `C:\nq04`, đổi tên thư mục **du-lieu** hiện có thành **du-lieu-loi**. Giữ lại, không xóa.
+3. Chép thư mục **du-lieu** đã làm ở Bước 2 vào `C:\nq04`, rồi đổi tên thành **du-lieu**. Mở thư mục vừa chép và kiểm tra có đủ nội dung như ở Bước 2.
+4. Nếu có bản chương trình đợt 5 đã chép ở Bước 2 (thư mục `nq04-truoc-dot-6`), chép bản đó đè lên `C:\nq04`. Nếu không có, báo người hỗ trợ trước khi làm tiếp.
+5. Bấm đúp **chay.bat** để kiểm tra. Nếu thấy "Cơ sở dữ liệu thuộc bản mới hơn" vẫn còn, dừng và báo người hỗ trợ, không chạy lại **cai-dat.bat**.
 
 ---
 
@@ -22,6 +110,8 @@ Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi ch
 
 1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-5-dd-mm-yyyy`.
 2. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục `du-lieu` như trong `C:\nq04`. Nếu thiếu, dừng lại, không làm tiếp.
+
+> Từ bản đợt 6, máy còn tự sao lưu trước khi cập nhật (xem Phần 5). Cách chép tay ở Bước 2 vẫn dùng được và vẫn nên làm.
 
 ### Bước 3. Chép bản mới đè lên bản cũ
 
@@ -73,6 +163,8 @@ Làm theo đúng thứ tự. Mục này dùng cho cả bản chính và bản th
 
 1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-4-dd-mm-yyyy`.
 2. Mở thư mục vừa chép và kiểm tra có đủ nội dung của thư mục `du-lieu` như trong `C:\nq04`. Nếu thiếu, dừng lại, không làm tiếp.
+
+> Từ bản đợt 6, máy còn tự sao lưu trước khi cập nhật (xem Phần 5). Cách chép tay ở Bước 2 vẫn dùng được và vẫn nên làm.
 
 ### Bước 3. Chép bản mới đè lên bản cũ
 
@@ -153,6 +245,8 @@ Làm như Bước 1 của Phần 1: đóng cửa sổ **chay.bat** và đợi ch
 1. Mở thư mục `C:\nq04`. Chép cả thư mục **`du-lieu`** sang USB hoặc ổ đĩa khác, đặt tên theo ngày, ví dụ `du-lieu-truoc-dot-3-dd-mm-yyyy`.
 2. Mở thư mục đích và kiểm tra: phải có tệp cơ sở dữ liệu **và** thư mục `tep`.
 3. Nên chép thêm cả thư mục `C:\nq04` (bản đợt 2) sang nơi khác, đặt tên `nq04-truoc-dot-3`, để có thể quay về bản đợt 2 nguyên vẹn (xem cuối Phần 2).
+
+> Từ bản đợt 6, máy còn tự sao lưu trước khi cập nhật (xem Phần 5). Cách chép tay ở Bước 2 vẫn dùng được và vẫn nên làm.
 
 ### Bước 3. Chép bản mới đè lên bản cũ
 
@@ -243,6 +337,8 @@ Dữ liệu của hệ thống nằm trong thư mục **`du-lieu`** bên trong t
 **Nên làm thêm:** chép cả thư mục `C:\nq04` (bản đợt 1, gồm cả chương trình) sang nơi khác, đặt tên `nq04-truoc-cap-nhat`. Khi đó có thể quay về bản cũ nguyên vẹn (xem phần cuối).
 
 ---
+
+> Từ bản đợt 6, máy còn tự sao lưu trước khi cập nhật (xem Phần 5). Cách chép tay ở Bước 2 vẫn dùng được và vẫn nên làm.
 
 ## Bước 3. Chép bản mới đè lên bản cũ
 
