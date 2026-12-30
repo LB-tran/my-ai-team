@@ -8,10 +8,10 @@ import { AppError, fileInvalid } from '@/core/errors';
 import type { ErrorCode } from '@/core/errors';
 import { CAC_COT, COT_DANH_SACH } from '@/core/nhap-danh-sach';
 import type { DongTho } from '@/core/nhap-danh-sach';
-import { CAC_COT_TAI_SAN, COT_TAI_SAN, SO_DONG_EXCEL_TOI_DA, TRANG_DANH_MUC, laDongViDu } from '@/core/tai-san';
+import { CAC_COT_TAI_SAN, COT_TAI_SAN, O_EXCEL_TOI_DA, SO_DONG_EXCEL_TOI_DA, TRANG_DANH_MUC } from '@/core/tai-san';
 import type { DongThoTaiSan } from '@/core/tai-san';
 import { dinhDangNgay } from '@/core/thoi-gian';
-import { CAU_QUA_LON, CAU_TEP_HONG, O_DAI_TOI_DA, O_TAI_SAN_DAI_TOI_DA, SO_DONG_TOI_DA, locTep } from './doc-tep-xlsx-quet';
+import { CAU_NHIEU_CHU, CAU_QUA_LON, CAU_TEP_HONG, O_DAI_TOI_DA, SO_DONG_TOI_DA, TONG_CHU_TOI_DA, locTep } from './doc-tep-xlsx-quet';
 
 /** Luồng chính báo cần đọc loại tệp nào bằng thông điệp đầu tiên. */
 export type LoaiTepExcel = 'DON_VI' | 'TAI_SAN';
@@ -28,31 +28,37 @@ interface CachDoc<K extends string> {
   trangTinh: string;
   cac: readonly K[];
   ten: Readonly<Record<K, string>>;
-  oDaiToiDa: number;
+  /** Trần của từng ô. Không khai thì ô bị cắt ở `O_DAI_TOI_DA`, phần còn lại đủ để báo lỗi quá dài. */
+  tran?: Readonly<Record<K, number>>;
   /** Cột nhiều dòng chữ: giữ xuống dòng. */
   doanVan?: K;
 }
-const DOC_DON_VI = { trangTinh: TEN_TRANG_TINH, cac: CAC_COT, ten: COT_DANH_SACH, oDaiToiDa: O_DAI_TOI_DA } as const;
+const DOC_DON_VI = { trangTinh: TEN_TRANG_TINH, cac: CAC_COT, ten: COT_DANH_SACH } as const;
 const DOC_TAI_SAN = {
   trangTinh: TRANG_DANH_MUC,
   cac: CAC_COT_TAI_SAN,
   ten: COT_TAI_SAN,
-  oDaiToiDa: O_TAI_SAN_DAI_TOI_DA,
+  tran: O_EXCEL_TOI_DA,
   doanVan: 'hienTrang',
 } as const;
 
+/** Chữ thô của một ô dài hơn thế này thì khỏi dọn, coi là quá dài. */
+const THO_TOI_DA = Math.max(...Object.values(O_EXCEL_TOI_DA));
+
 // ---------- Ô và dòng ----------
 
-function chuCuaO(o: CellValue | null | undefined, daiToiDa: number, doanVan = false): string | null {
-  if (o === null || o === undefined) return null;
-  let s: string;
-  if (o instanceof Date) s = Number.isNaN(o.getTime()) ? '' : dinhDangNgay(o);
-  else s = String(o);
+function chuTho(o: CellValue | null | undefined): string {
+  if (o === null || o === undefined) return '';
+  if (o instanceof Date) return Number.isNaN(o.getTime()) ? '' : dinhDangNgay(o);
+  return String(o);
+}
+
+/** Ô trống là null. */
+function sachChu(s: string, doanVan = false): string | null {
   // Bỏ ký tự điều khiển (kể cả NUL viết dạng _x0000_) và ký tự vô hình dán từ web: mắt không thấy nhưng làm
   // hai tên giống hệt nhau thành khác nhau.
-  s = s.slice(0, daiToiDa).replace(/\p{Cf}/gu, '');
-  s = doanVan ? chuanHoaDoanVan(s) : chuanHoaTen(s.replace(/\p{Cc}/gu, ' '));
-  return s === '' ? null : s;
+  const bo = s.replace(/\p{Cf}/gu, '');
+  return (doanVan ? chuanHoaDoanVan(bo) : chuanHoaTen(bo.replace(/\p{Cc}/gu, ' '))) || null;
 }
 
 const khoaCot = (s: string): string => s.toLowerCase();
@@ -63,7 +69,7 @@ function timCot<K extends string>(cach: CachDoc<K>, tieuDe: Row | undefined): { 
   const viTri = new Map<K, number>();
   const lap: K[] = [];
   (tieuDe ?? []).forEach((o, i) => {
-    const k = theoTen.get(khoaCot(chuCuaO(o, O_DAI_TOI_DA) ?? ''));
+    const k = theoTen.get(khoaCot(sachChu(chuTho(o).slice(0, O_DAI_TOI_DA)) ?? ''));
     if (!k) return;
     if (!viTri.has(k)) viTri.set(k, i);
     else if (!lap.includes(k)) lap.push(k); // mỗi tên một lần, để câu báo không dài quá trần của thông điệp
@@ -87,13 +93,9 @@ async function docCacDong<K extends string>(cach: CachDoc<K>, goi: Buffer): Prom
   throw fileInvalid(`Tệp không có trang tính "${cach.trangTinh}" và không trang tính nào có đủ các cột ${lietKe(cach, cach.cac)}.`);
 }
 
-/** `laThua`: dòng không tính vào trần số dòng. */
-async function docTep<K extends string>(
-  cach: CachDoc<K>,
-  tep: Buffer,
-  soDongToiDa: number,
-  laThua: (d: Record<K, string | null>) => boolean = () => false,
-): Promise<({ soDong: number } & Record<K, string | null>)[]> {
+type DongDoc<K extends string> = { soDong: number; quaDai?: K[] } & Record<K, string | null>;
+
+async function docTep<K extends string>(cach: CachDoc<K>, tep: Buffer, soDongToiDa: number): Promise<DongDoc<K>[]> {
   let dong: Row[];
   try {
     dong = await docCacDong(cach, await locTep(tep));
@@ -108,17 +110,28 @@ async function docTep<K extends string>(
   }
   if (lap.length > 0) throw fileInvalid(`Có nhiều hơn một cột tên ${lietKe(cach, lap)}. Chỉ để lại một cột.`);
 
-  const ket: ({ soDong: number } & Record<K, string | null>)[] = [];
-  let soTinh = 0;
+  const ket: DongDoc<K>[] = [];
+  let conChu = TONG_CHU_TOI_DA;
   for (let i = 1; i < dong.length; i++) {
+    const quaDai: K[] = [];
     const o = Object.fromEntries(
-      cach.cac.map((k) => [k, chuCuaO(dong[i]![viTri.get(k)!], cach.oDaiToiDa, k === cach.doanVan)]),
+      cach.cac.map((k) => {
+        const tho = chuTho(dong[i]![viTri.get(k)!]);
+        // Đếm chữ thô, trước mọi phép đổi chữ: tới đây các ô vẫn dùng chung một chuỗi nên chưa tốn bộ nhớ.
+        conChu -= tho.length;
+        if (conChu < 0) throw fileInvalid(CAU_NHIEU_CHU);
+        const doanVan = k === cach.doanVan;
+        if (!cach.tran) return [k, sachChu(tho.slice(0, O_DAI_TOI_DA), doanVan)];
+        const chu = tho.length > THO_TOI_DA ? null : sachChu(tho, doanVan);
+        if (tho.length <= THO_TOI_DA && (chu === null || chu.length <= cach.tran[k])) return [k, chu];
+        quaDai.push(k);
+        return [k, null];
+      }),
     ) as Record<K, string | null>;
     // Trống ở mọi cột cần đọc: chỉ còn số thứ tự kéo sẵn hoặc ghi chú, không phải một dòng danh sách.
-    if (cach.cac.every((k) => o[k] === null)) continue;
-    ket.push({ soDong: i + 1, ...o });
-    if (!laThua(o)) soTinh++;
-    if (soTinh > soDongToiDa || ket.length > SO_DONG_TOI_DA) {
+    if (quaDai.length === 0 && cach.cac.every((k) => o[k] === null)) continue;
+    ket.push({ soDong: i + 1, ...(quaDai.length > 0 ? { quaDai } : {}), ...o });
+    if (ket.length > soDongToiDa) {
       throw fileInvalid(`Tệp có hơn ${soDongToiDa.toLocaleString('vi-VN')} dòng dữ liệu. Chia thành nhiều tệp.`);
     }
   }
@@ -132,7 +145,7 @@ if (parentPort) {
     const tep = Buffer.from(workerData as Uint8Array);
     const doc: Promise<KetQuaLuong> =
       loai === 'TAI_SAN'
-        ? docTep(DOC_TAI_SAN, tep, SO_DONG_EXCEL_TOI_DA, laDongViDu).then((dongTaiSan) => ({ dongTaiSan }))
+        ? docTep(DOC_TAI_SAN, tep, SO_DONG_EXCEL_TOI_DA).then((dongTaiSan) => ({ dongTaiSan }))
         : docTep(DOC_DON_VI, tep, SO_DONG_TOI_DA).then((dong) => ({ dong }));
     doc.then(
       (ket) => cong.postMessage(ket),

@@ -155,6 +155,7 @@ function MotMuc({ id }: { id: number }) {
                   muc={m}
                   onLuuXong={(kq) => luuXong(kq, 'Đã lưu.')}
                   onTaiLai={taiLai}
+                  onBatDau={() => setThongBao(null)}
                   onBo={async (lyDo) => {
                     capNhat(await api.post<TaiSanChiTiet>(`/tai-san-cua-toi/${id}/bo`, { phienBan: m.phienBan, lyDo }));
                     setTrung([]);
@@ -166,10 +167,8 @@ function MotMuc({ id }: { id: number }) {
                       minhChung={m.minhChung}
                       sua={{
                         homNay: d.homNay,
-                        onCapNhat: (moi) => {
-                          setThongBao(null);
-                          capNhat(moi);
-                        },
+                        onBatDau: () => setThongBao(null),
+                        onCapNhat: capNhat,
                         onTaiLai: taiLai,
                       }}
                     />
@@ -189,14 +188,15 @@ function MotMuc({ id }: { id: number }) {
                 <Nut
                   bien="chinh"
                   dangXuLy={khoiPhuc.dangGui}
-                  onClick={() =>
+                  onClick={() => {
+                    setThongBao(null);
                     void khoiPhuc.chay(async () =>
                       luuXong(
                         await api.post<KetQuaLuuTaiSan>(`/tai-san-cua-toi/${id}/khoi-phuc`, { phienBan: m.phienBan }),
                         'Đã khôi phục mục.',
                       ),
-                    )
-                  }
+                    );
+                  }}
                 >
                   Khôi phục
                 </Nut>

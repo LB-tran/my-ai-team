@@ -102,6 +102,7 @@ export function TaiSanNhapExcelPage() {
               loi={loiTep ?? undefined}
               onChange={(e) => {
                 gui.xoaLoi();
+                setS({ loai: 'chon' });
                 setTep(e.target.files?.[0] ?? null);
               }}
             />
@@ -118,6 +119,11 @@ export function TaiSanNhapExcelPage() {
         <section className="khoi" aria-labelledby="xem-truoc">
           <h2 id="xem-truoc">Xem trước</h2>
           <p>Chưa có mục nào được thêm.</p>
+          {s.xem.chuaDoHet && (
+            <ThongBao loai="luu-y">
+              Tệp có nhiều tên gần giống nhau nên máy chưa so hết các dòng. Xem lại danh sách trước khi thêm.
+            </ThongBao>
+          )}
           <BangXemTruocTaiSan
             dong={s.xem.dong.map((d) => ({
               dong: d.soDong,

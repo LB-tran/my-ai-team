@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@app/lib/api-client';
-import type { TrangDuLieu } from '@app/lib/api-client';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { bonSo, GOC_BAN, ngayHoacTrong, taiTepTaiSan, tenDiaBan } from '@/components/tai-san/chung';
 import {
@@ -20,7 +19,7 @@ import {
   ThongBao,
   TieuDeTrang,
 } from '@/components/ui';
-import type { CapCoTheTrung, DemToanTinh, DiaBan, DonVi, NhomTaiSan, TaiSanToanTinh, TrangTaiSan } from '@/core/kieu';
+import type { CapCoTheTrung, TrangCoTheTrung, DemToanTinh, DiaBan, DonVi, NhomTaiSan, TaiSanToanTinh, TrangTaiSan } from '@/core/kieu';
 import { CAC_LOAI_TAI_SAN, CAC_TINH_TRANG_TAI_SAN } from '@/core/kieu';
 import { TEN_LOAI_DON_VI, TEN_LOAI_TAI_SAN, TEN_TINH_TRANG_TAI_SAN } from '@/core/nhan';
 import { CAU_NHIEU_XA } from '@/core/tai-san';
@@ -71,7 +70,10 @@ export function TaiSanToanTinhPage() {
   const trung = useQuery({
     queryKey: ['tai-san-ban', 'trung', trangTrung],
     queryFn: ({ signal }) =>
-      api.getTrang<CapCoTheTrung>('/tai-san/co-the-trung', { query: { page: trangTrung, pageSize: CO_TRANG }, signal }),
+      api.getTrang<CapCoTheTrung>('/tai-san/co-the-trung', {
+        query: { page: trangTrung, pageSize: CO_TRANG },
+        signal,
+      }) as Promise<TrangCoTheTrung>,
   });
 
   return (
@@ -279,23 +281,37 @@ function DanhSach({
   );
 }
 
-function CoTheTrung({ t, onTrang }: { t: TrangDuLieu<CapCoTheTrung>; onTrang: (n: number) => void }) {
+function CoTheTrung({ t, onTrang }: { t: TrangCoTheTrung; onTrang: (n: number) => void }) {
   const navigate = useNavigate();
-  if (t.meta.total === 0) return <p>Không có cặp nào có thể trùng.</p>;
+  const chuaDoHet = t.meta.chuaDoHet && (
+    <ThongBao loai="luu-y">Danh mục rất lớn nên máy mới dò được một phần. Danh sách dưới đây có thể chưa đủ.</ThongBao>
+  );
+  if (t.meta.total === 0) {
+    return (
+      <>
+        {chuaDoHet}
+        <p>Không có cặp nào có thể trùng.</p>
+      </>
+    );
+  }
   const tong = Math.ceil(t.meta.total / t.meta.pageSize);
   return (
-    <>
-      <ul>
-        {t.data.map((c) => (
-          <DongCoTheTrung
-            key={`${c.a.id}-${c.b.id}`}
-            a={{ ma: c.a.ma, ten: `${c.a.ten} (${c.a.donVi.ten})` }}
-            b={{ ma: c.b.ma, ten: `${c.b.ten} (${c.b.donVi.ten})` }}
-            onSoSanh={() => void navigate(`${GOC_BAN}/so-sanh?a=${c.a.id}&b=${c.b.id}`)}
-          />
-        ))}
-      </ul>
+    <section className="khoi" aria-label="Các cặp có thể trùng">
+      {chuaDoHet}
+      {/* Bọc ngoài để danh sách cách dòng lưu ý theo khoảng cách chung của khối. */}
+      <div>
+        <ul>
+          {t.data.map((c) => (
+            <DongCoTheTrung
+              key={`${c.a.id}-${c.b.id}`}
+              a={{ ma: c.a.ma, ten: `${c.a.ten} (${c.a.donVi.ten})` }}
+              b={{ ma: c.b.ma, ten: `${c.b.ten} (${c.b.donVi.ten})` }}
+              onSoSanh={() => void navigate(`${GOC_BAN}/so-sanh?a=${c.a.id}&b=${c.b.id}`)}
+            />
+          ))}
+        </ul>
+      </div>
       {tong > 1 && <PhanTrang trang={t.meta.page} tongTrang={tong} onDoi={onTrang} />}
-    </>
+    </section>
   );
 }

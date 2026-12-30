@@ -31,6 +31,7 @@ import type {
   TaiSanToanTinh,
   TaiSanTomTat,
   TinhTrangTaiSan,
+  TrangCoTheTrung,
   TrangTaiSan,
 } from '@/core/kieu';
 import { homNay } from '@/core/ngay';
@@ -42,6 +43,7 @@ import {
   SO_DIA_BAN_TOI_DA,
   cauNhacTrung,
   demTaiSan,
+  doCapCoTheTrung,
   khoaCap,
   kiemBieuTaiSan,
   kiemDiaBan,
@@ -51,10 +53,8 @@ import {
   maTaiSan,
   quaHanXuLy,
   soCuaMa,
-  tenGanGiong,
   tenSoSanh,
   thieuMinhChungKhiXong,
-  timCapCoTheTrung,
   tinhTrangKhai,
   tinhTrangTaiSan,
 } from '@/core/tai-san';
@@ -63,7 +63,6 @@ import { bayGio } from '@/core/thoi-gian';
 import { kiemVanBan } from '@/core/viec';
 import type { Prisma } from '@/models/db';
 import { catTrang, soChuoi, theoThuTu } from '@/models/repositories/phan-trang';
-import type { Trang } from '@/models/repositories/phan-trang';
 import { ghiNhatKy } from './audit-service';
 import { DA_DOI_NOI_KHAC, giaoDich, laLoiTrungKhoa } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
@@ -73,6 +72,7 @@ import { doiHoiDonVi, giaTriDat } from './viec-service';
 import type { VaoMinhChung } from './viec-service';
 
 const KHONG_CO_MUC = 'Không tìm thấy mục này.';
+const CAU_HET_DIA_BAN = 'Mục phải còn ít nhất một xã, phường của chính mục. Địa bàn thêm khi gộp không tính.';
 const SO_LAN_THU_MA = 5;
 
 // ---------- Vào ----------
@@ -98,7 +98,8 @@ export type LocTrangTaiSan = LocTaiSan & { xemTheo: 'dia-ban' | 'don-vi'; page: 
 
 // ---------- Đọc và đổi dạng ----------
 
-const cotTomTat = {
+/** Mọi cột của bản tóm tắt trừ địa bàn. */
+const cotGon = {
   id: true,
   ma: true,
   loai: true,
@@ -112,9 +113,10 @@ const cotTomTat = {
   phienBan: true,
   donVi: { select: cotDonViTomTat },
   gopVao: { select: { ma: true, donViId: true } },
-  diaBan: { select: { diaBan: { select: { id: true, ten: true } } } },
   _count: { select: { minhChung: true } },
 } as const satisfies Prisma.MucTaiSanSelect;
+type DongGon = Prisma.MucTaiSanGetPayload<{ select: typeof cotGon }>;
+const cotTomTat = { ...cotGon, diaBan: { select: { diaBan: { select: { id: true, ten: true } } } } } as const satisfies Prisma.MucTaiSanSelect;
 type DongTomTat = Prisma.MucTaiSanGetPayload<{ select: typeof cotTomTat }>;
 
 const cotChiTiet = {
@@ -139,22 +141,24 @@ const THU_TU_LOAI_DON_VI = Object.keys(TEN_LOAI_DON_VI);
 /** Loại đơn vị rồi tên. Không nơi nào sắp theo số lượng. */
 const theoDonVi = (a: DonViTomTat, b: DonViTomTat): number =>
   THU_TU_LOAI_DON_VI.indexOf(a.loai) - THU_TU_LOAI_DON_VI.indexOf(b.loai) || theoTen(a, b) || a.id - b.id;
-const theoMa = (a: { loai: LoaiTaiSan; ma: string }, b: { loai: LoaiTaiSan; ma: string }): number =>
-  CAC_LOAI_TAI_SAN.indexOf(a.loai) - CAC_LOAI_TAI_SAN.indexOf(b.loai) || soCuaMa(a.ma) - soCuaMa(b.ma);
-/** Thứ tự của tệp xuất: loại, loại đơn vị, tên đơn vị, mã. */
-export const theoThuTuXuat = (
-  a: Pick<TaiSanTomTat, 'loai' | 'ma' | 'donVi'>,
-  b: Pick<TaiSanTomTat, 'loai' | 'ma' | 'donVi'>,
-): number => CAC_LOAI_TAI_SAN.indexOf(a.loai) - CAC_LOAI_TAI_SAN.indexOf(b.loai) || theoDonVi(a.donVi, b.donVi) || theoMa(a, b);
+/** Sắp theo loại rồi số của mã. Mỗi mã chỉ tách số một lần. */
+export function xepTheoMa<T extends { loai: LoaiTaiSan; ma: string }>(ds: readonly T[]): T[] {
+  return ds
+    .map((m) => ({ m, loai: CAC_LOAI_TAI_SAN.indexOf(m.loai), so: soCuaMa(m.ma) }))
+    .sort((a, b) => a.loai - b.loai || a.so - b.so)
+    .map((x) => x.m);
+}
 
-/** `donViXem`: id đơn vị đang xem mục của mình; null khi người xem là của Ban. */
-function sangTomTat(m: DongTomTat, hn: Ngay, donViXem: number | null): TaiSanTomTat {
+const sapDiaBan = (m: DongTomTat): DiaBan[] => m.diaBan.map((d) => ({ id: d.diaBan.id, ten: d.diaBan.ten })).sort(theoTen);
+
+/** `donViXem`: id đơn vị đang xem mục của mình; null khi người xem là của Ban. `diaBan` đã sắp theo tên. */
+function sangTomTat(m: DongGon, diaBan: DiaBan[], hn: Ngay, donViXem: number | null): TaiSanTomTat {
   return {
     id: m.id,
     ma: m.ma,
     loai: m.loai,
     ten: m.ten,
-    diaBan: m.diaBan.map((d) => ({ id: d.diaBan.id, ten: d.diaBan.ten })).sort(theoTen),
+    diaBan,
     donVi: sangDonViTomTat(m.donVi),
     phuongAn: m.phuongAn,
     hanXuLy: m.hanXuLy,
@@ -306,17 +310,48 @@ export async function giaoDichCapMa<T>(db: Db, viec: (tx: Tx) => Promise<T>): Pr
   }
 }
 
-/** Mục đang tính của một đơn vị, dạng dùng để dò trùng. */
+/**
+ * Id địa bàn của từng mục. Nhiều mục thì đọc gộp cả bảng, một dòng mỗi mục: 5.000 dự án trên 30 xã mà dựng đối tượng
+ * cho từng địa bàn thì mất vài giây.
+ */
+export async function docDiaBanCuaMuc(kho: Tx, ids: number[]): Promise<Map<number, number[]>> {
+  if (ids.length > 200) {
+    const ds = await kho.$queryRaw<{ id: number | bigint; ds: string }[]>`
+      SELECT "mucTaiSanId" AS id, group_concat("diaBanId") AS ds FROM muc_tai_san_dia_ban GROUP BY "mucTaiSanId"`;
+    return new Map(ds.map((d) => [Number(d.id), d.ds.split(',').map(Number)]));
+  }
+  const ds = await kho.mucTaiSanDiaBan.findMany({ where: { mucTaiSanId: { in: ids } } });
+  return new Map([...gom(ds, (d) => d.mucTaiSanId)].map(([id, cua]) => [id, cua.map((d) => d.diaBanId)]));
+}
+
+/** Mọi đơn vị theo thứ tự hiện, và cách lấy địa bàn đã sắp theo tên của nhiều mục mà chỉ so tên một lượt. */
+export async function docBangDonVi(kho: Tx) {
+  const ds = await kho.donVi.findMany({ select: cotDonViTomTat, orderBy: { id: 'asc' } });
+  const theoTenDs = [...ds].sort(theoTen);
+  const hangTen = new Map(theoTenDs.map((d, i) => [d.id, i]));
+  const gon = theoTenDs.map((d): DiaBan => ({ id: d.id, ten: d.ten }));
+  return {
+    theoThuTu: [...ds].sort(theoDonVi),
+    sapDiaBan: (ids: readonly number[] = []): DiaBan[] =>
+      ids
+        .flatMap((id) => hangTen.get(id) ?? [])
+        .sort((a, b) => a - b)
+        .map((i) => gon[i]!),
+  };
+}
+
+/** Mục đang tính, dạng dùng để dò trùng. */
 export async function docMucSoTen(
   kho: Tx,
   where: Prisma.MucTaiSanWhereInput,
 ): Promise<(MucSoTen & { ma: string; ten: string })[]> {
   const ds = await kho.mucTaiSan.findMany({
     where: { ...where, ...DANG_TINH },
-    select: { id: true, ma: true, ten: true, loai: true, tenSoSanh: true, diaBan: { select: { diaBanId: true } } },
+    select: { id: true, ma: true, ten: true, loai: true, tenSoSanh: true },
     orderBy: { id: 'asc' },
   });
-  return ds.map(({ diaBan, ...m }) => ({ ...m, diaBanIds: diaBan.map((d) => d.diaBanId) }));
+  const theoMuc = await docDiaBanCuaMuc(kho, ds.map((m) => m.id));
+  return ds.map((m) => ({ ...m, diaBanIds: theoMuc.get(m.id) ?? [] }));
 }
 
 async function docGiuRieng(kho: Tx, where: Prisma.CapGiuRiengWhereInput = {}): Promise<Set<string>> {
@@ -326,15 +361,10 @@ async function docGiuRieng(kho: Tx, where: Prisma.CapGiuRiengWhereInput = {}): P
 
 /** Các mục trong `ds` có thể trùng với `m`. */
 function trungVoi<T extends MucSoTen>(m: MucSoTen, ds: readonly T[], giuRieng: ReadonlySet<string>): T[] {
-  const diaBan = new Set(m.diaBanIds);
-  return ds.filter(
-    (x) =>
-      x.id !== m.id &&
-      x.loai === m.loai &&
-      x.diaBanIds.some((d) => diaBan.has(d)) &&
-      !giuRieng.has(khoaCap(m.id, x.id)) &&
-      tenGanGiong(m.tenSoSanh, x.tenSoSanh),
-  );
+  // Một mục so với cả danh sách luôn nhanh nên không cần ngân sách.
+  const { cap } = doCapCoTheTrung([m, ...ds.filter((x) => x.id !== m.id)], { giuRieng, soDau: 1, nganSach: Infinity });
+  const trung = new Set(cap.flatMap((c) => [c.aId, c.bId]));
+  return ds.filter((x) => x.id !== m.id && trung.has(x.id));
 }
 
 /** Mục của Ban đang xem, theo bộ lọc. Từ khóa lọc trong bộ nhớ (mục 7.1). */
@@ -409,7 +439,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
   async function sangChiTiet(kho: Tx, m: DongChiTiet, donViXem: number | null): Promise<TaiSanChiTiet> {
     const coMat = new Set(m.diaBan.map((d) => d.diaBan.id));
     return {
-      ...sangTomTat(m, homNay(), donViXem),
+      ...sangTomTat(m, sapDiaBan(m), homNay(), donViXem),
       hienTrang: m.hienTrang,
       phuongAnKhac: m.phuongAnKhac,
       boLuc: isoHoacNull(m.boLuc),
@@ -429,7 +459,8 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     const ds = await docMucSoTen(kho, { donViId });
     const m = ds.find((x) => x.id === id);
     if (!m) return [];
-    const giuRieng = await docGiuRieng(kho, { mucNho: { donViId }, mucLon: { donViId } });
+    // Lọc theo mục, không theo đơn vị: nối hai lần với bảng mục thì chậm theo bình phương số mục.
+    const giuRieng = await docGiuRieng(kho, { OR: [{ mucNhoId: id }, { mucLonId: id }] });
     return trungVoi(m, ds, giuRieng).map((x) => ({ id: x.id, ma: x.ma, ten: x.ten, thongBao: cauNhacTrung(x.ma) }));
   }
 
@@ -442,14 +473,17 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     const donVi = await docDonVi(kho, donViId);
     const { phan2 } = await docKhaiTaiSan(kho, donViId);
     const hn = homNay();
-    const tatCa = (await kho.mucTaiSan.findMany({ where: { donViId }, select: cotTomTat })).map((m) => sangTomTat(m, hn, donViXem));
+    const dong = await kho.mucTaiSan.findMany({ where: { donViId }, select: cotGon });
+    const diaBanCua = await docDiaBanCuaMuc(kho, dong.map((m) => m.id));
+    const bang = await docBangDonVi(kho);
+    const tatCa = xepTheoMa(dong).map((m) => sangTomTat(m, bang.sapDiaBan(diaBanCua.get(m.id)), hn, donViXem));
     const khoi = (loai: LoaiTaiSan): KhoiTaiSan => {
       const cua = tatCa.filter((m) => m.loai === loai);
       return {
         tinhTrangKhai: phan2[loai === 'NHA_DAT' ? 'nhaDat' : 'duAn'].tinhTrangKhai,
         dem: demTaiSan(cua, hn),
         // Mục đã bị gộp nằm cuối khối.
-        muc: cua.filter((m) => m.daBo === daBo).sort((a, b) => Number(a.daGop) - Number(b.daGop) || theoMa(a, b)),
+        muc: cua.filter((m) => m.daBo === daBo).sort((a, b) => Number(a.daGop) - Number(b.daGop)),
         soDaBo: cua.filter((m) => m.daBo).length,
       };
     };
@@ -546,15 +580,20 @@ export function taoTaiSanService(db: Db, tep: TepService) {
   /** Địa bàn sau khi sửa. Địa bàn có thêm do gộp được giữ cho tới khi hủy gộp, để hủy gộp trả lại đúng. */
   async function diaBanSauSua(tx: Tx, m: DongChiTiet, vao: number[] | null | undefined): Promise<number[]> {
     const dangCo = m.diaBan.map((d) => d.diaBan.id);
-    if (!vao) return dangCo;
-    const giongDangCo = vao.length === dangCo.length && dangCo.every((d) => vao.includes(d));
-    if (giongDangCo) return dangCo;
+    const doGop = cacDiaBanThem(m.diaBanThemKhiGop);
+    const conCuaMuc = (ds: number[]): number[] => {
+      if (ds.every((d) => doGop.includes(d))) throw fieldError('diaBanIds', CAU_HET_DIA_BAN);
+      return ds;
+    };
+    const giongDangCo = !vao || (vao.length === dangCo.length && dangCo.every((d) => vao.includes(d)));
+    if (giongDangCo) return conCuaMuc(dangCo);
     if (m.donVi.loai === 'XA_PHUONG') {
       giaTriDat(kiemDiaBan(m.loai, m.donVi, vao));
-      return dangCo;
+      return dangCo.includes(m.donVi.id) ? dangCo : [m.donVi.id, ...dangCo];
     }
-    const chon = await kiemDiaBanVao(tx, m.loai, m.donVi, vao);
-    const thieu = m.diaBan.find((d) => cacDiaBanThem(m.diaBanThemKhiGop).includes(d.diaBan.id) && !chon.includes(d.diaBan.id));
+    if (vao.length === 0) throw fieldError('diaBanIds', doGop.length > 0 ? CAU_HET_DIA_BAN : 'Chọn xã, phường nơi có mục này.');
+    const chon = conCuaMuc(await kiemDiaBanVao(tx, m.loai, m.donVi, vao));
+    const thieu = m.diaBan.find((d) => doGop.includes(d.diaBan.id) && !chon.includes(d.diaBan.id));
     if (thieu) {
       throw fieldError('diaBanIds', `Không bỏ được ${thieu.diaBan.ten}: địa bàn này có thêm khi Phòng 2 gộp mục khác vào mục này.`);
     }
@@ -710,7 +749,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     if (ids.length === 0) return [];
     const hn = homNay();
     const dong = await kho.mucTaiSan.findMany({ where: { id: { in: ids } }, select: cotTomTat });
-    return theoThuTu(ids, dong).map((m) => sangTomTat(m, hn, null));
+    return theoThuTu(ids, dong).map((m) => sangTomTat(m, sapDiaBan(m), hn, null));
   };
 
   async function danhSach(loc: LocTrangTaiSan, nguoi: NguoiThucHien): Promise<TrangTaiSan> {
@@ -718,37 +757,40 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     const hn = homNay();
     const khop = khopTuKhoa(loc.tuKhoa);
     // Lượt đầu chỉ lấy cột để sắp và đếm; đủ nội dung chỉ đọc cho trang đang xem.
-    const muc = (
-      await db.mucTaiSan.findMany({
-        where: dieuKienLoc(loc, hn),
-        select: {
-          id: true,
-          ma: true,
-          ten: true,
-          loai: true,
-          tinhTrang: true,
-          hanXuLy: true,
-          donVi: { select: cotDonViTomTat },
-          diaBan: { select: { diaBan: { select: cotDonViTomTat } } },
-        },
-      })
-    ).filter(khop);
-    type Dong = { nhom: DonViTomTat; m: (typeof muc)[number] };
-    const dong = muc.flatMap((m): Dong[] =>
-      loc.xemTheo === 'don-vi'
-        ? [{ nhom: m.donVi, m }]
-        : m.diaBan
-            .filter((d) => loc.diaBanId === undefined || d.diaBan.id === loc.diaBanId)
-            .map((d) => ({ nhom: d.diaBan, m })),
+    const muc = xepTheoMa(
+      (
+        await db.mucTaiSan.findMany({
+          where: dieuKienLoc(loc, hn),
+          select: { id: true, ma: true, ten: true, loai: true, tinhTrang: true, hanXuLy: true, donViId: true },
+        })
+      ).filter(khop),
     );
-    dong.sort((a, b) => theoDonVi(a.nhom, b.nhom) || theoMa(a.m, b.m));
-
-    const trang = catTrang(dong, loc.page, loc.pageSize);
+    type Muc = (typeof muc)[number];
+    const diaBanCua = loc.xemTheo === 'dia-ban' ? await docDiaBanCuaMuc(db, muc.map((m) => m.id)) : null;
+    // Mục đã theo thứ tự mã, nên chỉ cần xếp các nhóm: 5.000 dự án trên 30 xã là 150.000 dòng, sắp từng dòng thì rất chậm.
+    const cuaNhom = new Map<number, Muc[]>();
+    let total = 0;
+    for (const m of muc) {
+      for (const id of diaBanCua ? (diaBanCua.get(m.id) ?? []) : [m.donViId]) {
+        if (diaBanCua && loc.diaBanId !== undefined && id !== loc.diaBanId) continue;
+        const ds = cuaNhom.get(id);
+        if (ds) ds.push(m);
+        else cuaNhom.set(id, [m]);
+        total++;
+      }
+    }
+    const trang: { nhom: DonViTomTat; m: Muc }[] = [];
+    let boQua = (loc.page - 1) * loc.pageSize;
+    for (const n of (await docBangDonVi(db)).theoThuTu) {
+      const ds = cuaNhom.get(n.id) ?? [];
+      for (const m of ds.slice(boQua, boQua + loc.pageSize - trang.length)) trang.push({ nhom: n, m });
+      boQua = Math.max(0, boQua - ds.length);
+      if (trang.length >= loc.pageSize) break;
+    }
     const theoId = new Map((await docTheoIds(db, [...new Set(trang.map((d) => d.m.id))])).map((m) => [m.id, m]));
-    const cuaNhom = gom(dong, (d) => d.nhom.id);
     // Bộ lọc đã chọn sẵn đang tính, đã bỏ hay đã gộp: số của nhóm là số dòng người xem đang thấy.
-    const dem = (ds: Dong[], loai: LoaiTaiSan) =>
-      demTaiSan(ds.filter((d) => d.m.loai === loai).map((d) => ({ ...d.m, daBo: false, daGop: false })), hn);
+    const dem = (ds: Muc[], loai: LoaiTaiSan) =>
+      demTaiSan(ds.filter((m) => m.loai === loai).map((m) => ({ ...m, daBo: false, daGop: false })), hn);
     const nhom = [...new Map(trang.map((d) => [d.nhom.id, d.nhom])).values()].map((n): NhomTaiSan => {
       const ds = cuaNhom.get(n.id)!;
       return { id: n.id, ten: n.ten, nhaDat: dem(ds, 'NHA_DAT'), duAn: dem(ds, 'DU_AN') };
@@ -759,7 +801,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
         return m ? [{ nhomId: d.nhom.id, muc: m }] : [];
       }),
       nhom,
-      meta: { page: loc.page, pageSize: loc.pageSize, total: dong.length, soMuc: muc.length },
+      meta: { page: loc.page, pageSize: loc.pageSize, total, soMuc: muc.length },
     };
   }
 
@@ -788,9 +830,9 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     return { homNay: hn, nhaDat: mot('NHA_DAT'), duAn: mot('DU_AN') };
   }
 
-  async function coTheTrung(loc: { page: number; pageSize: number }, nguoi: NguoiThucHien): Promise<Trang<CapCoTheTrung>> {
+  async function coTheTrung(loc: { page: number; pageSize: number }, nguoi: NguoiThucHien): Promise<TrangCoTheTrung> {
     doiHoiQuyen(nguoi, 'du_lieu.xem_tat_ca');
-    const cap = timCapCoTheTrung(await docMucSoTen(db, {}), await docGiuRieng(db));
+    const { cap, chuaDoHet } = doCapCoTheTrung(await docMucSoTen(db, {}), { giuRieng: await docGiuRieng(db) });
     const trang = catTrang(cap, loc.page, loc.pageSize);
     const theoId = new Map((await docTheoIds(db, [...new Set(trang.flatMap((c) => [c.aId, c.bId]))])).map((m) => [m.id, m]));
     return {
@@ -798,7 +840,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
         const [a, b] = [theoId.get(c.aId), theoId.get(c.bId)];
         return a && b ? [{ a, b }] : [];
       }),
-      meta: { page: loc.page, pageSize: loc.pageSize, total: cap.length },
+      meta: { page: loc.page, pageSize: loc.pageSize, total: cap.length, chuaDoHet },
     };
   }
 
@@ -845,6 +887,16 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     }
   }
 
+  /**
+   * Mẫu và thật không trộn: xóa dữ liệu mẫu rồi thì mục thật không được trỏ tới tài khoản hay mục đã xóa.
+   * `cauTron` null: lệnh gỡ một cặp mẫu và thật đã lỡ có thì vẫn cho.
+   */
+  async function doiHoiKhongTronMau(tx: Tx, nguoi: NguoiThucHien, a: DongTomTat, b: DongTomTat, cauTron: string | null): Promise<void> {
+    if (cauTron !== null && a.donVi.laMau !== b.donVi.laMau) throw invalidState(cauTron);
+    const { laMau } = await tx.taiKhoan.findUniqueOrThrow({ where: { id: nguoi.taiKhoanId }, select: { laMau: true } });
+    if (laMau && !(a.donVi.laMau && b.donVi.laMau)) throw invalidState('Tài khoản mẫu không thao tác trên dữ liệu thật.');
+  }
+
   const nhatKyHaiMuc = (
     tx: Tx,
     hanhDong: 'tai_san.gop' | 'tai_san.huy_gop' | 'tai_san.giu_rieng' | 'tai_san.bo_giu_rieng',
@@ -872,7 +924,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
       doiHoiPhienBan(giu, vao.phienBanGiu);
       doiHoiPhienBan(gopVao, vao.phienBanGop);
       doiHoiSoSanhDuoc(giu, gopVao);
-      if (giu.donVi.laMau !== gopVao.donVi.laMau) throw invalidState('Không gộp mục của dữ liệu mẫu với mục thật.');
+      await doiHoiKhongTronMau(tx, nguoi, giu, gopVao, 'Không gộp mục của dữ liệu mẫu với mục thật.');
       if ((await tx.mucTaiSan.count({ where: { gopVaoId: gopId } })) > 0) {
         throw invalidState(`Đã có mục khác gộp vào ${gopVao.ma}. Chọn giữ ${gopVao.ma}, hoặc hủy các lần gộp đó trước.`);
       }
@@ -906,8 +958,9 @@ export function taoTaiSanService(db: Db, tep: TepService) {
       const m = await docMuc(tx, id);
       doiHoiPhienBan(m, vao.phienBan);
       if (m.gopVaoId === null) throw invalidState('Mục này chưa gộp vào mục nào.');
-      const lyDo = giaTriDat(kiemLyDo(vao.lyDo, 'Ghi lý do hủy gộp.'));
       const giu = await docMuc(tx, m.gopVaoId);
+      await doiHoiKhongTronMau(tx, nguoi, giu, m, null);
+      const lyDo = giaTriDat(kiemLyDo(vao.lyDo, 'Ghi lý do hủy gộp.'));
 
       const { [id]: daThem = [], ...diaBanThemKhiGop } = docDiaBanThem(giu.diaBanThemKhiGop);
       const conGop = await tx.mucTaiSan.findMany({
@@ -921,6 +974,12 @@ export function taoTaiSanService(db: Db, tep: TepService) {
         const can = conGop.find((g) => g.diaBan.some((x) => x.diaBanId === d));
         if (can) (diaBanThemKhiGop[can.id] ??= []).push(d);
         else bo.push(d);
+      }
+      // Phòng dữ liệu đã lỡ sai: một mục không có địa bàn thì không hiện ở xã nào.
+      if (giu.diaBan.every((d) => bo.includes(d.diaBan.id))) {
+        throw invalidState(
+          `Hủy gộp lúc này thì ${giu.ma} không còn xã, phường nào. Đề nghị đơn vị khai ${giu.ma} chọn lại địa bàn trước.`,
+        );
       }
       if (bo.length > 0) await tx.mucTaiSanDiaBan.deleteMany({ where: { mucTaiSanId: giu.id, diaBanId: { in: bo } } });
       await ghi(tx, giu, daThem.length > 0 ? { diaBanThemKhiGop } : {});
@@ -941,6 +1000,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
     if (aId === bId) throw fieldError('bId', 'Chọn hai mục khác nhau.');
     return giaoDich(db, async (tx) => {
       const [a, b] = [await docMuc(tx, aId), await docMuc(tx, bId)];
+      await doiHoiKhongTronMau(tx, nguoi, a, b, giuRieng ? 'Không giữ riêng mục của dữ liệu mẫu với mục thật.' : null);
       const khoa = { mucNhoId: Math.min(aId, bId), mucLonId: Math.max(aId, bId) };
       const co = (await tx.capGiuRieng.count({ where: khoa })) > 0;
       if (co !== giuRieng) {
@@ -956,7 +1016,7 @@ export function taoTaiSanService(db: Db, tep: TepService) {
         await nhatKyHaiMuc(tx, giuRieng ? 'tai_san.giu_rieng' : 'tai_san.bo_giu_rieng', nguoi, a, b);
       }
       const hn = homNay();
-      return { a: sangTomTat(a, hn, null), b: sangTomTat(b, hn, null) };
+      return { a: sangTomTat(a, sapDiaBan(a), hn, null), b: sangTomTat(b, sapDiaBan(b), hn, null) };
     });
   }
   const giuRieng = (vao: { aId: number; bId: number }, nguoi: NguoiThucHien) => datGiuRieng(vao, true, nguoi);

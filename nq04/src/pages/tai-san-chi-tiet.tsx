@@ -51,12 +51,22 @@ function ChiTiet({ id }: { id: number }) {
   );
 }
 
-function NoiDung({ m, onXong, taiLai }: { m: TaiSanChiTietBan; onXong: (cau: string) => void; taiLai: () => void }) {
+function NoiDung({
+  m,
+  onXong,
+  taiLai,
+}: {
+  m: TaiSanChiTietBan;
+  /** null: xóa câu báo thành công của lần trước. */
+  onXong: (cau: string | null) => void;
+  taiLai: () => void;
+}) {
   const { coQuyenHan } = usePhien();
   const duyet = coQuyenHan('tham_dinh.thuc_hien');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const ghi = useGui();
+  const giuRieng = useGui();
   const [hoi, setHoi] = useState(false);
   const [lyDo, setLyDo] = useState('');
   const [loiLyDo, setLoiLyDo] = useState<string | null>(null);
@@ -72,17 +82,22 @@ function NoiDung({ m, onXong, taiLai }: { m: TaiSanChiTietBan; onXong: (cau: str
     if (!kq.giaTri) return;
     const giaTri = kq.giaTri;
     setHoi(false);
+    onXong(null);
+    giuRieng.xoaLoi();
     void ghi.chay(async () => {
       await api.post(`/tham-dinh/tai-san/${m.id}/huy-gop`, { phienBan: m.phienBan, lyDo: giaTri });
       await lamMoi('Đã hủy gộp.');
     });
   }
 
-  const boGiuRieng = (kia: TaiSanTomTat) =>
-    void ghi.chay(async () => {
+  const boGiuRieng = (kia: TaiSanTomTat) => {
+    onXong(null);
+    ghi.xoaLoi();
+    void giuRieng.chay(async () => {
       await api.xoa('/tham-dinh/tai-san/giu-rieng', { body: { aId: m.id, bId: kia.id } });
       await lamMoi(`Đã bỏ quyết định giữ riêng với ${kia.ma}.`);
     });
+  };
 
   const soSanh = (kia: TaiSanTomTat) => void navigate(`${GOC_BAN}/so-sanh?a=${m.id}&b=${kia.id}`);
 
@@ -98,6 +113,7 @@ function NoiDung({ m, onXong, taiLai }: { m: TaiSanChiTietBan; onXong: (cau: str
                   ? () => {
                       setLyDo('');
                       setLoiLyDo(null);
+                      onXong(null);
                       setHoi(true);
                     }
                   : undefined
@@ -141,6 +157,7 @@ function NoiDung({ m, onXong, taiLai }: { m: TaiSanChiTietBan; onXong: (cau: str
       {m.giuRiengVoi.length > 0 && (
         <section className="khoi" aria-labelledby="giu-rieng">
           <h2 id="giu-rieng">Đã giữ riêng với</h2>
+          <LoiGhi loi={giuRieng.loi} onTaiLai={taiLai} />
           <ul>
             {m.giuRiengVoi.map((x) => (
               <li key={x.id}>
@@ -148,7 +165,7 @@ function NoiDung({ m, onXong, taiLai }: { m: TaiSanChiTietBan; onXong: (cau: str
                   <Link to={`${GOC_BAN}/${x.id}`}>{x.ma}</Link> {x.ten} ({x.donVi.ten})
                 </p>
                 {duyet && (
-                  <Nut dangXuLy={ghi.dangGui} onClick={() => boGiuRieng(x)}>
+                  <Nut dangXuLy={giuRieng.dangGui} onClick={() => boGiuRieng(x)}>
                     Bỏ quyết định giữ riêng
                   </Nut>
                 )}

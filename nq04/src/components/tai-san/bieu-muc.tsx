@@ -101,12 +101,14 @@ interface Props {
   onDoiLoai?: (loai: LoaiTaiSan, bieu: BieuTaiSan) => void;
   onLuuXong: (kq: KetQuaLuuTaiSan) => void;
   onTaiLai: () => void;
+  /** Người dùng vừa bấm Lưu hoặc Bỏ mục: trang xóa câu báo thành công của lần trước. */
+  onBatDau?: () => void;
   onBo?: (lyDo: string) => Promise<void>;
   /** Khối minh chứng. */
   minhChung: ReactNode;
 }
 
-export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuuXong, onTaiLai, onBo, minhChung }: Props) {
+export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuuXong, onTaiLai, onBatDau, onBo, minhChung }: Props) {
   const goc = muc ? tuMuc(muc) : BIEU_TRONG;
   const [sua, setSua] = useState<BieuTaiSan | null>(muc ? null : (banDauThem ?? null));
   const bieu = sua ?? goc;
@@ -166,6 +168,8 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
     loiMayChu[t] ?? (daThuLuu || muc !== undefined || cham.has(t) ? loiKiem[t] : undefined);
 
   function luu() {
+    onBatDau?.();
+    ghi.xoaLoi();
     setDaThuLuu(true);
     if (!kiem.giaTri || (kiemXa && !kiemXa.giaTri) || thieuMinhChung) {
       // Đợi lỗi hiện ra rồi đưa tiêu điểm tới ô sai đầu tiên.
@@ -193,7 +197,18 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
         setDaThuLuu(false);
         onLuuXong(kq);
       } catch (e) {
-        setLoiMayChu(loiTheoO(e));
+        const theoO = loiTheoO(e);
+        setLoiMayChu(theoO);
+        // Máy chủ từ chối ở một ô: đưa người dùng tới ô đó, vì ô có thể ở xa nút Lưu.
+        if (Object.keys(theoO).length > 0) {
+          setTimeout(() => {
+            const o = theoO.diaBanIds
+              ? document.getElementById('ts-dia-ban')
+              : document.querySelector<HTMLElement>('.bieu-ts [aria-invalid="true"]');
+            o?.scrollIntoView({ block: 'center' });
+            o?.focus({ preventScroll: true });
+          }, 0);
+        }
         throw e;
       }
     });
@@ -205,6 +220,7 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
     if (!kq.giaTri) return;
     const giaTri = kq.giaTri;
     setHoiBo(false);
+    onBatDau?.();
     void ghi.chay(async () => {
       // Hẹn lưu nháp đang chờ phải hủy trước: mục đã bỏ thì máy chủ không nhận nháp nữa.
       nhap.quen();
@@ -221,7 +237,7 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
   };
 
   const oDiaBan = (
-    <div id="ts-dia-ban">
+    <div id="ts-dia-ban" tabIndex={-1}>
       {laXa ? (
         <>
           <p>
@@ -309,6 +325,7 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
             ? () => {
                 setLyDo('');
                 setLoiLyDo(null);
+                onBatDau?.();
                 setHoiBo(true);
               }
             : undefined

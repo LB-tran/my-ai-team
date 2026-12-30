@@ -628,6 +628,11 @@ export interface CapCoTheTrung {
   a: TaiSanTomTat;
   b: TaiSanTomTat;
 }
+export interface TrangCoTheTrung {
+  data: CapCoTheTrung[];
+  /** `chuaDoHet`: danh mục quá lớn nên máy mới dò được một phần, danh sách và `total` có thể thiếu. */
+  meta: { page: number; pageSize: number; total: number; chuaDoHet: boolean };
+}
 
 // Nhập từ Excel (mục 19.3.9)
 
@@ -652,6 +657,8 @@ export interface XemTruocTaiSan {
   hetHanLuc: string;
   trangThai: XemTruoc['trangThai'];
   dem: { tongDong: number; seTao: number; loi: number; coTheTrung: number; boQua: number };
+  /** Chưa so hết với các mục đã khai: `coTheTrung` có thể còn thiếu. */
+  chuaDoHet: boolean;
   /** Câu báo khi thêm cả tệp thì vượt số mục tối đa của đơn vị; khác null thì không thực hiện được. */
   vuotSoMuc: string | null;
   dong: DongXemTruocTaiSan[];

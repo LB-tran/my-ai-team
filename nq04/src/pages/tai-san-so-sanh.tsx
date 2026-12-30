@@ -127,7 +127,6 @@ function NoiDung({ a, b, taiLai }: { a: TaiSanChiTietBan; b: TaiSanChiTietBan; t
 
   return (
     <>
-      <LoiGhi loi={ghi.loi} onTaiLai={taiLai} />
       <SoSanhTaiSan
         anTieuDe
         tieuA={a.ma}
@@ -165,6 +164,8 @@ function NoiDung({ a, b, taiLai }: { a: TaiSanChiTietBan; b: TaiSanChiTietBan; t
         onGop={() => setHoi('gop')}
         onGiuRieng={() => setHoi('giu')}
       />
+      {/* Đặt ngay dưới hai nút: trang dài, lỗi ở đầu trang thì người bấm không thấy. */}
+      <LoiGhi loi={ghi.loi} onTaiLai={taiLai} />
       <HopXacNhan
         mo={hoi !== null}
         tieu={hoi === 'gop' ? 'Gộp hai mục?' : 'Giữ riêng hai mục?'}

@@ -2,20 +2,37 @@
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
 import { invalidState } from '@/core/errors';
+import { CAC_LOAI_TAI_SAN } from '@/core/kieu';
 import { hienNgay, homNay } from '@/core/ngay';
 import { TEN_LOAI_TAI_SAN, TEN_PHUONG_AN, TEN_TINH_TRANG_TAI_SAN } from '@/core/nhan';
 import { quaHanXuLy } from '@/core/tai-san';
-import { soChuoi } from '@/models/repositories/phan-trang';
+import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from './audit-service';
-import { taoTepExcel } from './bang-tinh';
+import { nhuong, taoTepExcel } from './bang-tinh';
 import type { TepExcel } from './bang-tinh';
 import { giaoDich } from './giao-dich';
 import type { Db } from './giao-dich';
-import { cotDonViTomTat } from './mappers';
-import { dieuKienLoc, khopTuKhoa, theoThuTuXuat } from './tai-san-service';
+import { dieuKienLoc, docBangDonVi, docDiaBanCuaMuc, khopTuKhoa, xepTheoMa } from './tai-san-service';
 import type { LocTaiSan } from './tai-san-service';
 
 export const SO_DONG_XUAT_TOI_DA = 20_000;
+/** Mỗi lượt đọc bấy nhiêu mục rồi nhường máy chủ trả lời người khác. */
+const MOI_LUOT = 2000;
+
+const cotXuat = {
+  id: true,
+  ma: true,
+  loai: true,
+  ten: true,
+  hienTrang: true,
+  phuongAn: true,
+  phuongAnKhac: true,
+  hanXuLy: true,
+  ngayXuLyXong: true,
+  tinhTrang: true,
+  donViId: true,
+} as const satisfies Prisma.MucTaiSanSelect;
+type MucXuat = Prisma.MucTaiSanGetPayload<{ select: typeof cotXuat }>;
 
 /** Cột và bề rộng. */
 const COT = [
@@ -45,27 +62,23 @@ export function taoXuatTaiSanService(db: Db) {
       throw invalidState(`Có ${so} mục, quá ${tran} dòng của một tệp. Chọn thêm bộ lọc rồi xuất lại.`);
     }
     const chon = new Set(khop.map((m) => m.id));
-    const muc = (
-      await db.mucTaiSan.findMany({
-        where,
-        select: {
-          id: true,
-          ma: true,
-          loai: true,
-          ten: true,
-          hienTrang: true,
-          phuongAn: true,
-          phuongAnKhac: true,
-          hanXuLy: true,
-          ngayXuLyXong: true,
-          tinhTrang: true,
-          donVi: { select: cotDonViTomTat },
-          diaBan: { select: { diaBan: { select: { ten: true } } } },
-        },
-      })
-    )
-      .filter((m) => chon.has(m.id))
-      .sort(theoThuTuXuat);
+    const doc: MucXuat[] = [];
+    for (let sau = 0; ; ) {
+      const luot = await db.mucTaiSan.findMany({ where: { AND: [where, { id: { gt: sau } }] }, select: cotXuat, orderBy: { id: 'asc' }, take: MOI_LUOT });
+      for (const m of luot) if (chon.has(m.id)) doc.push(m);
+      if (luot.length < MOI_LUOT) break;
+      sau = luot.at(-1)!.id;
+      await nhuong();
+    }
+    // Loại, loại đơn vị, tên đơn vị, mã.
+    const bang = await docBangDonVi(db);
+    const hang = new Map(bang.theoThuTu.map((d, i) => [d.id, i]));
+    const tenDonVi = new Map(bang.theoThuTu.map((d) => [d.id, d.ten]));
+    const muc = xepTheoMa(doc).sort(
+      (a, b) => CAC_LOAI_TAI_SAN.indexOf(a.loai) - CAC_LOAI_TAI_SAN.indexOf(b.loai) || hang.get(a.donViId)! - hang.get(b.donViId)!,
+    );
+    const diaBanCua = await docDiaBanCuaMuc(db, muc.map((m) => m.id));
+    await nhuong();
 
     const coMau = (await db.donVi.count({ where: { laMau: true } })) > 0;
     const dauTrang = coMau ? [['Số liệu minh họa']] : [];
@@ -81,8 +94,8 @@ export function taoXuatTaiSanService(db: Db) {
             m.ma,
             TEN_LOAI_TAI_SAN[m.loai],
             m.ten,
-            m.diaBan.map((d) => d.diaBan.ten).sort(soChuoi).join('; '),
-            m.donVi.ten,
+            bang.sapDiaBan(diaBanCua.get(m.id)).map((d) => d.ten).join('; '),
+            tenDonVi.get(m.donViId)!,
             m.hienTrang,
             m.phuongAn === 'KHAC' && m.phuongAnKhac ? `${TEN_PHUONG_AN.KHAC}: ${m.phuongAnKhac}` : TEN_PHUONG_AN[m.phuongAn],
             m.hanXuLy && hienNgay(m.hanXuLy),

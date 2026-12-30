@@ -33,12 +33,14 @@ const NHOM_TOI_DA = 500;
 /** Trần số cặp trả về: hàng nghìn mục trùng tên thì số cặp tăng theo bình phương. */
 const SO_CAP_TOI_DA = 20_000;
 /**
- * Trần công sức tính khoảng cách sửa, theo số ô của bảng, để vài trăm tên dài cố ý đặt gần giống nhau không làm máy
- * chủ đứng. Tên thật (vài chục ký tự) dùng chưa tới một phần mười. Hết phần thì chỉ so bằng nhau và chứa trọn, như
- * nhóm quá đông.
+ * Ngân sách của một lượt dò trùng, tính bằng số ô của bảng khoảng cách sửa: cả lượt chạy khoảng nửa giây. Mọi cặp được
+ * duyệt đều tốn công, kể cả cặp bị bỏ qua. Danh mục thật dùng chưa tới một phần mười.
  */
-const O_MOI_NHOM = 20_000_000;
-const O_TAT_CA = 100_000_000;
+const NGAN_SACH_DO_TRUNG = 80_000_000;
+const CONG_DUYET = 4;
+const CONG_TIM_CHU = 30;
+const CONG_DEM_CHU = 15;
+const CONG_GHI_CAP = 200;
 
 export const CAU_THIEU_HAN = 'Đã có phương án thì phải ghi hạn xử lý xong.';
 export const CAU_THIEU_PHUONG_AN_KHAC = 'Chọn Phương án khác thì phải ghi rõ phương án.';
@@ -224,23 +226,42 @@ export const tenSoSanh = (ten: string): string =>
 
 const NGAN_NHAT = 8;
 
+/** Dùng lại giữa các lần gọi: cấp mảng mới cho từng cặp tên tốn hơn chính phép tính. */
+let demTruoc = new Int32Array(1024);
+let demNay = new Int32Array(1024);
+
 /** Khoảng cách sửa giữa hai chuỗi có vượt `tran` không. Chỉ tính dải quanh đường chéo, dừng sớm. */
 function trongKhoangSua(a: string, b: string, tran: number): boolean {
-  const [n, m] = [a.length, b.length];
+  const n = a.length;
+  const m = b.length;
   if (Math.abs(n - m) > tran) return false;
   const xa = tran + 1;
-  let truoc = new Int32Array(m + 1);
-  for (let j = 0; j <= m; j++) truoc[j] = Math.min(j, xa);
-  let nay = new Int32Array(m + 1).fill(xa);
+  if (demNay.length <= m) {
+    demTruoc = new Int32Array(m * 2);
+    demNay = new Int32Array(m * 2);
+  }
+  let truoc = demTruoc;
+  let nay = demNay;
+  for (let j = 0; j <= m; j++) {
+    truoc[j] = j < xa ? j : xa;
+    nay[j] = xa;
+  }
   for (let i = 1; i <= n; i++) {
     const dau = Math.max(1, i - tran);
     const cuoi = Math.min(m, i + tran);
-    nay[dau - 1] = dau === 1 ? Math.min(i, xa) : xa;
-    let nhoNhat = nay[dau - 1]!;
+    let trai = dau === 1 && i < xa ? i : xa;
+    nay[dau - 1] = trai;
+    let nhoNhat = trai;
+    let cheo = truoc[dau - 1]!;
     const c = a.charCodeAt(i - 1);
     for (let j = dau; j <= cuoi; j++) {
-      const v = Math.min(truoc[j - 1]! + (c === b.charCodeAt(j - 1) ? 0 : 1), truoc[j]! + 1, nay[j - 1]! + 1);
+      const tren = truoc[j]!;
+      let v = c === b.charCodeAt(j - 1) ? cheo : cheo + 1;
+      if (tren + 1 < v) v = tren + 1;
+      if (trai + 1 < v) v = trai + 1;
       nay[j] = v;
+      cheo = tren;
+      trai = v;
       if (v < nhoNhat) nhoNhat = v;
     }
     if (cuoi < m) nay[cuoi + 1] = xa;
@@ -291,65 +312,185 @@ function chacChanXa(a: Uint16Array, b: Uint16Array, tran: number): boolean {
   return hon > tran || kem > tran;
 }
 
+/** Dấu của các cặp chữ liền nhau, 256 bit. Tên này chứa trọn tên kia thì phải có đủ dấu của tên kia. */
+const TU_DAU = 8;
+function ghiDau(s: string, dau: Uint32Array, tu: number): void {
+  for (let i = 1; i < s.length; i++) {
+    const h = (s.charCodeAt(i - 1) * 31 + s.charCodeAt(i)) & 255;
+    dau[tu + (h >> 5)]! |= 1 << (h & 31);
+  }
+}
+
+type Cap = { aId: number; bId: number };
+export interface KetQuaDoTrung {
+  /** `aId < bId`, sắp theo id. */
+  cap: Cap[];
+  /** Danh mục quá lớn nên mới dò được một phần. */
+  chuaDoHet: boolean;
+}
+export interface TuyChonDoTrung {
+  giuRieng?: ReadonlySet<string>;
+  /** Chỉ tìm các cặp có ít nhất một mục trong `soDau` mục đầu, và so đủ ba quy tắc dù xã đông. */
+  soDau?: number;
+  nganSach?: number;
+}
+
 /**
  * Các cặp cùng loại, có địa bàn chung, tên gần giống, chưa được giữ riêng. `muc` chỉ gồm mục chưa bỏ, chưa gộp.
- * `canXet`: bỏ qua sớm cặp không cần xét. Kết quả có `aId < bId`, sắp theo id.
+ * Xã có trên 500 mục chỉ so tên bằng nhau và chứa trọn (mục 19.3.7). Hết ngân sách thì trả phần đã tìm.
  */
-export function timCapCoTheTrung(
-  muc: readonly MucSoTen[],
-  giuRieng: ReadonlySet<string> = new Set(),
-  canXet: (aId: number, bId: number) => boolean = () => true,
-): { aId: number; bId: number }[] {
-  const nhom = new Map<string, { m: MucSoTen; chu: Uint16Array }[]>();
-  for (const m of muc) {
-    if (m.tenSoSanh === '') continue;
-    const x = { m, chu: demChu(m.tenSoSanh) };
-    for (const d of m.diaBanIds) {
-      const khoa = `${m.loai}:${d}`;
-      const ds = nhom.get(khoa);
-      if (ds) ds.push(x);
-      else nhom.set(khoa, [x]);
-    }
-  }
-  const cap = new Map<string, { aId: number; bId: number }>();
-  /** Cặp cùng nằm ở nhiều xã: đã so đủ ở một xã thì thôi. */
-  const daSo = new Set<string>();
-  let conTatCa = O_TAT_CA;
-  // Nhóm nhỏ xét trước, để một nhóm đông bất thường không lấy hết phần của các xã khác.
-  ngoai: for (const ds of [...nhom.values()].sort((p, q) => p.length - q.length)) {
-    const soDu = ds.length <= NHOM_TOI_DA;
-    let conNhom = O_MOI_NHOM;
-    for (let i = 0; i < ds.length; i++) {
-      for (let j = i + 1; j < ds.length; j++) {
-        const [x, y] = [ds[i]!, ds[j]!];
-        const [a, b] = [x.m, y.m];
-        if (a.id === b.id || !canXet(a.id, b.id)) continue;
-        const nhieuXa = a.diaBanIds.length > 1 && b.diaBanIds.length > 1;
-        if (nhieuXa && daSo.has(khoaCap(a.id, b.id))) continue;
-        let giong = giongKhongTinhKhoangCach(a.tenSoSanh, b.tenSoSanh);
-        if (!giong && soDu) {
-          const [ngan, dai] = [a.tenSoSanh.length, b.tenSoSanh.length].sort((p, q) => p - q) as [number, number];
-          const tran = Math.floor(dai / 5);
-          if (ngan >= NGAN_NHAT && dai - ngan <= tran && !chacChanXa(x.chu, y.chu, tran)) {
-            const ton = ngan * (2 * tran + 1);
-            if (ton <= Math.min(conNhom, conTatCa)) {
-              conNhom -= ton;
-              conTatCa -= ton;
-              giong = trongKhoangSua(a.tenSoSanh, b.tenSoSanh, tran);
-            }
-          }
+export function doCapCoTheTrung(muc: readonly MucSoTen[], tuyChon: TuyChonDoTrung = {}): KetQuaDoTrung {
+  const { giuRieng = new Set<string>(), soDau, nganSach = NGAN_SACH_DO_TRUNG } = tuyChon;
+  const cap = new Map<string, Cap>();
+  let con = nganSach;
+  let chuaDoHet = false;
+
+  /** false: thôi, không xét gì thêm. */
+  const doMotLoai = (ds: readonly MucSoTen[], dauTien: number): boolean => {
+    // Bit thứ n: có mặt ở địa bàn thứ n, địa bàn ít mục đứng trước. Mọi thứ dùng trong vòng lặp cặp nằm trong mảng
+    // số liền nhau; để rời trong từng đối tượng thì chậm hơn gần mười lần.
+    const soMucO = new Map<number, number>();
+    for (const m of ds) for (const d of new Set(m.diaBanIds)) soMucO.set(d, (soMucO.get(d) ?? 0) + 1);
+    const noiXep = [...soMucO].sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+    const thuTu = new Map(noiXep.map(([d], i) => [d, i]));
+    const W = Math.ceil(noiXep.length / 32);
+    /** Địa bàn không quá đông: cặp gặp nhau ở đó được so đủ ba quy tắc. */
+    const itMuc = new Uint32Array(W);
+    noiXep.forEach(([, n], i) => {
+      if (soDau !== undefined || n <= NHOM_TOI_DA) itMuc[i >> 5]! |= 1 << (i & 31);
+    });
+    const noi = new Uint32Array(ds.length * W);
+    const dau = new Uint32Array(ds.length * TU_DAU);
+    const dai = new Int32Array(ds.length);
+    /** Hai tên bằng nhau thì cùng số. */
+    const soTen = new Int32Array(ds.length);
+    const soCuaTen = new Map<string, number>();
+    const chu = ds.map((m) => demChu(m.tenSoSanh));
+    ds.forEach((m, i) => {
+      for (const d of m.diaBanIds) {
+        const n = thuTu.get(d)!;
+        noi[i * W + (n >> 5)]! |= 1 << (n & 31);
+      }
+      ghiDau(m.tenSoSanh, dau, i * TU_DAU);
+      dai[i] = m.tenSoSanh.length;
+      const so = soCuaTen.get(m.tenSoSanh) ?? soCuaTen.size;
+      soCuaTen.set(m.tenSoSanh, so);
+      soTen[i] = so;
+    });
+
+    /** false: đã đủ số cặp tối đa. */
+    const ghi = (i: number, j: number): boolean => {
+      const [a, b] = [ds[i]!.id, ds[j]!.id];
+      const khoa = khoaCap(a, b);
+      con -= CONG_GHI_CAP;
+      if (a === b || giuRieng.has(khoa)) return true;
+      if (cap.size >= SO_CAP_TOI_DA) return false;
+      cap.set(khoa, { aId: Math.min(a, b), bId: Math.max(a, b) });
+      return true;
+    };
+    /** Hai tên khác nhau có gần giống không. Trừ công vào ngân sách. */
+    const giong = (i: number, j: number, soDu: boolean): boolean => {
+      const xuoi = dai[i]! <= dai[j]!;
+      const ngan = xuoi ? i : j;
+      const kia = xuoi ? j : i;
+      const n = dai[ngan]!;
+      const m = dai[kia]!;
+      if (n < NGAN_NHAT) return false;
+      if (n < m) {
+        let du = true;
+        for (let w = 0; du && w < TU_DAU; w++) du = (dau[ngan * TU_DAU + w]! & ~dau[kia * TU_DAU + w]!) === 0;
+        if (du) {
+          con -= CONG_TIM_CHU + m;
+          if (ds[kia]!.tenSoSanh.includes(ds[ngan]!.tenSoSanh)) return true;
         }
-        if (nhieuXa && (giong || soDu)) daSo.add(khoaCap(a.id, b.id));
-        if (!giong) continue;
-        const khoa = khoaCap(a.id, b.id);
-        if (giuRieng.has(khoa)) continue;
-        cap.set(khoa, { aId: Math.min(a.id, b.id), bId: Math.max(a.id, b.id) });
-        if (cap.size >= SO_CAP_TOI_DA) break ngoai;
+      }
+      if (!soDu) return false;
+      const tran = Math.floor(m / 5);
+      if (m - n > tran) return false;
+      con -= CONG_DEM_CHU;
+      if (chacChanXa(chu[i]!, chu[j]!, tran)) return false;
+      con -= n * (2 * tran + 1);
+      return trongKhoangSua(ds[i]!.tenSoSanh, ds[j]!.tenSoSanh, tran);
+    };
+
+    // Tên bằng nhau tìm bằng bảng băm và tìm trước, để khi hết ngân sách thì phần chắc chắn trùng đã có.
+    const cungTen = Array.from({ length: soCuaTen.size }, (): number[] => []);
+    soTen.forEach((so, i) => cungTen[so]!.push(i));
+    for (const nhom of cungTen) {
+      for (let p = 0; p < nhom.length && nhom[p]! < dauTien; p++) {
+        const i = nhom[p]!;
+        for (let q = p + 1; q < nhom.length; q++) {
+          if ((con -= CONG_DUYET) < 0) return false;
+          const j = nhom[q]!;
+          let chung = false;
+          for (let w = 0; !chung && w < W; w++) chung = (noi[i * W + w]! & noi[j * W + w]!) !== 0;
+          if (chung && !ghi(i, j)) return false;
+        }
       }
     }
+
+    // Duyệt theo từng địa bàn hay duyệt thẳng mọi cặp, tùy cách nào ít lượt hơn: dự án nằm trên 30 xã thì cách đầu gặp
+    // lại một cặp tới 30 lần.
+    const luotTheoNoi = noiXep.reduce((t, [, n]) => t + (n * (n - 1)) / 2, 0);
+    if (soDau !== undefined || luotTheoNoi > (ds.length * (ds.length - 1)) / 2) {
+      for (let i = 0; i < dauTien; i++) {
+        for (let j = i + 1; j < ds.length; j++) {
+          if ((con -= CONG_DUYET) < 0) return false;
+          if (soTen[i] === soTen[j]) continue;
+          let chung = false;
+          let soDu = false;
+          for (let w = 0; w < W; w++) {
+            const c = noi[i * W + w]! & noi[j * W + w]!;
+            if (c === 0) continue;
+            chung = true;
+            if ((c & itMuc[w]!) !== 0) soDu = true;
+          }
+          if (chung && giong(i, j, soDu) && !ghi(i, j)) return false;
+        }
+      }
+      return true;
+    }
+
+    const nhomNoi = noiXep.map((): number[] => []);
+    ds.forEach((m, i) => {
+      for (const d of new Set(m.diaBanIds)) nhomNoi[thuTu.get(d)!]!.push(i);
+    });
+    for (let k = 0; k < nhomNoi.length; k++) {
+      const nhom = nhomNoi[k]!;
+      const soDu = nhom.length <= NHOM_TOI_DA;
+      const tuK = k >> 5;
+      const truocK = (1 << (k & 31)) - 1;
+      // Nơi ít mục xét trước, và mỗi nơi chỉ được dùng nửa phần còn lại: một nơi bất thường không lấy hết phần của nơi khác.
+      const chuaLai = k === nhomNoi.length - 1 ? 0 : Math.floor(con / 2);
+      xet: for (let p = 0; p < nhom.length; p++) {
+        const i = nhom[p]!;
+        for (let q = p + 1; q < nhom.length; q++) {
+          if ((con -= CONG_DUYET) < chuaLai) {
+            chuaDoHet = true;
+            break xet;
+          }
+          const j = nhom[q]!;
+          if (soTen[i] === soTen[j]) continue;
+          // Cặp này đã xét ở một địa bàn đứng trước.
+          let daXet = (noi[i * W + tuK]! & noi[j * W + tuK]! & truocK) !== 0;
+          for (let w = 0; !daXet && w < tuK; w++) daXet = (noi[i * W + w]! & noi[j * W + w]!) !== 0;
+          if (!daXet && giong(i, j, soDu) && !ghi(i, j)) return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  for (const loai of CAC_LOAI_TAI_SAN) {
+    const coTen = (m: MucSoTen): boolean => m.loai === loai && m.tenSoSanh !== '';
+    const ds = muc.filter(coTen);
+    if (!doMotLoai(ds, soDau === undefined ? ds.length : muc.slice(0, soDau).filter(coTen).length)) chuaDoHet = true;
   }
-  return [...cap.values()].sort((p, q) => p.aId - q.aId || p.bId - q.bId);
+  return { cap: [...cap.values()].sort((p, q) => p.aId - q.aId || p.bId - q.bId), chuaDoHet };
 }
+
+export const timCapCoTheTrung = (muc: readonly MucSoTen[], giuRieng: ReadonlySet<string> = new Set()): Cap[] =>
+  doCapCoTheTrung(muc, { giuRieng }).cap;
 
 export const cauNhacTrung = (ma: string): string =>
   `Tên này gần giống mục ${ma} đơn vị đã khai. Kiểm tra để không khai hai lần.`;
@@ -370,7 +511,18 @@ export const COT_TAI_SAN = {
 export type KhoaCotTaiSan = keyof typeof COT_TAI_SAN;
 export const CAC_COT_TAI_SAN = Object.keys(COT_TAI_SAN) as KhoaCotTaiSan[];
 /** Một dòng đọc từ tệp, ô trống là null. Ô ngày của Excel đã đổi thành dd/mm/yyyy. */
-export type DongThoTaiSan = { soDong: number } & Record<KhoaCotTaiSan, string | null>;
+export type DongThoTaiSan = { soDong: number; quaDai?: KhoaCotTaiSan[] } & Record<KhoaCotTaiSan, string | null>;
+
+/** Trần của từng ô. Ô dài hơn thì bộ đọc bỏ chữ, ghi tên cột vào `quaDai`, dòng đó thành dòng lỗi. */
+export const O_EXCEL_TOI_DA: Readonly<Record<KhoaCotTaiSan, number>> = {
+  loai: TEN_MUC_TOI_DA,
+  ten: TEN_MUC_TOI_DA,
+  diaBan: 7000, // 30 tên, mỗi tên tới 200 ký tự
+  hienTrang: HIEN_TRANG_TOI_DA,
+  phuongAn: TEN_MUC_TOI_DA,
+  phuongAnKhac: PHUONG_AN_KHAC_TOI_DA,
+  hanXuLy: TEN_MUC_TOI_DA,
+};
 
 export const DAU_VI_DU = '(ví dụ, xóa dòng này)';
 const KHOA_VI_DU = khoaTen(DAU_VI_DU);
@@ -418,6 +570,8 @@ export interface KetQuaKiemNhap {
   dem: XemTruocTaiSan['dem'];
   /** Các dòng hợp lệ. Chỉ được ghi khi `dem.loi` bằng 0. */
   seTao: TaiSanSeTao[];
+  /** Chưa so hết với các mục đã khai: "có thể trùng" có thể còn thiếu. */
+  chuaDoHet: boolean;
 }
 
 /** Đọc và kiểm một dòng của tệp. */
@@ -426,8 +580,14 @@ export function kiemDongTaiSan(
   nguCanh: Pick<NguCanhNhap, 'donVi' | 'homNay'> & { diaBanTheoTen: ReadonlyMap<string, number> },
 ): { loi: DongXemTruocTaiSan['loi']; giaTri: TaiSanSeTao | null } {
   const loi: DongXemTruocTaiSan['loi'] = [];
-  const them = (k: KhoaCotTaiSan, cau: string): void => {
+  const ghi = (k: KhoaCotTaiSan, cau: string): void => {
     loi.push({ cot: COT_TAI_SAN[k], thongBao: `Dòng ${d.soDong}, cột ${COT_TAI_SAN[k]}: ${cau}` });
+  };
+  const quaDai = new Set(d.quaDai);
+  for (const k of quaDai) ghi(k, `chữ dài quá ${soVN(O_EXCEL_TOI_DA[k])} ký tự.`);
+  /** Ô quá dài đã mất chữ, nên lỗi khác của chính ô đó không còn nghĩa. */
+  const them = (k: KhoaCotTaiSan, cau: string): void => {
+    if (!quaDai.has(k)) ghi(k, cau);
   };
   const { donVi, diaBanTheoTen, homNay } = nguCanh;
 
@@ -490,7 +650,8 @@ export function kiemTepTaiSan(tho: readonly DongThoTaiSan[], nguCanh: NguCanhNha
   };
   const maCua = new Map(nguCanh.mucDaCo.map((m) => [m.id, m.ma]));
   const dongMoi = seTao.map((s) => ({ id: -s.soDong, loai: s.loai, tenSoSanh: tenSoSanh(s.ten), diaBanIds: s.diaBanIds }));
-  for (const { aId, bId } of timCapCoTheTrung([...dongMoi, ...nguCanh.mucDaCo], new Set(), (a, b) => a < 0 || b < 0)) {
+  const { cap, chuaDoHet } = doCapCoTheTrung([...dongMoi, ...nguCanh.mucDaCo], { soDau: dongMoi.length });
+  for (const { aId, bId } of cap) {
     if (bId > 0) ghi(-aId, `mục ${maCua.get(bId)}`);
     else {
       ghi(-aId, `dòng ${-bId} của tệp`);
@@ -517,6 +678,7 @@ export function kiemTepTaiSan(tho: readonly DongThoTaiSan[], nguCanh: NguCanhNha
   return {
     dong,
     seTao,
+    chuaDoHet,
     dem: {
       tongDong: tho.length,
       seTao: seTao.length,

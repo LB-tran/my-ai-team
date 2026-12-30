@@ -6,11 +6,12 @@ import { accountDisabled, accountTempLocked, fieldError, invalidCredentials, una
 import type { AppError } from '@/core/errors';
 import type { PhienThongTin } from '@/core/kieu';
 import { CAU_TRUNG_MAT_KHAU_CU, kiemTraMatKhauMoi } from '@/core/mat-khau';
-import { NGAY, PHUT, bayGio, gioThat } from '@/core/thoi-gian';
+import { PHUT, bayGio, gioThat } from '@/core/thoi-gian';
 import type { Prisma } from '@/models/db';
 import { ghiNhatKy } from '@/services/audit-service';
 import { giaoDich } from '@/services/giao-dich';
 import type { Db } from '@/services/giao-dich';
+import { donLoCu } from '@/services/lo-nhap';
 import { cotDonViTomTat, sangToi } from '@/services/mappers';
 import type { CauHinhXacThuc, NguCanhXacThuc, NguoiThucHien } from './context';
 import { bamMatKhau, canBamLai, xacMinhMatKhau } from './password';
@@ -45,8 +46,6 @@ const LUOT_TREO = 2 * PHUT;
 /** Hết lượt nhưng chưa khóa: các lượt đang xác minh sẽ xong trong chốc lát, chờ thay vì báo khóa oan. */
 const SO_LAN_CHO = 10;
 const NHIP_CHO_MS = 100;
-/** Giữ lô nhập thêm một thời gian để còn xem lại được. */
-const GIU_LO_NHAP = 7 * NGAY;
 
 const chuaKhoa = (luc: Date): Prisma.TaiKhoanWhereInput => ({ OR: [{ khoaDen: null }, { khoaDen: { lte: luc } }] });
 
@@ -109,11 +108,11 @@ export function taoAuthService(db: Db, cauHinh: CauHinhXacThuc) {
     return t?.khoaDen && t.khoaDen > gioThat() ? t.khoaDen : null;
   }
 
-  /** Phiên hết hạn và lô nhập đã hết hạn quá 7 ngày. Không đụng nhật ký. */
+  /** Phiên hết hạn và lô nhập cũ. Không đụng nhật ký. */
   const donDep = (): Promise<void> =>
     giaoDich(db, async (tx) => {
       await donPhienHetHan(tx, cauHinh);
-      await tx.loNhap.deleteMany({ where: { hetHanLuc: { lt: new Date(gioThat().getTime() - GIU_LO_NHAP) } } });
+      await donLoCu(tx);
     });
 
   // ---------- Đăng nhập ----------

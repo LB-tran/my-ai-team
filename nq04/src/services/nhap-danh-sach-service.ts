@@ -3,32 +3,45 @@ import { createHash, randomUUID } from 'node:crypto';
 import { sinhVaBam, taoDonViKemTaiKhoan } from '@/auth/account-service';
 import type { NguoiThucHien } from '@/auth/context';
 import { doiHoiQuyen } from '@/auth/context';
+import { chuanHoaTenDangNhap } from '@/core/chuan-hoa';
 import { conflict, fileInvalid, invalidState, notFound } from '@/core/errors';
 import type { DongXemTruoc, KetQuaNhap, XemTruoc } from '@/core/kieu';
-import { kiemTraDanhSach } from '@/core/nhap-danh-sach';
-import type { AnhChupHeThong, DongTho } from '@/core/nhap-danh-sach';
-import { PHUT, gioThat } from '@/core/thoi-gian';
-import type { Prisma } from '@/models/db';
+import { CAC_COT, kiemTraDanhSach } from '@/core/nhap-danh-sach';
+import type { AnhChupHeThong, DongTho, KhoaCot } from '@/core/nhap-danh-sach';
+import { gioThat } from '@/core/thoi-gian';
 import { ghiNhatKy } from './audit-service';
 import { docDanhSachDonVi } from './doc-tep-xlsx';
 import { giaoDich, laLoiTrungKhoa } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
+import { THOI_HAN_LO, boLoCho, donLoCu, goiLo, huyLo } from './lo-nhap';
+import type { LoNhap } from './lo-nhap';
 import { docMucViecRieng } from './mappers';
 import type { PhieuGiaoService } from './phieu-giao-service';
 
-const THOI_HAN_LO = 30 * PHUT;
 const KHONG_CO_LO = 'Không tìm thấy lần nhập danh sách này.';
 const DA_THAY_DOI = 'Danh sách đã thay đổi so với lúc xem trước. Tải tệp lên lại.';
 
-/** Nội dung cột `duLieu` của lô. Giữ cả kết quả lúc xem trước để mở lại trang vẫn thấy đúng như lúc đó. */
+/** Nội dung cột `duLieu` của lô: kết quả lúc xem trước, để mở lại trang vẫn thấy đúng như lúc đó. */
 interface DuLieuLo {
-  tho: DongTho[];
   dong: DongXemTruoc[];
+  /** Số các dòng mà tệp để trống tên đăng nhập. Cùng với `dong` là đủ để dựng lại dòng đã đọc, khỏi lưu hai bản. */
+  trongTen: number[];
   dem: XemTruoc['dem'];
   dauVet: string;
 }
-type LoNhap = Prisma.LoNhapGetPayload<object>;
 const duLieuCua = (lo: LoNhap): DuLieuLo => lo.duLieu as unknown as DuLieuLo;
+
+const laTrong = (d: DongTho): boolean => d.tenDangNhap === null || chuanHoaTenDangNhap(d.tenDangNhap) === '';
+
+/** Các dòng như lúc đọc từ tệp, tên đăng nhập đã chuẩn hóa. */
+function dongDaDoc({ dong, trongTen }: DuLieuLo): DongTho[] {
+  const trong = new Set(trongTen);
+  return dong.map((d) => ({
+    ...(Object.fromEntries(CAC_COT.map((k) => [k, d[k]])) as Record<KhoaCot, string | null>),
+    soDong: d.soDong,
+    tenDangNhap: trong.has(d.soDong) ? null : d.tenDangNhap,
+  }));
+}
 
 /** Dấu vết của kết quả kiểm. Xếp thành mảng nên không phụ thuộc thứ tự khóa khi CSDL trả JSON về. */
 function dauVetCua(dong: readonly DongXemTruoc[]): string {
@@ -99,14 +112,11 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
     const tenTep = lamSachTenTep(vao.tenTep);
     const tho = await docDanhSachDonVi(vao.tep);
     const { dong, dem } = kiemTraDanhSach(tho, await chupHeThong(db));
-    const duLieu: DuLieuLo = { tho, dong, dem, dauVet: dauVetCua(dong) };
+    const duLieu = goiLo({ dong, dem, trongTen: tho.filter(laTrong).map((d) => d.soDong), dauVet: dauVetCua(dong) } satisfies DuLieuLo);
     const luc = gioThat();
     const lo = await giaoDich(db, async (tx) => {
-      // Mỗi quản trị chỉ giữ một lô chờ: tải tệp mới là bỏ bản xem trước cũ.
-      await tx.loNhap.updateMany({
-        where: { taoBoiId: nguoi.taiKhoanId, loai: 'DON_VI', trangThai: 'CHO_XAC_NHAN' },
-        data: { trangThai: 'DA_HUY' },
-      });
+      await donLoCu(tx);
+      await boLoCho(tx, nguoi.taiKhoanId, 'DON_VI');
       return tx.loNhap.create({
         data: {
           id: randomUUID(),
@@ -115,7 +125,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
           hetHanLuc: new Date(luc.getTime() + THOI_HAN_LO),
           tenTep,
           bamTep: createHash('sha256').update(vao.tep).digest('hex'),
-          duLieu: duLieu as unknown as Prisma.InputJsonValue,
+          duLieu,
           trangThai: 'CHO_XAC_NHAN',
         },
       });
@@ -131,10 +141,13 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
     if (dangChay.has(id)) throw invalidState('Đang tạo tài khoản cho danh sách này. Chờ xong rồi tải danh sách giao.');
     dangChay.add(id);
     try {
-      const { tho, dauVet } = duLieuCua(lo);
+      const duLieu = duLieuCua(lo);
+      // Lô tạo trước bản cập nhật này còn ở dạng cũ.
+      if (!Array.isArray(duLieu.trongTen)) throw conflict(DA_THAY_DOI);
+      const tho = dongDaDoc(duLieu);
       const kiemLai = async (kho: Tx) => {
         const kq = kiemTraDanhSach(tho, await chupHeThong(kho));
-        if (dauVetCua(kq.dong) !== dauVet) throw conflict(DA_THAY_DOI);
+        if (dauVetCua(kq.dong) !== duLieu.dauVet) throw conflict(DA_THAY_DOI);
         return kq;
       };
       const { dem, seTao } = await kiemLai(db);
@@ -179,10 +192,7 @@ export function taoNhapDanhSachService(db: Db, phieuGiao: PhieuGiaoService) {
   async function huy(id: string, nguoi: NguoiThucHien): Promise<void> {
     const lo = await layLo(id, nguoi);
     if (lo.trangThai === 'DA_HUY') return;
-    const r = await giaoDich(db, (tx) =>
-      tx.loNhap.updateMany({ where: { id, trangThai: 'CHO_XAC_NHAN' }, data: { trangThai: 'DA_HUY' } }),
-    );
-    if (r.count === 0) throw invalidState('Danh sách này đã được tạo tài khoản, không hủy được nữa.');
+    if (!(await giaoDich(db, (tx) => huyLo(tx, id)))) throw invalidState('Danh sách này đã được tạo tài khoản, không hủy được nữa.');
   }
 
   return { xemTruoc, lay, thucHien, huy };

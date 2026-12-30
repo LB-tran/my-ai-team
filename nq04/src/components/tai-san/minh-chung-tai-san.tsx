@@ -30,7 +30,13 @@ interface Props {
   mucId: number;
   minhChung: MinhChung[];
   /** Không truyền: chỉ xem. */
-  sua?: { homNay: string; onCapNhat: (m: TaiSanChiTiet) => void; onTaiLai: () => void };
+  sua?: {
+    homNay: string;
+    /** Người dùng vừa bấm thêm hoặc xóa minh chứng. */
+    onBatDau: () => void;
+    onCapNhat: (m: TaiSanChiTiet) => void;
+    onTaiLai: () => void;
+  };
 }
 
 export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
@@ -48,6 +54,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
   const loiThem = loiThemMinhChungTaiSan('TEP', minhChung);
 
   function themVanBan() {
+    sua!.onBatDau();
     const ngay = docNgay(vanBan.ngay);
     const kq = kiemVanBan({ soVanBan: vanBan.so, ngayVanBan: ngay ?? '', trichYeu: vanBan.trichYeu }, sua!.homNay);
     setLoiO(Object.fromEntries(kq.loi.map((l) => [l.path, l.message])));
@@ -71,6 +78,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
   }
 
   function chonTep(tep: File) {
+    sua!.onBatDau();
     setLoiTai(null);
     setDaDung(true);
     const sai = loiTepPdf(tep);
@@ -94,6 +102,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
   function xoa() {
     const id = xoaId;
     if (id === null) return;
+    sua!.onBatDau();
     setDaDung(true);
     void ghi
       .chay(async () => sua!.onCapNhat(await api.xoa<TaiSanChiTiet>(`${goc}/${id}`)))
@@ -161,6 +170,7 @@ export function MinhChungTaiSan({ mucId, minhChung, sua }: Props) {
                 <Nut
                   dangXuLy={ghi.dangGui}
                   onClick={() => {
+                    sua.onBatDau();
                     setDaDung(true);
                     void ghi.chay(async () => sua.onCapNhat(await api.post<TaiSanChiTiet>(goc, { loai: 'VAN_BAN_MAT' })));
                   }}

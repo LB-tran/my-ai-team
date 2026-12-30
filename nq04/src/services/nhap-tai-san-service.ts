@@ -18,59 +18,51 @@ import {
   SO_DONG_EXCEL_TOI_DA,
   TEN_MUC_TOI_DA,
   TRANG_DANH_MUC,
+  kiemBieuTaiSan,
+  kiemDiaBan,
   kiemTepTaiSan,
 } from '@/core/tai-san';
-import type { DongThoTaiSan, KetQuaKiemNhap, KhoaCotTaiSan } from '@/core/tai-san';
-import { PHUT, gioThat } from '@/core/thoi-gian';
-import type { Prisma } from '@/models/db';
+import type { KhoaCotTaiSan } from '@/core/tai-san';
+import { gioThat } from '@/core/thoi-gian';
 import { ghiNhatKy } from './audit-service';
 import { taoTepExcel } from './bang-tinh';
 import type { TepExcel } from './bang-tinh';
 import { docDanhMucTaiSan } from './doc-tep-xlsx';
 import { giaoDich } from './giao-dich';
 import type { Db, Tx } from './giao-dich';
+import { THOI_HAN_LO, boLoCho, donLoCu, goiLo, huyLo } from './lo-nhap';
+import type { LoNhap } from './lo-nhap';
 import { cotDonViTomTat } from './mappers';
 import { lamSachTenTep } from './nhap-danh-sach-service';
 import { docDiaBanChon, docMucSoTen, docNguoiGhi, ghiMucMoi, giaoDichCapMa, kiemSoMuc } from './tai-san-service';
+import type { MucMoi } from './tai-san-service';
 import { doiHoiDonVi } from './viec-service';
 
-const THOI_HAN_LO = 30 * PHUT;
 const LOAI_LO = 'TAI_SAN';
 const KHONG_CO_LO = 'Không tìm thấy lần nhập này.';
 
-/** Cột `duLieu` của lô. Giữ kết quả lúc xem trước để mở lại vẫn thấy đúng như lúc đó. */
+/** Cột `duLieu` của lô: kết quả lúc xem trước, không có dòng thô. */
 interface DuLieuLo {
-  tho: DongThoTaiSan[];
+  /** Các mục đã kiểm, sẵn sàng ghi. Trống khi tệp còn dòng lỗi. */
+  muc: MucMoi[];
   dong: XemTruocTaiSan['dong'];
   dem: XemTruocTaiSan['dem'];
-  dauVet: string;
+  chuaDoHet: boolean;
   vuotSoMuc: string | null;
 }
-type LoNhap = Prisma.LoNhapGetPayload<object>;
 const duLieuCua = (lo: LoNhap): DuLieuLo => lo.duLieu as unknown as DuLieuLo;
-
-/** Dấu vết của những gì sẽ ghi. Ghi chú "có thể trùng" không chặn nên không tính vào. */
-const dauVetCua = (kq: KetQuaKiemNhap): string =>
-  createHash('sha256')
-    .update(JSON.stringify([kq.dong.map((d) => [d.soDong, d.trangThai]), kq.seTao.map((s) => [s.soDong, s.loai, s.diaBanIds])]))
-    .digest('hex');
 
 export function taoNhapTaiSanService(db: Db) {
   const donViCua = (nguoi: NguoiThucHien) => doiHoiDonVi(nguoi, 'tai_san.cua_minh');
 
-  async function kiem(kho: Tx, donViId: number, tho: readonly DongThoTaiSan[]) {
+  /** Đơn vị và các xã, phường đơn vị được ghi trong tệp. */
+  async function docNoiKhai(kho: Tx, donViId: number) {
     const donVi = await kho.donVi.findUniqueOrThrow({ where: { id: donViId }, select: cotDonViTomTat });
-    const kq = kiemTepTaiSan(tho, {
-      donVi,
-      diaBan: donVi.loai === 'XA_PHUONG' ? [] : await docDiaBanChon(kho, donVi),
-      mucDaCo: await docMucSoTen(kho, { donViId }),
-      homNay: homNay(),
-    });
-    return { donVi, kq };
+    return { donVi, diaBan: donVi.loai === 'XA_PHUONG' ? [] : await docDiaBanChon(kho, donVi) };
   }
 
   function sangXemTruoc(lo: LoNhap): XemTruocTaiSan {
-    const { dem, dong, vuotSoMuc } = duLieuCua(lo);
+    const { dem, dong, vuotSoMuc = null, chuaDoHet = false } = duLieuCua(lo);
     const trangThai = lo.trangThai as XemTruocTaiSan['trangThai'];
     return {
       id: lo.id,
@@ -79,6 +71,7 @@ export function taoNhapTaiSanService(db: Db) {
       hetHanLuc: lo.hetHanLuc.toISOString(),
       trangThai: trangThai === 'CHO_XAC_NHAN' && lo.hetHanLuc <= gioThat() ? 'HET_HAN' : trangThai,
       dem,
+      chuaDoHet,
       vuotSoMuc,
       dong,
     };
@@ -159,15 +152,22 @@ export function taoNhapTaiSanService(db: Db) {
     const { donViId, taiKhoanId } = donViCua(nguoi);
     const tenTep = lamSachTenTep(vao.tenTep);
     const tho = await docDanhMucTaiSan(vao.tep);
-    const { kq } = await kiem(db, donViId, tho);
-    const duLieu: DuLieuLo = { tho, dong: kq.dong, dem: kq.dem, dauVet: dauVetCua(kq), vuotSoMuc: await kiemSoMuc(db, donViId, kq.seTao.length) };
+    const kq = kiemTepTaiSan(tho, {
+      ...(await docNoiKhai(db, donViId)),
+      mucDaCo: await docMucSoTen(db, { donViId }),
+      homNay: homNay(),
+    });
+    const duLieu = goiLo({
+      muc: kq.dem.loi > 0 ? [] : kq.seTao.map(({ soDong: _bo, ...m }) => m),
+      dong: kq.dong,
+      dem: kq.dem,
+      chuaDoHet: kq.chuaDoHet,
+      vuotSoMuc: await kiemSoMuc(db, donViId, kq.seTao.length),
+    } satisfies DuLieuLo);
     const luc = gioThat();
     const lo = await giaoDich(db, async (tx) => {
-      // Tải tệp mới là bỏ bản xem trước cũ.
-      await tx.loNhap.updateMany({
-        where: { taoBoiId: taiKhoanId, loai: LOAI_LO, trangThai: 'CHO_XAC_NHAN' },
-        data: { trangThai: 'DA_HUY' },
-      });
+      await donLoCu(tx);
+      await boLoCho(tx, taiKhoanId, LOAI_LO);
       return tx.loNhap.create({
         data: {
           id: randomUUID(),
@@ -178,7 +178,7 @@ export function taoNhapTaiSanService(db: Db) {
           hetHanLuc: new Date(luc.getTime() + THOI_HAN_LO),
           tenTep,
           bamTep: createHash('sha256').update(vao.tep).digest('hex'),
-          duLieu: duLieu as unknown as Prisma.InputJsonValue,
+          duLieu,
           trangThai: 'CHO_XAC_NHAN',
         },
       });
@@ -195,19 +195,25 @@ export function taoNhapTaiSanService(db: Db) {
     if (lo.trangThai === 'DA_THUC_HIEN') throw invalidState('Các mục trong tệp này đã được thêm rồi.');
     if (lo.trangThai !== 'CHO_XAC_NHAN') throw invalidState('Lần nhập này đã bị hủy. Tải tệp lên lại.');
     if (lo.hetHanLuc <= gioThat()) throw invalidState('Bản xem trước đã quá 30 phút. Tải tệp lên lại.');
-    const { tho, dem, dauVet } = duLieuCua(lo);
+    const { muc = [], dem } = duLieuCua(lo);
     if (dem.loi > 0) throw invalidState(`Tệp còn ${dem.loi} dòng lỗi. Sửa trong tệp Excel rồi tải lên lại.`);
     if (dem.seTao === 0) throw invalidState('Tệp không có mục nào để thêm.');
     return giaoDichCapMa(db, async (tx) => {
       // Giành lô trước: bấm hai lần liền thì lần sau dừng ở đây.
       const { count } = await tx.loNhap.updateMany({ where: { id, trangThai: 'CHO_XAC_NHAN' }, data: { trangThai: 'DA_THUC_HIEN' } });
       if (count === 0) throw invalidState('Lần nhập này không còn chờ xác nhận. Tải tệp lên lại.');
-      // Tên đơn vị hay danh sách xã, phường có thể vừa đổi.
-      const { donVi, kq } = await kiem(tx, donViId, tho);
-      if (dauVetCua(kq) !== dauVet) throw conflict('Dữ liệu đã thay đổi so với lúc xem trước. Tải tệp lên lại.');
-      const vuot = await kiemSoMuc(tx, donViId, kq.seTao.length);
+      // Loại đơn vị hay danh sách xã, phường có thể vừa đổi.
+      const { donVi, diaBan } = await docNoiKhai(tx, donViId);
+      const duocGhi = new Set(donVi.loai === 'XA_PHUONG' ? [donViId] : diaBan.map((d) => d.id));
+      const conDung = (m: MucMoi): boolean =>
+        kiemBieuTaiSan(m, homNay()).giaTri !== null &&
+        kiemDiaBan(m.loai, donVi, m.diaBanIds).giaTri !== null &&
+        m.diaBanIds.every((d) => duocGhi.has(d));
+      if (muc.length !== dem.seTao || !muc.every(conDung)) {
+        throw conflict('Dữ liệu đã thay đổi so với lúc xem trước. Tải tệp lên lại.');
+      }
+      const vuot = await kiemSoMuc(tx, donViId, muc.length);
       if (vuot) throw invalidState(vuot);
-      const muc = kq.seTao.map(({ soDong: _bo, ...m }) => m);
       await ghiMucMoi(tx, donVi, muc, await docNguoiGhi(tx, nguoi), GHI_CHU_NHAP_EXCEL);
       await ghiNhatKy(tx, {
         hanhDong: 'tai_san.nhap_excel',
@@ -223,10 +229,7 @@ export function taoNhapTaiSanService(db: Db) {
   async function huy(id: string, nguoi: NguoiThucHien): Promise<void> {
     const lo = await layLo(id, donViCua(nguoi));
     if (lo.trangThai === 'DA_HUY') return;
-    const { count } = await giaoDich(db, (tx) =>
-      tx.loNhap.updateMany({ where: { id, trangThai: 'CHO_XAC_NHAN' }, data: { trangThai: 'DA_HUY' } }),
-    );
-    if (count === 0) throw invalidState('Các mục trong tệp này đã được thêm, không hủy được nữa.');
+    if (!(await giaoDich(db, (tx) => huyLo(tx, id)))) throw invalidState('Các mục trong tệp này đã được thêm, không hủy được nữa.');
   }
 
   return { tepMau, xemTruoc, lay, thucHien, huy };

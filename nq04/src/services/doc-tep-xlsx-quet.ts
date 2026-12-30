@@ -29,8 +29,12 @@ const SO_DINH_DANG_TOI_DA = 500;
 export const SO_DONG_TOI_DA = 2000;
 /** Ô dài hơn thế này chắc chắn không phải dữ liệu hợp lệ; luồng phụ cắt để không lưu và trả lại cả khối chữ. */
 export const O_DAI_TOI_DA = 1000;
-/** Danh mục dự án, nhà đất: ô địa bàn của một dự án có thể ghi 30 tên, mỗi tên tới 200 ký tự. */
-export const O_TAI_SAN_DAI_TOI_DA = 7000;
+/**
+ * Tổng số ký tự các cột cần đọc của cả tệp. Mọi ô có thể cùng trỏ một chuỗi dùng chung nên tệp 8 KB vẫn bung ra được
+ * hàng trăm MB. Tệp thật đầy đủ nhất dùng chừng một nửa.
+ */
+export const TONG_CHU_TOI_DA = 2_000_000;
+export const CAU_NHIEU_CHU = 'Tệp có quá nhiều chữ. Chia thành nhiều tệp nhỏ hơn.';
 
 export const CAU_KHONG_PHAI_XLSX =
   'Tệp không phải Excel dạng .xlsx, hoặc có đặt mật khẩu. Mở tệp bằng Excel, chọn "Lưu thành" loại "Excel Workbook (.xlsx)", không đặt mật khẩu, rồi tải lên lại.';
@@ -100,27 +104,37 @@ async function layNoiDung(tep: Buffer, m: MucZip): Promise<Buffer> {
   return ra;
 }
 
-/** ZIP không nén, chỉ gồm các mục đã kiểm. */
-function dongGoi(muc: readonly { ten: string; noiDung: Buffer }[]): Buffer {
+/** Mọi mục của một tệp ZIP. */
+export async function moGoi(tep: Buffer): Promise<{ ten: string; noiDung: Buffer }[]> {
+  const ra: { ten: string; noiDung: Buffer }[] = [];
+  for (const m of docMucLuc(tep)) ra.push({ ten: m.ten, noiDung: await layNoiDung(tep, m) });
+  return ra;
+}
+
+/** Tệp ZIP gồm đúng các mục này. `nen`: nội dung đã nén deflate; không có thì để nguyên không nén. */
+export function dongGoi(muc: readonly { ten: string; noiDung: Buffer; nen?: Buffer }[]): Buffer {
   const than: Buffer[] = [];
   const mucLuc: Buffer[] = [];
   let viTri = 0;
-  for (const { ten, noiDung } of muc) {
+  for (const { ten, noiDung, nen } of muc) {
+    const luu = nen ?? noiDung;
     const tenB = Buffer.from(ten, 'utf8');
-    // 26 byte chung của phần đầu cục bộ và mục lục: phiên bản, cờ UTF-8, không nén, giờ, CRC, kích thước, độ dài tên.
+    // 26 byte chung của phần đầu cục bộ và mục lục: phiên bản, cờ UTF-8, cách nén, ngày (1/1/1980), CRC, kích thước, độ dài tên.
     const chung = Buffer.alloc(26);
     chung.writeUInt16LE(20, 0);
     chung.writeUInt16LE(0x0800, 2);
+    chung.writeUInt16LE(nen ? 8 : 0, 4);
+    chung.writeUInt16LE(0x0021, 8);
     chung.writeUInt32LE(crc32(noiDung), 10);
-    chung.writeUInt32LE(noiDung.length, 14);
+    chung.writeUInt32LE(luu.length, 14);
     chung.writeUInt32LE(noiDung.length, 18);
     chung.writeUInt16LE(tenB.length, 22);
     const dau = Buffer.from([0x50, 0x4b, 3, 4]);
-    than.push(dau, chung, tenB, noiDung);
+    than.push(dau, chung, tenB, luu);
     const duoi = Buffer.alloc(14);
     duoi.writeUInt32LE(viTri, 10);
     mucLuc.push(Buffer.from([0x50, 0x4b, 1, 2, 20, 0]), chung, duoi, tenB);
-    viTri += 30 + tenB.length + noiDung.length;
+    viTri += 30 + tenB.length + luu.length;
   }
   const ml = Buffer.concat(mucLuc);
   const ket = Buffer.alloc(22);
