@@ -2,6 +2,9 @@
 # Cài hệ thống lên máy chủ Ubuntu 24.04 (ARCHITECTURE.md mục 22.4). Chạy: sudo bash scripts/may-chu/cai-may-chu.sh
 # Chạy lại nhiều lần không hỏng. cap-nhat-may-chu.sh dùng chung các hàm ở đây.
 # Chế độ thử (chỉ để kiểm trong máy thử): THU=1 GOC=<thư mục> — mọi đường dẫn đặt dưới GOC, việc đụng vào máy chỉ in ra.
+#
+# QUY TẮC: root không tin bất cứ thứ gì người dùng nq04 ghi được (du-lieu, thư mục sao lưu, thư mục nhà, chữ nq04 in
+# ra, và .env của bản cài cũ). Giá trị đọc từ tệp phải kiểm lại, không đưa vào sed, eval hay chuỗi lệnh.
 
 set -Eeuo pipefail
 umask 022
@@ -14,15 +17,18 @@ TEN_DICH_VU="nq04.service"
 NODE_TAI="https://nodejs.org/dist/latest-v22.x"
 NGUON="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 BUOC="kiểm tra máy"
+# Một tên miền; cùng phép kiểm cho tên gõ lúc cài lẫn tên đọc lại từ .env.
+MAU_TEN_MIEN='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
 
 DICH="$GOC/opt/nq04"
 NHA="$GOC/var/lib/nq04"
 
 # Mã của phần mềm. Chỉ những mục này được thay; du-lieu, sao-luu, .env và thứ khác trong thư mục cài không bị đụng tới.
-MUC_MA=(app dist docs mocks node_modules prisma scripts src tests
+MUC_MA=(app docs mocks node_modules prisma scripts src tests
   ARCHITECTURE.md AUDIT.md GIAO-DIEN.md README.md package.json package-lock.json prisma.config.ts tsconfig.json
   .env.example .gitattributes .gitignore
-  cai-dat.bat chay.bat dat-lai-quan-tri.bat nap-du-lieu-mau.bat phuc-hoi.bat sao-luu.bat tu-khoi-dong.bat go-tu-khoi-dong.bat)
+  cai-dat.bat chay.bat dat-lai-quan-tri.bat nap-du-lieu-mau.bat phuc-hoi.bat sao-luu.bat tu-khoi-dong.bat go-tu-khoi-dong.bat
+  dist) # dist đứng cuối: cai_ma_moi đưa nó vào chỗ sau cùng.
 
 bao() { printf '%s\n' "$*"; }
 buoc() { BUOC="$1"; printf '\n== %s ==\n' "$1"; }
@@ -33,13 +39,30 @@ may() {
   if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: $*"; else "$@"; fi
 }
 
-# Chạy bằng người dùng nq04, trong thư mục cài.
+# Chạy bằng người dùng nq04, trong thư mục cài. Tách khỏi bàn phím của root (bàn phím giả riêng, hoặc phiên riêng)
+# để tiến trình của nq04 không chèn được phím vào cửa sổ đang đăng nhập root.
 nhu_nq04() {
   if [[ "$THU" == 1 ]]; then
     (cd "$DICH" && "$@")
-  else
-    (cd "$DICH" && runuser -u "$NGUOI" -- env HOME="$NHA" PATH="$PATH" CHECKPOINT_DISABLE=1 "$@")
+    return
   fi
+  local boc=(setsid --wait runuser -u "$NGUOI" --)
+  if [[ -t 0 ]]; then boc=(runuser --pty -u "$NGUOI" --); fi
+  (cd "$DICH" && "${boc[@]}" env HOME="$NHA" PATH="$PATH" CHECKPOINT_DISABLE=1 TSX_DISABLE_CACHE=1 "$@")
+}
+
+# Đúng khi $1 là số cổng. Kiểm dạng chữ số TRƯỚC khi so số: bash tính cả biểu thức nằm trong phép so số.
+cong_dung() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (($1 <= 65535)); }
+
+# Chỉ xóa đúng các thư mục tạm của việc cài và cập nhật.
+xoa_thu_muc() {
+  local p="${1:?}"
+  case "$p" in
+    "${DICH:?}.moi" | "$DICH".truoc-[0-9]*) ;;
+    *) dung "Không xóa thư mục lạ: $p" ;;
+  esac
+  [[ "$p" != */../* && "$p" != */.. ]] || dung "Không xóa thư mục lạ: $p"
+  rm -rf -- "$p"
 }
 
 kiem_may() {
@@ -48,7 +71,7 @@ kiem_may() {
     1) [[ "$GOC" == /?* ]] || dung "Chế độ thử cần GOC là một đường dẫn đầy đủ, ví dụ GOC=/tmp/thu." ;;
     *) dung "THU chỉ nhận 0 hoặc 1." ;;
   esac
-  [[ "$CONG" =~ ^[1-9][0-9]{0,4}$ && "$CONG" -le 65535 ]] || dung "CONG phải là số cổng từ 1 đến 65535."
+  cong_dung "$CONG" || dung "CONG phải là số cổng từ 1 đến 65535."
   local he ban
   he="$(. /etc/os-release && printf '%s' "${ID:-}")"
   ban="$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")"
@@ -109,7 +132,7 @@ cai_node() {
   thu_muc="../lib/nodejs/${ten%.tar.xz}/bin"
   local lenh
   for lenh in node npm npx; do ln -sfn "$thu_muc/$lenh" "$GOC/usr/local/bin/$lenh"; done
-  rm -rf -- "$tam"
+  if [[ "$tam" == /*/tmp.* && -d "$tam" ]]; then rm -rf -- "${tam:?}"; fi
   NODE="$GOC/usr/local/bin/node"
   node_dung "$NODE" || dung "Cài Node.js xong nhưng không chạy được."
   export PATH="$(dirname "$NODE"):$PATH"
@@ -128,26 +151,6 @@ dung_dich_vu() {
   if dich_vu_dang_chay; then systemctl stop "$TEN_DICH_VU"; fi
 }
 
-# Chuyển mã đang cài sang thư mục $1 (để quay lại được khi bản mới dựng hỏng).
-cat_ma_cu() {
-  local m
-  mkdir -p "$1"
-  for m in "${MUC_MA[@]}"; do
-    if [[ -e "$DICH/$m" ]]; then mv -- "$DICH/$m" "$1/$m"; fi
-  done
-}
-
-tra_ma_cu() {
-  local m
-  for m in "${MUC_MA[@]}"; do
-    if [[ -e "$1/$m" ]]; then
-      rm -rf -- "${DICH:?}/$m"
-      mv -- "$1/$m" "$DICH/$m"
-    fi
-  done
-  rmdir "$1" 2>/dev/null || true
-}
-
 # Chép mã của bản đang chạy tệp này vào thư mục $1.
 chep_ma() {
   local m co=()
@@ -158,12 +161,24 @@ chep_ma() {
   tar -C "$NGUON" --exclude=prisma/generated -cf - -- "${co[@]}" | tar -C "$1" -xf - --no-same-owner
 }
 
-# Cài thư viện và dựng trong thư mục $1.
+# Lệnh dựng chạy bằng root trong môi trường sạch: chỉ mang theo đường dẫn, thư mục nhà và cấu hình mạng của root.
+# DATABASE_URL trỏ vào bộ nhớ để bước dựng không tạo thư mục dữ liệu nào.
+moi_truong_sach() {
+  local bien nha=/root
+  if [[ "$THU" == 1 ]]; then nha="$HOME"; fi
+  local giu=(PATH="$PATH" HOME="$nha" CHECKPOINT_DISABLE=1 DATABASE_URL=file::memory:)
+  for bien in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy NODE_EXTRA_CA_CERTS SSL_CERT_FILE LANG; do
+    if [[ -n "${!bien:-}" ]]; then giu+=("$bien=${!bien}"); fi
+  done
+  env -i "${giu[@]}" "$@"
+}
+
+# Cài thư viện và dựng trong thư mục $1. Thư mục này thuộc root và không có .env.
 dung_phan_mem() {
   bao "Đang cài thư viện (có thể mất vài phút) ..."
-  (cd "$1" && npm ci --include=dev --no-audit --no-fund)
+  (cd "$1" && moi_truong_sach npm ci --include=dev --no-audit --no-fund)
   bao "Đang dựng giao diện và máy chủ ..."
-  (cd "$1" && CHECKPOINT_DISABLE=1 npm run build)
+  (cd "$1" && moi_truong_sach npm run build)
   # Mã thuộc root, người chạy phần mềm chỉ đọc.
   local m
   for m in "${MUC_MA[@]}"; do
@@ -172,20 +187,87 @@ dung_phan_mem() {
   chmod 755 "$1"
 }
 
+# Đúng khi thư mục cài đã có bản phần mềm dựng xong.
+da_co_ban() { [[ -f "$DICH/dist/server/index.js" && -d "$DICH/node_modules" ]]; }
+
+# Lần cài đầu: dựng ở thư mục bên cạnh, xong hẳn mới đưa vào chỗ. dist đưa vào sau cùng: có dist là đủ cả.
+cai_ma_moi() {
+  local m moi="$DICH.moi"
+  xoa_thu_muc "$moi"
+  chep_ma "$moi"
+  dung_phan_mem "$moi"
+  mkdir -p "$DICH"
+  chmod 755 "$DICH"
+  for m in "${MUC_MA[@]}"; do
+    if [[ -e "$moi/$m" ]]; then
+      rm -rf -- "${DICH:?}/${m:?}"
+      mv -- "$moi/$m" "$DICH/$m"
+    fi
+  done
+  xoa_thu_muc "$moi"
+}
+
 # Nơi duy nhất người dùng nq04 được ghi.
 thu_muc_du_lieu() {
   local t
   for t in du-lieu sao-luu; do
     mkdir -p "$DICH/$t"
     chmod 700 "$DICH/$t"
-    may chown -R "$NGUOI:$NGUOI" "$DICH/$t"
+    # Chỉ đổi chủ chính thư mục, không đi vào trong: nq04 ghi được bên trong nên root không động tới.
+    may chown -h "$NGUOI:$NGUOI" "$DICH/$t"
   done
   printf 'update-notifier=false\n' >"$DICH/.npmrc"
   chmod 644 "$DICH/.npmrc"
 }
 
-# Giá trị của một biến trong .env đang có.
-doc_env() { sed -n "s/^$1=//p" "$DICH/.env" | tail -n 1 | tr -d '\r"'"'"; }
+# Tìm dòng cuối cùng gán biến $1 trong .env: GIA_TRI (đã bỏ khoảng trắng, cặp dấu nháy) và SO_DONG (0 là không có).
+doc_env() {
+  local dong so=0
+  GIA_TRI=""
+  SO_DONG=0
+  while IFS= read -r dong || [[ -n "$dong" ]]; do
+    so=$((so + 1))
+    dong="${dong%$'\r'}"
+    if [[ "$dong" == "$1="* ]]; then
+      GIA_TRI="${dong#*=}"
+      SO_DONG=$so
+    fi
+  done <"$DICH/.env"
+  GIA_TRI="${GIA_TRI#"${GIA_TRI%%[![:space:]]*}"}"
+  GIA_TRI="${GIA_TRI%"${GIA_TRI##*[![:space:]]}"}"
+  if [[ "$GIA_TRI" == \"*\" || "$GIA_TRI" == \'*\' ]]; then GIA_TRI="${GIA_TRI:1:${#GIA_TRI}-2}"; fi
+}
+
+# Đặt TEN_MIEN (tên đầu tiên) và CONG từ .env đang có; giá trị nào sai thì dừng, không in lại giá trị đó.
+doc_cau_hinh() {
+  local ten cac_ten
+  doc_env ALLOWED_HOSTS
+  [[ -n "$GIA_TRI" ]] || dung "Tệp $DICH/.env đã có nhưng thiếu ALLOWED_HOSTS. Sửa tệp đó rồi chạy lại."
+  local sai="Dòng $SO_DONG (ALLOWED_HOSTS) trong tệp $DICH/.env chưa đúng: chỉ ghi tên miền, nhiều tên thì cách nhau dấu phẩy, không ghi gì thêm trên dòng đó. Sửa tệp rồi chạy lại."
+  [[ "$GIA_TRI" != ,* && "$GIA_TRI" != *, ]] || dung "$sai"
+  IFS=, read -r -a cac_ten <<<"$GIA_TRI"
+  TEN_MIEN=""
+  for ten in "${cac_ten[@]}"; do
+    ten="${ten#"${ten%%[![:space:]]*}"}"
+    ten="${ten%"${ten##*[![:space:]]}"}"
+    ten="${ten,,}"
+    [[ "$ten" =~ $MAU_TEN_MIEN ]] || dung "$sai"
+    TEN_MIEN="${TEN_MIEN:-$ten}"
+  done
+  doc_env PORT
+  CONG="${GIA_TRI:-3004}"
+  cong_dung "$CONG" || dung "Dòng $SO_DONG (PORT) trong tệp $DICH/.env chưa đúng: chỉ ghi số cổng từ 1 đến 65535. Sửa tệp rồi chạy lại."
+}
+
+# .env thuộc root, nhóm nq04 chỉ đọc. Ghi thành tệp mới rồi thay, để tiến trình nq04 đang giữ tệp cũ không sửa được.
+quyen_env() {
+  local moi="$DICH/.env.moi"
+  rm -f -- "${moi:?}"
+  (umask 077 && cat -- "$DICH/.env" >"$moi")
+  chmod 640 "$moi"
+  may chown "root:$NGUOI" "$moi"
+  mv -f -- "$moi" "$DICH/.env"
+}
 
 hoi_ten_mien() {
   local nhap
@@ -196,7 +278,7 @@ hoi_ten_mien() {
     nhap="${nhap#http://}"
     nhap="${nhap#https://}"
     nhap="${nhap%/}"
-    if [[ "$nhap" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]; then
+    if [[ "$nhap" =~ $MAU_TEN_MIEN ]]; then
       TEN_MIEN="$nhap"
       return
     fi
@@ -206,35 +288,27 @@ hoi_ten_mien() {
 
 ghi_env() {
   if [[ -f "$DICH/.env" ]]; then
-    TEN_MIEN="$(doc_env ALLOWED_HOSTS)"
-    TEN_MIEN="${TEN_MIEN%%,*}"
-    CONG="$(doc_env PORT)"
-    CONG="${CONG:-3004}"
-    [[ -n "$TEN_MIEN" ]] || dung "Tệp $DICH/.env đã có nhưng thiếu ALLOWED_HOSTS. Sửa tệp đó rồi chạy lại."
+    doc_cau_hinh
     bao "Đã có tệp cấu hình, giữ nguyên (tên miền: $TEN_MIEN)."
   else
     hoi_ten_mien
-    (
-      umask 077
-      cat >"$DICH/.env" <<HET
-# Do cai-may-chu.sh tạo. Ý nghĩa từng dòng: xem tệp .env.example.
-CHAY_TREN_INTERNET=1
-ALLOWED_HOSTS=$TEN_MIEN
-TRUST_PROXY=1
-HOST=127.0.0.1
-PORT=$CONG
-HET
-    )
+    (umask 077 && printf '%s\n' \
+      '# Do cai-may-chu.sh tạo. Ý nghĩa từng dòng: xem tệp .env.example.' \
+      'CHAY_TREN_INTERNET=1' \
+      "ALLOWED_HOSTS=$TEN_MIEN" \
+      'TRUST_PROXY=1' \
+      'HOST=127.0.0.1' \
+      "PORT=$CONG" >"$DICH/.env")
     bao "Đã ghi tệp cấu hình $DICH/.env"
   fi
-  chmod 600 "$DICH/.env"
-  may chown "$NGUOI:$NGUOI" "$DICH/.env"
+  quyen_env
 }
 
 cai_dich_vu() {
-  local tep="$GOC/etc/systemd/system/$TEN_DICH_VU"
+  local tep="$GOC/etc/systemd/system/$TEN_DICH_VU" nod="${NODE#"$GOC"}" noi_dung
   mkdir -p "$(dirname "$tep")"
-  sed "s|^ExecStart=/usr/local/bin/node |ExecStart=${NODE#"$GOC"} |" "$DICH/scripts/may-chu/nq04.service" >"$tep"
+  noi_dung="$(<"$DICH/scripts/may-chu/nq04.service")"
+  printf '%s\n' "${noi_dung/"ExecStart=/usr/local/bin/node "/"ExecStart=$nod "}" >"$tep"
   chmod 644 "$tep"
   may systemctl daemon-reload
   may systemctl enable "$TEN_DICH_VU"
@@ -244,7 +318,9 @@ cai_caddy() {
   local tep="$GOC/etc/caddy/Caddyfile" moi
   may env DEBIAN_FRONTEND=noninteractive apt-get install -y caddy
   mkdir -p "$(dirname "$tep")"
-  moi="$(sed -e "s|@TEN_MIEN@|$TEN_MIEN|g" -e "s|@CONG@|$CONG|g" "$DICH/scripts/may-chu/Caddyfile.mau")"
+  moi="$(<"$DICH/scripts/may-chu/Caddyfile.mau")"
+  moi="${moi//@TEN_MIEN@/"$TEN_MIEN"}"
+  moi="${moi//@CONG@/"$CONG"}"
   if [[ -f "$tep" && ! -f "$tep.truoc-nq04" && "$(cat "$tep")" != "$moi" ]]; then
     cp -p "$tep" "$tep.truoc-nq04"
     bao "Đã giữ tệp Caddyfile cũ thành $tep.truoc-nq04"
@@ -300,6 +376,8 @@ cai_dat_chinh() {
   kiem_may
   [[ ! -e "$DICH.moi/du-lieu" && ! -e "$DICH.moi/.env" ]] \
     || dung "Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở $DICH.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ."
+  # Kiểm cấu hình cũ trước khi làm bất cứ việc gì.
+  if [[ -f "$DICH/.env" ]]; then doc_cau_hinh; fi
   bao "CÀI HỆ THỐNG THEO DÕI NQ 04 VÀ CTr 27 LÊN MÁY CHỦ"
   [[ "$THU" == 1 ]] && bao "CHẾ ĐỘ THỬ: mọi thứ đặt dưới $GOC, không đụng vào máy."
 
@@ -314,20 +392,13 @@ cai_dat_chinh() {
   buoc "Tạo người dùng chạy phần mềm"
   tao_nguoi_dung
 
-  buoc "Chép mã phần mềm vào $DICH"
-  dung_dich_vu
-  if [[ "$NGUON" == "$DICH" ]]; then
-    bao "Đang chạy từ chính thư mục cài, không chép."
+  buoc "Dựng phần mềm vào $DICH"
+  if da_co_ban; then
+    bao "Đã có bản phần mềm ở $DICH: giữ nguyên mã, chỉ làm lại phần cấu hình."
+    bao "Muốn đổi sang bản mới thì chạy cap-nhat-may-chu.sh trong thư mục bản mới."
   else
-    local cu="$DICH.truoc"
-    rm -rf -- "$cu"
-    [[ -d "$DICH" ]] && cat_ma_cu "$cu"
-    chep_ma "$DICH"
-    rm -rf -- "$cu"
+    cai_ma_moi
   fi
-
-  buoc "Cài thư viện và dựng phần mềm"
-  dung_phan_mem "$DICH"
 
   buoc "Thư mục dữ liệu và cấu hình"
   thu_muc_du_lieu

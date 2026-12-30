@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError } from '@app/lib/api-client';
 import { usePhien, useToi } from '@app/lib/phien';
 import { BaoLoi } from '@/components/chung/bao-loi';
 import { KhungUngDung } from '@/components/khung/khung-ung-dung';

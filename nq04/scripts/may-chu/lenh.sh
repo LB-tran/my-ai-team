@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Lệnh hằng ngày trên máy chủ: sudo bash /opt/nq04/scripts/may-chu/lenh.sh <việc>
 # Tự lo người chạy (nq04), thư mục, biến môi trường; riêng phuc-hoi tự tắt rồi bật lại phần mềm.
+#
+# QUY TẮC: root không tin bất cứ thứ gì người dùng nq04 ghi được (du-lieu, thư mục sao lưu, thư mục nhà, chữ nq04 in
+# ra, và .env của bản cài cũ). Giá trị đọc từ tệp phải kiểm lại, không đưa vào sed, eval hay chuỗi lệnh.
 set -Eeuo pipefail
 # shellcheck source=scripts/may-chu/cai-may-chu.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/cai-may-chu.sh"
@@ -36,7 +39,7 @@ if [[ "$VIEC" != phuc-hoi ]]; then
   nhu_nq04 npm run --silent "$VIEC"
   if [[ "$VIEC" == du-lieu-mau ]]; then
     bao ""
-    bao "Trên máy chủ: nếu phía trên bảo thêm dòng NGAY_GIA_LAP thì sửa tệp $DICH/.env, rồi chạy: sudo systemctl restart nq04"
+    bao "Trên máy chủ: nếu phía trên bảo thêm dòng NGAY_GIA_LAP thì sửa tệp bằng lệnh: sudo nano $DICH/.env , rồi chạy: sudo systemctl restart nq04"
   fi
   exit 0
 fi

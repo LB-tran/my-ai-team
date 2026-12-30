@@ -4,6 +4,9 @@
 # Không chép đè: bản mới được dựng ở thư mục riêng (/opt/nq04.moi) rồi đổi tên thay cả thư mục mã, để không sót tệp
 # của bản khác (ví dụ migration). Dữ liệu (mọi thứ không phải mã: du-lieu, sao-luu, .env) được CHUYỂN sang, không chép.
 # Bản cũ giữ ở /opt/nq04.truoc-<ngày giờ> để lùi; chỉ giữ 2 thư mục gần nhất.
+#
+# QUY TẮC: root không tin bất cứ thứ gì người dùng nq04 ghi được (du-lieu, thư mục sao lưu, thư mục nhà, chữ nq04 in
+# ra, và .env của bản cài cũ). Giá trị đọc từ tệp phải kiểm lại, không đưa vào sed, eval hay chuỗi lệnh.
 set -Eeuo pipefail
 # shellcheck source=scripts/may-chu/cai-may-chu.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/cai-may-chu.sh"
@@ -31,7 +34,7 @@ chuyen_du_lieu() {
     [[ -e "$p" || -L "$p" ]] || continue
     ten="${p##*/}"
     la_ma "$ten" && continue
-    rm -rf -- "${2:?}/$ten"
+    rm -rf -- "${2:?}/${ten:?}"
     mv -- "$p" "$2/$ten"
   done
 }
@@ -65,7 +68,7 @@ khi_hong() {
   printf '\nLỖI ở bước: %s. Cập nhật CHƯA xong.\n' "$BUOC" >&2
   case "$MUC" in
     0)
-      rm -rf -- "${MOI:?}"
+      xoa_thu_muc "$MOI"
       bao "Chưa đổi gì. Phần mềm vẫn chạy bản cũ." >&2
       ;;
     1)
@@ -75,7 +78,7 @@ khi_hong() {
     2)
       if tra_thu_muc; then
         # Dữ liệu đã về hết thì bỏ bản đang dựng dở.
-        if [[ ! -e "$MOI/du-lieu" && ! -e "$MOI/.env" ]]; then rm -rf -- "${MOI:?}"; fi
+        if [[ ! -e "$MOI/du-lieu" && ! -e "$MOI/.env" ]]; then xoa_thu_muc "$MOI"; fi
         may systemctl start "$TEN_DICH_VU"
         bao "Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu. Đã cho phần mềm chạy lại bản cũ." >&2
       else
@@ -102,7 +105,7 @@ don_ban_cu() {
     if [[ -e "$d/du-lieu" || -e "$d/.env" ]]; then
       bao "CHÚ Ý: $d còn dữ liệu hoặc tệp cấu hình nên không xóa. Báo người hỗ trợ."
     else
-      rm -rf -- "$d"
+      xoa_thu_muc "$d"
     fi
   done
 }
@@ -118,15 +121,12 @@ fi
 bao "CẬP NHẬT HỆ THỐNG THEO DÕI NQ 04 VÀ CTr 27"
 buoc "Kiểm Node.js"
 cai_node
-TEN_MIEN="$(doc_env ALLOWED_HOSTS)"
-TEN_MIEN="${TEN_MIEN%%,*}"
-CONG="$(doc_env PORT)"
-CONG="${CONG:-3004}"
+doc_cau_hinh
 
 trap khi_hong ERR EXIT
 
 buoc "Dựng bản mới ở $MOI (phần mềm vẫn đang chạy)"
-rm -rf -- "${MOI:?}"
+xoa_thu_muc "$MOI"
 chep_ma "$MOI"
 dung_phan_mem "$MOI"
 
@@ -137,9 +137,13 @@ dung_dich_vu
 buoc "Sao lưu dữ liệu"
 RA="$(mktemp)"
 nhu_nq04 npm run --silent sao-luu | tee "$RA"
-LUC_BAN="$(sed -n 's/^ *Thời điểm: //p' "$RA")"
-TEN_BAN="$(sed -n 's/^ *Tên bản: //p' "$RA")"
-rm -f -- "$RA"
+# Đây là chữ do tiến trình của nq04 in ra và sẽ nằm trong dòng lệnh người quản trị chép chạy: chỉ nhận đúng dạng.
+while IFS= read -r dong || [[ -n "$dong" ]]; do
+  dong="${dong%$'\r'}"
+  if [[ "$dong" =~ ^\ *Thời\ điểm:\ ([0-9/:\ ]+)$ ]]; then LUC_BAN="${BASH_REMATCH[1]}"; fi
+  if [[ "$dong" =~ ^\ *Tên\ bản:\ ([A-Za-z0-9][A-Za-z0-9._-]*)$ ]]; then TEN_BAN="${BASH_REMATCH[1]}"; fi
+done <"$RA"
+rm -f -- "${RA:?}"
 
 buoc "Thay thư mục mã (giữ bản cũ ở $CU)"
 MUC=2
@@ -147,6 +151,7 @@ MUC=2
 chuyen_du_lieu "$DICH" "$MOI"
 mv -- "$DICH" "$CU"
 mv -- "$MOI" "$DICH"
+quyen_env
 
 buoc "Cập nhật cơ sở dữ liệu"
 MUC=3

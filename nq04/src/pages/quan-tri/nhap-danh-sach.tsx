@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError } from '@app/lib/api-client';
 import { dinhDangSo } from '@app/lib/dinh-dang';
 import { BaoLoi } from '@/components/chung/bao-loi';
 import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';

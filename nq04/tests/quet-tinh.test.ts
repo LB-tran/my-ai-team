@@ -47,7 +47,8 @@ function lietKe(thuMuc: string, ket: string[] = []): string[] {
 
 const TAT_CA = lietKe(GOC).filter((t) => t !== '.env' && !/^\.env\.(?!example$)/.test(t));
 const doc = (td: string): string => readFileSync(path.join(GOC, td), 'utf8');
-const laVanBan = (td: string): boolean => /\.(ts|tsx|mts|js|mjs|cjs|json|md|css|html|sql|prisma|toml|bat|txt|example|gitignore|yml|yaml)$/.test(td) || td === '.gitignore' || td === '.gitattributes';
+// Đợt 7 (ARCHITECTURE.md mục 22.4): thêm ba loại tệp chữ của thư mục scripts/may-chu (tệp lệnh shell, tệp dịch vụ, tệp mẫu Caddy).
+const laVanBan = (td: string): boolean => /\.(ts|tsx|mts|js|mjs|cjs|json|md|css|html|sql|prisma|toml|bat|txt|example|gitignore|yml|yaml|sh|service|mau)$/.test(td) || td === '.gitignore' || td === '.gitattributes';
 const VAN_BAN = TAT_CA.filter(laVanBan);
 
 /** Mã chạy trên trình duyệt. */
@@ -507,6 +508,18 @@ describe('Kho mã không chứa bí mật, dữ liệu thật, tệp nhị phân
     expect(quyTac.size).toBe(dong.length);
     for (const duoi of ['*.pdf', '*.xlsx', '*.docx', '*.woff2']) expect(quyTac.get(duoi), duoi).toBe('binary');
     expect(quyTac.get('*.bat')).toBe('-text');
+    // Đợt 7 (mục 22.4): tệp chạy trên máy chủ Ubuntu phải giữ LF dù người lấy mã dùng Windows (bash không chạy được tệp CRLF,
+    // systemd và Caddy đọc sai dòng). Ảnh (nếu sau này có) là nhị phân.
+    for (const duoi of ['*.sh', '*.service', '*.mau']) expect(quyTac.get(duoi), duoi).toBe('text eol=lf');
+    for (const duoi of ['*.png', '*.jpg', '*.ico']) expect(quyTac.get(duoi), duoi).toBe('binary');
+    const mayChu = TAT_CA.filter((t) => /\.(sh|service|mau)$/.test(t));
+    expect(mayChu.sort()).toEqual(['Caddyfile.mau', 'cai-may-chu.sh', 'cap-nhat-may-chu.sh', 'lenh.sh', 'nq04.service'].map((t) => `scripts/may-chu/${t}`));
+    for (const td of mayChu) {
+      const b = readFileSync(path.join(GOC, td)).toString('latin1');
+      expect(b.includes('\r'), `${td}: có ký tự CR`).toBe(false);
+      expect(b.endsWith('\n'), `${td}: thiếu xuống dòng cuối tệp`).toBe(true);
+      if (td.endsWith('.sh')) expect(b.startsWith('#!/usr/bin/env bash\n'), `${td}: dòng đầu`).toBe(true);
+    }
     // Chỉ các thuộc tính về xuống dòng và nhị phân. filter=, diff=, merge=, export-subst, ident có thể chạy lệnh hoặc đổi nội dung.
     for (const [mau, thuocTinh] of quyTac) expect(thuocTinh, mau).toMatch(/^(binary|-text|text eol=(lf|crlf))$/);
     // Mọi tệp nhị phân thật đang có trong kho đều được một dòng che.

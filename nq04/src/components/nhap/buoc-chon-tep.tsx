@@ -1,8 +1,8 @@
 /* Bước 1: chọn tệp Excel, kiểm đuôi và kích thước, gửi tệp thô để xem trước. */
 import { useState } from 'react';
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
 import { BaoLoi } from '@/components/chung/bao-loi';
-import { LoiNhacMat, Nut, NutChonTep, ThongBao } from '@/components/ui';
+import { LoiNhacMat, Nut, NutChonTep } from '@/components/ui';
 import type { XemTruoc } from '@/core/kieu';
 import { useGui } from '@/hooks/use-gui';
 import { loiTep, maHoaTenTep } from './ten-tep';

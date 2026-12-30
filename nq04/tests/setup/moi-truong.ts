@@ -23,9 +23,19 @@ for (const ten of [
   // Đợt 3 (ARCHITECTURE.md 18.3.7): máy dùng thử có dòng NGAY_GIA_LAP trong .env; test phải chạy theo giờ thật,
   // test nào thử ngày giả lập thì tự đặt biến này cho tiến trình con của nó.
   'NGAY_GIA_LAP',
+  // Đợt 7 (ARCHITECTURE.md mục 22.2, 22.3, 22.10 điểm 8): máy người chạy có thể đang đặt các biến này trong .env.
+  // Trống = mặc định của mã: chế độ Internet TẮT, cả hệ thống nhận 20 lượt tải tệp cùng lúc.
+  'CHAY_TREN_INTERNET',
+  'TEP_TAI_CUNG_LUC',
 ]) {
   process.env[ten] = '';
 }
+// Ba giới hạn số lần gọi của đợt 7 (mục 22.3 điểm 1, 2): bộ test gọi dồn dập từ một địa chỉ và một tài khoản, nên TẮT
+// ở đây (giá trị 0; để trống thì mã dùng mặc định 3.000, 600, 100 và các test cũ nhận 429). Mỗi giới hạn có test riêng
+// bật lại đúng ngưỡng, kể cả ngưỡng mặc định (tests/dot7-gioi-han.test.ts).
+process.env.API_GIOI_HAN_IP = '0';
+process.env.API_GIOI_HAN_TAI_KHOAN = '0';
+process.env.LOGIN_SAI_GIOI_HAN_IP = '0';
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 // CSDL mặc định của module env: một tệp tạm riêng, KHÔNG BAO GIỜ là nq04/du-lieu/nq04.db.

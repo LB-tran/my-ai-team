@@ -236,7 +236,9 @@ describe('Giao diện tĩnh', () => {
   });
 
   it('tệp tĩnh không tồn tại (có đuôi) → 404 chữ thường, không trả index.html giả làm tệp', async () => {
-    for (const url of ['/khong-co.js', '/assets/khong-co.css', '/favicon.ico', '/robots.txt']) {
+    // Đợt 7 (ARCHITECTURE.md mục 22.3 điểm 4): /robots.txt nay là một tuyến thật (tests/dot7-robots.test.ts), không còn
+    // nằm trong danh sách này; các tệp mà máy tìm kiếm hay dò khác vẫn phải 404.
+    for (const url of ['/khong-co.js', '/assets/khong-co.css', '/favicon.ico', '/sitemap.xml', '/humans.txt', '/robots.txt.bak', '/.well-known/security.txt']) {
       const res = await request(coGiaoDien.app).get(url);
       expect(res.status, url).toBe(404);
       expect(res.text).not.toContain('<div id="root">');

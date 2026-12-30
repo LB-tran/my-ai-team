@@ -122,7 +122,8 @@ describe('Lưu tình trạng (mục 17.3.3)', () => {
     }
     // Quá 1.000 ký tự.
     res = await luuViec(k, id, { lyDoCham: 'x'.repeat(1001), ngayDuKien: '2026-07-20' });
-    expect([res.status, cauTruong(res, 'lyDoCham')]).toEqual([400, 'Chỉ viết tối đa 1000 ký tự.']);
+    // Đợt 7 (ARCHITECTURE.md mục 22.3 điểm 6, INFO-104): số trong câu báo viết có dấu chấm hàng nghìn.
+    expect([res.status, cauTruong(res, 'lyDoCham')]).toEqual([400, 'Chỉ viết tối đa 1.000 ký tự.']);
     // Chưa có gì được ghi sau chín lần bị từ chối.
     expect((await layViec(k, id)).id).toBeNull();
     // Đúng 1.000 ký tự và ngày dự kiến là hôm nay: được.

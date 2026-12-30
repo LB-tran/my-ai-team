@@ -1,9 +1,8 @@
 /* Nút "Đăng xuất": hỏi lại khi còn mật khẩu tạm chưa ghi lại hoặc danh sách chưa tải. */
 import { useState } from 'react';
-import { thongDiepLoi } from '@app/lib/api-client';
 import { usePhien } from '@app/lib/phien';
 import { BaoLoi } from '@/components/chung/bao-loi';
-import { HopXacNhan, Nut, ThongBao } from '@/components/ui';
+import { HopXacNhan, Nut } from '@/components/ui';
 import { useGui } from '@/hooks/use-gui';
 
 export function NutDangXuat({ kieu = 'khoi-nguoi' }: { kieu?: 'khoi-nguoi' | 'nut' }) {

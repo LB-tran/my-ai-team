@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { AppError, invalidState, isAppError, notFound } from '@/core/errors';
+import { AppError, invalidState, notFound } from '@/core/errors';
 import {
   CAU_BAN_HONG,
   CAU_BAN_MOI_HON,

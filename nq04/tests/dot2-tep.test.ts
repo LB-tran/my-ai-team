@@ -738,23 +738,62 @@ describe('Tải lên giữa chừng và đồng thời (mục 17.3.7, 17.7 đi�
     doi(await taiTep(k, id2, pdfMau('tiep')), 201);
   });
 
-  it('cả hệ thống nhận tối đa BỐN tệp một lúc: tài khoản thứ năm → 429 đúng câu; một lượt ngắt thì có chỗ ngay', async () => {
-    const nguoi: Khach[] = [];
-    for (let i = 0; i < 5; i++) nguoi.push((await donViMoi(rieng)).k);
-    const tep = pdfCo(MB, 'bon');
+  // Đợt 7 (ARCHITECTURE.md mục 22.3 điểm 3, 22.10 điểm 4 và 8): trần của cả hệ thống nay cấu hình được (TEP_TAI_CUNG_LUC,
+  // mặc định 20, trước là hằng 4). Ca "bốn tệp" dựng ứng dụng riêng với TEP_TAI_CUNG_LUC: 4; ca sau thử đúng mặc định.
+  it('TEP_TAI_CUNG_LUC=4: cả hệ thống nhận tối đa BỐN tệp một lúc: tài khoản thứ năm → 429 đúng câu; một lượt ngắt thì có chỗ ngay', async () => {
+    const bon = await dungUngDung({ env: { ...ENV_PHIEN, TEP_TAI_CUNG_LUC: 4, THU_MUC_TEP: khoRieng() } });
+    const khoBon = bon.env.THU_MUC_TEP;
+    await khoiTaoDanhMuc(bon);
+    const idBon = await idNhiemVu(bon.db, 'CHUNG-02');
+    const mayBon = await moCong(bon);
+    const urlBon = `/api/viec-cua-toi/${idBon}/minh-chung/tep`;
     const luot: TaiTho[] = [];
-    for (let i = 0; i < 4; i++) {
-      const t = await mo(nguoi[i]!, urlTep(), { 'Content-Length': String(tep.length), 'X-Ten-Tep': `bon-${i}.pdf` });
-      await t.gui(tep.subarray(0, 300_000));
+    try {
+      const nguoi: Khach[] = [];
+      for (let i = 0; i < 5; i++) nguoi.push((await donViMoi(bon)).k);
+      const tep = pdfCo(MB, 'bon');
+      for (let i = 0; i < 4; i++) {
+        const t = await moTaiTho(mayBon.cong, nguoi[i]!, 'POST', urlBon, { 'Content-Length': String(tep.length), 'X-Ten-Tep': `bon-${i}.pdf` });
+        luot.push(t);
+        await t.gui(tep.subarray(0, 300_000));
+      }
+      await choDen(() => tepTam(khoBon).length === 4, 'bốn lượt đang ghi');
+      expect(loi(await taiTep(nguoi[4]!, idBon, pdfMau('nam')))).toEqual([429, 'RATE_LIMITED', CAU_NHIEU_LUOT]);
+      luot[0]!.ngat();
+      await choDen(() => tepTam(khoBon).length === 3, 'lượt bị ngắt được dọn');
+      doi(await taiTep(nguoi[4]!, idBon, pdfMau('nam')), 201);
+      for (const t of luot.slice(1)) await t.gui(tep.subarray(300_000));
+      expect((await Promise.all(luot.slice(1).map((t) => t.ket))).map((r) => r.status)).toEqual([201, 201, 201]);
+      expect(tepTam(khoBon)).toEqual([]);
+    } finally {
+      for (const t of luot) t.ngat();
+      await mayBon.dong();
+      await bon.dong();
+      rmSync(khoBon, { recursive: true, force: true });
+    }
+  });
+
+  it('mặc định (không đặt TEP_TAI_CUNG_LUC): cả hệ thống nhận HAI MƯƠI tệp một lúc; tài khoản thứ 21 → 429 đúng câu; một lượt xong thì có chỗ ngay; không sót tệp tạm', async () => {
+    // Ứng dụng của khối này dựng từ cấu hình mặc định của mã (tests/setup/moi-truong.ts để trống biến này).
+    expect(rieng.env.TEP_TAI_CUNG_LUC).toBe(20);
+    const nguoi: Khach[] = [];
+    for (let i = 0; i < 21; i++) nguoi.push((await donViMoi(rieng)).k);
+    const tep = pdfCo(200_000, 'hai-muoi');
+    const luot: TaiTho[] = [];
+    for (let i = 0; i < 20; i++) {
+      const t = await mo(nguoi[i]!, urlTep(), { 'Content-Length': String(tep.length), 'X-Ten-Tep': `hm-${i}.pdf` });
+      await t.gui(tep.subarray(0, 50_000));
       luot.push(t);
     }
-    await choDen(() => tepTam(kho()).length === 4, 'bốn lượt đang ghi');
-    expect(loi(await taiTep(nguoi[4]!, id2, pdfMau('nam')))).toEqual([429, 'RATE_LIMITED', CAU_NHIEU_LUOT]);
-    luot[0]!.ngat();
-    await choDen(() => tepTam(kho()).length === 3, 'lượt bị ngắt được dọn');
-    doi(await taiTep(nguoi[4]!, id2, pdfMau('nam')), 201);
-    for (const t of luot.slice(1)) await t.gui(tep.subarray(300_000));
-    expect((await Promise.all(luot.slice(1).map((t) => t.ket))).map((r) => r.status)).toEqual([201, 201, 201]);
+    await choDen(() => tepTam(kho()).length === 20, 'hai mươi lượt đang ghi');
+    expect(loi(await taiTep(nguoi[20]!, id2, pdfMau('hai-mot')))).toEqual([429, 'RATE_LIMITED', CAU_NHIEU_LUOT]);
+    // Lượt bị từ chối không để lại tệp tạm thứ 21.
+    expect(tepTam(kho())).toHaveLength(20);
+    await luot[0]!.gui(tep.subarray(50_000));
+    expect((await luot[0]!.ket).status).toBe(201);
+    doi(await taiTep(nguoi[20]!, id2, pdfMau('hai-mot')), 201);
+    for (const t of luot.slice(1)) await t.gui(tep.subarray(50_000));
+    expect((await Promise.all(luot.slice(1).map((t) => t.ket))).map((r) => r.status)).toEqual(Array.from({ length: 19 }, () => 201));
     expect(tepTam(kho())).toEqual([]);
   });
 

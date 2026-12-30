@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, thongDiepLoi } from '@app/lib/api-client';
+import { api } from '@app/lib/api-client';
 import { dinhDangSo } from '@app/lib/dinh-dang';
 import { BaoLoi } from '@/components/chung/bao-loi';
 import { TaiDuLieu } from '@/components/chung/tai-du-lieu';
 import { ThanhQuanTri } from '@/components/chung/thanh-quan-tri';
 import { HopXacNhan, KhoiThongTin, Nut, ThongBao, TieuDeTrang } from '@/components/ui';
 import type { TinhTrangDuLieuMau } from '@/core/kieu';
+import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
 import { useTrang } from '@/hooks/use-trang';
 
@@ -18,6 +19,7 @@ export function DuLieuMauPage() {
   const [hoi, setHoi] = useState(false);
   const [ketQua, setKetQua] = useState<string | null>(null);
   const { dangGui, loi, chay, xoaLoi } = useGui();
+  const vungBao = useGiuTieuDiem<HTMLDivElement>(loi ?? ketQua);
   const q = useQuery({
     queryKey: ['quan-tri', 'du-lieu-mau'],
     queryFn: ({ signal }) => api.get<TinhTrangDuLieuMau>('/quan-tri/du-lieu-mau', { signal }),
@@ -40,8 +42,10 @@ export function DuLieuMauPage() {
     <>
       <TieuDeTrang tieu="Dữ liệu mẫu" />
       <ThanhQuanTri />
-      {ketQua && <ThongBao loai="dat">{ketQua}</ThongBao>}
-      <BaoLoi loi={loi} />
+      <div ref={vungBao} tabIndex={-1} className="chong-khoi">
+        {ketQua && <ThongBao loai="dat">{ketQua}</ThongBao>}
+        <BaoLoi loi={loi} />
+      </div>
       <section className="khoi" aria-labelledby="tinh-trang">
         <h2 id="tinh-trang">Tình trạng dữ liệu mẫu</h2>
         <TaiDuLieu q={q}>

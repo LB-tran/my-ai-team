@@ -2,9 +2,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError } from '@app/lib/api-client';
 import { BaoLoi } from '@/components/chung/bao-loi';
-import { Nut, OChon, OChu, ThongBao } from '@/components/ui';
+import { Nut, OChon, OChu } from '@/components/ui';
 import {
   CAU_TEN_DANG_NHAP_KHONG_HOP_LE,
   chuanHoaTen,

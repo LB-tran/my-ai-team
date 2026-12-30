@@ -1,7 +1,7 @@
 /* Tải danh sách giao tài khoản: chỉ một lần (ARCHITECTURE.md mục 6.6).
    Token chỉ được truyền qua props từ trạng thái của trang; không lưu ở đâu khác. */
 import { useState } from 'react';
-import { api, ApiError, thongDiepLoi } from '@app/lib/api-client';
+import { api, ApiError } from '@app/lib/api-client';
 import { BaoLoi } from '@/components/chung/bao-loi';
 import { Nut, ThongBao } from '@/components/ui';
 import { useGui } from '@/hooks/use-gui';

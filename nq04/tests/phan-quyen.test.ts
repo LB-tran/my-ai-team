@@ -29,7 +29,10 @@ describe('Bảng endpoint khớp với route đã đăng ký', () => {
     // Đúng MỘT tuyến được đăng ký hai lần, có chủ ý (src/api/app.ts): lưu nháp báo cáo quý. Lần đầu chỉ kiểm phiên và quyền
     // rồi đọc thân tới 500 KB; lần sau mới là bộ xử lý. Thêm tuyến trùng nào khác thì test này hỏng.
     expect(route.filter((r, i) => route.indexOf(r) !== i)).toEqual(['PUT /api/bao-cao-quy/cua-toi/:kyId']);
-    expect([...new Set(route)]).toEqual(BANG.map((d) => d.ten).sort());
+    // Đợt 7 (ARCHITECTURE.md mục 22.3 điểm 4): đúng MỘT tuyến ngoài /api, công khai, chỉ trả hai dòng chữ cố định cho máy
+    // tìm kiếm (nội dung và header kiểm ở tests/dot7-robots.test.ts). Thêm tuyến nào khác ngoài /api thì test này hỏng.
+    expect(route.filter((r) => !r.includes(' /api/'))).toEqual(['GET /robots.txt']);
+    expect([...new Set(route.filter((r) => r.includes(' /api/')))]).toEqual(BANG.map((d) => d.ten).sort());
   });
 
   it('bảng có đủ 23 endpoint của mục 7.3, 28 của mục 17.5, 19 của mục 18.5, 26 của mục 19.5, 9 của mục 20.10 và 20 của mục 21.9, không dòng nào trùng', () => {
