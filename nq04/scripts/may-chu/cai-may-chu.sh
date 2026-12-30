@@ -58,6 +58,7 @@ nhu_nq04() {
 khoa_lenh() {
   mkdir -p "$GOC/run"
   exec 9>>"$GOC/run/nq04-lenh.lock"
+  chmod 600 "$GOC/run/nq04-lenh.lock" # người khác không mở được để giữ khóa
   flock -n 9 || dung "Đang có một lệnh cài đặt, cập nhật hoặc lệnh hằng ngày khác chạy trên máy này. Chờ lệnh đó xong rồi chạy lại. Lượt này chưa đổi gì."
 }
 

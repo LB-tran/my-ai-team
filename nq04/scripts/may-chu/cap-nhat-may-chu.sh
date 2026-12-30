@@ -73,13 +73,11 @@ chay_lai_ban_cu() {
 }
 
 cach_lui() {
-  local ten muc=""
-  for ten in "${TEN_CHUYEN[@]}"; do muc+=" $DICH.hong/$ten"; done
   bao "CÁCH LÙI VỀ BẢN CŨ (chạy lần lượt từng dòng):"
   bao "  sudo systemctl stop nq04"
   bao "  sudo mv $DICH $DICH.hong"
   bao "  sudo mv $CU $DICH"
-  bao "  sudo mv$muc $DICH/"
+  bao "  sudo mv $DICH.hong/du-lieu $DICH.hong/sao-luu $DICH.hong/.env $DICH/"
   bao "Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc ${LUC_BAN:-không rõ}):"
   bao "  sudo bash $DICH/scripts/may-chu/lenh.sh phuc-hoi $TEN_BAN"
   bao "  sudo systemctl start nq04"
@@ -138,9 +136,9 @@ fi
 [[ ! -e "$CU" && ! -L "$CU" ]] || dung "Đã có thư mục $CU. Chưa đổi gì. Chờ một phút rồi chạy lại."
 
 bao "CẬP NHẬT HỆ THỐNG THEO DÕI NQ 04 VÀ CTr 27"
+doc_cau_hinh
 buoc "Kiểm Node.js"
 cai_node
-doc_cau_hinh
 
 trap khi_hong ERR EXIT
 
