@@ -37,17 +37,11 @@ Làm như Bước 1 của Phần 3: đóng cửa sổ **chay.bat** và đợi ch
 ### Bước 4. Chạy cài đặt để cập nhật cơ sở dữ liệu
 
 1. Trong `C:\nq04`, bấm đúp **cai-dat.bat**. Cần có mạng Internet.
-2. Nếu cơ sở dữ liệu cần cập nhật, máy báo trước hết dòng sao lưu:
-
-> Đã sao lưu dữ liệu trước khi cập nhật: bản lúc 20:35 ngày 30/12/2026.
-
-3. Tiếp theo máy báo:
-
-> Đã cập nhật cơ sở dữ liệu.
-
-4. Nếu có dòng "Đã tính lại tên tìm kiếm của N đơn vị.", đây là việc bình thường, không cần làm gì.
-5. Ở bước tạo tài khoản quản trị, máy báo `Tài khoản quantri đã có. Không thay đổi gì.` Đây là đúng. Không đặt lại mật khẩu `quantri`.
-6. Khi thấy `CAI DAT XONG. Chay tep chay.bat de mo he thong.`, bấm phím bất kỳ để đóng cửa sổ.
+2. Nếu cơ sở dữ liệu cần cập nhật, trước hết máy báo đã sao lưu dữ liệu trước khi cập nhật, kèm giờ và ngày của bản sao lưu đó.
+3. Sau đó máy báo cơ sở dữ liệu đã được cập nhật.
+4. Nếu máy có báo đã tính lại tên tìm kiếm của đơn vị, đây là việc bình thường, không cần làm gì.
+5. Tài khoản `quantri` được giữ nguyên. Không đặt lại mật khẩu `quantri`.
+6. Khi cửa sổ báo cài đặt đã xong và mở chay.bat được, bấm phím bất kỳ để đóng cửa sổ.
 
 Nếu cài đặt dừng và báo lỗi, làm theo mục "Sự cố khi cập nhật (đợt 6)" bên dưới. **Không xóa thư mục `du-lieu`** trong mọi trường hợp.
 

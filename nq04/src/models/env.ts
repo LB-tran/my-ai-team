@@ -74,7 +74,7 @@ const schema = z.object({
     .transform(quyDoiThuMucSaoLuu)
     .refine(
       (v) => !namTrongThuMucCamSaoLuu(v),
-      'không được là thư mục cài đặt nq04, cũng không được nằm trong app, dist, node_modules, prisma, public, src của nó. Xóa dòng THU_MUC_SAO_LUU trong tệp .env để dùng ./sao-luu, hoặc trỏ ra một thư mục ngoài nq04.',
+      'không được là thư mục cài đặt nq04, cũng không được nằm trong app, dist, docs, mocks, node_modules, prisma, public, scripts, src, tests của nó. Xóa dòng THU_MUC_SAO_LUU trong tệp .env để dùng ./sao-luu, hoặc trỏ ra một thư mục ngoài nq04.',
     ),
   // Giờ tự sao lưu mỗi ngày (0 đến 23); null: tắt. Để trống trong .env là tắt, không đặt thì 1 giờ sáng.
   SAO_LUU_TU_DONG_GIO: z.union([z.literal('').transform(() => null), soNguyen(1, 0, 23)]),

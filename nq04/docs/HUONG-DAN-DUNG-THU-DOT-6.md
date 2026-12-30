@@ -56,10 +56,10 @@ Làm như Phần 5 của hướng dẫn cập nhật (`docs/HUONG-DAN-CAP-NHAT.m
 |---|---|---|
 | 1 | Đóng chay.bat, chép cả thư mục du-lieu sang chỗ khác (Bước 2 của Phần 5) | Thư mục mới có đủ nội dung |
 | 2 | Chép bản đợt 6 đè lên, giữ `du-lieu`, `.env` và `sao-luu` | Không có tệp dữ liệu nào bị ghi đè |
-| 3 | Chạy `cai-dat.bat` | Dòng **Đã sao lưu dữ liệu trước khi cập nhật: bản lúc ... ngày ...** (giờ thật của máy), rồi dòng **Đã cập nhật cơ sở dữ liệu.** Nếu cơ sở dữ liệu không cần đổi gì, dòng sao lưu có thể không hiện |
+| 3 | Chạy `cai-dat.bat` | Máy báo đã sao lưu dữ liệu trước khi cập nhật, kèm giờ và ngày của bản sao lưu đó; sau đó máy báo cơ sở dữ liệu đã được cập nhật. Nếu cơ sở dữ liệu không cần đổi gì thì không có dòng sao lưu, và đó là bình thường |
 | 4 | Mở chay.bat, đăng nhập `quantri`, mở mục **Sao lưu** | Bảng **Các bản sao lưu** có một dòng mới, kết quả **Xong** |
 
-**Thấy gì là đúng:** dòng sao lưu xuất hiện trước dòng cập nhật, và bản đó nằm trong danh sách sao lưu.
+**Thấy gì là đúng:** dòng báo đã sao lưu trước khi cập nhật xuất hiện trước dòng báo đã cập nhật cơ sở dữ liệu; bản sao lưu đó nằm trong danh sách sao lưu; tài khoản `quantri` giữ nguyên, không có yêu cầu đặt lại mật khẩu.
 
 ### Bài 2. Thêm ô số liệu S13 từ Quý II/2027
 
@@ -259,7 +259,7 @@ Ghi chú: nếu quý I/2027 thay đổi số, đó là lỗi cần báo.
 - Nhập một tệp Excel thật có dòng lỗi chưa thử.
 - Hộp "Về mặc định" chưa xác nhận trên bản đo, chỉ mở hộp hỏi.
 
-## Phần D. Các giả định đợt 6 (Leader đã chọn; người dùng đã đồng ý ngày 30/12/2026)
+## Phần D. Những điểm đã tự chọn, cần anh chị xem (các giả định đợt 6) (Leader đã chọn; người dùng đã đồng ý ngày 30/12/2026)
 
 Đây là các điều đã thống nhất, mô tả bằng lời thường.
 
@@ -274,7 +274,7 @@ Ghi chú: nếu quý I/2027 thay đổi số, đó là lỗi cần báo.
 9. Thêm một ô số chung thì các chữ "12 số chung" tự thành "13 số chung" ở những kỳ ô mới áp dụng.
 10. Phục hồi không xóa gì. Tệp dữ liệu cũ được đổi tên và để lại bên cạnh. Người quản trị tự xóa khi đã chắc.
 
-## Phần E. Câu hỏi gửi người dùng
+### Câu hỏi cần trả lời
 
 Trả lời các câu này trước khi đưa bản đợt 6 vào dùng thật:
 
@@ -284,3 +284,29 @@ Trả lời các câu này trước khi đưa bản đợt 6 vào dùng thật:
 4. Khi sửa một việc đã có đơn vị khai, có cần gõ lại mã xác nhận mỗi lần, hay chỉ khi thay đổi lớn?
 5. Lượng sao lưu giữ 30 bản có đủ không, hay cần nhiều hơn?
 6. Ai được phép mở lại một kỳ đã khóa? Hiện tại đơn vị báo Phòng 2, Phòng 2 báo Quản trị, và chỉ Quản trị mở lại được.
+
+## Phần E. Kết quả thử
+
+Đánh dấu **Đạt** hoặc **Chưa đạt**. Nếu chưa đạt, ghi bước nào và thấy gì.
+
+| Bài | Nội dung | Đạt | Chưa đạt | Ghi chú |
+|---|---|---|---|---|
+| 1 | Cập nhật từ đợt 5, dòng tự sao lưu | ☐ | ☐ | |
+| 2 | Thêm ô S13 từ Quý II | ☐ | ☐ | |
+| 3 | Thêm việc CHUNG-11 | ☐ | ☐ | |
+| 4 | Sửa tên, ẩn, hiện lại, từ chối | ☐ | ☐ | |
+| 5 | Ô hệ thống không ẩn được | ☐ | ☐ | |
+| 6 | Ngưỡng cảnh báo và cờ | ☐ | ☐ | |
+| 7 | Hồ sơ đơn vị và các phần đã khóa | ☐ | ☐ | |
+| 8 | Sao lưu ngay và sao lưu bằng dòng lệnh | ☐ | ☐ | |
+| 9 | Phục hồi | ☐ | ☐ | |
+| 10 | Trang Hướng dẫn của bốn quyền | ☐ | ☐ | |
+| 11 | Nhật ký | ☐ | ☐ | |
+| 12 | Các kết quả đợt 5 không đổi | ☐ | ☐ | |
+
+Thông tin người thử:
+
+- Họ tên: ...............................................
+- Ngày thử: ...... / ...... / ............
+- Trình duyệt và máy đã dùng: ...............................................
+- Kết luận chung: ☐ Đạt cả mười hai bài   ☐ Chưa đạt (ghi ở trên)

@@ -69,7 +69,7 @@ export function namTrongThuMucCam(duongDanTuyetDoi: string): boolean {
 }
 
 // Mã, thư viện và thư mục phục vụ web: cập nhật phần mềm ghi đè chúng, và không được để bản sao lưu lọt ra web.
-const THU_MUC_MA = ['app', 'dist', 'node_modules', 'prisma', 'public', 'src'];
+const THU_MUC_MA = ['app', 'dist', 'docs', 'mocks', 'node_modules', 'prisma', 'public', 'scripts', 'src', 'tests'];
 
 /**
  * Bản sao lưu (chứa mọi số liệu và mã băm mật khẩu) không được là chính nq04/ hay nằm trong thư mục mã, thư mục

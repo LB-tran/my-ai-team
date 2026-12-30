@@ -61,7 +61,7 @@ Kỳ đã khóa thì không ai thao tác được. Trang hiện chữ "Khóa".
 
 ## Báo cáo của chính Ban Nội chính
 
-Khi xác nhận một việc hoặc số liệu nền của chính Ban Nội chính, người xác nhận phải không phải là người đã nhập nội dung đó. Có một ô cam kết: "Tôi không phải là người đã nhập nội dung này". Nếu không tick ô này, máy không cho xác nhận.
+Khi xác nhận một việc hoặc số liệu nền của chính Ban Nội chính, người xác nhận phải không phải là người đã nhập nội dung đó. Có một ô cam kết: "Tôi không phải là người đã nhập nội dung này". Nếu không đánh dấu ô này, máy không cho xác nhận.
 
 Với báo cáo quý của chính Ban, họ tên người lập và họ tên người xác nhận phải khác nhau. Nếu trùng, máy không cho xác nhận và báo "Báo cáo của chính Ban Nội chính: người nhập và người xác nhận phải là hai cán bộ khác nhau."
 

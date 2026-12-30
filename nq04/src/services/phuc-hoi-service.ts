@@ -42,6 +42,7 @@ import {
   lietKeBan,
   maLuuAnToan,
   moChiDoc,
+  moDocKhongDeLai,
   moTepThuong,
   motMinh,
   nguyenVen,
@@ -211,7 +212,7 @@ export function taoPhucHoiService(cauHinh: CauHinhPhucHoi) {
       ghiCuoiLuc: new Date(Math.max(t.mtimeMs, wal && wal.size > 0 ? wal.mtimeMs : 0)).toISOString(),
     };
     try {
-      const db = moChiDoc(tepCsdl);
+      const db = await moDocKhongDeLai(tepCsdl);
       try {
         return { ...chung, docDuoc: true, ...demDuLieu(db) };
       } finally {

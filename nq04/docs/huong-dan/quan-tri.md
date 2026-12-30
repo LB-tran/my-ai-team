@@ -64,7 +64,7 @@ Các thao tác:
 
 Trước khi bấm xác nhận trong mỗi hộp, đọc tên kỳ ở tiêu đề hộp. Tiêu đề có dạng "Khóa kỳ" kèm tên kỳ, ví dụ tên một quý hoặc "Số liệu nền đến 31/12/2026".
 
-Dòng "Số liệu nền đến 31/12" là một kỳ, không phải một quý. Dòng này có nút "Khóa kỳ" riêng, đứng ngay trên các dòng quý. Hộp khóa của kỳ này có thêm dòng cảnh báo: khóa kỳ này thì đơn vị không sửa được số liệu nền. Đừng bấm nhầm nút của dòng này khi định khóa một quý.
+Dòng "Số liệu nền" (có nhãn "Số liệu nền" và đường kẻ riêng ở phía trên) là một kỳ, không phải một quý. Dòng này có nút "Khóa kỳ" riêng, đứng trước các dòng quý. Hộp khóa của kỳ này có thêm dòng cảnh báo: khóa kỳ này thì đơn vị không sửa được số liệu nền. Đừng bấm nhầm nút của dòng này khi định khóa một quý. Luôn đọc tên kỳ trong tiêu đề hộp trước khi bấm xác nhận.
 
 Lưu ý khi mở kỳ. Nếu còn một quý trước chưa mở, máy hiện cảnh báo: quý đó chưa mở, và số tồn đầu quý sau sẽ lấy từ quý gần nhất đã mở. Có thể bấm "Hủy" để xem lại.
 
@@ -102,6 +102,8 @@ Bấm "Sửa" trên dòng việc. Nội dung, tên rút gọn và "Cần nộp" 
 
 Không đổi được mã của việc và không chuyển việc sang nhóm khác.
 
+Tên mới của việc hiện ở mọi kỳ, kể cả trong tệp Excel và bản Word xuất lại của kỳ đã khóa. Số liệu không đổi, chỉ chữ đổi. Nên chỉ sửa tên để sửa lỗi chính tả hoặc làm rõ nghĩa. Không dùng để đổi thành một việc khác nghĩa: muốn đổi nghĩa thì ẩn việc cũ và thêm việc mới.
+
 ### Ẩn và hiện lại việc
 
 Hệ thống không xóa việc. Bấm "Ẩn" để ẩn một việc. Hộp hỏi lại có ghi số đơn vị đã khai việc này. Nội dung đã khai được giữ nguyên.
@@ -135,6 +137,8 @@ Bấm "Lưu". Máy báo đã thêm ô. Ô mới xếp cuối biểu của nó.
 ### Sửa ô
 
 Bấm "Sửa" trên dòng ô. Tên, đơn vị tính, căn cứ và ai báo sửa tự do. Số liệu của các kỳ trước vẫn giữ nguyên.
+
+Tên mới của ô hiện ở mọi kỳ, kể cả trong tệp Excel và bản Word xuất lại của kỳ đã khóa. Số liệu không đổi, chỉ chữ đổi. Nên chỉ sửa tên để sửa lỗi chính tả hoặc làm rõ nghĩa. Không dùng để đổi thành một ô khác nghĩa: muốn đổi nghĩa thì ẩn ô cũ và thêm ô mới.
 
 Mã, kiểu và thuộc biểu chỉ sửa được khi ô chưa có số liệu nào, và ô đó không phải ô hệ thống.
 
@@ -187,8 +191,10 @@ Khi đơn vị đã có báo cáo quý đã gửi hoặc đã được xác nh�
 
 - Dưới "Mục việc riêng" có mục đã có kết quả: báo cáo quý đã gửi hoặc đã xác nhận có kết quả việc của mục này nên không bỏ được.
 - Dưới mục quyết định việc nhập số chung: đơn vị không đổi được mục này, vì nó quyết định đơn vị có phải nhập số chung hay không.
+
+Mục IV.3 (Đảng ủy UBND tỉnh) là nhóm miễn việc chung: đơn vị có mục này không phải nhập số chung. Vì vậy, với đơn vị đã có báo cáo đã gửi hoặc đã xác nhận, không thêm và không bỏ được riêng mục IV.3. Muốn đổi, báo người hỗ trợ kỹ thuật.
 - Dưới "Biểu số riêng": không đổi được biểu số riêng.
-- Nếu đổi loại làm mất mục việc riêng đã chốt, một dải "Lưu ý" hiện ở đầu trang: không đổi được loại đơn vị.
+- Ô "Loại đơn vị" bị khóa khi đổi loại sẽ làm mất phần đã chốt. Lý do hiện ngay dưới ô: không đổi được loại đơn vị, vì đơn vị đã có báo cáo đã gửi hoặc đã xác nhận và đổi loại sẽ làm mất phần đã chốt.
 
 Nếu cần đổi những phần này, báo người hỗ trợ kỹ thuật.
 

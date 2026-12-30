@@ -88,10 +88,17 @@ Lưu tệp, rồi đóng và mở lại chay.bat.
 
 Thư mục sao lưu không được:
 
-- trùng với thư mục cài đặt hoặc nằm trong các thư mục chương trình (app, dist, node_modules, prisma, public, src);
+- trùng với thư mục cài đặt (nq04), hoặc nằm trong một trong các thư mục: app, dist, docs, mocks, node_modules, prisma, public, scripts, src, tests;
 - trùng, nằm trong hoặc chứa thư mục tệp PDF (`THU_MUC_TEP`).
 
 Phần mềm kiểm đường dẫn thật, kể cả đường tắt. Đặt sai thì lệnh báo lỗi và không sao lưu.
+
+Bản sao lưu chứa toàn bộ số liệu, và mật khẩu ở dạng đã băm. Vì vậy giữ thư mục sao lưu và mọi bản chép ra ổ rời như giữ tài liệu nội bộ của cơ quan:
+
+- chỉ người có trách nhiệm được mở;
+- ổ rời cất trong tủ có khóa;
+- không gửi bản sao lưu qua thư điện tử hay dịch vụ lưu trữ trên mạng;
+- không cắm ổ rời vào máy lạ.
 
 Trong thư mục sao lưu có thêm thư mục `tam` và tệp `khoa-luot.db`. Đây là của hệ thống, không xóa, không sửa.
 
@@ -141,12 +148,13 @@ Mở hệ thống bằng chay.bat rồi kiểm tra như sau.
 - Đăng nhập bằng một tài khoản Phòng 2. Mở Tổng quan. Đếm số đơn vị đã xác nhận, đối chiếu với số đã ghi lúc sao lưu.
 - Mở thử một báo cáo quý và một tệp PDF đính kèm. Tệp phải mở được.
 - Nếu có số liệu nhập sau thời điểm của bản đã phục hồi, số đó đã mất. Ghi lại để báo Ban.
+- Tài khoản và mật khẩu cũng về như lúc sao lưu. Ai đổi mật khẩu sau thời điểm đó thì dùng lại mật khẩu cũ. Tài khoản cấp sau thời điểm đó không còn. Tài khoản bị khóa sau thời điểm đó thì mở lại.
 
 ## Dữ liệu cũ nằm ở đâu, khi nào xóa
 
-Trước khi phục hồi, máy không xóa dữ liệu hiện có. Máy đổi tên tệp cơ sở dữ liệu cũ trong thư mục dữ liệu thành dạng `nq04.db.truoc-phuc-hoi-năm-tháng-ngày-giờ`. Các tệp đi kèm `-wal` và `-shm` (nếu có) cũng được đổi tên như vậy.
+Trước khi phục hồi, máy không xóa dữ liệu hiện có. Dữ liệu cũ được giữ lại thành một nhóm tệp trong thư mục dữ liệu. Nhóm này gồm tệp cơ sở dữ liệu chính và các tệp phụ đi kèm (`-wal` và `-shm`, nếu có). Mỗi tệp thêm đuôi `.truoc-phuc-hoi-năm-tháng-ngày-giờ`.
 
-Muốn quay lại dữ liệu cũ bằng tay, phải đổi tên lại cả tệp `.db` và tệp `-wal` (nếu có) cùng lúc. Chỉ đổi tệp `.db` có thể làm mất những thay đổi mới nhất.
+Muốn dùng lại dữ liệu cũ, phải đổi tên cả nhóm tệp, không đổi riêng tệp chính. Nếu chỉ đổi tên tệp chính, có thể thiếu các thay đổi gần nhất mà máy không báo lỗi nào. Việc này nên nhờ người hỗ trợ kỹ thuật làm.
 
 Không xóa dữ liệu cũ khi chưa kiểm tra xong và chưa hỏi người hỗ trợ.
 

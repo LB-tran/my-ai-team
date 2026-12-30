@@ -288,6 +288,22 @@ export type CsdlTho = Database.Database;
 
 export const moChiDoc = (p: string): CsdlTho => new Database(p, { readonly: true, fileMustExist: true, timeout: 5_000 });
 
+const DOC_VAO_BO_NHO_TOI_DA = 512 * 1024 * 1024;
+
+/**
+ * Mở để đọc mà không để lại gì cạnh tệp CSDL. Mở thẳng một CSDL chế độ WAL, dù chỉ đọc, SQLite cũng tạo tệp -shm và -wal
+ * rỗng rồi không xóa. Xóa chúng sau đó không an toàn (một tiến trình khác có thể vừa mở CSDL và đang dùng), nên khi CSDL
+ * đã nằm trọn trong một tệp thì đọc bản sao trong bộ nhớ. Còn -wal hay -journal có dữ liệu, hoặc tệp quá lớn, thì mở thẳng.
+ */
+export async function moDocKhongDeLai(p: string): Promise<CsdlTho> {
+  const [t, wal, nhatKyLui] = await Promise.all([xemTep(p), xemTep(`${p}-wal`), xemTep(`${p}-journal`)]);
+  if ((wal?.size ?? 0) > 0 || (nhatKyLui?.size ?? 0) > 0 || (t?.size ?? 0) > DOC_VAO_BO_NHO_TOI_DA) return moChiDoc(p);
+  const noiDung = await readFile(p);
+  // Byte 18 và 19 của tệp SQLite: 2 là chế độ WAL, không mở được trong bộ nhớ; 1 là chế độ thường. Chỉ đổi trên bản sao.
+  if (noiDung.length >= 100 && noiDung[18] === 2 && noiDung[19] === 2) noiDung.fill(1, 18, 20);
+  return new Database(noiDung, { readonly: true });
+}
+
 /** Câu lệnh đụng tới bảng hoặc cột chưa có thì trả null; lỗi khác vẫn ném ra. */
 function docNeuCo<T>(viec: () => T): T | null {
   try {
@@ -355,13 +371,19 @@ export const thuMucTepSaoLuu = (goc: string): string => path.join(goc, 'tep');
 const thuMucTam = (goc: string): string => path.join(goc, 'tam');
 const MAU_TAM = /^[0-9a-f]{32}\.(tai|db|json)(-journal|-wal|-shm)?$/;
 
-const duongThat = (p: string): string => {
+/**
+ * Phân giải liên kết của phần đường dẫn đã có, giữ nguyên phần chưa có: thư mục sao lưu chưa tạo mà nằm sau một liên kết
+ * vẫn nhận ra được đích thật. Cùng cách với hàm cùng tên (không xuất ra) ở src/models/duong-dan.ts; sửa thì sửa cả hai.
+ */
+function duongThat(p: string): string {
+  const tuyetDoi = path.resolve(p);
   try {
-    return realpathSync.native(p);
+    return realpathSync.native(tuyetDoi);
   } catch {
-    return path.resolve(p);
+    const cha = path.dirname(tuyetDoi);
+    return cha === tuyetDoi ? tuyetDoi : path.join(duongThat(cha), path.basename(tuyetDoi));
   }
-};
+}
 const chuaNhau = (a: string, b: string): boolean => {
   const r = path.relative(a, b);
   return r !== '..' && !r.startsWith(`..${path.sep}`) && !path.isAbsolute(r);

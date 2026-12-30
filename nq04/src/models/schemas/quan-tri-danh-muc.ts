@@ -13,10 +13,11 @@ import {
 } from '@/core/danh-muc';
 import { CAC_BIEU_SO_RIENG, CAC_CHU_KY, CAC_KIEU_CHI_TIEU, CAC_LOAI_DON_VI } from '@/core/kieu';
 import { CAU_NGAY_SAI, laNgay } from '@/core/ngay';
+import { hienSo } from '@/core/so';
 import { ID_TOI_DA } from './common';
 
 // Lõi gộp khoảng trắng, chuẩn hóa dấu (chữ gõ dạng tổ hợp dài hơn) rồi mới đếm, nên chữ thô được dài hơn giới hạn.
-const chu = (toiDa: number) => z.string().max(toiDa * 2, `Chỉ viết tối đa ${toiDa} ký tự.`);
+const chu = (toiDa: number) => z.string().max(toiDa * 2, `Chỉ viết tối đa ${hienSo(toiDa)} ký tự.`);
 const soId = z.number().int().positive().max(ID_TOI_DA);
 const phienBan = z.number().int().nonnegative().max(ID_TOI_DA);
 const xacNhan = chu(TEN_DON_VI_TOI_DA).nullable().optional();
