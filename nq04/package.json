@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config tests/vitest.config.ts",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "tsx scripts/db-migrate.ts",
     "db:migrate:dev": "prisma migrate dev",
     "cai-dat": "tsx scripts/cai-dat.ts",
     "dat-lai-quan-tri": "tsx scripts/dat-lai-quan-tri.ts",
