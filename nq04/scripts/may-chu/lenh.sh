@@ -86,18 +86,24 @@ CAU_TEP_CU="KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, 
 # Chạy lại phục hồi gỡ được lượt bị cắt ở mọi bước; lệnh chạy được cả khi chưa có tệp cơ sở dữ liệu.
 CAU_XU_LY="Cách xử lý: chạy lại lệnh  sudo bash $DICH/scripts/may-chu/lenh.sh phuc-hoi  rồi chọn lại bản sao lưu. Máy báo phần mềm đang tắt thì bật bằng: sudo systemctl start nq04"
 CAU_HO_TRO="Vẫn không được thì chụp màn hình này và gửi người hỗ trợ."
+# Chưa phục hồi xong mà chưa có tệp cơ sở dữ liệu (lượt trước bị cắt, lượt này thôi giữa chừng): bật cũng không lên,
+# chỉ phục hồi mới gỡ được. Tính trước khi mã thoát bị đổi bên dưới.
+thieu_csdl=0
+if ((ma != 0)) && [[ ! -e "$DICH/du-lieu/nq04.db" ]]; then thieu_csdl=1; fi
+in_thieu_csdl() {
+  bao "Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được." >&2
+  bao "$CAU_TEP_CU" >&2
+  bao "$CAU_XU_LY" >&2
+  bao "$CAU_HO_TRO" >&2
+}
 if ((ma == 0 || chua_thay)); then
   if ((dang_chay)); then
     if may systemctl start "$TEN_DICH_VU" && cho_chay; then
       bao "Đã bật lại phần mềm."
     else
       # Chỉ nói điều máy biết: mã 0 là đã phục hồi xong; còn dấu là chưa thay gì. Lý do không chạy nằm ở nhật ký.
-      if ((ma != 0)) && [[ ! -e "$DICH/du-lieu/nq04.db" ]]; then
-        # Lượt trước bị cắt, lượt này thôi giữa chừng: chỉ phục hồi mới gỡ được.
-        bao "Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được." >&2
-        bao "$CAU_TEP_CU" >&2
-        bao "$CAU_XU_LY" >&2
-        bao "$CAU_HO_TRO" >&2
+      if ((thieu_csdl)); then
+        in_thieu_csdl
       else
         if ((ma == 0)); then bao "Phục hồi đã xong nhưng phần mềm CHƯA chạy lại." >&2
         else bao "Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại." >&2; fi
@@ -107,6 +113,8 @@ if ((ma == 0 || chua_thay)); then
       fi
       if ((ma == 0)); then ma=1; fi
     fi
+  elif ((thieu_csdl)); then
+    in_thieu_csdl
   else
     bao "Phần mềm đang tắt từ trước nên vẫn để tắt. Bật bằng: sudo systemctl start nq04"
   fi
