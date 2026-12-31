@@ -1,6 +1,6 @@
 # Cách A: Máy chủ ảo miễn phí trên Oracle Cloud
 
-**Viết ngày 30/12/2026.** Bản nháp. **Chưa ai thử các bước này trên máy thật.** Phần phía nhà cung cấp (Oracle, DuckDNS) là ghi theo kinh nghiệm, chưa đối chiếu được trên trang của họ. Phần cài trên máy Ubuntu là theo tệp cài thật của phần mềm (bản sao mã đợt 7), nhưng chưa chạy trên máy Ubuntu thật. Khi làm, nếu màn hình khác với hướng dẫn, hãy dừng lại và hỏi.
+**Viết ngày 30/12/2026.** Bản nháp. **Chưa ai thử các bước này trên máy thật.** Phần phía nhà cung cấp (Oracle, DuckDNS) đã đối chiếu với trang chính thức ngày 31/12/2026, trừ các mục còn dấu "chưa xác minh" (xem `nguon.md`). Phần cài trên máy Ubuntu là theo tệp cài thật của phần mềm (bản sao mã đợt 7), nhưng chưa chạy trên máy Ubuntu thật. Khi làm, nếu màn hình khác với hướng dẫn, hãy dừng lại và hỏi.
 
 > Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm.
 
@@ -17,7 +17,7 @@ Chuẩn bị sẵn:
 
 - Một máy tính chạy Windows 10 hoặc 11.
 - Một địa chỉ thư điện tử và một số điện thoại dùng được (để nhận mã xác nhận).
-- Một thẻ ngân hàng quốc tế (Visa hoặc Mastercard). Trang đăng ký có thể yêu cầu thẻ này để xác minh (chưa xác minh).
+- Một thẻ tín dụng. Trang chính thức ghi: để tạo tài khoản thường cần số điện thoại và thẻ tín dụng, và thẻ không bị trừ tiền nếu không nâng cấp tài khoản. Loại thẻ (Visa hoặc Mastercard) chưa đối chiếu.
 - Một cuốn sổ hoặc tệp ghi chú **riêng, cất ở chỗ an toàn**, để ghi các thông tin làm trong hướng dẫn này: tên đăng nhập, IP của máy, tên miền. **Không ghi mật khẩu vào tệp chung hay gửi qua thư điện tử.**
 - Khoảng một ngày làm việc, chia ra nhiều buổi được.
 - Gói phần mềm NQ 04 do đội kỹ thuật gửi, là một tệp nén `.tar.gz`. Tên tạm là `nq04-dot-7.tar.gz`. **Tên thật có thể khác: lấy đúng tên trong gói được giao.**
@@ -37,10 +37,10 @@ Ghi sẵn các giá trị sẽ dùng (thay bằng giá trị của anh):
 
 ### Bước 1. Đăng ký tài khoản miễn phí
 
-1. Mở trình duyệt, vào trang Oracle Cloud Free Tier (tìm bằng từ khóa "Oracle Cloud Free Tier"). Bấm nút đăng ký. Nút này thường có chữ "Start for free" (chưa xác minh).
+1. Mở trình duyệt, vào trang Oracle Cloud Free Tier (tìm bằng từ khóa "Oracle Cloud Free Tier"). Trang chính thức có mục "Start for Free" về đăng ký. Tên nút đăng ký trên màn hình chưa đối chiếu (chưa xác minh tên nút).
 2. Điền tên, địa chỉ thư điện tử, số điện thoại và tạo mật khẩu cho tài khoản Oracle. **Ghi mật khẩu vào sổ riêng, không lưu trên máy dùng chung.**
-3. Chọn **vùng chính** (home region), tức là nơi đặt tài khoản. Chọn vùng gần nhất trong danh sách. **Vùng này thường không đổi được sau khi đăng ký** (chưa xác minh).
-4. Nhập thẻ quốc tế để xác minh. Trước khi nhập, **đọc kỹ dòng chữ bên cạnh ô thẻ**: xem có khoản tiền tạm giữ để xác minh không, và khi chuyển sang tài khoản trả phí thì có tự trừ tiền không (chưa xác minh).
+3. Chọn **vùng chính** (home region), tức là nơi đặt tài khoản. Chọn vùng gần nhất trong danh sách. Trang chính thức khuyên chọn vùng chính cẩn thận, vì máy miễn phí chỉ tạo được trong vùng chính. Việc vùng có đổi được sau khi đăng ký hay không chưa đối chiếu.
+4. Nhập thẻ để xác minh. Trang chính thức ghi thẻ không bị trừ tiền nếu không nâng cấp tài khoản. Chuyện khoản ủy quyền (tiền tạm giữ) trên thẻ chưa đối chiếu, nên **đọc kỹ dòng chữ bên cạnh ô thẻ** trước khi nhập.
 5. Nếu không đồng ý với điều kiện thẻ, **dừng lại** và hỏi lãnh đạo Ban trước khi làm tiếp.
 6. Làm theo hướng dẫn xác minh qua thư điện tử và điện thoại. Khi thấy trang chủ của bảng điều khiển (console), bước này xong.
 
@@ -49,8 +49,8 @@ Ghi sẵn các giá trị sẽ dùng (thay bằng giá trị của anh):
 1. Trong bảng điều khiển, mở menu (biểu tượng ba gạch ngang) rồi vào **Compute**, chọn **Instances** (chưa xác minh đường dẫn menu).
 2. Bấm **Create instance**.
 3. Ô **Name**: gõ tên máy, ví dụ `nq04-thu`.
-4. Mục **Image**: bấm **Change image**. Chọn **Canonical Ubuntu**, phiên bản **24.04**. Nếu trong danh sách không có 24.04 thì **dừng lại** và báo đội kỹ thuật (chưa xác minh có bản này trong danh sách miễn phí).
-5. Mục **Shape**: bấm **Change shape**. Chọn **VM.Standard.E2.1.Micro**, là kiểu máy có ghi "Always Free" (chưa xác minh). Nếu không chọn được vì hết chỗ, thử lại sau hoặc chọn vùng khác. Không chọn kiểu máy trả phí.
+4. Mục **Image**: bấm **Change image**. Chọn **Canonical Ubuntu**, phiên bản **24.04**. Nếu trong danh sách không có 24.04 thì **dừng lại** và báo đội kỹ thuật (trang chính thức ghi có ảnh "Ubuntu" trong danh sách miễn phí, nhưng không nêu phiên bản; phiên bản 24.04 chưa đối chiếu).
+5. Mục **Shape**: bấm **Change shape**. Chọn **VM.Standard.E2.1.Micro**, là kiểu máy thuộc nhóm "Always Free" theo trang chính thức (1/8 OCPU, 1 GB bộ nhớ, tối đa hai máy). Nếu không chọn được vì hết chỗ, thử lại sau hoặc chọn vùng khác. Không chọn kiểu máy trả phí.
 6. Mục **Networking**: để mặc định là tạo mạng ảo mới. Đảm bảo có chọn **Assign a public IPv4 address** (gán địa chỉ IP công cộng) (chưa xác minh tên mục).
 7. Mục **SSH keys** (khóa đăng nhập): chọn **Generate a key pair for me** (tự tạo cặp khóa). Bấm **Save private key** để tải tệp khóa về máy. Tệp có đuôi `.key`.
    - Đổi tên tệp thành `nq04-khoa.key` và chép vào thư mục `C:\Users\<ten-cua-anh>\.ssh\`.
@@ -91,7 +91,7 @@ Dù tường lửa trong máy thế nào, tệp cài luôn in câu này. Anh v�
 
 Tên miền DuckDNS là một tên như `<ten-cua-anh>.duckdns.org`, trỏ về địa chỉ IP của máy. Nhờ có tên này, Caddy mới xin được chứng chỉ HTTPS.
 
-1. Mở trình duyệt, vào trang **duckdns.org** (chưa xác minh đường dẫn).
+1. Mở trình duyệt, vào trang **duckdns.org** (trang chính thức: www.duckdns.org; dịch vụ cấp tên miền con của duckdns.org và trỏ tới IP anh chọn).
 2. Bấm đăng nhập. Trang cho đăng nhập bằng một tài khoản có sẵn (chưa xác minh tài khoản nào được hỗ trợ). Dùng tài khoản đã có, không cần tạo mới.
 3. Trong ô **sub domain** (tên miền con), gõ tên ngắn, chỉ dùng chữ thường không dấu, số và dấu gạch ngang. Ví dụ `nq04-thu-<ten-cua-anh>`. Tên phải chưa có ai đặt. Bấm nút thêm tên (chưa xác minh tên nút).
 4. Trong ô **current ip** (địa chỉ hiện tại), gõ địa chỉ IP công cộng của máy ở Bước 2. Bấm **update ip** (cập nhật) (chưa xác minh tên nút).
@@ -511,8 +511,8 @@ Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `�
 
 ## Điều cần biết (rủi ro)
 
-- **Máy có thể bị thu hồi.** Nhà cung cấp có thể thu hồi máy miễn phí được xem là nhàn rỗi trong một thời gian dài (chưa xác minh chi tiết; xem `nguon.md`). Đừng để máy chạy mãi sau khi thử xong.
-- **Máy miễn phí có thể hết chỗ** ở một số vùng. Nếu không tạo được máy, thử lại sau hoặc đổi vùng (chưa xác minh).
+- **Máy có thể bị thu hồi.** Trang chính thức ghi: máy được xem là nhàn rỗi nếu trong 7 ngày, mức CPU (phần trăm thứ 95), mạng và (với máy Arm) bộ nhớ đều dưới 20%. Khi đó Oracle có thể thu hồi máy (xem `nguon.md`). Đừng để máy chạy mãi sau khi thử xong.
+- **Máy miễn phí có thể hết chỗ** ở một số vùng. Trang chính thức ghi lỗi "out of host capacity" nghĩa là tạm thời thiếu kiểu máy miễn phí trong vùng chính. Hãy thử lại sau, hoặc thử ở vùng khả dụng (availability domain) khác nếu có.
 - **Giao diện trang có thể đã đổi.** Tên nút và đường dẫn ghi trong hướng dẫn có thể khác. Đọc kỹ và dừng khi không khớp.
 - **Dữ liệu nằm ở nước ngoài.** Chỉ dùng cho dữ liệu mẫu.
 - **Mật khẩu tạm và tài khoản mẫu.** Đổi ngay hoặc chỉ phát cho người thử.

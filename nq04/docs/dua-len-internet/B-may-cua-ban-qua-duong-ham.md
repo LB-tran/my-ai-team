@@ -1,6 +1,6 @@
 # Cách B: Máy Windows của Ban qua đường hầm Tailscale Funnel
 
-**Viết ngày 30/12/2026.** Bản nháp. **Chưa ai thử các bước này trên máy Windows thật.** Phần đường hầm chưa đối chiếu được với trang chính thức của Tailscale trong bản nháp này. Các tệp `.bat` và câu trên màn hình lấy từ mã thật của phần mềm, nhưng chưa chạy trên Windows thật.
+**Viết ngày 30/12/2026.** Bản nháp. **Chưa ai thử các bước này trên máy Windows thật.** Phần đường hầm đã đối chiếu với trang chính thức của Tailscale ngày 31/12/2026, trừ các mục còn dấu "chưa xác minh" (xem `nguon.md`). Các tệp `.bat` và câu trên màn hình lấy từ mã thật của phần mềm, nhưng chưa chạy trên Windows thật.
 
 > Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm.
 
@@ -88,7 +88,7 @@ Nếu sau khi sửa mà vẫn báo lỗi, chụp màn hình gửi người hỗ 
 
 ## Phần 3. Tạo tài khoản Tailscale
 
-1. Mở trình duyệt, vào trang chính của Tailscale (tìm bằng từ khóa "Tailscale download"). Bấm **Get started** hoặc nút đăng ký tương đương (chưa xác minh tên nút).
+1. Mở trình duyệt, vào trang chính của Tailscale (tìm bằng từ khóa "Tailscale download"). Bấm **Get started** (trang chính thức có chữ này).
 2. Đăng nhập bằng một tài khoản có sẵn (thư điện tử, hoặc tài khoản đăng nhập khác nếu trang cho phép). Chưa xác minh danh sách tài khoản được hỗ trợ.
 3. Nên dùng một tài khoản thư điện tử của cơ quan (không dùng tài khoản cá nhân), nếu cơ quan cho phép. Ghi tên tài khoản vào sổ riêng. **Không ghi mật khẩu vào tệp chung.**
 4. Chưa xác minh gói miễn phí có dùng được Funnel hay không. Nếu trang yêu cầu nâng gói, dừng lại và báo lãnh đạo Ban.
@@ -104,15 +104,15 @@ Nếu sau khi sửa mà vẫn báo lỗi, chụp màn hình gửi người hỗ 
 3. Khi cài xong, Tailscale hiện biểu tượng ở khay hệ thống (góc dưới bên phải). Bấm vào biểu tượng, **đăng nhập bằng cùng tài khoản** ở Phần 3.
 4. Trên trang quản lý của Tailscale, mục **Machines** (máy), máy Windows của Ban hiện ra. Kiểm tên máy.
 
-**Đặt tên máy:** nên đổi tên máy thành một tên trung tính, không chứa tên cơ quan, ví dụ `may-thu-01`. Tên này sẽ thành một phần của địa chỉ công khai, và có thể bị ghi lên sổ công khai của chứng chỉ HTTPS (theo tóm tắt tài liệu, chưa xác minh trực tiếp).
+**Đặt tên máy:** nên đổi tên máy thành một tên trung tính, không chứa tên cơ quan, ví dụ `may-thu-01`. Tên này sẽ thành một phần của địa chỉ công khai, và có thể bị ghi lên sổ công khai của chứng chỉ HTTPS (trang HTTPS chính thức ghi: tên máy được ghi lên sổ công khai, nên không đặt tên có thông tin nhạy cảm).
 
 ### 4.2. Bật HTTPS và MagicDNS
 
 Trên trang quản lý của Tailscale (admin console):
 
 1. Vào mục **DNS**.
-2. Bật **MagicDNS** nếu chưa bật (chưa xác minh tên nút).
-3. Trong phần **HTTPS Certificates**, bấm **Enable HTTPS** (bật HTTPS) (chưa xác minh tên nút).
+2. Bật **MagicDNS** nếu chưa bật (tên tính năng khớp trang chính thức; vị trí mục DNS trên giao diện chưa đối chiếu).
+3. Trong phần **HTTPS Certificates**, bấm **Enable HTTPS** (bật HTTPS). Trang chính thức có đúng hai mục này.
 
 Đây là điều kiện bắt buộc để Funnel hoạt động. Người quản trị tài khoản Tailscale phải làm bước này. Nếu không có quyền, nhờ người có quyền.
 
@@ -121,7 +121,7 @@ Trên trang quản lý của Tailscale (admin console):
 Funnel cần một thuộc tính đặc biệt trong chính sách truy cập của tài khoản.
 
 1. Trên trang quản lý, vào **Access controls** (kiểm soát truy cập).
-2. Mở mục **Funnel**, bấm **Add Funnel to policy** (thêm Funnel vào chính sách) (chưa xác minh tên nút). Trang sẽ tự thêm đoạn như sau:
+2. Mở mục **Funnel**, bấm **Add Funnel to policy** (thêm Funnel vào chính sách). Trang chính thức có đúng mục và nút này. Trang sẽ tự thêm đoạn như sau:
 
    ```json
    "nodeAttrs": [
@@ -131,7 +131,9 @@ Funnel cần một thuộc tính đặc biệt trong chính sách truy cập c�
 
 3. Bấm **Save** (lưu) (chưa xác minh tên nút).
 
-Đoạn trên lấy từ tóm tắt tài liệu, chưa đối chiếu được trên trang chính thức. Nếu trang khác, làm theo trang. Không tự gõ tay đoạn chính sách khi không chắc.
+Đoạn trên khớp với trang chính thức (mục Funnel, `nodeAttrs` với `attr` là `funnel`).
+
+Lần đầu chạy lệnh `tailscale funnel` (ở Phần 5), Tailscale mở một trang web hỏi xác nhận bật Funnel. Khi bạn xác nhận, Tailscale tự tạo chứng chỉ HTTPS cho tailnet và tự thêm thuộc tính `funnel` vào chính sách. Hai bước 4.2 và 4.3 ở trên là cách làm tay, dùng khi lệnh không tự làm. Nếu trang khác, làm theo trang. Không tự gõ tay đoạn chính sách khi không chắc.
 
 ---
 
@@ -139,8 +141,8 @@ Funnel cần một thuộc tính đặc biệt trong chính sách truy cập c�
 
 Đường hầm nối cổng `3004` của máy (nơi `chay.bat` đang chạy) ra địa chỉ HTTPS công khai.
 
-1. Mở **Command Prompt** hoặc **PowerShell** (không cần quyền quản trị, chưa xác minh).
-2. Gõ lệnh sau (cú pháp lấy từ tóm tắt tài liệu, chưa xác minh là lệnh hiện hành):
+1. Mở **Command Prompt** hoặc **PowerShell**. Trang chính thức ghi chuyển tiếp cổng không cần quyền root; cách làm trên Windows chưa đối chiếu.
+2. Gõ lệnh sau (cú pháp khớp trang lệnh chính thức `tailscale funnel [flags] <cổng>`; đường dẫn tệp `.exe` trên Windows chưa đối chiếu):
 
    ```
    "C:\Program Files\Tailscale\tailscale.exe" funnel --bg 3004
@@ -156,13 +158,13 @@ Funnel cần một thuộc tính đặc biệt trong chính sách truy cập c�
 
    Lệnh này hiện địa chỉ HTTPS. Ghi địa chỉ đó vào sổ.
 
-**Địa chỉ nhận được có dạng** `https://<ten-may>.<ten-mang>.ts.net` (chưa xác minh định dạng). `<ten-mang>` là tên mạng của tài khoản Tailscale, xem trên trang quản lý. Điền đúng phần `<ten-may>.<ten-mang>.ts.net` này vào `ALLOWED_HOSTS` ở Phần 2.
+**Địa chỉ nhận được có dạng** `https://<ten-may>.<ten-mang>.ts.net` (trang chính thức: Funnel chỉ dùng được tên thuộc tên miền của tailnet, dạng `.ts.net`). `<ten-mang>` là tên mạng của tài khoản Tailscale (trang chính thức gọi là tailnet DNS name, dạng `tên.ts.net`), xem trên trang quản lý. Điền đúng phần `<ten-may>.<ten-mang>.ts.net` này vào `ALLOWED_HOSTS` ở Phần 2.
 
 **Thử từ ngoài:** mở điện thoại, **tắt Wi-Fi** của cơ quan (dùng dữ liệu di động), vào địa chỉ trên. Trang đăng nhập phải hiện, có ổ khóa.
 
 ### Tắt đường hầm
 
-Khi thử xong, tắt đường hầm bằng một trong hai lệnh (chưa xác minh cú pháp):
+Khi thử xong, tắt đường hầm bằng một trong hai lệnh (cú pháp khớp trang lệnh chính thức: thêm `off` vào lệnh đã bật, hoặc `reset` để xóa toàn bộ cấu hình Funnel):
 
 ```
 "C:\Program Files\Tailscale\tailscale.exe" funnel --https=443 off
@@ -218,7 +220,7 @@ Bấm đúp **go-tu-khoi-dong.bat**. Màn hình báo `DA TAT. He thong khong tu 
 ### 6.4. Các mục khác cần biết (chưa xác minh)
 
 - **Tailscale**: chưa xác minh là có tự chạy khi đăng nhập Windows không. Kiểm bằng cách khởi động lại máy, xem biểu tượng Tailscale có tự hiện không.
-- **Cấu hình Funnel `--bg`**: chưa xác minh là có được giữ qua khởi động lại không. Kiểm bằng `funnel status` sau khi khởi động lại máy.
+- **Cấu hình Funnel `--bg`**: trang lệnh chính thức ghi lệnh có `--bg` chạy nền đến khi tắt, và Funnel tự tiếp tục chia sẻ sau khi khởi động lại máy. Lệnh không có `--bg` thì phải chạy lại tay. Vẫn kiểm bằng `funnel status` sau khi khởi động lại máy.
 
 **Ngăn máy ngủ:** nếu máy ngủ, đường hầm và hệ thống đều ngừng. Vào **Cài đặt** → **Hệ thống** → **Nguồn và pin** (Power & battery) và đặt "Khi máy không hoạt động" là không bao giờ ngủ, trong suốt thời gian thử (chưa xác minh tên mục trên từng phiên bản Windows).
 
@@ -249,7 +251,7 @@ Bấm đúp **go-tu-khoi-dong.bat**. Màn hình báo `DA TAT. He thong khong tu 
 
 ## Điều cần biết (rủi ro)
 
-- **Địa chỉ mạng thật của người dùng có thể không được giữ lại.** Chưa xác minh Tailscale Funnel có gửi kèm `X-Forwarded-For` (cho biết địa chỉ mạng thật) đến phần mềm phía sau không. Tóm tắt từ kết quả tra cứu gợi ý nó có thể không giữ địa chỉ thật. Hệ quả: nhật ký ghi sai địa chỉ, và giới hạn theo địa chỉ mạng sẽ gộp tất cả người dùng vào một. Cách xử lý: Phần 2 bước 4 và Phần 7 bước 5. **Phải thử trước khi dùng.**
+- **Địa chỉ mạng thật của người dùng có thể không được giữ lại.** Trang chính thức của Funnel mô tả: relay tạo một TCP proxy tới máy, và địa chỉ IP của máy không bị lộ. Trang không nói có gửi kèm `X-Forwarded-For` (cho biết địa chỉ mạng thật) đến phần mềm phía sau không, nên chưa đối chiếu được. Tóm tắt từ kết quả tra cứu gợi ý nó có thể không giữ địa chỉ thật. Hệ quả: nhật ký ghi sai địa chỉ, và giới hạn theo địa chỉ mạng sẽ gộp tất cả người dùng vào một. Cách xử lý: Phần 2 bước 4 và Phần 7 bước 5. **Phải thử trước khi dùng.**
 - **Đường hầm thuộc bên thứ ba.** Dữ liệu đi qua hạ tầng của Tailscale. Dùng cho dữ liệu mẫu.
 - **Máy của Ban là điểm yếu.** Máy tắt, mất mạng, hoặc ngủ thì hệ thống ngừng. Không có người trực khi máy này hỏng. Hệ thống chỉ tự mở lại sau khi có người đăng nhập Windows.
 - **Cửa sổ đen phải để mở.** Đóng cửa sổ `chay.bat` là tắt hệ thống.
