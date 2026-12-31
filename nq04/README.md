@@ -2,7 +2,7 @@
 
 Đây là phần mềm dùng để Ban Nội chính Tỉnh ủy Thanh Hóa theo dõi việc thực hiện Nghị quyết 04-NQ/TW và Chương trình hành động 27-CTr/TU. Các xã, phường, sở, ngành và cơ quan có việc riêng đăng nhập để khai và gửi việc, số liệu nền; Phòng 2 xác nhận; Ban theo dõi chung toàn tỉnh.
 
-Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 6**. Đợt 6 đã qua kiểm toán nội bộ của nhóm làm phần mềm (xem dòng đầu tệp `AUDIT.md`). **Đợt 7 đang làm, chưa kiểm toán.** Bản này **chưa được thử trên máy Windows thật** và **chưa phải bản chạy chính thức**.
+Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 7**, gồm mọi việc của đợt 6 cộng phần chuẩn bị đưa lên Internet. Đợt 6 đã qua kiểm toán nội bộ của nhóm làm phần mềm (xem dòng đầu tệp `AUDIT.md`). **Đợt 7 đã qua kiểm toán nội bộ, kết quả `PASSED` ghi ở dòng đầu tệp `AUDIT.md`, nhưng mới đo trên máy thử.** Đợt 7 **chưa đặt lên máy chủ thật**, chưa có tên miền thật, chưa có đường hầm thật nào. Cách A và cách B trong [docs/dua-len-internet](docs/dua-len-internet/00-chon-cach-nao.md) chỉ dùng với dữ liệu mẫu. Bản này **chưa được thử trên máy Windows thật** và **chưa phải bản chạy chính thức**.
 
 ## Đợt 7 có gì
 

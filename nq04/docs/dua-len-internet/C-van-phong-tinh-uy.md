@@ -1,6 +1,6 @@
 # Cách C: Đặt hệ thống trên hạ tầng Văn phòng Tỉnh ủy
 
-**Viết ngày 30/12/2026.** Bản nháp theo thiết kế, **sẽ soát lại khi mã xong.** Các biến cấu hình, giới hạn và số liệu trong trang này là theo bản thiết kế đợt 7, chưa đối chiếu với mã đã viết.
+**Viết ngày 30/12/2026.** Các câu trích màn hình, tên biến cấu hình và các mức mặc định trong trang này đã đối chiếu với mã đợt 7. **Chưa thử trên máy chủ thật của Văn phòng Tỉnh ủy, chưa có ý kiến của bộ phận công nghệ thông tin.**
 
 > Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm.
 
@@ -85,7 +85,7 @@ Nên gửi `X-Forwarded-For` để nhật ký và giới hạn theo địa chỉ
 
 ### 2.4. Biến cấu hình
 
-Theo thiết kế đợt 7. Sẽ soát lại khi mã xong.
+Tên biến và mức mặc định đã đối chiếu với `src/models/env.ts` của đợt 7. Vẫn cần kiểm trên máy chủ thật.
 
 | Biến | Giá trị khuyến nghị | Ý nghĩa |
 |---|---|---|
@@ -106,7 +106,8 @@ Theo thiết kế đợt 7. Sẽ soát lại khi mã xong.
 Ghi chú:
 
 - Giá trị `0` của giới hạn nghĩa là tắt giới hạn đó. **Không nên tắt ở bản chạy thật.**
-- **Mức giới hạn có cần đổi không.** Một người làm việc bình thường không chạm 600 lượt mỗi 5 phút (`API_GIOI_HAN_TAI_KHOAN`, mặc định 600). Giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút) cần để ý nếu nhiều đơn vị ra Internet chung một địa chỉ, nhất là những ngày gần hạn nộp. Khi đó người quản máy nâng mức này trong `.env`. Trang Sao lưu đang chờ gọi khoảng 20 lượt mỗi phút, nằm trong giới hạn theo tài khoản. Số đo này do nhóm giao diện làm, chưa đo trên máy chủ thật.
+- **Mức giới hạn có cần đổi không.** Một người làm việc bình thường không chạm 600 lượt mỗi 5 phút (`API_GIOI_HAN_TAI_KHOAN`, mặc định 600). Giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút) cần để ý nếu nhiều đơn vị ra Internet chung một địa chỉ, nhất là những ngày gần hạn nộp. Khi đó người quản máy nâng mức này trong `.env`. Trang Sao lưu đang chờ gọi khoảng 20 lượt mỗi phút, nằm trong giới hạn theo tài khoản. Con số này tính từ nhịp hỏi lại 3 giây đặt trong mã của trang Sao lưu (`src/pages/quan-tri/sao-luu.tsx`): trang chỉ hỏi lại khi phần mềm đang có một lượt sao lưu chạy (lượt tự động hoặc lượt bấm trên trang), còn phục hồi không tính. Chưa đo trên máy chủ thật.
+- Sáu đường tổng hợp (tổng quan, số liệu, bảng đơn vị, thông tin một đơn vị, khu khó khăn và đề xuất, hồ sơ một đơn vị) có mức riêng là 120 lượt mỗi 5 phút cho mỗi tài khoản; mức này không đổi được trong `.env` và chỉ tắt khi đặt `API_GIOI_HAN_TAI_KHOAN=0`.
 - **Tệp `.env` trên máy chủ thuộc `root`, nhóm `nq04`, quyền `640`.** Lý do: phần mềm chỉ đọc được, không sửa được tệp cấu hình. Mọi lần sửa phải dùng `sudo` (ví dụ `sudo nano /opt/nq04/.env`), rồi `sudo systemctl restart nq04`. (Chưa thử trên máy Ubuntu thật.)
 - `NGAY_GIA_LAP` **không đặt** ở bản chính. Biến này chỉ dùng cho bản thử có dữ liệu mẫu.
 - Phần mềm tính ngày theo UTC+7 cố định, không phụ thuộc giờ của máy. Máy chủ có đặt múi giờ UTC vẫn cho kết quả đúng (chưa kiểm hết, xem 2.10).
@@ -125,6 +126,7 @@ Ghi chú:
 - Nhật ký ghi các thao tác quan trọng: đăng nhập, cấp và khóa tài khoản, nhập số liệu, đổi cấu hình danh mục, sao lưu, phục hồi.
 - Trang Quản trị → Nhật ký có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước chuyển địa chỉ thật của người dùng; nếu không, mọi người ghi cùng một địa chỉ. Nếu thấy một địa chỉ dò mật khẩu, CNTT có thể chặn địa chỉ đó ở tường lửa.
 - Lượt đăng nhập bị chặn vì quá nhanh (429) không vào nhật ký.
+- **Nhật ký của Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm. Đo trên máy thử với Caddy 2.6.2. Người đọc nhật ký Caddy đừng hiểu mã 200 đó là phần mềm đã trả lời.
 - **Phần mềm không có chức năng xóa hoặc sửa nhật ký.** Người có quyền ghi tệp cơ sở dữ liệu trên máy vẫn có thể can thiệp. Máy chủ cần nằm nơi chỉ người có trách nhiệm tiếp cận được.
 
 ### 2.7. Cập nhật
@@ -198,8 +200,8 @@ Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
 - **Phục hồi đã xong nhưng phần mềm không lên**: máy in `Phục hồi đã xong nhưng phần mềm CHƯA chạy lại.`, rồi `Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, `KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại.` và `Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ.` Gõ lệnh xem lý do và gửi kết quả. Không chạy phục hồi lại. Kiểm toán đo được một nguyên nhân: cổng của phần mềm bị chương trình khác chiếm (xem mục 2.10).
 - **Chưa thay dữ liệu nào nhưng phần mềm không lên** (đã hủy, hoặc gõ sai cụm từ; dữ liệu còn nguyên): máy in `Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại.`, rồi ba dòng như trường hợp trên. Làm như trường hợp trên: không phục hồi lại. Máy không in dòng cách xử lý, để không đè dữ liệu đang tốt bằng bản cũ hơn.
 - **Chưa thay dữ liệu nào và máy chưa có tệp cơ sở dữ liệu** (lượt trước bị cắt, lượt này lại thôi giữa chừng): máy in `Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được.`, rồi `KHÔNG chạy cài đặt...`, `Cách xử lý: chạy lại lệnh...` và `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.` Chạy lại lệnh phục hồi. Cụm này in cả khi phần mềm đang tắt từ trước, thay cho câu "Bật bằng".
-- **Đường dẫn dấu hoặc thư mục dữ liệu không dùng được** (trước khi tắt phần mềm): máy in `/opt/nq04/du-lieu/.phuc-hoi-chua-thay đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` hoặc `Không ghi được vào /opt/nq04/du-lieu nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` Không tự xóa tệp nào; gọi người hỗ trợ.
-- **Có một lượt phục hồi đang dở**: máy in `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.`, `ĐỪNG cài đặt lại (sẽ ra hệ thống trống) và đừng xóa tệp nào. Dữ liệu cũ vẫn ở thư mục du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.`, `Cách xử lý: chạy lại lệnh phục hồi rồi chọn lại bản sao lưu. Windows: phuc-hoi.bat. Máy chủ: sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi (xong mà máy báo phần mềm đang tắt thì: sudo systemctl start nq04).` và `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.` Lệnh cài, lệnh sao lưu (`sao-luu`), khi khởi động và các lệnh cài đặt phụ đều từ chối và in các câu này. Lệnh cập nhật từ chối ở bước sao lưu, trước khi đổi mã: in các câu này, rồi `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.` và `Chưa thay mã, chưa đổi dữ liệu.`. Thư mục mã không đổi, không in khối CÁCH LÙI. Thứ tự làm: (1) không cài đặt lại, không xóa tệp nào; (2) chạy lại lệnh phục hồi, chọn lại đúng bản sao lưu, gõ cụm từ; (3) trên máy chủ, nếu máy báo phần mềm đang tắt thì bật bằng `sudo systemctl start nq04`; (4) vẫn không được thì chụp màn hình và gọi người hỗ trợ.
+- **Đường dẫn dấu hoặc thư mục dữ liệu không dùng được** (trước khi tắt phần mềm): máy in `LỖI: /opt/nq04/du-lieu/.phuc-hoi-chua-thay đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` hoặc `LỖI: Không ghi được vào /opt/nq04/du-lieu nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` Không tự xóa tệp nào; gọi người hỗ trợ.
+- **Có một lượt phục hồi đang dở**: máy in `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.`, `ĐỪNG cài đặt lại (sẽ ra hệ thống trống) và đừng xóa tệp nào. Dữ liệu cũ vẫn ở thư mục du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.`, `Cách xử lý: chạy lại lệnh phục hồi rồi chọn lại bản sao lưu. Windows: phuc-hoi.bat. Máy chủ: sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi (xong mà máy báo phần mềm đang tắt thì: sudo systemctl start nq04).` và `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.` Lệnh cài, lệnh sao lưu (`sao-luu`), khi khởi động và các lệnh cài đặt phụ đều từ chối và in các câu này. Lệnh cập nhật từ chối ở bước sao lưu, trước khi đổi mã: in các câu này, rồi `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.` và `Chưa thay mã, chưa đổi dữ liệu.`. Thư mục mã không đổi, không in khối CÁCH LÙI. Nếu dòng sau là `Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04`, đừng bật theo dòng đó lúc này: bật cũng không lên. Làm theo bốn dòng phía trên, tức là chạy lại lệnh phục hồi. Thứ tự làm: (1) không cài đặt lại, không xóa tệp nào; (2) chạy lại lệnh phục hồi, chọn lại đúng bản sao lưu, gõ cụm từ; (3) trên máy chủ, nếu máy báo phần mềm đang tắt thì bật bằng `sudo systemctl start nq04`; (4) vẫn không được thì chụp màn hình và gọi người hỗ trợ.
 - Dịch vụ trên máy chủ đặt tối đa 10 lần khởi động trong 300 giây. Nếu `sudo systemctl start nq04` bị từ chối sau nhiều lần hỏng liên tiếp, gỡ bằng `sudo systemctl reset-failed nq04` rồi bật lại, hoặc chờ 5 phút (theo tài liệu systemd; chưa đo trên máy Ubuntu thật).
 - `CHÚ Ý: chưa đọc được trạng thái tường lửa của máy nên chưa mở cổng nào. Tự kiểm cổng 80 và 443 đã mở chưa.` Khi đó mở cổng 80 và 443 ở cả hai nơi (trang quản lý của nhà cung cấp và tường lửa trong máy) và kiểm lại.
 - Lỗi khác: máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` Chụp màn hình, gửi người hỗ trợ.
@@ -208,4 +210,4 @@ Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
 
 ---
 
-*Bản nháp theo thiết kế đợt 7. Sẽ soát lại khi mã và tệp cài xong.*
+*Hướng dẫn này chưa được thử trên máy chủ thật của Văn phòng Tỉnh ủy, và chưa có ý kiến của bộ phận công nghệ thông tin.*

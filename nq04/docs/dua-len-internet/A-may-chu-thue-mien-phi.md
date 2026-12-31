@@ -376,7 +376,7 @@ Màn hình báo lỗi ở bước nào (`LỖI ở bước: ... Cập nhật CH�
 **Hỏng trước khi đổi cơ sở dữ liệu.** Máy in một dòng riêng, `Chưa thay mã, chưa đổi dữ liệu.` hoặc `Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu.`. Dòng sau là một trong các câu sau:
 
 - `Phần mềm vẫn đang chạy bản cũ.`: không cần làm gì thêm.
-- `Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04`: gõ đúng lệnh đó.
+- `Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04`: gõ đúng lệnh đó. Riêng khi máy vừa báo lượt phục hồi đang dở (mục "Khi có một lượt phục hồi đang dở" ở Phần 5.3), đừng bật theo dòng này: bật cũng không lên; làm theo bốn dòng của mục đó.
 - `Đã cho phần mềm chạy lại bản cũ.`: không cần làm gì thêm.
 - `Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`: gõ lệnh đó, chụp màn hình gửi người hỗ trợ.
 
@@ -482,7 +482,7 @@ Lệnh này tự tắt phần mềm trước và tự bật lại sau. Máy in v
 
 Trước khi tắt phần mềm, lệnh kiểm tệp `/opt/nq04/.env`. Nếu `.env` sai, lệnh từ chối và **chưa đổi gì**; máy in đúng dòng sai, ví dụ `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: ...` hoặc `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: ...`. Sửa bằng `sudo nano /opt/nq04/.env` rồi chạy lại.
 
-Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, có hai dạng:
+Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, có ba dạng:
 
 - **Phục hồi đã xong nhưng phần mềm không lên**: máy in `Phục hồi đã xong nhưng phần mềm CHƯA chạy lại.`, rồi `Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, `KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại.` và `Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ.` Gõ lệnh xem lý do và gửi kết quả. Không chạy phục hồi lại.
 - **Chưa thay dữ liệu nào nhưng phần mềm không lên** (đã hủy, hoặc gõ sai cụm từ; dữ liệu còn nguyên): máy in `Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại.`, rồi ba dòng như trường hợp trên. Làm như trường hợp trên: gõ lệnh xem lý do, gửi kết quả, không phục hồi lại. Máy không in dòng cách xử lý, để không đè dữ liệu đang tốt bằng bản cũ hơn.
@@ -515,7 +515,7 @@ Nếu phần mềm khởi động hỏng liên tiếp, `sudo systemctl start nq0
 - `Cách xử lý: chạy lại lệnh phục hồi rồi chọn lại bản sao lưu. Windows: phuc-hoi.bat. Máy chủ: sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi (xong mà máy báo phần mềm đang tắt thì: sudo systemctl start nq04).`
 - `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.`
 
-**Lệnh cập nhật** từ chối ở bước sao lưu, trước khi đổi mã: máy in bốn dòng trên, rồi `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.`, rồi `Chưa thay mã, chưa đổi dữ liệu.`. Dòng sau là một trong các câu ở mục "Hỏng trước khi đổi cơ sở dữ liệu" phía trên. Máy không in khối CÁCH LÙI, và thư mục mã không đổi. Làm theo thứ tự dưới đây.
+**Lệnh cập nhật** từ chối ở bước sao lưu, trước khi đổi mã: máy in bốn dòng trên, rồi `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.`, rồi `Chưa thay mã, chưa đổi dữ liệu.`. Dòng sau là một trong các câu ở mục "Hỏng trước khi đổi cơ sở dữ liệu" phía trên. Máy không in khối CÁCH LÙI, và thư mục mã không đổi. Nếu dòng sau là `Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04`, đừng bật theo dòng đó lúc này: bật cũng không lên. Làm theo bốn dòng phía trên, tức là chạy lại lệnh phục hồi. Làm theo thứ tự dưới đây.
 
 Thứ tự làm, khi thấy các câu này:
 
@@ -532,6 +532,7 @@ Thứ tự làm, khi thấy các câu này:
 
 - **Nhật ký:** trang Quản trị, mục Nhật ký, có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước máy chủ chuyển địa chỉ thật của người dùng. Caddy 2.6.2 (bản của Ubuntu 24.04, đúng bản tệp cài dùng) đã được thử trong máy thử: nhật ký ghi đúng địa chỉ nguồn, và `X-Forwarded-For` do người ngoài tự gửi bị bỏ qua. Trên máy chủ thật vẫn nên kiểm lại bằng điện thoại: sau khi đăng nhập từ điện thoại dùng dữ liệu di động, xem cột này có ghi địa chỉ khác `127.0.0.1` không.
 - **Lượt đăng nhập bị chặn vì quá nhanh** (thông báo `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.`) không vào nhật ký.
+- **Nhật ký của Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm. Đo trên máy thử với Caddy 2.6.2. Người đọc nhật ký Caddy đừng hiểu mã 200 đó là phần mềm đã trả lời.
 - **Giới hạn mặc định** (`.env.example` là nguồn đúng): số yêu cầu mỗi địa chỉ mạng trong 5 phút là 3000; số lần đăng nhập sai mỗi địa chỉ trong 15 phút là 100; số tệp tải lên cùng lúc cả hệ thống là 20. Người quản trị có thể đổi các giá trị này trong `.env`. Không tắt chúng ở bản chạy thật.
 - **Kiểm sau khi đưa lên, xuất tệp:** đăng nhập bằng tài khoản Thẩm định (Phòng 2) hoặc Lãnh đạo, xuất một tệp Excel và một tệp Word. Mở được là đạt. Đã thử trong máy thử với Caddy 2.6.2; trên máy thật chưa thử.
 
@@ -576,8 +577,8 @@ Thứ tự làm, khi thấy các câu này:
 | `Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại.` rồi `Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, `KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại.`, `Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ.` | Đã hủy hoặc gõ sai cụm từ, dữ liệu còn nguyên. Gõ lệnh xem lý do, gửi người hỗ trợ; không phục hồi lại |
 | `Phục hồi đã xong nhưng phần mềm CHƯA chạy lại.` rồi ba dòng như trên | Phục hồi xong mà phần mềm không lên. Gõ lệnh xem lý do, gửi người hỗ trợ; không phục hồi lại. Kiểm toán đo được một nguyên nhân: cổng của phần mềm bị chương trình khác chiếm (xem "Điều cần biết") |
 | `Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được.` rồi `KHÔNG chạy cài đặt...`, `Cách xử lý: chạy lại lệnh ...`, `Vẫn không được thì ...` | Chạy lại lệnh phục hồi, chọn lại bản sao lưu (Phần 5.3). Vẫn không được thì gọi người hỗ trợ |
-| `/opt/nq04/du-lieu/.phuc-hoi-chua-thay đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` | Không tự xóa tệp đó. Chụp màn hình, gọi người hỗ trợ |
-| `Không ghi được vào /opt/nq04/du-lieu nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` | Chụp màn hình, gọi người hỗ trợ |
+| `LỖI: /opt/nq04/du-lieu/.phuc-hoi-chua-thay đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` | Không tự xóa tệp đó. Chụp màn hình, gọi người hỗ trợ |
+| `LỖI: Không ghi được vào /opt/nq04/du-lieu nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` | Chụp màn hình, gọi người hỗ trợ |
 | `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.` rồi `Chưa thay mã, chưa đổi dữ liệu.` (lệnh cập nhật, sau bốn dòng của lượt phục hồi dở) | Thư mục mã không đổi. Làm theo mục "Khi có một lượt phục hồi đang dở" (Phần 5.3) |
 | `Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật.` | Không bật bằng tay. Chạy lại lệnh phục hồi (Phần 5.3). Xong mà máy báo đang tắt thì bật bằng `sudo systemctl start nq04`. Vẫn không được thì gọi người hỗ trợ |
 | `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.` | Không cài đặt lại, không xóa tệp nào. Chạy lại lệnh phục hồi, chọn lại bản sao lưu (Phần 5.3). Vẫn không được thì chụp màn hình, gọi người hỗ trợ |
