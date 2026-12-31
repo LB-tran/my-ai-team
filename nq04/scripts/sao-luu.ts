@@ -2,10 +2,22 @@
 import { isAppError } from '@/core/errors';
 import { dongDb, layDb } from '@/models/db';
 import type { PrismaClient } from '@/models/db';
-import { THU_MUC_SAO_LUU_MAC_DINH, quyDoiThuMucSaoLuu, thieuTepCsdl } from '@/models/duong-dan';
+import {
+  CAU_PHUC_HOI_DO,
+  THU_MUC_SAO_LUU_MAC_DINH,
+  dangPhucHoiDo,
+  quyDoiThuMucSaoLuu,
+  thieuTepCsdl,
+} from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { cauHinhSaoLuuTu, taoSaoLuuService } from '@/services/sao-luu-service';
 import { coTep, gioVn } from './sao-luu-chung';
+
+// Phục hồi dở thì chưa có gì để chụp: chỉ cách gỡ như các lệnh khác.
+if (dangPhucHoiDo(env.DATABASE_URL)) {
+  console.error(CAU_PHUC_HOI_DO);
+  process.exit(1);
+}
 
 try {
   // Mở CSDL chỉ để ghi nhật ký; không mở được thì vẫn chụp, dịch vụ tự báo lỗi nếu tệp hỏng.

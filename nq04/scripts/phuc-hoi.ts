@@ -112,6 +112,9 @@ async function chay(thamSo: string[]): Promise<void> {
   phien.rl?.close();
 
   // Từ đây không dừng giữa chừng: ngắt đúng lúc đang đổi tên tệp thì phải sửa tay.
+  // Cửa sổ có thể đã đóng (đứt phiên, bị dừng): ghi ra màn hình lỗi (EIO) mà không ai bắt thì tiến trình chết giữa
+  // chừng. Bỏ qua mọi lỗi của bàn phím và màn hình từ đây.
+  for (const luong of [process.stdin, process.stdout, process.stderr]) luong.on('error', () => {});
   const boQua = (): void => console.log('Đang phục hồi, không dừng được. Chờ cho xong.');
   // Chỉ có tác dụng khi chạy bằng `node --import tsx`: lệnh `tsx` diệt tiến trình con đang bận khi chuyển tín hiệu.
   const tinHieuNgat: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'];

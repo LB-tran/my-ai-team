@@ -118,9 +118,9 @@ export function dangPhucHoiDo(url: string): boolean {
   let ds: string[];
   try {
     ds = readdirSync(dirname(duongDan));
-  } catch (e) {
-    if ((e as { code?: unknown }).code === 'ENOENT') return false;
-    throw e;
+  } catch {
+    // Không có, không phải thư mục, không có quyền: coi như không có dấu vết, để câu "Chưa có cơ sở dữ liệu" lo tiếp.
+    return false;
   }
   return ds.some((t) => t.startsWith(ten) && /\.truoc-phuc-hoi-\d|\.phuc-hoi-[0-9a-f]{16}\.tam$/.test(t.slice(ten.length)));
 }

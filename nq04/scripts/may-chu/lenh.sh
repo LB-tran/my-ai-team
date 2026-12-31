@@ -49,7 +49,12 @@ doc_cau_hinh
 # Dấu "chưa thay dữ liệu": tạo trước khi chạy, scripts/phuc-hoi.ts xóa ngay trước khi thay. Mã thoát không đủ để biết
 # (Ctrl+C, TERM có thể diệt lệnh giữa lúc đang thay mà vẫn ra 130, 143). Dấu chỉ quyết định có bật lại hay không.
 DAU=du-lieu/.phuc-hoi-chua-thay
-nhu_nq04 touch -- "$DAU"
+# Kiểm trước khi tắt phần mềm: chỗ của dấu mà là thư mục hay liên kết thì lệnh phục hồi không xóa được dấu.
+if [[ -e "$DICH/$DAU" || -L "$DICH/$DAU" ]] && [[ ! -f "$DICH/$DAU" || -L "$DICH/$DAU" ]]; then
+  dung "$DICH/$DAU đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ."
+fi
+nhu_nq04 touch -- "$DAU" \
+  || dung "Không ghi được vào $DICH/du-lieu nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ."
 
 dang_chay=0
 if dich_vu_dang_chay; then dang_chay=1; fi
@@ -86,14 +91,19 @@ if ((ma == 0 || chua_thay)); then
     if may systemctl start "$TEN_DICH_VU" && cho_chay; then
       bao "Đã bật lại phần mềm."
     else
-      bao "Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng." >&2
-      bao "$CAU_TEP_CU" >&2
-      # Còn dấu "chưa thay" thì dữ liệu vẫn nguyên: không bảo phục hồi để khỏi đè bằng bản cũ hơn.
-      if ((chua_thay)); then
-        bao "Chụp màn hình này và gửi người hỗ trợ." >&2
-      else
+      # Chỉ nói điều máy biết: mã 0 là đã phục hồi xong; còn dấu là chưa thay gì. Lý do không chạy nằm ở nhật ký.
+      if ((ma != 0)) && [[ ! -e "$DICH/du-lieu/nq04.db" ]]; then
+        # Lượt trước bị cắt, lượt này thôi giữa chừng: chỉ phục hồi mới gỡ được.
+        bao "Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được." >&2
+        bao "$CAU_TEP_CU" >&2
         bao "$CAU_XU_LY" >&2
         bao "$CAU_HO_TRO" >&2
+      else
+        if ((ma == 0)); then bao "Phục hồi đã xong nhưng phần mềm CHƯA chạy lại." >&2
+        else bao "Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại." >&2; fi
+        bao "Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50" >&2
+        bao "KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại." >&2
+        bao "Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ." >&2
       fi
       if ((ma == 0)); then ma=1; fi
     fi
