@@ -215,3 +215,34 @@
   }
   [inert] summary { cursor: not-allowed; color: var(--chu-phu); }
 }
+
+/* Đợt 7 lượt 4: chữ kiểu mã (code, kbd, samp, pre) dùng phông đã nạp (Source Sans 3), không rơi về phông mono của máy,
+   để dấu tiếng Việt hiện đúng (GIAO-DIEN.md mục 19 điểm 25). Phân biệt với chữ thường bằng nền --khoi và viền --duong
+   mảnh, đệm nhỏ. Chữ từ 16px. Câu dài và lệnh dài ngắt dòng (không tràn ngang ở 375 px). */
+code, kbd, samp, pre {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-variant-ligatures: none;
+  color: var(--chu);
+}
+code, kbd, samp {
+  display: inline;
+  background: var(--khoi);
+  border: 1px solid var(--duong);
+  border-radius: 3px;
+  padding: 0 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+pre {
+  display: block;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--khoi);
+  border: 1px solid var(--duong);
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+pre code { background: none; border: 0; padding: 0; }
