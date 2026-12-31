@@ -7,7 +7,7 @@ import path from 'node:path';
 import { isAppError } from '@/core/errors';
 import { taoDb } from '@/models/db';
 import type { PrismaClient } from '@/models/db';
-import { THU_MUC_GOC, thieuTepCsdl } from '@/models/duong-dan';
+import { CAU_PHUC_HOI_DO, THU_MUC_GOC, dangPhucHoiDo, thieuTepCsdl } from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
 import { tinhLaiTenKhongDau } from '@/services/quan-tri-don-vi-service';
@@ -38,12 +38,17 @@ const cauChuaRo = (ma: string): string =>
   ].join('\n');
 
 // Gọi thẳng Prisma bằng node để chạy được cả trên Windows. Đầu ra chỉ giữ lại để lấy mã lỗi.
+// Bật khi gọi từ lệnh phục hồi: Prisma chạy ở nhóm tiến trình riêng để Ctrl+C không tới được nó (không dùng trên
+// Windows, ở đó tách ra sẽ mở thêm cửa sổ).
+let tachRieng = false;
+
 function prisma(...lenh: string[]): { hong: boolean; ra: string } {
   const goi = createRequire(import.meta.url).resolve('prisma/package.json');
   const r = spawnSync(process.execPath, [path.join(path.dirname(goi), 'build', 'index.js'), 'migrate', ...lenh], {
     cwd: THU_MUC_GOC,
     env: { ...process.env, DATABASE_URL: env.DATABASE_URL },
     encoding: 'utf8',
+    ...(tachRieng && process.platform !== 'win32' ? { detached: true } : {}),
   });
   return { hong: r.status !== 0, ra: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
@@ -147,6 +152,9 @@ async function tinhLaiTen(): Promise<void> {
  * nên không chụp thêm.
  */
 export async function capNhatCsdl({ saoLuu = true }: { saoLuu?: boolean } = {}): Promise<boolean> {
+  tachRieng = !saoLuu;
+  // Phục hồi dở mà tạo CSDL mới thì người dùng tưởng mất hết dữ liệu.
+  if (dangPhucHoiDo(env.DATABASE_URL)) throw new LoiLenh(CAU_PHUC_HOI_DO);
   // Hỏi trước khi mở: mở tệp chưa có sẽ tạo ra CSDL rỗng.
   const coTepTruoc = !thieuTepCsdl(env.DATABASE_URL);
   const truoc = await docHoacBao();

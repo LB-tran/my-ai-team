@@ -184,7 +184,8 @@ thu_muc_du_lieu
 quyen_env
 
 buoc "Cập nhật cơ sở dữ liệu"
-# Từ đây không tự lùi được, nên đứt phiên hay lệnh dừng không được cắt ngang: làm cho xong rồi bật phần mềm.
+# Từ đây không tự lùi được. Đứt phiên bị bỏ qua: làm cho xong rồi bật phần mềm. Ctrl+C và TERM chỉ tệp này bỏ qua,
+# lệnh cập nhật cơ sở dữ liệu vẫn dừng được (bước bị kẹt còn thoát ra): khi đó đi nhánh "CHƯA xong" kèm CÁCH LÙI.
 trap '' HUP INT TERM PIPE
 DA_CSDL=1
 nhu_nq04 npm run --silent db:migrate
@@ -195,6 +196,8 @@ may systemctl restart "$TEN_DICH_VU"
 cho_chay || dung "$CAU_KHONG_CHAY"
 
 trap - ERR EXIT
+set +e # phần mềm đã chạy: cửa sổ đã đóng làm in không được thì vẫn là thành công
 don_ban_cu
 printf '\nCẬP NHẬT XONG. Phần mềm đã chạy lại.\n'
 bao "Bản cũ giữ ở $CU (chỉ giữ $SO_BAN_CU bản gần nhất). Tệp Caddyfile giữ nguyên như cũ."
+exit 0

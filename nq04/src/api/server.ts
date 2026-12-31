@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { dongDb, layDb } from '@/models/db';
-import { THU_MUC_GOC, thieuTepCsdl } from '@/models/duong-dan';
+import { CAU_PHUC_HOI_DO, THU_MUC_GOC, dangPhucHoiDo, thieuTepCsdl } from '@/models/duong-dan';
 import { env, loiCheDoInternet } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationConThieu, migrationKhongBiet } from '@/models/migration';
 import { ghiKhoaMayChu, goKhoaMayChu } from '@/services/khoa-may-chu';
@@ -39,6 +39,7 @@ if (env.CHAY_TREN_INTERNET) console.log(`Chế độ Internet: bật. Tên miề
 
 const logger = createLogger(env.LOG_LEVEL);
 // Kiểm trước khi mở: mở tệp chưa có sẽ tạo ra một CSDL rỗng (mục 17.11.20). DATABASE_URL ở đây luôn tuyệt đối.
+if (dangPhucHoiDo(env.DATABASE_URL)) await dungLai(CAU_PHUC_HOI_DO);
 if (thieuTepCsdl(env.DATABASE_URL)) await dungLai(CAU_CHUA_CO_CSDL);
 const db = await layDb();
 const dv = taoDichVu(db, env);

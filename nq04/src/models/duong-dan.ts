@@ -1,6 +1,6 @@
 // Đường dẫn gốc nq04/, nạp .env và quy đổi đường dẫn CSDL. Dùng chung cho Prisma CLI và ứng dụng.
 import { config } from 'dotenv';
-import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -101,6 +101,27 @@ export function quyDoiUrlCsdl(url: string): string {
 export function thieuTepCsdl(url: string): boolean {
   const duongDan = url.slice('file:'.length);
   return duongDan !== ':memory:' && !existsSync(duongDan);
+}
+
+export const CAU_PHUC_HOI_DO = [
+  'Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.',
+  'ĐỪNG cài đặt lại (sẽ ra hệ thống trống) và đừng xóa tệp nào. Dữ liệu cũ vẫn ở thư mục du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.',
+  'Chụp màn hình này và gửi người hỗ trợ.',
+].join('\n');
+
+/** Chưa có tệp CSDL mà cạnh đó còn tệp đã đổi tên hoặc tệp .tam của lệnh phục hồi (ARCHITECTURE.md mục 21.7). */
+export function dangPhucHoiDo(url: string): boolean {
+  if (!thieuTepCsdl(url)) return false;
+  const duongDan = url.slice('file:'.length);
+  const ten = basename(duongDan);
+  let ds: string[];
+  try {
+    ds = readdirSync(dirname(duongDan));
+  } catch (e) {
+    if ((e as { code?: unknown }).code === 'ENOENT') return false;
+    throw e;
+  }
+  return ds.some((t) => t.startsWith(ten) && /\.truoc-phuc-hoi-\d|\.phuc-hoi-[0-9a-f]{16}\.tam$/.test(t.slice(ten.length)));
 }
 
 // Quy đổi đường dẫn và tạo thư mục chứa tệp CSDL nếu chưa có.

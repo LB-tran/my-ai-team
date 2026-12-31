@@ -5,7 +5,7 @@ import { kiemTraMatKhauMoi } from '@/core/mat-khau';
 import { TEN_QUAN_TRI } from '@/auth/account-service';
 import { dongDb, layDb } from '@/models/db';
 import type { PrismaClient } from '@/models/db';
-import { thieuTepCsdl } from '@/models/duong-dan';
+import { CAU_PHUC_HOI_DO, dangPhucHoiDo, thieuTepCsdl } from '@/models/duong-dan';
 import { env } from '@/models/env';
 import { CAU_CSDL_MOI_HON, migrationKhongBiet } from '@/models/migration';
 import { taoDichVu } from '@/services/tao-dich-vu';
@@ -26,6 +26,7 @@ export const CAU_CHUA_CO_CSDL = 'Chưa có cơ sở dữ liệu. Chạy cai-dat.
 
 // Chỉ cai-dat được tạo CSDL; lệnh khác gặp tệp chưa có thì dừng, không tạo tệp hay thư mục (mục 18.14).
 async function canCoCsdl(): Promise<void> {
+  if (dangPhucHoiDo(env.DATABASE_URL)) throw new LoiLenh(CAU_PHUC_HOI_DO);
   if (thieuTepCsdl(env.DATABASE_URL)) throw new LoiLenh(CAU_CHUA_CO_CSDL);
 }
 

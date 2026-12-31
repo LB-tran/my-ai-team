@@ -36,7 +36,7 @@ dung() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 
 # Việc đụng vào máy: chế độ thử chỉ in ra.
 may() {
-  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: $*"; else "$@" 9>&-; fi
+  if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: $*" || true; else "$@" 9>&-; fi
 }
 
 # Chạy bằng người dùng nq04, trong thư mục cài, với môi trường SẠCH: cấu hình chỉ lấy từ .env, không lấy biến đang có
@@ -352,11 +352,11 @@ cai_caddy() {
 
 mo_cong() {
   if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: mở cổng 80 và 443 ở tường lửa (ufw hoặc iptables)."; return; fi
-  local cong da_them=0 ufw_in="" ip_in=""
+  local cong da_them=0 ufw_in="" ip_in="" chua_doc=0
   # Đọc hết vào biến rồi mới so. Không nối ống vào grep -q: grep thoát ở dòng khớp đầu, lệnh bên trái chết vì ống đóng
   # và dưới pipefail cả ống thành hỏng.
-  if command -v ufw >/dev/null 2>&1; then ufw_in="$(ufw status)" || ufw_in=""; fi
-  if command -v iptables >/dev/null 2>&1; then ip_in="$(iptables -S INPUT)" || ip_in=""; fi
+  if command -v ufw >/dev/null 2>&1; then ufw_in="$(ufw status)" || { ufw_in=""; chua_doc=1; }; fi
+  if command -v iptables >/dev/null 2>&1; then ip_in="$(iptables -S INPUT)" || { ip_in=""; chua_doc=1; }; fi
   if grep -q '^Status: active' <<<"$ufw_in"; then
     ufw allow 80/tcp
     ufw allow 443/tcp
@@ -368,6 +368,8 @@ mo_cong() {
       if command -v netfilter-persistent >/dev/null 2>&1; then netfilter-persistent save
       else bao "CHÚ Ý: máy không có netfilter-persistent, luật mở cổng sẽ mất khi khởi động lại máy. Báo người hỗ trợ."; fi
     fi
+  elif ((chua_doc)); then
+    bao "CHÚ Ý: chưa đọc được trạng thái tường lửa của máy nên chưa mở cổng nào. Tự kiểm cổng 80 và 443 đã mở chưa."
   else
     bao "Tường lửa của máy không chặn, không cần mở cổng."
   fi

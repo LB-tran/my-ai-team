@@ -46,6 +46,11 @@ if [[ "$VIEC" != phuc-hoi ]]; then
 fi
 
 doc_cau_hinh
+# Dấu "chưa thay dữ liệu": tạo trước khi chạy, scripts/phuc-hoi.ts xóa ngay trước khi thay. Mã thoát không đủ để biết
+# (Ctrl+C, TERM có thể diệt lệnh giữa lúc đang thay mà vẫn ra 130, 143). Dấu chỉ quyết định có bật lại hay không.
+DAU=du-lieu/.phuc-hoi-chua-thay
+nhu_nq04 touch -- "$DAU"
+
 dang_chay=0
 if dich_vu_dang_chay; then dang_chay=1; fi
 # Từ đây phần mềm có thể đang tắt vì lệnh này, nên tệp lệnh không được chết giữa chừng. Đứt phiên (HUP): bỏ qua, lệnh
@@ -56,31 +61,39 @@ if ((dang_chay)); then bao "Tạm tắt phần mềm để phục hồi ..." || 
 dung_dich_vu
 set +e # cửa sổ có thể đã đóng: in không được vẫn phải bật lại phần mềm
 
-# Mã thoát của phuc-hoi: 0 xong; 1 hoặc 130 chưa thay gì; mã khác là hỏng sau khi đã bắt đầu thay dữ liệu.
-# Riêng 129, 143 (bị HUP, TERM) không cho biết đã thay hay chưa: chỉ coi là chưa khi dấu "chưa thay" còn đó
-# (scripts/phuc-hoi.ts tạo lúc bắt đầu, xóa ngay trước khi thay). Dấu chỉ quyết định có bật lại phần mềm hay không.
-DAU=du-lieu/.phuc-hoi-chua-thay
-nhu_nq04 rm -f -- "$DAU"
+# Gọi node thẳng, không qua npm và lệnh tsx: tsx chuyển tiếp tín hiệu rồi diệt tiến trình con đang bận. bash bọc ngoài
+# bỏ qua Ctrl+C và TERM để lấy đúng mã thoát của node; runuser có diệt thì diệt lớp bọc này, node vẫn chạy cho xong.
 ma=0
-nhu_nq04 npm run --silent phuc-hoi -- "$BAN" || ma=$?
-xet="$ma"
-if [[ "$ma" == 129 || "$ma" == 143 ]] && nhu_nq04 test -f "$DAU"; then xet=1; fi
+nhu_nq04 bash -c 'trap : INT TERM QUIT; node --import tsx scripts/phuc-hoi.ts "$@"; exit $?' phuc-hoi "$BAN" || ma=$?
 
-case "$xet" in
-  0 | 1 | 130)
-    if ((dang_chay)); then
-      if may systemctl start "$TEN_DICH_VU" && cho_chay; then
-        bao "Đã bật lại phần mềm."
-      else
-        bao "Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50" >&2
-        if ((ma == 0)); then ma=1; fi
-      fi
+# Chưa nói gì và chưa nhả khóa khi lệnh phục hồi còn chạy.
+con_phuc_hoi() { [[ "$THU" != 1 ]] && pgrep -u "$NGUOI" -f 'scripts/phuc-hoi\.ts' >/dev/null 2>&1; }
+if con_phuc_hoi; then
+  bao "Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ..."
+  while con_phuc_hoi; do sleep 1; done
+fi
+
+chua_thay=0
+if nhu_nq04 test -f "$DAU"; then chua_thay=1; fi
+nhu_nq04 rm -f -- "$DAU"
+
+CAU_TEP_CU="KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong $DICH/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>."
+if ((ma == 0 || chua_thay)); then
+  if ((dang_chay)); then
+    if may systemctl start "$TEN_DICH_VU" && cho_chay; then
+      bao "Đã bật lại phần mềm."
     else
-      bao "Phần mềm đang tắt từ trước nên vẫn để tắt. Bật bằng: sudo systemctl start nq04"
+      bao "Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng." >&2
+      bao "$CAU_TEP_CU" >&2
+      bao "Chụp màn hình này và gửi người hỗ trợ." >&2
+      if ((ma == 0)); then ma=1; fi
     fi
-    ;;
-  *)
-    bao "Phục hồi hỏng giữa chừng nên phần mềm ĐANG TẮT. Đừng bật. Chụp màn hình này và gửi người hỗ trợ." >&2
-    ;;
-esac
+  else
+    bao "Phần mềm đang tắt từ trước nên vẫn để tắt. Bật bằng: sudo systemctl start nq04"
+  fi
+else
+  bao "Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật." >&2
+  bao "$CAU_TEP_CU" >&2
+  bao "Chụp màn hình này và gửi người hỗ trợ." >&2
+fi
 exit "$ma"
