@@ -126,7 +126,7 @@ Ghi chú:
 - Nhật ký ghi các thao tác quan trọng: đăng nhập, cấp và khóa tài khoản, nhập số liệu, đổi cấu hình danh mục, sao lưu, phục hồi.
 - Trang Quản trị → Nhật ký có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước chuyển địa chỉ thật của người dùng; nếu không, mọi người ghi cùng một địa chỉ. Nếu thấy một địa chỉ dò mật khẩu, CNTT có thể chặn địa chỉ đó ở tường lửa.
 - Lượt đăng nhập bị chặn vì quá nhanh (429) không vào nhật ký.
-- **Tên máy lạ qua Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm. Đo trên máy thử với Caddy 2.6.2. Tệp cấu hình mẫu không bật nhật ký truy cập của Caddy (để không ghi cookie ra tệp), nên bản cài mặc định không có dòng nhật ký nào mang mã 200 đó. Nếu người quản máy tự bật nhật ký truy cập, đừng hiểu mã 200 đó là phần mềm đã trả lời.
+- **Tên máy lạ qua Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm. Đo trên máy thử với Caddy 2.6.2. Tệp cấu hình mẫu không bật nhật ký truy cập của Caddy (để không ghi cookie ra tệp), nên bản cài mặc định không ghi dòng nhật ký nào cho các yêu cầu này. Người tự thử bằng trình duyệt hoặc lệnh gọi sẽ thấy mã 200 và trang rỗng: đó là Caddy trả lời, không phải phần mềm. Nếu người quản máy tự bật nhật ký truy cập, các yêu cầu này được ghi với `status` bằng 0 và `size` bằng 0 (đo với Caddy 2.6.2, chỉ thị `log` đặt trong khối tên miền).
 - **Phần mềm không có chức năng xóa hoặc sửa nhật ký.** Người có quyền ghi tệp cơ sở dữ liệu trên máy vẫn có thể can thiệp. Máy chủ cần nằm nơi chỉ người có trách nhiệm tiếp cận được.
 
 ### 2.7. Cập nhật
@@ -136,7 +136,7 @@ Ghi chú:
 - Các bước: dựng bản mới ở `/opt/nq04.moi` trong khi phần mềm vẫn chạy; dừng dịch vụ; sao lưu; thay cả thư mục mã (dữ liệu `du-lieu`, `sao-luu`, `.env` được chuyển sang, không chép đè); giữ bản cũ ở `/opt/nq04.truoc-<ngày-giờ>` (tối đa 2 bản); cập nhật cơ sở dữ liệu; chạy lại dịch vụ và kiểm trang trạng thái.
 - Thư mục bản hỏng `<thư mục>.hong-<ngày>-<giờ>` **không tự bị dọn**; người quản trị xóa khi bản đang chạy đã ổn. Bản cũ `<thư mục>.truoc-<ngày>-<giờ>` (giờ Việt Nam) chỉ giữ 2 bản gần nhất: sau mỗi lần cập nhật xong, bản cũ hơn tự được xóa, trừ khi trong đó còn `du-lieu` hoặc `.env`; khi đó máy in `CHÚ Ý: <thư mục> còn dữ liệu hoặc tệp cấu hình nên không xóa. Báo người hỗ trợ.`
 - Nếu lỗi giữa chừng, tệp in khối lùi về bản cũ tương ứng với từng bước. Từ bước đổi cơ sở dữ liệu trở đi, **không tự lùi**, phải phục hồi từ bản sao lưu.
-- **Chưa thử trên máy Ubuntu thật.** Tệp cài và tệp cập nhật đã kiểm trên máy thử, theo kết quả kiểm toán nội bộ của nhóm làm phần mềm (đợt 7). Chưa thử thật: `apt-get install`, `ufw`, `iptables`, `shellcheck`, `journalctl`.
+- **Chưa thử trên máy Ubuntu thật.** Tệp cài và tệp cập nhật đã kiểm trên máy thử, theo kết quả kiểm toán nội bộ của nhóm làm phần mềm (đợt 7): chạy bằng quyền root trong một vùng tách riêng, với lệnh giả thay cho `systemctl`, `journalctl`, `apt-get`, `ufw`, `iptables`. Vì vậy chưa chạy thật: `apt-get install`; `systemd` (bật, tắt, tự khởi động lại, giới hạn số lần khởi động, các khóa bảo vệ trong tệp dịch vụ; mới qua `systemd-analyze verify`); `journalctl`; `ufw`; `iptables`; máy arm64; đăng nhập SSH thật. Chưa chạy `shellcheck` cho ba tệp lệnh.
 
 ### 2.8. Tóm tắt bảo mật và các đánh đổi đang giữ
 
@@ -161,14 +161,14 @@ Ghi chú:
 
 Nếu máy không ra được các địa chỉ này, cần một kho gói nội bộ hoặc một gói cài không cần mạng. **Gói cài không cần mạng chưa được làm.** Báo đội kỹ thuật trước khi cài.
 
-### 2.10. Những điều chưa kiểm được trên máy thật
+### 2.10. Những điều chưa kiểm được
 
 - Máy chủ thật, tên miền thật và chứng chỉ thật.
 - Mạng và lớp chuyển tiếp của Văn phòng Tỉnh ủy.
-- Tốc độ đường truyền ở xã.
-- Tấn công dội yêu cầu cỡ lớn.
-- Nhiều đơn vị truy cập cùng lúc qua một địa chỉ mạng: đã đo trên máy thử với 192 đơn vị đi chung một địa chỉ, mỗi đơn vị làm đủ mười lượt gọi khi làm báo cáo quý; không lượt nào bị 429. Người dùng thật cùng lúc qua Internet chưa đo.
-- Dung lượng danh sách đơn vị ở mức trần sau khi nén: đã đo trên máy thử qua Caddy, danh sách một đơn vị ở mức trần 8.088.447 byte, sau gzip 106.443 byte, sau zstd 55.705 byte. Chưa đo trên máy chủ thật.
+- Tốc độ đường truyền ở xã: chưa kiểm ở đâu cả, cả trên máy thử lẫn máy thật.
+- Tấn công dội yêu cầu cỡ lớn: chưa kiểm ở đâu cả, cả trên máy thử lẫn máy thật.
+- Nhiều đơn vị đi chung một địa chỉ mạng: đã có test tự động trên máy thử, 192 đơn vị chung một địa chỉ, lần lượt từng đơn vị làm đủ mười lượt gọi khi làm báo cáo quý, tất cả trong một khoảng 5 phút; không lượt nào bị 429. Phép thử này kiểm mức giới hạn theo địa chỉ mạng, gọi thẳng phần mềm, không qua lớp HTTPS. Nhiều người gọi đúng cùng một lúc, và người dùng thật qua Internet: chưa đo.
+- Dung lượng danh sách mục của một đơn vị ở mức trần, sau khi nén: đã đo trên máy thử qua Caddy. Với dữ liệu thử dễ nén: 8.088.447 byte, sau gzip 106.443 byte, sau zstd 55.705 byte. Với nội dung ngẫu nhiên, khó nén: 9.023.556 byte còn khoảng 2,0 MB. Dữ liệu thật nằm giữa hai mức này; chưa đo với dữ liệu thật, chưa đo trên máy chủ thật.
 - **Câu về cổng viết cho máy Windows (chưa sửa).** Khi cổng của phần mềm bị chương trình khác chiếm, lệnh phục hồi in `Cổng ... đang có chương trình chạy, có thể là hệ thống này. Đóng cửa sổ chay.bat rồi chạy lại.` Trên máy chủ hiểu là: dừng chương trình đang chiếm cổng, rồi chạy lại lệnh. Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.
 
 ### 2.11. Câu hỏi cần CNTT trả lời
