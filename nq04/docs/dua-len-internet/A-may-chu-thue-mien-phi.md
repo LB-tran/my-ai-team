@@ -484,8 +484,9 @@ Trước khi tắt phần mềm, lệnh kiểm tệp `/opt/nq04/.env`. Nếu `.e
 
 Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, có hai dạng:
 
-- **Đã hủy trước lúc thay dữ liệu** (dữ liệu còn nguyên): máy in `Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng.`, rồi `KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong /opt/nq04/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.` và `Chụp màn hình này và gửi người hỗ trợ.`. Máy không in dòng cách xử lý, để không đè dữ liệu đang tốt bằng bản cũ hơn. Gọi người hỗ trợ.
-- **Phục hồi đã chạy xong mà phần mềm không lên**: máy in thêm dòng `Cách xử lý: chạy lại lệnh  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi  rồi chọn lại bản sao lưu. Máy báo phần mềm đang tắt thì bật bằng: sudo systemctl start nq04` và `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.` (nội dung xem mục "Khi có một lượt phục hồi đang dở" bên dưới).
+- **Phục hồi đã xong nhưng phần mềm không lên**: máy in `Phục hồi đã xong nhưng phần mềm CHƯA chạy lại.`, rồi `Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, `KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại.` và `Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ.` Gõ lệnh xem lý do và gửi kết quả. Không chạy phục hồi lại.
+- **Chưa thay dữ liệu nào nhưng phần mềm không lên** (đã hủy, hoặc gõ sai cụm từ; dữ liệu còn nguyên): máy in `Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại.`, rồi ba dòng như trường hợp trên. Làm như trường hợp trên: gõ lệnh xem lý do, gửi kết quả, không phục hồi lại. Máy không in dòng cách xử lý, để không đè dữ liệu đang tốt bằng bản cũ hơn.
+- **Chưa thay dữ liệu nào và máy chưa có tệp cơ sở dữ liệu** (lượt trước bị cắt, lượt này lại thôi giữa chừng): máy in `Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được.`, rồi `KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong /opt/nq04/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.`, `Cách xử lý: chạy lại lệnh  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi  rồi chọn lại bản sao lưu. Máy báo phần mềm đang tắt thì bật bằng: sudo systemctl start nq04` và `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.` Chạy lại lệnh phục hồi. Cụm này in cả khi phần mềm đang tắt từ trước, thay cho câu "Bật bằng".
 
 Nếu lần chạy lại phục hồi từ trạng thái dở xong mà dịch vụ đang tắt từ trước, máy in `Phần mềm đang tắt từ trước nên vẫn để tắt. Bật bằng: sudo systemctl start nq04`. Gõ đúng lệnh đó để bật.
 
@@ -494,7 +495,7 @@ Nếu lần chạy lại phục hồi từ trạng thái dở xong mà dịch v�
 - **Chưa thay gì** (đang ở chỗ chọn bản hoặc chỗ gõ `PHUC HOI`): Ctrl+C là hủy. Lệnh bật lại phần mềm, dữ liệu vẫn nguyên.
 - **Đang thay dữ liệu**: Ctrl+C không cắt được. Máy in `Đang phục hồi, không dừng được. Chờ cho xong.`; phục hồi xong, lệnh bật lại phần mềm và kết thúc bình thường.
 - **Phiên SSH đứt**: lệnh bỏ qua đứt phiên và chạy tới xong. Sau đó đăng nhập lại và xem `sudo systemctl is-active nq04`.
-- **Lệnh dừng mạnh (TERM) đúng lúc đang thay dữ liệu**: máy in `Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ...` và chờ tiến trình phục hồi kết thúc. Sau đó phần mềm ở lại TẮT, theo mục dưới.
+- **Lệnh dừng mạnh (TERM) đúng lúc đang thay dữ liệu**: máy in `Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ...` và chờ tiến trình phục hồi chạy tới xong. Sau đó lệnh vẫn in nhánh `Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật.` và thoát với mã 143. Không bật bằng tay; chạy lại lệnh phục hồi theo mục dưới.
 
 Đăng nhập lại SSH rồi xem `sudo systemctl is-active nq04`:
 
@@ -507,12 +508,14 @@ Nếu lần chạy lại phục hồi từ trạng thái dở xong mà dịch v�
 
 Nếu phần mềm khởi động hỏng liên tiếp, `sudo systemctl start nq04` có thể bị từ chối một lúc: tệp dịch vụ đặt tối đa 10 lần khởi động trong 300 giây. Gỡ theo tài liệu `systemd`: `sudo systemctl reset-failed nq04`, rồi bật lại, hoặc chờ 5 phút. Chưa ai đo trên máy Ubuntu thật.
 
-**Khi có một lượt phục hồi đang dở**, lệnh cài, lệnh cập nhật, khi khởi động phần mềm và các lệnh `cai-dat`, `du-lieu-mau`, `dat-lai-quan-tri` đều từ chối và in:
+**Khi có một lượt phục hồi đang dở**, lệnh cài, lệnh sao lưu (`sao-luu`), khi khởi động phần mềm và các lệnh `cai-dat`, `du-lieu-mau`, `dat-lai-quan-tri` đều từ chối và in:
 
 - `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.`
 - `ĐỪNG cài đặt lại (sẽ ra hệ thống trống) và đừng xóa tệp nào. Dữ liệu cũ vẫn ở thư mục du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.`
 - `Cách xử lý: chạy lại lệnh phục hồi rồi chọn lại bản sao lưu. Windows: phuc-hoi.bat. Máy chủ: sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi (xong mà máy báo phần mềm đang tắt thì: sudo systemctl start nq04).`
 - `Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.`
+
+**Lệnh cập nhật** từ chối ở bước sao lưu, trước khi đổi mã: máy in bốn dòng trên, rồi `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.`, rồi `Chưa thay mã, chưa đổi dữ liệu.`. Dòng sau là một trong các câu ở mục "Hỏng trước khi đổi cơ sở dữ liệu" phía trên. Máy không in khối CÁCH LÙI, và thư mục mã không đổi. Làm theo thứ tự dưới đây.
 
 Thứ tự làm, khi thấy các câu này:
 
@@ -541,6 +544,7 @@ Thứ tự làm, khi thấy các câu này:
 - **Giao diện trang có thể đã đổi.** Tên nút và đường dẫn ghi trong hướng dẫn có thể khác. Đọc kỹ và dừng khi không khớp.
 - **Dữ liệu nằm ở nước ngoài.** Chỉ dùng cho dữ liệu mẫu.
 - **Mật khẩu tạm và tài khoản mẫu.** Đổi ngay hoặc chỉ phát cho người thử.
+- **Câu về cổng viết cho máy Windows (chưa sửa).** Khi cổng của phần mềm bị chương trình khác chiếm, lệnh phục hồi in `Cổng ... đang có chương trình chạy, có thể là hệ thống này. Đóng cửa sổ chay.bat rồi chạy lại.` Trên máy chủ hiểu là: dừng chương trình đang chiếm cổng, rồi chạy lại lệnh. Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.
 
 ---
 
@@ -569,8 +573,12 @@ Thứ tự làm, khi thấy các câu này:
 | Đứt phiên SSH khi đang phục hồi | Lệnh vẫn chạy tới xong. Đăng nhập lại, xem `sudo systemctl is-active nq04`. Đang chạy: kiểm số đơn vị ở Tổng quan. Đang tắt: không bật bằng tay; chạy lại lệnh phục hồi (Phần 5.3) |
 | `Đang phục hồi, không dừng được. Chờ cho xong.` | Đã bấm Ctrl+C lúc đang thay dữ liệu. Không tắt máy; chờ phục hồi xong, lệnh bật lại phần mềm |
 | `Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ...` | Tiến trình phục hồi chưa xong. Chờ đến khi lệnh kết thúc, không tắt máy |
-| `Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng.` rồi chỉ `Chụp màn hình này và gửi người hỗ trợ.` (không có dòng cách xử lý) | Đã hủy trước lúc thay dữ liệu, dữ liệu còn nguyên. Không chạy phục hồi lại; chụp màn hình, gọi người hỗ trợ |
-| `Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng.` rồi `Cách xử lý: chạy lại lệnh  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi  rồi chọn lại bản sao lưu. Máy báo phần mềm đang tắt thì bật bằng: sudo systemctl start nq04` và `Vẫn không được thì ...` | Phục hồi đã chạy xong nhưng phần mềm không lên. Chạy lại lệnh phục hồi, chọn lại bản sao lưu (Phần 5.3). Vẫn không được thì gọi người hỗ trợ |
+| `Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại.` rồi `Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, `KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại.`, `Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ.` | Đã hủy hoặc gõ sai cụm từ, dữ liệu còn nguyên. Gõ lệnh xem lý do, gửi người hỗ trợ; không phục hồi lại |
+| `Phục hồi đã xong nhưng phần mềm CHƯA chạy lại.` rồi ba dòng như trên | Phục hồi xong mà phần mềm không lên. Gõ lệnh xem lý do, gửi người hỗ trợ; không phục hồi lại. Kiểm toán đo được một nguyên nhân: cổng của phần mềm bị chương trình khác chiếm (xem "Điều cần biết") |
+| `Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được.` rồi `KHÔNG chạy cài đặt...`, `Cách xử lý: chạy lại lệnh ...`, `Vẫn không được thì ...` | Chạy lại lệnh phục hồi, chọn lại bản sao lưu (Phần 5.3). Vẫn không được thì gọi người hỗ trợ |
+| `/opt/nq04/du-lieu/.phuc-hoi-chua-thay đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` | Không tự xóa tệp đó. Chụp màn hình, gọi người hỗ trợ |
+| `Không ghi được vào /opt/nq04/du-lieu nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.` | Chụp màn hình, gọi người hỗ trợ |
+| `LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.` rồi `Chưa thay mã, chưa đổi dữ liệu.` (lệnh cập nhật, sau bốn dòng của lượt phục hồi dở) | Thư mục mã không đổi. Làm theo mục "Khi có một lượt phục hồi đang dở" (Phần 5.3) |
 | `Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật.` | Không bật bằng tay. Chạy lại lệnh phục hồi (Phần 5.3). Xong mà máy báo đang tắt thì bật bằng `sudo systemctl start nq04`. Vẫn không được thì gọi người hỗ trợ |
 | `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.` | Không cài đặt lại, không xóa tệp nào. Chạy lại lệnh phục hồi, chọn lại bản sao lưu (Phần 5.3). Vẫn không được thì chụp màn hình, gọi người hỗ trợ |
 | `sudo systemctl start nq04` bị từ chối sau nhiều lần khởi động hỏng liên tiếp | Tệp dịch vụ đặt tối đa 10 lần khởi động trong 300 giây. Gỡ: `sudo systemctl reset-failed nq04`, rồi bật lại, hoặc chờ 5 phút. Chưa đo trên máy có systemd thật, theo tài liệu systemd |
