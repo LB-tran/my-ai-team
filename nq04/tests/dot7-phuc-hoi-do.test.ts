@@ -15,6 +15,9 @@
 //   6. Câu báo phục hồi dở chỉ cách tự gỡ là "chạy lại lệnh phục hồi". Lời đó phải đúng: diệt hẳn tiến trình phục hồi
 //      ở TỪNG lần đổi tên tệp (trước lần đầu, rồi ngay sau mỗi lần), chạy lại lệnh là xong, mã 0, dữ liệu là của bản
 //      sao lưu, không sót tệp tạm, máy chủ lên được.
+//   7. Tài liệu trích đúng cụm câu đó (INFO-138, lượt soát cuối của đợt 7): hướng dẫn A, C và bản hướng dẫn sao lưu, phục
+//      hồi hiện trong ứng dụng có đủ bốn dòng, nguyên văn; hai câu dừng sớm của lệnh phục hồi trên máy chủ được trích kèm
+//      tiền tố "LỖI: " như màn hình in.
 //
 // Câu báo không chép lại ở đây: mọi phép so dùng hằng `CAU_PHUC_HOI_DO` của mã, và một phép thử riêng giữ các ý bắt buộc
 // (đừng cài đặt lại; đừng xóa tệp; chỗ để dữ liệu cũ; chạy lại lệnh phục hồi).
@@ -26,7 +29,10 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import net from 'node:net';
 import path from 'node:path';
 import Database from 'better-sqlite3';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vitest';
+import { tachKhoi, trongDong } from '@/components/huong-dan/markdown';
 import { CAU_PHUC_HOI_DO, dangPhucHoiDo } from '@/models/duong-dan';
 import { doi } from './helpers/dot-2';
 import { datNgayNghiepVu, luuBaoCao } from './helpers/dot-3';
@@ -601,5 +607,57 @@ describe('Quy tắc trong tệp lệnh (ghim nguyên văn: đổi là phải đo
     const saoLuu = doc('scripts/sao-luu.ts');
     const chot = viTri(saoLuu, 'if (dangPhucHoiDo(env.DATABASE_URL)) {\n  console.error(CAU_PHUC_HOI_DO);\n  process.exit(1);\n}');
     for (const sau of ['thieuTepCsdl(env.DATABASE_URL)', 'layDb()', 'taoSaoLuuService(']) expect(chot, sau).toBeLessThan(viTri(saoLuu, sau));
+  });
+});
+
+// Lượt soát cuối của đợt 7 (INFO-138). Tài liệu từng trích cụm câu này thiếu một dòng, viết "(giờ)" thay cho "<giờ>", và
+// trích hai câu dừng sớm thiếu tiền tố. Câu báo lấy từ hằng của mã, không chép lại ở đây.
+describe('Tài liệu trích đúng câu báo phục hồi dở và hai câu dừng sớm của lệnh phục hồi (INFO-138)', () => {
+  const docTep = (t: string): string => readFileSync(path.join(GOC, t), 'utf8');
+  const BON_DONG = CAU_PHUC_HOI_DO.split('\n');
+  const HUONG_DAN_MAY_CHU = ['docs/dua-len-internet/A-may-chu-thue-mien-phi.md', 'docs/dua-len-internet/C-van-phong-tinh-uy.md'];
+
+  it('hướng dẫn A và C: đủ bốn dòng của câu báo, nguyên văn, mỗi dòng trong một cặp dấu mã', () => {
+    expect(BON_DONG).toHaveLength(4);
+    for (const t of HUONG_DAN_MAY_CHU) {
+      const van = docTep(t);
+      for (const d of BON_DONG) expect([t, d, van.includes('`' + d + '`')]).toEqual([t, d, true]);
+    }
+  });
+
+  it('bản hướng dẫn sao lưu, phục hồi (hiện trong ứng dụng): một ô bảng hiện nguyên văn cả bốn dòng, kể cả cụm <giờ> viết liền', () => {
+    // Tệp hướng dẫn trong ứng dụng không được viết dấu nhọn mở kèm chữ (tests/dot6-giao-dien.test.ts), nên nguồn viết hai dấu
+    // nhọn trong hai cặp dấu mã riêng. Phép thử so CHỮ HIỆN RA sau khi qua bộ hiển thị thật, không so chữ nguồn.
+    const chuCua = (html: string): string =>
+      html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+    const o: string[] = [];
+    for (const k of tachKhoi(docTep('docs/huong-dan/sao-luu-phuc-hoi.md'))) {
+      if (k.loai !== 'bang') continue;
+      for (const hang of k.dong) for (const x of hang) o.push(chuCua(renderToStaticMarkup(createElement('td', null, trongDong(x)))));
+    }
+    expect(o.length).toBeGreaterThan(10);
+    expect(o.filter((x) => BON_DONG.every((d) => x.includes(d)))).toHaveLength(1);
+    expect(o.filter((x) => x.includes('truoc-phuc-hoi-<giờ>')).length).toBeGreaterThanOrEqual(2);
+    expect(o.join('\n')).not.toMatch(/truoc-phuc-hoi-\(giờ\)/);
+  });
+
+  it('hai câu dừng sớm của lenh.sh phuc-hoi: A và C trích kèm tiền tố "LỖI: " như màn hình in, không còn chỗ nào trích thiếu', () => {
+    // lenh.sh dùng hàm dung của cai-may-chu.sh; hàm đó in tiền tố. Thư mục cài trên máy chủ là /opt/nq04.
+    expect(docTep('scripts/may-chu/cai-may-chu.sh')).toContain(`dung() { printf 'LỖI: %s\\n' "$*" >&2; exit 1; }`);
+    const lenh = docTep('scripts/may-chu/lenh.sh');
+    expect(lenh).toContain('source "$(dirname -- "${BASH_SOURCE[0]}")/cai-may-chu.sh"');
+    const DUOI = ' nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ.';
+    const HAI_CAU: [string, string][] = [
+      ['dung "$DICH/$DAU đang có sẵn mà không phải tệp thường' + DUOI + '"', '/opt/nq04/du-lieu/.phuc-hoi-chua-thay đang có sẵn mà không phải tệp thường' + DUOI],
+      ['dung "Không ghi được vào $DICH/du-lieu' + DUOI + '"', 'Không ghi được vào /opt/nq04/du-lieu' + DUOI],
+    ];
+    for (const [trongMa, trenManHinh] of HAI_CAU) {
+      expect(lenh).toContain(trongMa);
+      for (const t of HUONG_DAN_MAY_CHU) {
+        const van = docTep(t);
+        expect([t, trenManHinh, van.includes('`LỖI: ' + trenManHinh + '`')]).toEqual([t, trenManHinh, true]);
+        expect([t, trenManHinh, van.includes('`' + trenManHinh + '`')]).toEqual([t, trenManHinh, false]);
+      }
+    }
   });
 });

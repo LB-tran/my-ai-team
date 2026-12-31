@@ -204,7 +204,8 @@ describe('Đợt 7, D9-10: chữ kiểu mã (code, kbd, samp, pre) vẽ bằng p
       tongThe += the.length;
       tongCoDau += the.filter((m) => CO_DAU.test(m[2]!)).length;
     }
-    // Số đo ở cây chốt: 42 thẻ ở năm bản, 15 thẻ mang dấu. Phép thử chỉ đòi "có", để sửa câu chữ không làm đỏ.
+    // Số đo ở commit 3d27b80: 42 thẻ ở năm bản, 15 thẻ mang dấu. Ở commit 3716da8: 42 thẻ, 11 thẻ mang dấu (bản sao lưu,
+    // phục hồi đưa ba câu trích và một đuôi tên tệp có dấu ra khỏi dấu mã). Phép thử chỉ đòi "có", để sửa câu chữ không làm đỏ.
     expect(tongThe).toBeGreaterThanOrEqual(20);
     expect(tongCoDau).toBeGreaterThanOrEqual(8);
   });

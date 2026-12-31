@@ -225,7 +225,7 @@ describe('D7-02: hướng dẫn tự thử đợt 5 khớp máy ở đúng thờ
   });
 });
 
-describe('D7-03: README nói đúng bản đang có (đến đợt 5 là đợt 5; từ đợt 6 là đợt 6)', () => {
+describe('D7-03: README nói đúng bản đang có (đến đợt 5 là đợt 5; đợt 6 là đợt 6; từ đợt 7 là đợt 7)', () => {
   const readme = doc('README.md');
 
   it('README dẫn tới mọi tệp hướng dẫn trong docs, kể cả hướng dẫn tự thử đợt 5 và đợt 6', () => {
@@ -237,13 +237,23 @@ describe('D7-03: README nói đúng bản đang có (đến đợt 5 là đợt 
 
   // Đến hết đợt 5 test này đòi "bản hiện tại là đợt 5". Đợt 6 (ARCHITECTURE.md mục 21, việc D của `ops-docs`) cập nhật README:
   // bản hiện tại là đợt 6. Ý của D7-03 giữ nguyên: README không được nói thấp hơn bản đang có và không kể việc đã có là "chưa có".
-  it('README ghi bản hiện tại là đợt 6, không còn kể việc của đợt 5 hay đợt 6 là "chưa có", và dòng về hướng dẫn cập nhật có nhắc đợt 5 lên đợt 6', () => {
+  // Đợt 7 (ARCHITECTURE.md mục 22; lượt soát cuối của kiểm toán đợt 7): bản hiện tại là đợt 7. Dòng tình trạng được nhắc đợt 6
+  // (đợt 7 gồm mọi việc của đợt 6) nhưng không còn bị buộc phải nhắc. Thêm một ý cùng hướng: README cũng không được nói CAO
+  // hơn điều đã kiểm. Đợt 7 mới đo trên máy thử (AUDIT.md mục 7.11), nên dòng tình trạng có nhắc kết quả kiểm toán thì phải
+  // nói rõ điều đó. Khi đã đặt lên máy chủ thật và đã kiểm lại thì sửa cả README lẫn phép thử này.
+  it('README ghi bản hiện tại là đợt 7 và nói rõ mới đo trên máy thử; không còn kể việc của đợt 5 hay đợt 6 là "chưa có"; dòng về hướng dẫn cập nhật có nhắc đợt 5 lên đợt 6', () => {
     const hienTai = readme.split('\n').find((d) => /^Hiện tại phần mềm đang ở/.test(d)) ?? '';
-    expect(hienTai).toMatch(/đợt 6/);
+    expect(hienTai).toMatch(/^Hiện tại phần mềm đang ở \*\*bản dùng thử nội bộ, đợt 7\*\*/);
+    expect(hienTai).not.toMatch(/bản dùng thử nội bộ, đợt [1-6]\b/);
     expect(hienTai).not.toMatch(/đợt [1-5]\b/);
+    expect(hienTai).not.toMatch(/Đợt 7 đang làm|Đợt 7[^.]*chưa kiểm toán/);
+    if (/PASSED/.test(hienTai)) expect(hienTai).toMatch(/mới đo trên máy thử/);
+    expect(hienTai).toMatch(/chưa đặt lên máy chủ thật/);
+    expect(readme).toMatch(/^## Đợt 7 có gì$/m);
     expect(readme).toMatch(/^## Đợt 6 có gì$/m);
     expect(readme).toMatch(/^## Đợt 5 có gì$/m);
     // Mục "có gì" của đợt mới đứng trước mục của đợt cũ.
+    expect(readme.indexOf('## Đợt 7 có gì')).toBeLessThan(readme.indexOf('## Đợt 6 có gì'));
     expect(readme.indexOf('## Đợt 6 có gì')).toBeLessThan(readme.indexOf('## Đợt 5 có gì'));
     // Mọi mục "... chưa có gì": không được kể tổng hợp, biểu đồ, xuất Excel và Word (đợt 5) hay thêm ô, thêm việc, sửa đơn vị,
     // ngưỡng, sao lưu và phục hồi bằng lệnh (đợt 6) là việc để sau. "Phục hồi qua trang web" đúng là chưa có (mục 21.7).
