@@ -354,7 +354,7 @@ Tệp giữ tối đa 2 bản cũ gần nhất. Nếu máy báo `CHÚ Ý: ... c�
 
    Máy trả `active` nếu phần mềm đang chạy, `inactive` nếu đang tắt.
 3. Nếu đứt trước khi đổi cơ sở dữ liệu, máy tự trả lại bản cũ và bản cũ chạy. Nếu thấy `active`, không cần làm gì thêm.
-4. Nếu đứt lúc đang cập nhật cơ sở dữ liệu, phần mềm có thể đang **tắt mà không có câu báo nào** trên màn hình. Khi đó chạy lại đúng lệnh cập nhật (Phần 4, bước 2) trong thư mục bản mới. Lệnh chạy lại làm xong việc cập nhật. (Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.)
+4. Trong lúc cập nhật cơ sở dữ liệu, lệnh cập nhật **bỏ qua Ctrl+C và đứt phiên cho tới khi xong**: lệnh vẫn chạy tiếp. Đừng đóng cửa sổ; nếu lỡ đóng, lệnh vẫn chạy tiếp. Đăng nhập lại và xem `sudo systemctl is-active nq04`. Nếu phần mềm **đang tắt và không có câu báo nào** trên màn hình, chạy lại đúng lệnh cập nhật (Phần 4, bước 2) trong thư mục bản mới. (Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.)
 
 **Máy báo `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.`** (câu này có ở cả lệnh cài và lệnh cập nhật):
 
@@ -398,15 +398,19 @@ Khối lùi có dạng (đường dẫn và giờ thật sẽ khác theo màn h�
 ```
 CÁCH LÙI VỀ BẢN CŨ (chạy lần lượt từng dòng):
   sudo systemctl stop nq04
-  sudo mv /opt/nq04 /opt/nq04.hong
-  sudo mv /opt/nq04.truoc-<ngày-giờ> /opt/nq04
-  sudo mv /opt/nq04.hong/du-lieu /opt/nq04.hong/sao-luu /opt/nq04.hong/.env /opt/nq04/
-Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc 30/12/2026 22:56):
-  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi nq04-20261230-225600.db
+  sudo mv -T /opt/nq04 /opt/nq04.hong-20261231-093015
+  sudo mv -T /opt/nq04.truoc-20261231-093000 /opt/nq04
+  sudo mv /opt/nq04.hong-20261231-093015/du-lieu /opt/nq04.hong-20261231-093015/sao-luu /opt/nq04.hong-20261231-093015/.env /opt/nq04/
+Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc 31/12/2026 09:30):
+  sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi nq04-20261231-093000.db
   sudo systemctl start nq04
 ```
 
-Giờ và tên bản trong khối trên là ví dụ; dòng thật do máy in ra. Nếu máy ghi `lúc không rõ` hoặc không có tên bản, **dừng và báo người hỗ trợ**, không tự chọn bản. Cách phục hồi bản sao lưu chi tiết ở Phần 5.3.
+Khối trên là **ví dụ**: ngày giờ và tên thư mục đều thay theo màn hình của anh. **Chép đúng các dòng máy in ra, không chép từ hướng dẫn.** Tên thư mục bản hỏng `nq04.hong-<ngày>-<giờ>` và tên bản cũ `nq04.truoc-<ngày>-<giờ>` dùng giờ Việt Nam; nếu trùng tên có sẵn thì thêm `-2`, `-3`. Hai dòng `mv -T` không làm thư mục chui vào trong nhau, kể cả khi dán lại lần nữa.
+
+Thư mục `nq04.hong-<ngày>-<giờ>` và `nq04.truoc-<ngày>-<giờ>` **không tự bị dọn**. Khi bản đang chạy đã ổn, người quản trị xóa chúng.
+
+Nếu máy báo `Không đặt được tên cho thư mục bản hỏng nên không in cách lùi. Bản cũ còn nguyên ở <thư mục bản cũ>. Báo người hỗ trợ.`, **không tự làm tay**; báo người hỗ trợ. Giờ và tên bản trong khối là thật khi máy in ra; nếu máy ghi `lúc không rõ` hoặc không có tên bản, **dừng và báo người hỗ trợ**, không tự chọn bản. Cách phục hồi bản sao lưu chi tiết ở Phần 5.3.
 
 ---
 
@@ -479,6 +483,19 @@ Trước khi tắt phần mềm, lệnh kiểm tệp `/opt/nq04/.env`. Nếu `.e
 
 Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, máy in `Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, và lệnh kết thúc với lỗi: gõ lệnh đó, chụp màn hình gửi người hỗ trợ.
 
+**Nếu phiên SSH đứt, hoặc bấm Ctrl+C, khi đang phục hồi:**
+
+- Nếu việc dừng xảy ra **trước khi bắt đầu thay dữ liệu** (ở chỗ chọn bản hoặc chỗ gõ `PHUC HOI`), lệnh tự bật lại phần mềm.
+- Nếu việc dừng xảy ra **sau khi đã bắt đầu thay dữ liệu**, phần mềm **ở lại TẮT** và máy có câu báo rõ. Không tự bật lại.
+- Nếu phiên đứt **giữa lúc đang thay dữ liệu**, lệnh vẫn chạy tiếp tới xong rồi mới bật lại.
+
+Đăng nhập lại SSH rồi xem `sudo systemctl is-active nq04`:
+
+- Nếu đang `active`: mở lại trang Tổng quan bằng tài khoản Phòng 2 và kiểm số đơn vị đã xác nhận như trước khi phục hồi.
+- Nếu đang `inactive`: **không tự bật**, gọi người hỗ trợ.
+
+(Chưa thử trên máy Ubuntu thật.)
+
 **Nếu phục hồi hỏng giữa chừng**, máy in `Phục hồi hỏng giữa chừng nên phần mềm ĐANG TẮT. Đừng bật. Chụp màn hình này và gửi người hỗ trợ.` **Không bật phần mềm lại** cho đến khi người hỗ trợ dặn. Nếu máy chỉ báo chưa thay gì (ví dụ `Đã thôi` hoặc `Không gõ đúng PHUC HOI`) và phần mềm trước đó đang chạy, lệnh đã tự bật lại. Chưa thử trên máy thật.
 
 ---
@@ -523,6 +540,8 @@ Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `�
 | `Đã có bản phần mềm ở /opt/nq04: giữ nguyên mã, chỉ làm lại phần cấu hình.` | Không phải lỗi. Máy chỉ làm lại phần cấu hình. Muốn đổi bản thì làm theo Phần 4 |
 | `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.` | Dừng. Không chạy lại lệnh cài, không xóa thư mục nào. Gọi người hỗ trợ (xem Phần 4) |
 | Đứt phiên SSH giữa lúc cập nhật | Đăng nhập lại, xem `sudo systemctl is-active nq04`, rồi làm theo Phần 4 |
+| `Không đặt được tên cho thư mục bản hỏng nên không in cách lùi. Bản cũ còn nguyên ở <thư mục bản cũ>. Báo người hỗ trợ.` | Không tự làm tay. Bản cũ vẫn còn nguyên; báo người hỗ trợ ngay |
+| Đứt phiên SSH khi đang phục hồi | Đăng nhập lại, xem `sudo systemctl is-active nq04`. Đang chạy: kiểm số đơn vị ở Tổng quan. Đang tắt: không tự bật, gọi người hỗ trợ (Phần 5.3) |
 | `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Chờ đúng số phút màn hình báo, rồi thử lại |
 | Trình duyệt không mở được tên miền | Kiểm `nslookup`, kiểm cổng 80 và 443 ở cả hai nơi (Bước 3) |
 | Trình duyệt báo không an toàn hoặc không có ổ khóa | Chờ vài phút rồi thử lại; nếu vẫn lỗi, báo đội kỹ thuật |

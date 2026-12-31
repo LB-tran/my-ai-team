@@ -139,6 +139,35 @@ describe('Retry-After lạ', () => {
     expect(cho, `Retry-After: ${giaTri}`).toBeLessThanOrEqual(TRAN_HEN_GIO);
   });
 
+  // D9-04 (Thấp, `frontend`, ĐÃ SỬA): Retry-After từng không có trần; trên Chrome, trang Sao lưu đang hỏi lại mà nhận 429 kèm
+  // Retry-After: 2147484 hoặc Infinity thì gọi khoảng 1.500 lượt trong 10 giây. Nay chỉ nhận số hữu hạn lớn hơn 0 và kẹp
+  // trong khoảng 1 giây đến 15 phút (máy chủ của hệ thống không bao giờ gửi quá 900 giây).
+  it('D9-04: Retry-After hữu hạn được kẹp trong khoảng 1 giây đến 15 phút; vô hạn và NaN dùng mức mặc định', async () => {
+    for (const [giay, ms] of [
+      ['0.001', 1_000],
+      ['0.5', 1_000],
+      ['1', 1_000],
+      ['1.5', 1_500],
+      ['899', 899_000],
+      ['900', 900_000],
+      ['901', 900_000],
+      ['3600', 900_000],
+      ['86400', 900_000],
+      ['2147484', 900_000],
+      ['99999999999', 900_000],
+      ['1e30', 900_000],
+      ['0x10', 16_000],
+      [' 30 ', 30_000],
+    ] as const) {
+      const loi = await loiKhi(429, than429, { 'Retry-After': giay });
+      expect(choTheoMayChu(loi), `Retry-After: ${giay}`).toBe(ms);
+    }
+    for (const giaTri of ['Infinity', '-Infinity', '+Infinity', 'NaN', '1e999', '-1e999']) {
+      const loi = await loiKhi(429, than429, { 'Retry-After': giaTri });
+      expect(choTheoMayChu(loi), `Retry-After: ${giaTri}`).toBe(60_000);
+    }
+  });
+
   it('các nơi hẹn giờ theo khoảng chờ của máy chủ: đúng ba chỗ đã biết (thêm chỗ mới thì phải xét lại trần)', () => {
     const dung: string[] = [];
     for (const tep of ['src/hooks/use-ban-nhap.ts', 'src/hooks/use-het-phien.ts', 'src/pages/quan-tri/sao-luu.tsx', 'src/pages/tai-san-don-vi.tsx']) {
@@ -146,5 +175,37 @@ describe('Retry-After lạ', () => {
       dung.push(`${tep}:${so}`);
     }
     expect(dung).toEqual(['src/hooks/use-ban-nhap.ts:1', 'src/hooks/use-het-phien.ts:1', 'src/pages/quan-tri/sao-luu.tsx:1', 'src/pages/tai-san-don-vi.tsx:1']);
+  });
+});
+
+// Ba ghi nhận của kiểm toán ở lượt D9-04, đã sửa cùng lượt (đo trên trình duyệt thật ghi ở AUDIT.md đợt 7). Ở đây ghim
+// thứ tự trong mã để lần sửa sau không vô tình đảo lại.
+describe('Bản nháp: thân trả lời sai dạng là chưa đọc được; câu hết phiên không nói như đã lưu', () => {
+  const ma = doc('src/hooks/use-ban-nhap.ts');
+  it('kiểm thân trả lời TRƯỚC khi đánh dấu đã đọc; đọc hỏng thì bỏ dấu để "Thử lại" đọc lại thật', () => {
+    const doan = ma.slice(ma.indexOf('.get<BanNhap>(duong'), ma.indexOf('.finally(() => clearTimeout(quaGio))'));
+    const kiem = doan.indexOf('if (!laBanNhap(b)) throw');
+    expect(kiem).toBeGreaterThan(0);
+    expect(kiem).toBeLessThan(doan.indexOf('docDuoc();'));
+    expect(doan).toMatch(/else \{\s*daDoc\.current = null;[^\n]*\n\s*setKetQuaDoc\(\{ khoa, loi: e \}\);/);
+    expect(doan).toContain("if (e instanceof ApiError && e.status === 404 && e.code === 'NOT_FOUND') docDuoc();");
+    // Lệnh ghi vẫn bị chặn khi chưa đọc được khóa đang mở.
+    expect(ma).toMatch(/const gui = useCallback\(\s*\(s: string\) => \{\s*chuaGui\.current = null;\s*if \(daDoc\.current !== khoa\) return;/);
+  });
+
+  it('đổi "Loại": không xóa bản nháp loại cũ lúc đổi; chỉ xóa sau khi lượt ghi sang khóa mới đã xong', () => {
+    const bieu = doc('src/components/tai-san/bieu-muc.tsx');
+    const chon = bieu.slice(bieu.indexOf('<OChon nhan="Loại"'), bieu.indexOf('<option value="NHA_DAT">'));
+    expect(chon).not.toMatch(/nhap\.(xoa|quen)\(/);
+    const gui = ma.slice(ma.indexOf('const gui = useCallback('), ma.indexOf('const xoa = useCallback('));
+    expect(gui.indexOf('boKhoaCu();')).toBeGreaterThan(gui.indexOf('await api.put<BanNhap>(duong'));
+    expect(gui.indexOf('boKhoaCu();')).toBeLessThan(gui.indexOf('} catch (e) {'));
+  });
+
+  it('tự đăng xuất: biểu còn nội dung chưa lên được máy chủ thì câu hết phiên là "có thể chưa kịp lưu"', () => {
+    expect(ma).toMatch(/dangKyLuuNgay\(async \(\) => \{\s*const conGo = moi\.current\.chuoi !== null;\s*return \(await luuNgay\(\)\) \|\| !conGo;/);
+    const so = doc('app/lib/ban-nhap-da-luu.ts');
+    expect(so).toContain('.then((kq) => kq.includes(false))');
+    expect(so).toContain("if (chuaKip || khoaLoi.size > 0) return ' Nội dung gõ trong vài giây cuối có thể chưa kịp lưu.';");
   });
 });

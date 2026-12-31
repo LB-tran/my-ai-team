@@ -132,6 +132,7 @@ Ghi chú:
 - Khi hỏng trước khi đổi cơ sở dữ liệu, máy tự trả lại bản cũ và báo rõ đã trả hay chưa (`Chưa thay mã, chưa đổi dữ liệu.` hoặc `Đã trả lại bản cũ, chưa đổi cơ sở dữ liệu.`). Khi hỏng sau khi đã đổi cơ sở dữ liệu, máy không tự lùi và in khối `CÁCH LÙI VỀ BẢN CŨ`. Bản cũ được giữ ở `<thư mục>.truoc-<ngày-giờ>` theo giờ Việt Nam.
 - Tệp `scripts/may-chu/cap-nhat-may-chu.sh` đã có trong bản sao mã đợt 7. Cách chạy: giải nén bản mới vào thư mục riêng (không chạy trong `/opt/nq04`), rồi chạy `sudo bash scripts/may-chu/cap-nhat-may-chu.sh` trong thư mục đó.
 - Các bước: dựng bản mới ở `/opt/nq04.moi` trong khi phần mềm vẫn chạy; dừng dịch vụ; sao lưu; thay cả thư mục mã (dữ liệu `du-lieu`, `sao-luu`, `.env` được chuyển sang, không chép đè); giữ bản cũ ở `/opt/nq04.truoc-<ngày-giờ>` (tối đa 2 bản); cập nhật cơ sở dữ liệu; chạy lại dịch vụ và kiểm trang trạng thái.
+- Thư mục bản hỏng `<thư mục>.hong-<ngày>-<giờ>` và bản cũ `<thư mục>.truoc-<ngày>-<giờ>` (giờ Việt Nam) **không tự bị dọn**; người quản trị xóa khi bản đang chạy đã ổn.
 - Nếu lỗi giữa chừng, tệp in khối lùi về bản cũ tương ứng với từng bước. Từ bước đổi cơ sở dữ liệu trở đi, **không tự lùi**, phải phục hồi từ bản sao lưu.
 - **Chưa thử trên máy Ubuntu thật.** Chưa qua kiểm bảo mật.
 
@@ -189,6 +190,8 @@ Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
 - `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>.truoc-<ngày-giờ>`: không phải lỗi. Chạy lại bộ cài không làm mất tệp Caddyfile đã sửa tay; bản đang có nằm cạnh, tên có giờ Việt Nam. Mỗi lần chạy lại bộ cài mà `Caddyfile` khác thì có thêm một tệp `Caddyfile.truoc-<ngày giờ>`. Các tệp này không tự dọn; người quản trị xóa bản cũ khi không còn cần.
 - `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.` Dừng: không chạy lại lệnh cài, không xóa thư mục nào, gọi người hỗ trợ. Đoạn cho người hỗ trợ kỹ thuật nằm ở Phần 4 của `A-may-chu-thue-mien-phi.md`.
 - Đứt phiên SSH giữa lúc cập nhật: đăng nhập lại, xem `sudo systemctl is-active nq04`. Nếu đứt đúng lúc đang cập nhật cơ sở dữ liệu, phần mềm có thể đang tắt mà không có câu báo nào; khi đó chạy lại đúng lệnh cập nhật.
+- `Không đặt được tên cho thư mục bản hỏng nên không in cách lùi. Bản cũ còn nguyên ở <thư mục bản cũ>. Báo người hỗ trợ.` Không tự làm tay; báo người hỗ trợ.
+- Đứt phiên SSH khi đang phục hồi: đăng nhập lại, xem `sudo systemctl is-active nq04`. Đang chạy: kiểm số đơn vị ở Tổng quan. Đang tắt: không tự bật, gọi người hỗ trợ. Trong lúc phục hồi, lệnh tự bật lại phần mềm nếu dừng trước khi thay dữ liệu; đã thay mà dừng thì phần mềm ở lại tắt.
 - Lỗi khác: máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` Chụp màn hình, gửi người hỗ trợ.
 
 (Các câu trên lấy từ tệp cài trong kho; chưa thử trên máy Ubuntu thật.)
