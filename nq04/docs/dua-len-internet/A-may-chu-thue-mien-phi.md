@@ -82,6 +82,7 @@ Tệp cài tự xử lý tường lửa trong máy ở bước "Tường lửa" 
 - Nếu tường lửa `ufw` đang bật: tệp cài chạy lệnh mở cổng 80 và 443.
 - Nếu `iptables` có luật chặn: tệp cài thêm luật cho cổng 80 và 443. Nếu máy có `netfilter-persistent` thì luật được lưu lại. Nếu không có, tệp cài in `CHÚ Ý: máy không có netfilter-persistent, luật mở cổng sẽ mất khi khởi động lại máy. Báo người hỗ trợ.`
 - Nếu tường lửa không chặn, tệp cài in `Tường lửa của máy không chặn, không cần mở cổng.`
+- Nếu máy không đọc được trạng thái tường lửa, tệp cài in `CHÚ Ý: chưa đọc được trạng thái tường lửa của máy nên chưa mở cổng nào. Tự kiểm cổng 80 và 443 đã mở chưa.` Khi đó không có cổng nào được mở trong máy: tự kiểm, và mở đúng như Nơi thứ nhất.
 
 Dù tường lửa trong máy thế nào, tệp cài luôn in câu này. Anh vẫn phải làm thật ở Nơi thứ nhất:
 
@@ -354,7 +355,7 @@ Tệp giữ tối đa 2 bản cũ gần nhất. Nếu máy báo `CHÚ Ý: ... c�
 
    Máy trả `active` nếu phần mềm đang chạy, `inactive` nếu đang tắt.
 3. Nếu đứt trước khi đổi cơ sở dữ liệu, máy tự trả lại bản cũ và bản cũ chạy. Nếu thấy `active`, không cần làm gì thêm.
-4. Trong lúc cập nhật cơ sở dữ liệu, lệnh cập nhật **bỏ qua Ctrl+C và đứt phiên cho tới khi xong**: lệnh vẫn chạy tiếp. Đừng đóng cửa sổ; nếu lỡ đóng, lệnh vẫn chạy tiếp. Đăng nhập lại và xem `sudo systemctl is-active nq04`. Nếu phần mềm **đang tắt và không có câu báo nào** trên màn hình, chạy lại đúng lệnh cập nhật (Phần 4, bước 2) trong thư mục bản mới. (Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.)
+4. Trong lúc cập nhật cơ sở dữ liệu, **đừng bấm Ctrl+C**. Lệnh cập nhật bỏ qua đứt phiên: nếu phiên SSH đứt, lệnh vẫn chạy tiếp tới khi xong. Nếu lỡ bấm Ctrl+C, bước này bị cắt: máy in `Cập nhật CHƯA xong` và khối **CÁCH LÙI VỀ BẢN CŨ**. Khi đó làm theo đúng khối máy in ra. Sau khi đứt phiên, đăng nhập lại và xem `sudo systemctl is-active nq04`. Nếu phần mềm **đang tắt và không có câu báo nào** trên màn hình, chạy lại đúng lệnh cập nhật (Phần 4, bước 2) trong thư mục bản mới. (Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.)
 
 **Máy báo `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.`** (câu này có ở cả lệnh cài và lệnh cập nhật):
 
@@ -481,13 +482,14 @@ Lệnh này tự tắt phần mềm trước và tự bật lại sau. Máy in v
 
 Trước khi tắt phần mềm, lệnh kiểm tệp `/opt/nq04/.env`. Nếu `.env` sai, lệnh từ chối và **chưa đổi gì**; máy in đúng dòng sai, ví dụ `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: ...` hoặc `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: ...`. Sửa bằng `sudo nano /opt/nq04/.env` rồi chạy lại.
 
-Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, máy in `Đã bật lại nhưng phần mềm CHƯA chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`, và lệnh kết thúc với lỗi: gõ lệnh đó, chụp màn hình gửi người hỗ trợ.
+Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `Đã bật lại phần mềm.`. Nếu phần mềm không trả lời, máy in `Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng.`, rồi `KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong /opt/nq04/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.` và `Chụp màn hình này và gửi người hỗ trợ.`. **Không chạy cài đặt** trong trường hợp này.
 
-**Nếu phiên SSH đứt, hoặc bấm Ctrl+C, khi đang phục hồi:**
+**Khi đang phục hồi, bấm Ctrl+C hoặc phiên SSH đứt:**
 
-- Nếu việc dừng xảy ra **trước khi bắt đầu thay dữ liệu** (ở chỗ chọn bản hoặc chỗ gõ `PHUC HOI`), lệnh tự bật lại phần mềm.
-- Nếu việc dừng xảy ra **sau khi đã bắt đầu thay dữ liệu**, phần mềm **ở lại TẮT** và máy có câu báo rõ. Không tự bật lại.
-- Nếu phiên đứt **giữa lúc đang thay dữ liệu**, lệnh vẫn chạy tiếp tới xong rồi mới bật lại.
+- **Chưa thay gì** (đang ở chỗ chọn bản hoặc chỗ gõ `PHUC HOI`): Ctrl+C là hủy. Lệnh bật lại phần mềm, dữ liệu vẫn nguyên.
+- **Đang thay dữ liệu**: Ctrl+C không cắt được. Máy in `Đang phục hồi, không dừng được. Chờ cho xong.`; phục hồi xong, lệnh bật lại phần mềm và kết thúc bình thường.
+- **Phiên SSH đứt**: lệnh bỏ qua đứt phiên và chạy tới xong. Sau đó đăng nhập lại và xem `sudo systemctl is-active nq04`.
+- **Lệnh dừng mạnh (TERM) đúng lúc đang thay dữ liệu**: máy in `Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ...`, chờ tiến trình phục hồi kết thúc, rồi giữ phần mềm TẮT và báo. Khi đó gọi người hỗ trợ.
 
 Đăng nhập lại SSH rồi xem `sudo systemctl is-active nq04`:
 
@@ -496,7 +498,15 @@ Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `�
 
 (Chưa thử trên máy Ubuntu thật.)
 
-**Nếu phục hồi hỏng giữa chừng**, máy in `Phục hồi hỏng giữa chừng nên phần mềm ĐANG TẮT. Đừng bật. Chụp màn hình này và gửi người hỗ trợ.` **Không bật phần mềm lại** cho đến khi người hỗ trợ dặn. Nếu máy chỉ báo chưa thay gì (ví dụ `Đã thôi` hoặc `Không gõ đúng PHUC HOI`) và phần mềm trước đó đang chạy, lệnh đã tự bật lại. Chưa thử trên máy thật.
+**Nếu phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu**, máy in `Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật.`, rồi hai dòng `KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong /opt/nq04/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.` và `Chụp màn hình này và gửi người hỗ trợ.`. **Không bật phần mềm lại** cho đến khi người hỗ trợ dặn. Nếu lệnh chỉ dừng ở chỗ chọn bản hoặc chỗ gõ `PHUC HOI` (chưa thay gì) và phần mềm trước đó đang chạy, lệnh đã tự bật lại. Chưa thử trên máy thật.
+
+**Khi có một lượt phục hồi đang dở**, lệnh cài, lệnh cập nhật, khi khởi động phần mềm và các lệnh `cai-dat`, `du-lieu-mau`, `dat-lai-quan-tri` đều từ chối và in:
+
+- `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.`
+- `ĐỪNG cài đặt lại (sẽ ra hệ thống trống) và đừng xóa tệp nào. Dữ liệu cũ vẫn ở thư mục du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.`
+- `Chụp màn hình này và gửi người hỗ trợ.`
+
+Khi thấy các câu này: **không chạy cài đặt và không xóa tệp nào**. Chạy lại lệnh phục hồi (`sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi`), chọn lại bản sao lưu và gõ `PHUC HOI` như lần đầu. Vẫn không được thì chụp màn hình và gọi người hỗ trợ kỹ thuật. (Theo đo trên bản dựng sạch; chưa thử trên máy Ubuntu thật.)
 
 ---
 
@@ -541,7 +551,13 @@ Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `�
 | `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.` | Dừng. Không chạy lại lệnh cài, không xóa thư mục nào. Gọi người hỗ trợ (xem Phần 4) |
 | Đứt phiên SSH giữa lúc cập nhật | Đăng nhập lại, xem `sudo systemctl is-active nq04`, rồi làm theo Phần 4 |
 | `Không đặt được tên cho thư mục bản hỏng nên không in cách lùi. Bản cũ còn nguyên ở <thư mục bản cũ>. Báo người hỗ trợ.` | Không tự làm tay. Bản cũ vẫn còn nguyên; báo người hỗ trợ ngay |
-| Đứt phiên SSH khi đang phục hồi | Đăng nhập lại, xem `sudo systemctl is-active nq04`. Đang chạy: kiểm số đơn vị ở Tổng quan. Đang tắt: không tự bật, gọi người hỗ trợ (Phần 5.3) |
+| Đứt phiên SSH khi đang phục hồi | Lệnh vẫn chạy tới xong. Đăng nhập lại, xem `sudo systemctl is-active nq04`. Đang chạy: kiểm số đơn vị ở Tổng quan. Đang tắt: không tự bật, gọi người hỗ trợ (Phần 5.3) |
+| `Đang phục hồi, không dừng được. Chờ cho xong.` | Đã bấm Ctrl+C lúc đang thay dữ liệu. Không tắt máy; chờ phục hồi xong, lệnh bật lại phần mềm |
+| `Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ...` | Tiến trình phục hồi chưa xong. Chờ đến khi lệnh kết thúc, không tắt máy |
+| `Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng.` (kèm `KHÔNG chạy cài đặt...`) | Không chạy cài đặt. Chụp màn hình gửi người hỗ trợ (Phần 5.3) |
+| `Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật.` | Không bật phần mềm lại. Chụp màn hình gửi người hỗ trợ |
+| `Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu...` | Không chạy cài đặt, không xóa tệp nào. Chạy lại lệnh phục hồi, chọn lại bản sao lưu (Phần 5.3). Vẫn không được thì chụp màn hình, gọi người hỗ trợ |
+| `CHÚ Ý: chưa đọc được trạng thái tường lửa của máy nên chưa mở cổng nào. Tự kiểm cổng 80 và 443 đã mở chưa.` | Kiểm cổng 80 và 443 đã mở chưa, như Nơi thứ nhất ở Bước 3 |
 | `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Chờ đúng số phút màn hình báo, rồi thử lại |
 | Trình duyệt không mở được tên miền | Kiểm `nslookup`, kiểm cổng 80 và 443 ở cả hai nơi (Bước 3) |
 | Trình duyệt báo không an toàn hoặc không có ổ khóa | Chờ vài phút rồi thử lại; nếu vẫn lỗi, báo đội kỹ thuật |

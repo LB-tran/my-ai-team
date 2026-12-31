@@ -179,7 +179,8 @@ Có thể tạm thời không còn tệp `nq04.db`. Đây không phải mất d�
 | Hệ thống đang chạy nên chưa phục hồi được. Đóng cửa sổ chay.bat rồi chạy lại. | Hệ thống vẫn đang mở. | Đóng chay.bat. Nếu vẫn thấy câu này, khởi động lại máy rồi làm lại. |
 | Cổng ... đang có chương trình chạy, có thể là hệ thống này. Đóng cửa sổ chay.bat rồi chạy lại. | Có chương trình khác đang dùng cổng của hệ thống. | Đóng chay.bat. Nếu không phải hệ thống của mình, báo người hỗ trợ. |
 | Tên bản sao lưu chưa đúng. Chỉ nhận tên có trong danh sách. | Tên gõ vào không có trong danh sách bản sao lưu. | Chạy lại phuc-hoi.bat, chọn bản theo số thứ tự. |
-| Đang phục hồi, không dừng được. Chờ cho xong. | Phục hồi đang chạy. | Chờ cho xong. Không tắt máy. |
+| Đang phục hồi, không dừng được. Chờ cho xong. | Đã bấm Ctrl+C lúc đang thay dữ liệu, máy không cắt được. | Chờ cho xong. Không tắt máy. Phục hồi xong thì mở lại chay.bat. |
+| Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó. (kèm `ĐỪNG cài đặt lại...` và `Chụp màn hình này...`) | Một lượt phục hồi bị dở. Dữ liệu cũ vẫn có trong thư mục `du-lieu`, tên có đuôi `truoc-phuc-hoi-(giờ)`. | Không chạy `cai-dat.bat`, không xóa tệp nào. Chạy lại `phuc-hoi.bat`, chọn lại bản sao lưu và gõ `PHUC HOI`. Vẫn không được thì gọi người hỗ trợ. |
 | ĐÃ THAY DỮ LIỆU bằng bản sao lưu NHƯNG CHƯA CẬP NHẬT ĐƯỢC cấu trúc. | Dữ liệu đã đổi nhưng chưa cập nhật được cấu trúc. | Không mở hệ thống. Chụp màn hình gửi người hỗ trợ. |
 | PHỤC HỒI KHÔNG THÀNH CÔNG. | Phục hồi thất bại. | Chụp màn hình gửi người hỗ trợ. |
 
