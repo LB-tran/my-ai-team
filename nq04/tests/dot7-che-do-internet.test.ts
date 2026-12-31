@@ -147,8 +147,12 @@ describe('Máy chủ thật: bật chế độ Internet mà cấu hình thiếu 
     let loi = '';
     con.stdout!.on('data', (d: Buffer) => (ra += d.toString('utf8')));
     con.stderr!.on('data', (d: Buffer) => (loi += d.toString('utf8')));
+    const dongOng = new Promise<void>((xong) => con.once('close', () => xong()));
     for (let i = 0; i < 900 && con.exitCode === null && !ra.includes('Hệ thống đã chạy'); i++) await ngu(100);
-    await ngu(50);
+    // Tiến trình đã thoát: chờ tới khi hai ống đầu ra đóng hẳn (đã đọc hết), không chờ theo đồng hồ; máy đang bận
+    // (nhiều bộ test chạy cùng lúc) thì 50 ms có thể chưa đủ để đọc hết câu báo.
+    if (con.exitCode !== null || con.signalCode !== null) await Promise.race([dongOng, ngu(5000)]);
+    else await ngu(50);
     return { ma: con.exitCode, ra, loi, daLen: ra.includes('Hệ thống đã chạy'), cong, con };
   }
   async function tat(may: KetQua): Promise<void> {
@@ -183,8 +187,11 @@ describe('Máy chủ thật: bật chế độ Internet mà cấu hình thiếu 
       expect(may.ma).toBe(1);
       // Đúng từng dòng: dòng mở đầu, mỗi lỗi một dòng gạch đầu, dòng kết. Không có vết lỗi của Node.
       expect(may.loi.trimEnd().split('\n')).toEqual([DONG_DAU, ...ca.cau.map((c) => `  - ${c}`), DONG_CUOI]);
+      // "Không mở cổng": tiến trình đã thoát mà chưa in dòng nào ra màn hình (dòng "Hệ thống đã chạy" chỉ in sau khi đã
+      // nghe cổng). Không dò lại cổng sau khi tiến trình đã thoát: cổng trống do hệ điều hành cấp lúc đó có thể đã về tay
+      // một tiến trình khác (bộ test khác chạy cùng lúc trên máy), phép dò sẽ đỏ mà không nói gì về máy chủ này.
       expect(may.ra).toBe('');
-      expect(await noiDuoc(may.cong, '127.0.0.1')).toBe(false);
+      expect([may.con.exitCode, may.con.signalCode]).toEqual([1, null]);
     });
   }
 

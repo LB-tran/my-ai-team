@@ -203,7 +203,41 @@ describe('Lượt phục hồi bị ngắt đúng lúc đang thay dữ liệu (l
   );
 
   it.skipIf(!KHONG_PHAI_WINDOWS)(
-    'tiến trình bị diệt hẳn giữa hai lần đổi tên (như mất điện): máy chủ và bốn lệnh dừng với đúng câu báo phục hồi dở, không ai tạo CSDL, không tệp nào đổi; đổi tên tệp cũ về thì chạy lại đúng dữ liệu cũ',
+    'cửa sổ đã đóng (đầu ra không còn ai đọc) đúng lúc đang bận giữa hai lần đổi tên, kèm HUP và TERM: in không được cũng không chết, phục hồi xong, mã 0',
+    async () => {
+      // Đo trên máy chủ thử: TERM cho cả nhóm làm lớp bọc bị diệt và thiết bị cuối giả bị đóng; câu "không dừng được"
+      // in ra chỗ đã đóng thì lỗi, không ai bắt lỗi đó thì tiến trình chết giữa hai lần đổi tên (không còn tệp CSDL).
+      const d = new Database(tepCsdl);
+      d.exec('CREATE TABLE IF NOT EXISTS zz_dau_dong (x INTEGER)');
+      d.close();
+      const l = batPhucHoi(1500);
+      const thoat = new Promise<{ ma: number | null; tinHieu: NodeJS.Signals | null }>((ok) => l.con.once('exit', (ma, tinHieu) => ok({ ma, tinHieu })));
+      await choGiuaHaiLanDoiTen(l);
+      expect(existsSync(tepCsdl)).toBe(false);
+      // Người đọc đầu ra biến mất: mọi lệnh in của tiến trình con từ đây đều lỗi.
+      l.con.stdout!.destroy();
+      l.con.stderr!.destroy();
+      for (const tinHieu of ['SIGHUP', 'SIGTERM'] as const) {
+        expect(l.con.kill(tinHieu), tinHieu).toBe(true);
+        await ngu(80);
+      }
+      const kq = await thoat;
+      expect([kq.ma, kq.tinHieu]).toEqual([0, null]);
+      expect(existsSync(tepCsdl)).toBe(true);
+      const d2 = new Database(tepCsdl, { readonly: true });
+      try {
+        expect(d2.prepare("SELECT COUNT(*) FROM sqlite_master WHERE name = 'zz_dau_dong'").pluck().get()).toBe(0);
+      } finally {
+        d2.close();
+      }
+      expect(Object.keys(tepQuanh(tepCsdl)).filter((t) => /\.tam/.test(t))).toEqual([]);
+      expect(dangPhucHoiDo(url())).toBe(false);
+    },
+    120_000,
+  );
+
+  it.skipIf(!KHONG_PHAI_WINDOWS)(
+    'tiến trình bị diệt hẳn giữa hai lần đổi tên (như mất điện): máy chủ và năm lệnh (kể cả sao lưu) dừng với đúng câu báo phục hồi dở, không ai tạo CSDL, không tệp nào đổi; đổi tên tệp cũ về thì chạy lại đúng dữ liệu cũ',
     async () => {
       // Đánh dấu dữ liệu "đang có" để nhận ra nó sau khi cứu.
       const d = new Database(tepCsdl);
@@ -240,11 +274,12 @@ describe('Lượt phục hồi bị ngắt đúng lúc đang thay dữ liệu (l
         expect([tep, r.ma, (r.ra + r.loi).trim()]).toEqual([tep, 1, CAU_PHUC_HOI_DO]);
         sachSe(r.ra + r.loi, goc, khoTep, path.dirname(tepCsdl), ...moi);
       }
-      // Sao lưu: không có gì để chụp, không tạo CSDL.
+      // Sao lưu (bước đầu của tệp cập nhật trên máy chủ): cùng câu báo đó, không tạo CSDL, không tạo bản sao lưu nào.
+      const banTruoc = readdirSync(goc).sort();
       const sl = chayTep('scripts/sao-luu.ts', moiTruong(), '');
-      expect(sl.ma, sl.ra + sl.loi).toBe(1);
-      expect(sl.ra + sl.loi).toContain('SAO LƯU KHÔNG THÀNH CÔNG');
-      expect(sl.ra + sl.loi).not.toContain('ĐÃ SAO LƯU XONG');
+      expect([sl.ma, (sl.ra + sl.loi).trim()]).toEqual([1, CAU_PHUC_HOI_DO]);
+      expect(readdirSync(goc).sort()).toEqual(banTruoc);
+      sachSe(sl.ra + sl.loi, goc, khoTep, path.dirname(tepCsdl), ...moi);
 
       // Sau tất cả: vẫn không có tệp CSDL, mọi tệp quanh đó còn nguyên từng byte.
       expect(existsSync(tepCsdl)).toBe(false);
@@ -372,6 +407,10 @@ describe('Chốt chặn "phục hồi dở" chỉ bật khi thiếu tệp CSDL V
     expect(dangPhucHoiDo(`file:${path.join(g, 'chua-co', 'nq04.db')}`)).toBe(false);
     expect(dangPhucHoiDo(u)).toBe(false);
     expect(dangPhucHoiDo('file::memory:')).toBe(false);
+    // Chỗ của thư mục dữ liệu lại là một tệp thường: không ném lỗi (trước đây in cả đoạn lỗi kỹ thuật kèm đường dẫn).
+    writeFileSync(path.join(g, 'la-tep'), 'x');
+    expect(dangPhucHoiDo(`file:${path.join(g, 'la-tep', 'nq04.db')}`)).toBe(false);
+    rmSync(path.join(g, 'la-tep'));
 
     // Tệp không phải dấu vết của lệnh phục hồi cho đúng tệp CSDL này.
     mkdirSync(path.join(g, 'tep'));
@@ -458,7 +497,7 @@ describe('Quy tắc trong tệp lệnh (ghim nguyên văn: đổi là phải đo
     expect(lenh['phuc-hoi']).toBe('node --import tsx scripts/phuc-hoi.ts');
   });
 
-  it('lenh.sh phuc-hoi: gọi node thẳng; tạo dấu trước khi tắt phần mềm; chờ lệnh phục hồi kết thúc thật rồi mới đọc dấu; bật lại theo dấu, không theo danh sách mã thoát', () => {
+  it('lenh.sh phuc-hoi: gọi node thẳng; kiểm chỗ của dấu và tạo dấu trước khi tắt phần mềm; chờ lệnh phục hồi kết thúc thật rồi mới đọc dấu; bật lại theo dấu, không theo danh sách mã thoát', () => {
     const ma = doc('scripts/may-chu/lenh.sh');
     // Chỉ xét dòng lệnh: dòng chú thích (có nhắc mã 130, 143 để giải thích) không tính.
     const phan = ma
@@ -469,6 +508,8 @@ describe('Quy tắc trong tệp lệnh (ghim nguyên văn: đổi là phải đo
     expect(phan).toContain(`nhu_nq04 bash -c 'trap : INT TERM QUIT; node --import tsx scripts/phuc-hoi.ts "$@"; exit $?' phuc-hoi "$BAN" || ma=$?`);
     expect(phan).not.toMatch(/npm run[^\n]*phuc-hoi|(?<!--import )\btsx scripts\/phuc-hoi/);
     const thuTu = [
+      // Chỗ của dấu đã có sẵn mà không phải tệp thường (thư mục, liên kết): dừng khi chưa tắt phần mềm, chưa đổi gì.
+      'if [[ -e "$DICH/$DAU" || -L "$DICH/$DAU" ]] && [[ ! -f "$DICH/$DAU" || -L "$DICH/$DAU" ]]; then',
       'nhu_nq04 touch -- "$DAU"',
       'dung_dich_vu',
       'node --import tsx scripts/phuc-hoi.ts',
@@ -479,30 +520,64 @@ describe('Quy tắc trong tệp lệnh (ghim nguyên văn: đổi là phải đo
       'exit "$ma"',
     ].map((d) => viTri(phan, d));
     expect(thuTu).toEqual([...thuTu].sort((a, c) => a - c));
+    // Hai câu dừng sớm đều nói rõ là chưa đổi gì, chưa tắt phần mềm.
+    const dungSom = phan.slice(0, viTri(phan, 'dung_dich_vu'));
+    expect(dungSom.split('Chưa đổi gì, chưa tắt phần mềm. Chụp màn hình này và gửi người hỗ trợ."').length - 1).toBe(2);
+    expect(dungSom).not.toMatch(/systemctl|rm -/);
     // Không còn phép xét riêng từng mã thoát (130, 129, 143) để quyết định bật lại.
     expect(phan).not.toMatch(/\b(129|130|143)\b/);
-    // Hai nhánh không bật được hoặc không bật: đều dặn không chạy cài đặt và chỉ chỗ dữ liệu cũ.
-    expect(phan.split('bao "$CAU_TEP_CU" >&2').length - 1).toBe(2);
     expect(phan).toContain('CAU_TEP_CU="KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong $DICH/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>."');
-    expect(phan).not.toContain('journalctl');
-    // Cách tự gỡ (chạy lại lệnh phục hồi, kèm lệnh bật): nhánh "phần mềm ĐANG TẮT" luôn in; nhánh còn dấu "chưa thay"
-    // (người dùng hủy, dữ liệu nguyên) thì KHÔNG in, để không bảo người ta đè dữ liệu đang tốt bằng bản cũ hơn.
+    expect(phan).toContain('CAU_HO_TRO="Vẫn không được thì chụp màn hình này và gửi người hỗ trợ."');
     const xuLy = /^CAU_XU_LY="([^"\n]*)"$/m.exec(phan)?.[1] ?? '';
     for (const y of ['Cách xử lý: chạy lại lệnh', '$DICH/scripts/may-chu/lenh.sh phuc-hoi', 'chọn lại bản sao lưu', 'sudo systemctl start nq04']) expect(xuLy, y).toContain(y);
     expect(xuLy).not.toMatch(/cai-dat|cai-may-chu|npm run/);
+    // Máy không biết lượt phục hồi có bị cắt hay không thì không được đoán (đo ở máy chủ thử: phục hồi đã xong, cổng bị
+    // chương trình khác chiếm, màn hình lại bảo "có thể đã bị cắt" và khuyên phục hồi lại).
+    expect(ma).not.toContain('có thể đã bị cắt');
+
+    // Lời "chạy lại lệnh phục hồi" chỉ in ở hai chỗ: nhánh "phần mềm ĐANG TẮT" và cụm "chưa có tệp cơ sở dữ liệu".
+    expect(phan.split('bao "$CAU_XU_LY" >&2').length - 1).toBe(2);
+    expect(phan.split('bao "$CAU_TEP_CU" >&2').length - 1).toBe(2);
     const nhanhTat = phan.slice(viTri(phan, 'nên phần mềm ĐANG TẮT. Đừng bật.'));
-    expect(nhanhTat).toContain('bao "$CAU_TEP_CU" >&2');
-    expect(nhanhTat).toContain('bao "$CAU_XU_LY" >&2');
-    const conDau = phan.slice(viTri(phan, 'if ((chua_thay)); then'));
-    expect(conDau.slice(0, viTri(conDau, 'else'))).not.toContain('CAU_XU_LY');
+    for (const d of ['bao "$CAU_TEP_CU" >&2', 'bao "$CAU_XU_LY" >&2', 'bao "$CAU_HO_TRO" >&2']) expect(nhanhTat, d).toContain(d);
+    expect(nhanhTat).not.toContain('journalctl');
+    // Cụm "chưa có tệp cơ sở dữ liệu": chỉ khi lệnh phục hồi KHÔNG xong (mã khác 0) và không có tệp; tính trước khi mã bị đổi.
+    expect(phan).toContain('thieu_csdl=0\nif ((ma != 0)) && [[ ! -e "$DICH/du-lieu/nq04.db" ]]; then thieu_csdl=1; fi');
+    expect(viTri(phan, 'thieu_csdl=1; fi')).toBeLessThan(viTri(phan, 'if ((ma == 0)); then ma=1; fi'));
+    const cumThieu = phan.slice(viTri(phan, 'in_thieu_csdl() {'), viTri(phan, 'if ((ma == 0 || chua_thay)); then'));
+    for (const d of ['máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được.', 'bao "$CAU_TEP_CU" >&2', 'bao "$CAU_XU_LY" >&2', 'bao "$CAU_HO_TRO" >&2']) expect(cumThieu, d).toContain(d);
+    expect(cumThieu).not.toMatch(/journalctl|systemctl start "\$TEN_DICH_VU"/);
+
+    // Nhánh "bật lại mà không lên": phục hồi đã xong (mã 0) hoặc chưa thay gì (còn dấu). Cả hai chỉ tới nhật ký của dịch vụ,
+    // dặn KHÔNG cài đặt và KHÔNG cần phục hồi lại; không in lời "chạy lại lệnh phục hồi" (đè dữ liệu đang tốt bằng bản cũ hơn).
+    const batKhongLen = phan.slice(viTri(phan, 'if may systemctl start "$TEN_DICH_VU" && cho_chay; then'), viTri(phan, 'if ((ma == 0)); then ma=1; fi'));
+    const khongCsdl = batKhongLen.slice(viTri(batKhongLen, 'if ((thieu_csdl)); then'));
+    const [nhanhThieu, nhanhCon] = [khongCsdl.slice(0, viTri(khongCsdl, 'else')), khongCsdl.slice(viTri(khongCsdl, 'else'))];
+    expect(nhanhThieu.replace(/\s+/g, ' ').trim()).toBe('if ((thieu_csdl)); then in_thieu_csdl');
+    for (const d of [
+      'if ((ma == 0)); then bao "Phục hồi đã xong nhưng phần mềm CHƯA chạy lại." >&2',
+      'else bao "Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại." >&2; fi',
+      'bao "Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50" >&2',
+      'bao "KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại." >&2',
+      'bao "Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ." >&2',
+    ]) {
+      expect(nhanhCon, d).toContain(d);
+    }
+    expect(nhanhCon).not.toMatch(/CAU_XU_LY|CAU_TEP_CU|lenh\.sh phuc-hoi/);
+    // Lệnh xem nhật ký chỉ được gợi ý ở đúng một chỗ đó, không ở nhánh nào còn thiếu tệp cơ sở dữ liệu.
+    expect(phan.split('journalctl').length - 1).toBe(1);
+    // Phần mềm tắt từ trước: thiếu tệp cơ sở dữ liệu thì in cụm trên, không bảo "Bật bằng" (bật cũng không lên).
+    const tatTuTruoc = phan.slice(viTri(phan, 'if ((ma == 0)); then ma=1; fi'), viTri(phan, 'nên phần mềm ĐANG TẮT. Đừng bật.'));
+    expect(tatTuTruoc.replace(/\s+/g, ' ')).toContain('fi elif ((thieu_csdl)); then in_thieu_csdl else bao "Phần mềm đang tắt từ trước nên vẫn để tắt. Bật bằng: sudo systemctl start nq04" fi');
   });
 
-  it('scripts/phuc-hoi.ts: không tự tạo dấu; đặt bộ bỏ qua tín hiệu TRƯỚC khi xóa dấu; xóa dấu đúng một chỗ, ngay trước khi thay', () => {
+  it('scripts/phuc-hoi.ts: không tự tạo dấu; bỏ qua lỗi của màn hình và đặt bộ bỏ qua tín hiệu TRƯỚC khi xóa dấu; xóa dấu đúng một chỗ, ngay trước khi thay', () => {
     const ma = doc('scripts/phuc-hoi.ts');
     expect(ma).not.toMatch(/writeFileSync|writeFile\(/);
     expect(ma.split('rmSync(dauChuaThay').length - 1).toBe(1);
     const thuTu = [
       'throw new LoiLenh(`Không gõ đúng ${CUM_TU_PHUC_HOI}. ${KHONG_DOI}`);',
+      "for (const luong of [process.stdin, process.stdout, process.stderr]) luong.on('error', () => {});",
       'for (const tinHieu of tinHieuNgat) process.on(tinHieu, boQua);',
       'rmSync(dauChuaThay, { force: true });',
       'daBatDauThay = true;',
@@ -513,7 +588,7 @@ describe('Quy tắc trong tệp lệnh (ghim nguyên văn: đổi là phải đo
     expect(ma).toContain("if (process.platform !== 'win32') tinHieuNgat.push('SIGQUIT');");
   });
 
-  it('chốt chặn đứng TRƯỚC phép hỏi "chưa có CSDL" ở cả ba nơi: máy chủ, các lệnh, bước cập nhật CSDL', () => {
+  it('chốt chặn đứng TRƯỚC phép hỏi "chưa có CSDL" ở cả bốn nơi: máy chủ, các lệnh, bước cập nhật CSDL, lệnh sao lưu', () => {
     const mayChu = doc('src/api/server.ts');
     expect(viTri(mayChu, 'if (dangPhucHoiDo(env.DATABASE_URL)) await dungLai(CAU_PHUC_HOI_DO);')).toBeLessThan(viTri(mayChu, 'if (thieuTepCsdl(env.DATABASE_URL)) await dungLai(CAU_CHUA_CO_CSDL);'));
     const chung = doc('scripts/chung.ts');
@@ -522,5 +597,9 @@ describe('Quy tắc trong tệp lệnh (ghim nguyên văn: đổi là phải đo
     const than = capNhat.slice(viTri(capNhat, 'export async function capNhatCsdl('));
     expect(viTri(than, 'if (dangPhucHoiDo(env.DATABASE_URL)) throw new LoiLenh(CAU_PHUC_HOI_DO);')).toBeLessThan(viTri(than, 'const coTepTruoc = !thieuTepCsdl(env.DATABASE_URL);'));
     expect(viTri(than, 'if (dangPhucHoiDo(env.DATABASE_URL)) throw new LoiLenh(CAU_PHUC_HOI_DO);')).toBeLessThan(viTri(than, 'await docHoacBao()'));
+    // Lệnh sao lưu: dừng với đúng cụm câu đó trước khi mở CSDL hay gọi dịch vụ sao lưu.
+    const saoLuu = doc('scripts/sao-luu.ts');
+    const chot = viTri(saoLuu, 'if (dangPhucHoiDo(env.DATABASE_URL)) {\n  console.error(CAU_PHUC_HOI_DO);\n  process.exit(1);\n}');
+    for (const sau of ['thieuTepCsdl(env.DATABASE_URL)', 'layDb()', 'taoSaoLuuService(']) expect(chot, sau).toBeLessThan(viTri(saoLuu, sau));
   });
 });

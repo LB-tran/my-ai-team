@@ -1,3 +1,238 @@
+Trạng thái: `PASSED` (đợt 7, ở commit `3d27b80` cộng ba tệp test và báo cáo này: mười phát hiện của đợt 7, D9-01 đến D9-10, gồm một mức Trung bình và chín mức Thấp, đã sửa và người kiểm đo lại đạt trên bản cài dựng từ cây chốt; không còn phát hiện từ mức Thấp trở lên; `npm test` trọn bộ một lượt xanh hết. Kết luận này chỉ nói về những gì đo được trong máy thử: máy chủ thuê thật, tên miền và chứng chỉ thật, đường hầm thật, Windows thật đều chưa kiểm, xem 7.11). Đợt 6: `PASSED` ở commit `31568df`.
+
+# BÁO CÁO KIỂM TOÁN: NQ04, đợt 7 (đưa lên Internet: chế độ Internet, giới hạn số lượt, tệp cài và lệnh hằng ngày cho máy chủ, ba bản hướng dẫn đặt máy)
+
+- **Trạng thái:** `PASSED`. Đợt 7 có mười phát hiện: D9-01 mức Trung bình (tệp cài chạy bằng root tin giá trị mà người dùng `nq04` ghi được) và chín phát hiện mức Thấp, D9-02 đến D9-10. Cả mười đã sửa, người kiểm đo lại đạt và đã canh bằng test thường (không còn test ghim nào). Không có phát hiện mức Cao hay Nghiêm trọng. 16 ghi chú INFO mới (INFO-127 đến INFO-142) để Leader cân nhắc; không ghi chú nào tính vào trạng thái. Ba điều Leader đã ghi là biết mà chưa sửa (`ARCHITECTURE.md` mục 22.10 điểm 28) nằm trong các ghi chú đó.
+- **Ngày kiểm:** 30/12/2026 và 31/12/2026.
+- **Người thực hiện:** sub-agent `security-qa` (kiểm toán độc lập; mọi số dưới đây do người kiểm tự đo, không dùng lại kết quả tự thử của Leader hay lời khai của các agent khác).
+- **Mốc mã:** commit `3d27b80`. Ngoài ba tệp `tests/dot7-phuc-hoi-do.test.ts`, `tests/dot7-che-do-internet.test.ts`, `tests/dot7-chu-kieu-ma.test.ts` và tệp báo cáo này, cây làm việc sạch. Cây `src` (286 tệp) có mã băm gộp `dd3f913fbaf2`; mã phía máy chủ (146 tệp, kể cả thư mục mới `scripts/may-chu`) có mã băm gộp `08648332b642` (cách tính ở 7.12). Đợt 7 gồm 29 commit, từ `484293a` đến `3d27b80`. Người kiểm đã đo trên chín mốc: `aaa9b82`, `4d5ddbb`, `cd00ec0`, `b9afcf6`, `89ab0f4`, `d2b13f8`, `c67673f`, `630b74c` và `3d27b80`; mỗi phát hiện được đo lại trên bản cài dựng từ commit có chỗ sửa, và lượt chạy trọn bộ cuối cùng chạy trên đúng `3d27b80`.
+- **`npm test`:** 88 tệp, **2.760 test: 2.760 đạt, 0 hỏng, 0 test ghim, 0 test bị bỏ qua**, mã thoát 0, một lượt chạy trọn 806 giây. `npm run typecheck` đạt (mã 0). `npm run build` trên bản chép tạm đạt (mã 0). `npm audit`: 0 lỗ hổng trên 481 gói.
+- **Cách đọc báo cáo:** phần "ĐỢT 7" ngay dưới đây là kết luận hiện hành. Báo cáo phần 2 và phần 1 của đợt 6 cùng toàn bộ hồ sơ đợt 5, đợt 4, đợt 3, đợt 2, đợt 1 giữ nguyên từng byte ở phía sau, bắt đầu từ dòng "HỒ SƠ ĐỢT 6, PHẦN 2". Các dòng trạng thái và các số trong những phần đó là của thời điểm đó.
+
+---
+
+# ĐỢT 7
+
+## 7.1 Kết luận của đợt 7
+
+Điều kiện đạt của đợt 7 (`ARCHITECTURE.md` mục 22.1, sáu điều):
+
+1. **Chạy sau một máy chủ HTTPS thật:** đạt. Caddy 2.6.2 (đúng gói của Ubuntu 24.04, giải nén vào thư mục tạm, không cài vào máy), chứng chỉ nội bộ, đúng tệp cấu hình do tệp cài ghi; phần mềm chạy bằng người dùng `nq04` ở chế độ Internet. Trên bản cài dựng từ `3d27b80`: đăng nhập, lưu nháp, gắn tệp PDF, gửi lại báo cáo, tải tệp về, bốn tệp xuất (ba Excel, một Word), sao lưu đều chạy; cookie có `HttpOnly; Secure; SameSite=Strict`; có `Strict-Transport-Security: max-age=31536000`; cổng http trả 308 sang https; 100 dòng nhật ký mới nhất đều ghi địa chỉ mạng của máy gọi (192.0.2.2), không dòng nào ghi `127.0.0.1`; gọi kèm `X-Forwarded-For` giả không đổi được địa chỉ ghi; cổng của phần mềm chỉ nghe trên `127.0.0.1` (nối thẳng từ địa chỉ khác bị từ chối); tên máy lạ trong `Host` không tới được phần mềm (INFO-137), phần mềm nhận thẳng thì trả 400 (test). Chi tiết ở 7.4.
+2. **Bật chế độ Internet mà cấu hình thiếu thì không khởi động:** đạt. Máy chủ thật thoát mã 1 và nói rõ thiếu gì ở từng ca (`ALLOWED_HOSTS` trống, `TRUST_PROXY` chưa đặt, `HOST` mở cho máy khác, cookie không `Secure`); `tests/dot7-che-do-internet.test.ts` (27 test).
+3. **Các giới hạn ở 22.3 có test, bộ test cũ vẫn xanh:** đạt. `tests/dot7-gioi-han.test.ts` (27 test), `tests/dot7-tai-tep.test.ts` (13), `tests/dot7-robots.test.ts` (8), `tests/dot7-mui-gio.test.ts` (13), `tests/dot7-cho-may-chu.test.ts` (35); trọn bộ 2.760 test đạt.
+4. **Tệp cài cho Ubuntu chạy được từ đầu trong máy thử:** đạt ở những bước máy thử cho phép. Tệp cài, tệp cập nhật và lệnh hằng ngày chạy ở chế độ thật (không phải chế độ thử) trong một vùng gắn kết riêng: cài lần đầu, cài lại, cập nhật qua chín mốc mã, sao lưu, phục hồi, đặt lại quản trị, nạp dữ liệu mẫu. Bước chưa chạy thật: `apt-get install`, `systemd` thật (kể cả giới hạn số lần khởi động lại và `journalctl`), tường lửa thật, chứng chỉ thật của Caddy, máy arm64 (7.11).
+5. **Ba bản hướng dẫn được làm theo từng bước, câu màn hình trích khớp phần mềm:** đạt với cách A và cách C ở những bước làm được trong máy thử (cài, cập nhật, sao lưu, phục hồi, khối lùi, các ca hỏng); mọi câu màn hình trích trong ba bản đều tìm thấy trong mã (cách A 129 câu, cách C 45 câu, cách B 7 câu). Riêng cách B (máy Windows qua đường hầm) không có bước nào chạy được trong máy thử: người kiểm chỉ soát chữ, cảnh báo dữ liệu mẫu, bảng nguồn và các dấu "chưa xác minh" (7.8).
+6. **`AUDIT.md` ghi `PASSED` cho đợt 7:** báo cáo này.
+
+Bốn nhóm kiểm bắt buộc:
+
+- **Lộ bí mật:** không thấy. Hai phép quét kho (`tests/quet-tinh.test.ts`, `tests/bi-mat.test.ts`) đạt, kể cả phép canh tên miền mới (chỉ cho tên ví dụ). `.env` trên máy chủ nay `640 root:nq04`. Mật khẩu tạm và mật khẩu mới không hiện lại trên màn hình của `lenh.sh dat-lai-quan-tri`. Phản hồi lỗi qua lớp HTTPS không có đường dẫn máy chủ, không số phiên bản, không `X-Powered-By`; trang trạng thái công khai chỉ trả hai trường `coDuLieuMau`, `ngayGiaLap`. Ba bản hướng dẫn và báo cáo này không có tên miền thật, tên đơn vị thật, mật khẩu.
+- **Chèn lệnh SQL:** không thấy. Đợt 7 không thêm câu truy vấn nào; `tests/du-lieu-vao.test.ts` vẫn đạt (không gọi truy vấn thô dạng chuỗi). Chỗ mới duy nhất đọc tên tệp từ ổ đĩa (`dangPhucHoiDo`) chỉ liệt kê tên, không đưa vào truy vấn hay câu báo.
+- **Chèn lệnh vào tệp cài (cùng họ với chèn lệnh SQL, là phát hiện nặng nhất của đợt):** D9-01, đã sửa, đo lại ở 7.5.
+- **Chèn mã vào trang:** không thấy. Chính sách nội dung của trang không đổi; 94 lượt trang của bốn quyền trên bản cài cuối: 0 thuộc tính `style` trong thẻ, 0 vi phạm chính sách nội dung, 0 yêu cầu ra ngoài tên miền; câu báo của máy chủ có thẻ HTML hiện thành chữ.
+- **Sai phân quyền, đọc chéo:** không thấy. Đợt 7 không thêm tuyến đọc dữ liệu nào; `tests/phan-quyen.test.ts` và bảng tuyến vẫn đạt; giới hạn số lượt tính riêng theo tài khoản, 192 đơn vị chung một địa chỉ mạng không khóa lẫn nhau ở mức dùng thường (7.4).
+
+**Kết luận:** đợt 7 `PASSED` ở commit `3d27b80`. Những gì chưa kiểm được ghi thật ở 7.11; đáng kể nhất là chưa có máy chủ thuê thật, tên miền và chứng chỉ thật, đường hầm thật và máy Windows thật. Người dùng cần tự làm theo hướng dẫn trên máy thật và coi lần đó là lần thử đầu tiên.
+
+## 7.2 Bảng phát hiện của đợt 7
+
+| Mã | Mức | Nội dung ngắn | Thuộc về | Tình trạng |
+|---|---|---|---|---|
+| D9-01 | Trung bình | `cai-may-chu.sh` chạy lại (bằng root) đọc `ALLOWED_HOSTS` và `PORT` từ `.env` rồi đưa thẳng vào lệnh `sed` và vào `Caddyfile` mà không kiểm lại; `.env` khi đó thuộc người dùng `nq04`, ghi được. Ai chiếm được tài khoản chạy phần mềm thì lên được root ở lần chạy lại tệp cài kế tiếp. Tệp: `scripts/may-chu/cai-may-chu.sh` | `backend` | Đã sửa (`4d5ddbb`, gia cố thêm ở `d9a3c5a`). Đo lại đạt trên bản cài cuối: 31 ca `.env` đầu độc, 27 ca bị từ chối, 0 lệnh chạy; 17 phép ghi thử dưới `nq04` đều bị chặn (7.5). Cả họ "root tin thứ `nq04` ghi được" đã rà (7.5) |
+| D9-02 | Thấp | Chạy lại tệp cài từ một thư mục khác thì xóa mã cũ trước khi dựng; dựng hỏng là máy chủ không còn bản chạy được và dịch vụ đang dừng (dữ liệu không mất). Tệp: `scripts/may-chu/cai-may-chu.sh` | `backend` | Đã sửa (`4d5ddbb`). Đo lại đạt: gói dựng hỏng thì không đụng thư mục cài; lệnh cập nhật báo "Chưa đổi gì. Phần mềm vẫn chạy bản cũ.", dịch vụ vẫn chạy |
+| D9-03 | Thấp | Tệp cập nhật gặp sẵn thư mục giữ bản cũ trùng tên thì "trả lại" sai: báo "Đã trả lại bản cũ" trong khi dịch vụ không chạy và dữ liệu nằm lạc trong thư mục con; chạy lại thì máy khuyên cài lần đầu (sẽ ra hệ thống trống). Không có khóa chống hai lượt chạy chồng. Tệp: `scripts/may-chu/cap-nhat-may-chu.sh` | `backend` | Đã sửa (`d9a3c5a`). Đo lại đạt trên `b9afcf6`: dừng "Chưa đổi gì", mã 1, dịch vụ không bị đụng; có khóa chung cho tệp cài, tệp cập nhật và `lenh.sh` (7.5) |
+| D9-04 | Thấp | Giao diện nhận mọi giá trị `Retry-After`, không có trần, nhận cả `Infinity`: trang Sao lưu gọi máy chủ 1.541 lượt trong 10 giây; tự lưu nháp gửi một lượt ghi cho mỗi phím gõ. Chỉ xảy ra khi một lớp đứng trước trả 429 với giá trị bất thường. Tệp: `app/lib/api-client.ts` | `frontend` | Đã sửa (`89ab0f4`). Đo lại đạt trên trình duyệt: 2 lượt trong 10 giây với mọi giá trị lớn hay vô hạn; `tests/dot7-cho-may-chu.test.ts` (7.7) |
+| D9-05 | Thấp | Tệp cài nhận sai "tường lửa không bật" khi bảng luật dài (`grep -q` đóng ống sớm dưới `pipefail`): 100 luật nhận đúng 17 trên 20 lượt, 2.000 luật 0 trên 20; khi nhận sai thì in câu sai và không mở cổng 80, 443. Tệp: `scripts/may-chu/cai-may-chu.sh` | `backend` | Đã sửa (`89ab0f4`). Đo lại đạt: 20 trên 20 lượt ở mọi mức tới 20.000 luật; đọc trạng thái hỏng thì in câu "CHÚ Ý: chưa đọc được trạng thái tường lửa" (7.5) |
+| D9-06 | Thấp | Lệnh phục hồi trên máy chủ: Ctrl+C sau khi đã bắt đầu thay dữ liệu diệt tiến trình giữa chừng (do `tsx` chuyển tiếp tín hiệu rồi diệt tiến trình con), nhưng tệp lệnh coi mã 130 là "chưa thay gì" và bật lại; máy chủ không lên và câu trong nhật ký bảo chạy cài đặt (sẽ ra cơ sở dữ liệu trống). Dữ liệu không mất. Tệp: `scripts/may-chu/lenh.sh`, `scripts/phuc-hoi.ts`; câu hướng dẫn kèm theo | `backend`, `ops-docs` | Đã sửa (`4fcc6e2`, `4aec2f7` và các commit hướng dẫn). Đo lại đạt: Ctrl+C đúng lúc đang thay thì lệnh chạy tới xong, mã 0; diệt hẳn giữa chừng thì mọi lệnh và máy chủ từ chối với cùng bốn câu chỉ cách gỡ (7.6) |
+| D9-07 | Thấp | Mã và hướng dẫn nói bước cập nhật cơ sở dữ liệu "bỏ qua Ctrl+C và đứt phiên"; đo thì Ctrl+C và TERM vẫn cắt được bước này sau 1,5 đến 2,3 giây (chỉ đứt phiên bị bỏ qua). Tệp: `scripts/may-chu/cap-nhat-may-chu.sh`, hướng dẫn A | `backend`, `ops-docs` | Đã sửa theo quyết định của Leader: giữ hành vi, sửa chữ. Đo lại đạt trên `c67673f`: Ctrl+C ra nhánh "Cập nhật CHƯA xong" kèm khối lùi sáu dòng, chạy lại thì xong; đứt phiên thì chạy tới xong; câu trong mã và hướng dẫn nay nói đúng như vậy |
+| D9-08 | Thấp | Sau một lượt phục hồi đã xong (mã 0) mà phần mềm không lên, màn hình nói "Lượt phục hồi có thể đã bị cắt giữa chừng" và bảo chạy lại lệnh phục hồi: cả hai đều sai (làm theo thì lệnh phục hồi từ chối). Tệp: `scripts/may-chu/lenh.sh`; hướng dẫn A, C | `backend`, `ops-docs` | Đã sửa (`efa804a`, `630b74c`, `ed3eef8`). Đo lại đạt trên bản cài `630b74c`: câu nói đúng điều máy biết, chỉ sang nhật ký, không bảo phục hồi lại (7.6) |
+| D9-09 | Thấp | Hướng dẫn A và C viết lệnh cập nhật cũng in bốn câu "phục hồi dở"; đo thì lệnh cập nhật dừng ở bước sao lưu với câu khác. Hai chỗ trích sai cụm câu trong hướng dẫn C và bản hướng dẫn sao lưu, phục hồi. Tệp: `docs/dua-len-internet/`, `docs/huong-dan/sao-luu-phuc-hoi.md` | `ops-docs`, `backend` | Đã sửa (`4d34414`, `efa804a`, `ed3eef8`): lệnh sao lưu dùng cùng chốt chặn nên lệnh cập nhật in đúng bốn câu; hướng dẫn trích lại. Đo lại đạt (7.6) |
+| D9-10 | Thấp | Chữ kiểu mã (thẻ `code`) trong trang Hướng dẫn vẽ bằng phông mono của máy, không bằng phông trang đã nạp; ở máy đo dấu tiếng Việt nằm lệch khỏi chữ ("thử lại", "rồi"). Trái `GIAO-DIEN.md` mục 19 điểm 25. Có từ đợt 6, Leader thấy khi xem ảnh; phép kiểm đợt 6 của người kiểm không đo phông vẽ thật nên đã bỏ sót. Tệp: `src/styles` (thiếu quy tắc) | `ui-layout` | Đã sửa (`3205526`). Đo lại đạt: 84 trên 84 thẻ vẽ bằng phông đã nạp ở bốn quyền, hai bề rộng; cả họ đã rà trên 94 lượt trang; `tests/dot7-chu-kieu-ma.test.ts` (7.7) |
+
+Người kiểm không sửa mã tính năng và tài liệu; mọi chỗ sửa do agent phụ trách làm, Leader điều phối.
+
+## 7.3 Cách đo
+
+- **Vùng gắn kết riêng.** Tệp cài, tệp cập nhật và `lenh.sh` chạy bằng root ở chế độ thật trong một vùng gắn kết riêng của tiến trình: `/etc`, `/opt`, `/usr/local`, `/var/lib`, `/root`, `/run` được phủ một lớp ghi nằm trong thư mục tạm, nên máy thử không bị ghi gì. `systemctl`, `apt-get`, `ufw`, `iptables`, `journalctl` là lệnh giả đứng đầu `PATH`; `systemctl` giả chạy dịch vụ thật theo đúng tệp dịch vụ, bằng người dùng `nq04`, cổng 3110. `useradd`, `chown`, `runuser --pty`, `setsid --wait`, `flock`, `sudo` là lệnh thật.
+- **Bàn phím giả.** Các lệnh hỏi đáp (`phuc-hoi`, `dat-lai-quan-tri`) được lái qua thiết bị cuối giả thật: gõ cụm từ, bấm Ctrl+C, đóng thiết bị cuối, gửi TERM và KILL tới tiến trình hay cả nhóm tiến trình, có và không qua `sudo`.
+- **Chèn điểm dừng.** Để cắt đúng giữa hai lần đổi tên tệp cơ sở dữ liệu, người kiểm bọc lệnh `node` trong vùng riêng bằng một tệp nạp trước làm tiến trình bận 12 giây, 0,3 giây, hoặc ngay sau khi xóa tệp dấu. Mã của kho không bị sửa.
+- **Lớp HTTPS.** Caddy 2.6.2 lấy bằng `apt-get download`, giải nén bằng `dpkg-deb -x`; chạy đúng `Caddyfile` do tệp cài ghi, chỉ thêm `tls internal` và cổng cao; `caddy validate` đạt.
+- **Trình duyệt.** Chromium không màn hình, lái qua giao thức gỡ lỗi; phông vẽ thật lấy bằng `CSS.getPlatformFontsForNode`; lượt gọi mạng, vi phạm chính sách nội dung, thuộc tính `style` đếm trên từng trang.
+- **Test tự động.** Vitest, một tiến trình, chạy trong bản chép tạm của kho; thử đột biến trên một bản chép tạm khác.
+
+## 7.4 Bảy phép kiểm của mục 22.5
+
+1. **Caddy đúng bản, chế độ Internet, điều kiện đạt 1 và 2.** Đã nêu ở 7.1. Số đo trên bản cài `3d27b80`: trang gốc 200 có HSTS, `X-Robots-Tag: noindex, nofollow, noarchive`, chính sách nội dung, nén gzip, không `X-Powered-By`; `Host` viết hoa và có cổng: 200; `Host` lạ, `Host` có dấu chấm cuối, `Host` là địa chỉ mạng: trang rỗng của Caddy; `Host` sai dạng: 400; tên máy chủ TLS lạ: bắt tay hỏng; tệp PDF 9 MB và 19,9 MB: 200; 20,1 MB đến 40 MB: 413 đúng câu "Tệp vượt quá 20 MB."; tải tệp khi chưa đăng nhập (5 MB và 40 MB): 401 sau 16 và 46 mili giây, không nhận hết thân; thiếu mã chống giả mạo yêu cầu: 403. Về nghiệp vụ: bốn đơn vị mẫu có báo cáo đang nháp thì lưu nháp 200, gắn tệp được, bấm gửi nhận 422 đúng quy tắc (số liệu nền của đơn vị chưa được xác nhận); một đơn vị mẫu được Phòng 2 trả lại (200) rồi lưu nháp và gửi lại: 200. Bảy phép thử đầu cuối đạt 7 trên 7 ở hai lượt chạy liền nhau. Lượt chạy đầu tiên trên bản cài này có một phép so đỏ: 100 dòng nhật ký mới nhất khi đó còn lẫn các lượt đăng nhập của chính trình duyệt đo, vốn nối tới lớp HTTPS qua địa chỉ nội bộ nên địa chỉ ghi `127.0.0.1` là đúng; khi 100 dòng mới nhất đều do phép thử tạo thì 100 trên 100 dòng ghi 192.0.2.2. Đây là lỗi của cách đo, không phải của phần mềm.
+2. **Giới hạn 22.3 điểm 1, 2, 3.** `tests/dot7-gioi-han.test.ts`: mặc định 3.000, 600, 100; giá trị 0 là tắt; giá trị sai thì không khởi động; từng ngưỡng có ca ngay dưới và ngay trên; sáu đường tổng hợp chung một bộ đếm 120 lượt mỗi 5 phút. 192 đơn vị đi chung một địa chỉ mạng, mỗi đơn vị làm đủ mười lượt gọi của trình duyệt khi vào làm báo cáo quý (mở trang, đăng nhập, đọc, lưu nháp, lưu báo cáo): 1.920 lượt, gồm 1.344 lượt 200, 192 lượt 204, 192 lượt 401 (hỏi phiên trước khi đăng nhập) và 192 lượt 404 (chưa có bản nháp), đều đúng thiết kế; không lượt nào bị 429; đủ 192 báo cáo được lưu. Đăng nhập sai chỉ đếm lần bị từ chối.
+3. **Gửi biểu sau khi để kết nối rảnh 10 giây, 100 lượt:** 200 cả 100 lượt với đúng `Caddyfile` của tệp cài, và 200 cả 100 lượt ở cấu hình đối chứng có dùng lại kết nối. Không có lỗi 502. Đo trên bản cài `cd00ec0`; từ đó tới cây chốt, mã phía máy chủ chỉ đổi hai tệp (`src/api/server.ts` thêm một dòng chốt chặn lúc khởi động, `src/models/duong-dan.ts`), tệp cấu hình Caddy mẫu không đổi.
+4. **Độ nặng sau nén, qua Caddy** (cùng bản cài như điểm 3): danh sách mục của một đơn vị ở mức trần 8.088.447 byte, sau gzip 106.443 byte, sau zstd 55.705 byte; Tổng quan ở 192 đơn vị nhân 4 quý 26.923 byte, sau nén 3.973 và 4.018 byte; bảng từng đơn vị 126.448 byte, sau nén 8.105 và 6.923 byte. Danh sách có nội dung ngẫu nhiên (khó nén) 9.023.556 byte còn khoảng 2,0 MB.
+5. **Tệp cài.** `bash -n` ba tệp lệnh: mã 0. `shellcheck`: máy thử không có, chưa chạy. `systemd-analyze verify nq04.service` (systemd 255): không cảnh báo, mã 0; đối chứng với đường dẫn lệnh sai thì công cụ báo đúng lỗi. Chạy thật trong vùng gắn kết riêng: xem 7.5.
+6. **Rà chuỗi lộ thông tin.** Phản hồi lỗi 400, 401, 403, 413 qua lớp HTTPS: chỉ mã lỗi và câu tiếng Việt, không đường dẫn, không số phiên bản; thân JSON quá cỡ: 413 đúng câu tới 5 MB (INFO-136 cho cỡ lớn hơn); máy chủ khởi động hỏng in câu, không in vết ngăn xếp (kể cả ca thư mục dữ liệu là một tệp thường, đo trên `630b74c`); màn hình của các lệnh trên máy chủ không có byte điều khiển nào, kể cả khi `nq04` đặt tên tệp có ký tự điều khiển cạnh cơ sở dữ liệu.
+7. **`npm audit`, `npm test`, `typecheck`, `build`:** xem 7.10.
+
+## 7.5 Tệp cài, tệp cập nhật, lệnh hằng ngày: D9-01 và cả họ "root tin thứ `nq04` ghi được"
+
+**D9-01, cách tái hiện (trên `aaa9b82`):** ghi vào `.env` dòng `ALLOWED_HOSTS=touch <thư mục tạm>/DA-CHAY-LENH;#|ge;#` rồi chạy lại tệp cài: tệp `DA-CHAY-LENH` được tạo (cờ `e` của `sed` chạy dòng vừa thay như một lệnh, bằng quyền của người chạy tệp cài). Ghi `PORT=3004 {`, xuống dòng, `}`, xuống dòng, `import <tệp>`: `Caddyfile` do root ghi có thêm chỉ thị tùy ý.
+
+**Đo lại trên gói và bản cài dựng từ `3d27b80`:**
+
+- 31 ca `.env` đầu độc đi qua `ghi_env` rồi `cai_caddy`: 27 ca xấu đều dừng mã 1 với câu chỉ số dòng và tên biến ("Dòng 4 (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: chỉ ghi tên miền ... Sửa tệp rồi chạy lại."), 0 lệnh chạy, 0 `Caddyfile` được ghi, 0 dòng in lại giá trị độc; 4 ca hợp lệ ghi đúng `Caddyfile`.
+- Quyền sau khi cài và cập nhật: `/opt/nq04` `755 root:root`; `.env` `640 root:nq04`; `du-lieu`, `sao-luu` `700 nq04:nq04`; `Caddyfile` và tệp dịch vụ `644 root:root`; tệp khóa `600 root:root`. Trong 23.152 mục ngoài `du-lieu` và `sao-luu`: 0 mục không thuộc `root:root`, 0 mục mà nhóm hay người khác ghi được.
+- 17 phép ghi thử dưới `nq04` (ghi và đổi quyền `.env`, tạo, đổi tên, xóa trong thư mục cài, ghi mã đã dựng và `lenh.sh`, tạo `/opt/nq04.moi` và `/opt/nq04.truoc-x`, ghi `Caddyfile`, tệp dịch vụ, thư mục cấu hình thêm của dịch vụ, liên kết cứng tới `/etc/passwd` và tới `.env`, mở tệp khóa): cả 17 bị chặn. `nq04` vẫn đọc được `.env` và ghi được trong `du-lieu` (đúng thiết kế).
+
+**Cả họ, đo trên các bản cài `cd00ec0` đến `630b74c` (hai tệp `cai-may-chu.sh`, `cap-nhat-may-chu.sh` giống hệt từng byte từ `c67673f` tới cây chốt):**
+
+- Bẫy trong `du-lieu` và `sao-luu` (liên kết tới `/etc/shadow`, `/etc`, `/etc/passwd`, `.env`, vòng lặp, tên tệp `-rf`, `-R`, `--reference=...`, tên có xuống dòng, ống FIFO): sau cài lại, sao lưu, sáu lượt cập nhật (kể cả hỏng ở từng giai đoạn), quyền, chủ và mã băm của các tệp hệ thống, `Caddyfile`, tệp dịch vụ, `.env` không đổi.
+- Chèn phím vào cửa sổ của root (`TIOCSTI`): với cách gọi của `aaa9b82` root đọc được chuỗi do `nq04` chèn (đối chứng); với `runuser --pty` và `setsid --wait` hiện dùng, root không đọc được gì.
+- Chữ do tiến trình `nq04` in ra ở bước sao lưu của lệnh cập nhật bị đầu độc (`$(...)`, `;`, dấu nháy ngược, `-rf`): không dòng nào lọt vào khối "CÁCH LÙI".
+- Môi trường: tiến trình con dưới `nq04` chỉ nhận `HOME`, `PATH`, `LANG`, `TERM` và hai biến tắt bộ đệm, kể cả khi root mang `DATABASE_URL`, `NODE_OPTIONS`, `PORT`; bước dựng của root không dùng `~/.npmrc` của `nq04`.
+- Tệp dấu `du-lieu/.phuc-hoi-chua-thay` và chỗ của tệp cơ sở dữ liệu (đều trong thư mục `nq04` ghi được): `nq04` giả dấu, xóa dấu, đặt thư mục hay liên kết ở chỗ dấu, đặt liên kết ở chỗ tệp cơ sở dữ liệu trỏ tới tệp của root. Kết quả: chỉ đổi câu in ra và việc có thử bật lại hay không; tệp của root nguyên nội dung và quyền; root không đọc, không ghi qua các đường đó (INFO-130).
+- D9-03: gặp sẵn thư mục giữ bản cũ thì dừng "Chưa đổi gì", mã 1. Ctrl+C lúc dựng, gói hỏng, đứt phiên lúc sao lưu, đứt phiên đúng lúc đổi thư mục: đều tự lùi, bản cũ chạy lại, khóa nhả. Hỏng sau khi đổi cơ sở dữ liệu: không tự lùi, in khối "CÁCH LÙI"; người kiểm làm đúng sáu dòng của khối qua `sudo` thật: cả sáu mã 0, phần mềm chạy lại, dữ liệu về đúng bản sao lưu. Trong lúc một lượt cập nhật chạy, `lenh.sh sao-luu`, `lenh.sh phuc-hoi`, tệp cài và lượt cập nhật thứ hai đều bị từ chối, mã 1.
+- D9-05, trước khi sửa (20 lượt mỗi mức): 0 và 20 luật nhận đúng 20 trên 20; 100 luật 17 trên 20; 150 luật 6 trên 20; 400 luật 1 trên 20; 2.000 luật 0 trên 20. Sau khi sửa: 20 trên 20 ở mọi mức tới 20.000 luật, kể cả `iptables` có luật từ chối đứng sau 5 đến 20.000 luật và chính sách mặc định là chặn.
+- Cập nhật bản cài từ `630b74c` lên `3d27b80` bằng chính tệp cập nhật của gói: mã 0, "ĐÃ SAO LƯU XONG.", "CẬP NHẬT XONG. Phần mềm đã chạy lại.", trang trạng thái 200.
+
+## 7.6 Phục hồi trên máy chủ: D9-06, D9-08, D9-09
+
+**D9-06, trước khi sửa (bản cài `89ab0f4`):** gõ `PHUC HOI` rồi bấm Ctrl+C một lần lúc tiến trình thay đang bận giữa hai lần đổi tên: tiến trình bị diệt, `lenh.sh` chờ 61 giây rồi in "Đã bật lại nhưng phần mềm CHƯA chạy", mã 130; nhật ký dịch vụ ghi "Chưa có cơ sở dữ liệu. Chạy cai-dat.bat ...". Không câu nào nói phục hồi bị cắt hay tệp cũ ở đâu.
+
+**Sau khi sửa (bản cài `c67673f` và `630b74c`):**
+
+- Ctrl+C đúng lúc đang thay (bận 12 giây, rảnh, và qua `sudo` thật): lệnh chạy tới xong, mã 0, "ĐÃ PHỤC HỒI", "Đã bật lại phần mềm.", trang trạng thái 200; khóa bị giữ suốt lúc thay.
+- TERM tới cả nhóm tiến trình trong lúc bận 12 giây: tiến trình phục hồi nhận tín hiệu, vẫn đổi tên xong và thoát mã 0; `lenh.sh` in "Lệnh phục hồi vẫn đang chạy. Chờ nó xong, đừng tắt máy ...", chờ, rồi in nhánh "ĐANG TẮT", mã 143; dữ liệu là của bản sao lưu; bật tay thì 200. Trước khi có bộ nghe lỗi của ba luồng vào ra (`efa804a`), tiến trình này chết giữa hai lần đổi tên vì ghi ra thiết bị cuối đã đóng.
+- Diệt hẳn (KILL) giữa hai lần đổi tên: mã 137, nhánh "ĐANG TẮT" đủ bốn câu; không còn tệp cơ sở dữ liệu. Ở trạng thái đó: bật dịch vụ thì không lên, nhật ký có đúng bốn dòng của câu "phục hồi dở"; `lenh.sh sao-luu`, `lenh.sh du-lieu-mau`, `lenh.sh dat-lai-quan-tri`, lệnh cài đặt và lệnh cập nhật cơ sở dữ liệu: mã 1, đúng bốn dòng, không tạo cơ sở dữ liệu mới, không tạo bản sao lưu mới. Tệp cập nhật: mã 1, bốn dòng, "LỖI ở bước: Sao lưu dữ liệu. Cập nhật CHƯA xong.", "Chưa thay mã, chưa đổi dữ liệu.", không in khối lùi, thư mục mã không đổi (D9-09). Chạy lại `lenh.sh phuc-hoi`: mã 0, bật thì 200, dữ liệu đúng bản sao lưu.
+- Ở trạng thái thiếu tệp cơ sở dữ liệu, chạy phục hồi rồi hủy (Ctrl+C, mã 130) hay gõ sai cụm từ (mã 1): máy in "Chưa thay dữ liệu nào, nhưng máy chưa có tệp cơ sở dữ liệu nên phần mềm không chạy được." kèm ba câu chỉ cách gỡ; không in câu "Bật bằng" đứng một mình.
+- Diệt hẳn ngay sau khi xóa dấu (chưa đổi tên tệp nào): mã 137, nhánh "ĐANG TẮT"; dữ liệu nguyên; chạy lại phục hồi thì xong.
+- D9-08: phục hồi xong, ngay sau đó một chương trình khác chiếm cổng: "ĐÃ PHỤC HỒI ...", "Phục hồi đã xong nhưng phần mềm CHƯA chạy lại.", "Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50", "KHÔNG chạy cài đặt và KHÔNG cần phục hồi lại.", "Chụp màn hình này và kết quả của lệnh xem lý do, rồi gửi người hỗ trợ.", mã 1; bỏ chương trình chiếm cổng rồi chỉ bật dịch vụ: 200, dữ liệu là của bản sao lưu. Ca lệnh phục hồi từ chối vì cổng bận (chưa thay gì): "Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại." kèm ba dòng trên.
+- Chỗ của dấu là thư mục, là liên kết tới tệp của root, là liên kết hỏng: lệnh dừng mã 1 với câu "... đang có sẵn mà không phải tệp thường nên chưa phục hồi được. Chưa đổi gì, chưa tắt phần mềm. ..." trước khi tắt phần mềm; dịch vụ vẫn chạy (200). Thư mục dữ liệu không ghi được: câu "Không ghi được vào /opt/nq04/du-lieu ...", mã 1, dịch vụ vẫn chạy.
+- Hủy lúc máy đang lành (Ctrl+C ở chỗ gõ cụm từ, gõ sai cụm từ, đứt phiên, TERM): "Không thay đổi gì.", "Đã bật lại phần mềm.", 200, không sót tệp dấu. Một lượt phục hồi trọn: mã 0, 200.
+- Mọi màn hình ở trên: 0 dòng có mật khẩu, 0 byte điều khiển.
+
+## 7.7 Giao diện trên trình duyệt thật: D9-04, D9-10
+
+**D9-10, đo trước và sau trên cùng dữ liệu, trang `/huong-dan` của bốn quyền (đơn vị, Phòng 2, Lãnh đạo, Quản trị; năm bản hướng dẫn), ở 1280 và 375 px:**
+
+| | Trước (bản cài `630b74c`) | Sau (bản cài `3d27b80`) |
+|---|---|---|
+| Thẻ kiểu mã có chữ đã đo, tám lượt trang | 84, trong đó 30 lượt thẻ có chữ có dấu | 84, trong đó 30 lượt thẻ có chữ có dấu |
+| Họ phông tính được | `monospace` ở cả 84 | `"Source Sans 3", "Segoe UI", Arial, sans-serif` ở cả 84 |
+| Phông vẽ thật | DejaVu Sans Mono, phông của máy, ở cả 84 | Source Sans 3, phông trang nạp, ở cả 84; 0 thẻ có nét của phông máy |
+| Chữ thường cùng trang | Source Sans 3 (phông trang nạp) | Source Sans 3 (phông trang nạp) |
+| Ảnh chụp thẻ "... rồi thử lại." | dấu hỏi của "thử" và dấu huyền của "rồi" nằm lệch sang phải | dấu đúng chỗ |
+| Trang tràn ngang; thẻ thò ra ngoài màn hình | 0; 0 | 0; 0 |
+| Cỡ chữ; thuộc tính `style`; vi phạm chính sách nội dung | 16 px; 0; 0 | 16 px; 0; 0 |
+
+- **Về cái tên "ExtraLight":** công cụ báo tên phông là "Source Sans 3 ExtraLight" cho cả chữ thường lẫn chữ kiểu mã. Đó chỉ là chuỗi tên ghi trong tệp phông của kho; trình duyệt không lấy nhầm độ đậm. Bằng chứng: tệp phông tự khai độ đậm thường (400) và nửa đậm (600); độ dày nét đứng của chữ "l" ở cỡ 300 px là 24 px với mặt 400 và 34 px với mặt 600 (phông không chân của máy ở độ đậm thường: 27 px); độ đậm tính được của thẻ kiểu mã và của đoạn thường đều là 400.
+- Sau khi sửa, ở trang của Quản trị: 35 thẻ, 11 thẻ nằm trong ô bảng, thẻ dài nhất 213 ký tự xuống nhiều dòng, mép phải xa nhất 354 px trên màn hình 375 px; tương phản chữ và nền 12,53.
+- **Cả họ "chữ vẽ bằng phông của máy":** 94 lượt trang (trang đăng nhập và mọi trang trong thanh mục của bốn quyền, 1280 và 375 px), 11.490 phần tử có chữ, kể cả ô nhập, nút, ô chọn: 4 phần tử có nét của phông máy, đều là ô chọn tệp gốc của trình duyệt nằm trong suốt trên nút của ứng dụng ở hai trang nhập từ Excel (INFO-139); không chữ nhìn thấy nào vẽ bằng phông máy. 0 lượt trang tràn ngang, 0 thuộc tính `style`, 0 vi phạm chính sách nội dung, không chữ nhìn thấy nào dưới 16 px.
+- Bản dựng từ cây chốt: tệp kiểu không còn chữ `monospace`, có luật `code,kbd,samp,pre{font-family:var(--sans) ...}`.
+
+**D9-04 và các điểm giao diện khác (đo trên bản cài `d2b13f8`; từ đó tới cây chốt phần giao diện chỉ đổi `src/styles/dot-6.css`):**
+
+- Trước khi sửa: trang Sao lưu lúc đang sao lưu, lượt hỏi lại bị 429 kèm `Retry-After: 2147484` thì gọi 1.541 lượt trong 10 giây, `Infinity` thì 1.501 lượt; tự lưu nháp bị 429 kèm `Infinity` thì mỗi phím một lượt ghi. Sau khi sửa: 2 lượt trong 10 giây với 120, 2147484, một số rất lớn, `Infinity`, `1e999`; 4 lượt với 0,0001; tự lưu nháp 1 lượt ghi sau 21,5 giây, gõ thêm 6 phím không thêm lượt nào.
+- Khóa biểu khi chưa đọc được bản nháp, 9 kiểu đọc hỏng (429, 500, mất mạng, hai kiểu 404, 403, 200 thân HTML, 200 thiếu dữ liệu, treo quá 15 giây): biểu khóa, không lệnh ghi nào trong 22 giây và khi rời trang, bản nháp trên máy chủ nguyên; hết lỗi bấm "Thử lại" thì mở khóa và khôi phục đúng. Ba kiểu thân 200 sai dạng: sau khi sửa, "Thử lại" gửi lượt đọc mới.
+- Chỉ 429 hiện khung vàng "Chờ một lát"; 401, 403, 400, 409, 413, 423, 500, 502 hiện khung đỏ. Khung báo sau khi bấm "Lưu nháp" ở biểu báo cáo quý và số liệu nền (429, 409, 500, thành công), 1280 và 375 px: sau khi sửa khung nằm trong màn hình, tiêu điểm về vùng chứa khung (trước khi sửa mép trên khung ở 10.231 px và 12.098 px, ngoài màn hình).
+- Đổi "Loại" ở mục tài sản mới lúc đọc bản nháp hỏng: sau khi sửa, nội dung mang sang được ghi vào khóa mới trước rồi mới xóa khóa cũ; tự đăng xuất lúc đó có câu "Nội dung gõ trong vài giây cuối có thể chưa kịp lưu."
+- Bảng từng đơn vị ở 1280, 768, 721, 720 px: cuộn trong khung, trang không tràn; ở 719, 375, 320 px khung ẩn, không điểm dừng Tab nào không thấy được.
+
+## 7.8 Ba bản hướng dẫn đặt máy
+
+- **Cách A (máy chủ thuê):** Phần cài, cập nhật, sao lưu, phục hồi, khối lùi và bảng "Khi gặp câu này" được làm theo trong vùng gắn kết riêng; câu trích khớp màn hình đo được ở 7.5 và 7.6, kể cả ba nhánh "phần mềm không lên" sau phục hồi, hai câu dừng sớm, câu của lệnh cập nhật khi có lượt phục hồi dở, câu về tường lửa. Các bước đăng ký tài khoản, tạo máy, trỏ tên miền, mở cổng ở nhà cung cấp: không làm được.
+- **Cách C (hạ tầng Văn phòng Tỉnh ủy):** các câu trích (45) khớp mã và màn hình đo được; phần việc của bộ phận công nghệ thông tin không làm được trong máy thử.
+- **Cách B (máy Windows qua đường hầm):** không chạy được bước nào. Đã soát: cảnh báo "chỉ dùng dữ liệu mẫu" ở đầu trang (A và B đều có, A nhắc lại ở bước nạp dữ liệu); 7 câu trích của phần mềm khớp mã; điểm yếu về địa chỉ mạng thật qua đường hầm và cách kiểm bằng điện thoại có ghi.
+- **Bảng nguồn (`nguon.md`):** người kiểm tự tải chín trang chính thức ở lượt `d2b13f8` và soát các dòng "Khớp", "Đã sửa". Ở cây chốt còn 15 dấu "chưa xác minh" trong cách A, 10 trong cách B, 2 trong trang chọn cách, 1 trong trang trước khi chạy chính thức; sáu dấu trước đây chưa có dòng trong bảng nguồn nay đã có; dòng về gói miễn phí của đường hầm đã sửa theo trang chính thức.
+- Không câu nào khuyên bỏ HTTPS hay bỏ qua bộ phận công nghệ thông tin. Tài liệu chỉ dùng tên miền ví dụ.
+
+## 7.9 Ghi chú INFO mới (không tính vào trạng thái)
+
+- **INFO-127 (`backend`; Leader đã ghi là biết, chưa sửa: 22.10 điểm 28).** Trên máy chủ, lệnh phục hồi gặp cổng bận in câu viết cho Windows: "Cổng ... đang có chương trình chạy, có thể là hệ thống này. Đóng cửa sổ chay.bat rồi chạy lại." Các dòng sau của `lenh.sh` vẫn nói đúng ("Chưa thay dữ liệu nào nhưng phần mềm CHƯA chạy lại." và lệnh xem nhật ký). Hướng dẫn A và C đã chú câu này.
+- **INFO-128 (`backend`; 22.10 điểm 28).** Thư mục dữ liệu bị thay bằng một tệp thường: máy chủ và các lệnh in "Chưa có cơ sở dữ liệu ..." (không vết ngăn xếp, không đường dẫn), riêng lệnh cài đặt in câu chung "CẬP NHẬT CƠ SỞ DỮ LIỆU KHÔNG HOÀN TẤT ... Mã lỗi: EEXIST" kèm lời khuyên chạy `phuc-hoi.bat`.
+- **INFO-129 (`backend`; 22.10 điểm 28).** Lần cập nhật đầu tiên từ một bản cũ hơn chạy bước sao lưu bằng mã của bản cũ, nên nếu đúng lúc đó có lượt phục hồi dở thì máy in câu cũ. Chỉ một lần.
+- **INFO-130 (`backend`).** Tệp dấu và chỗ của tệp cơ sở dữ liệu nằm trong thư mục `nq04` ghi được, nên một tài khoản `nq04` đã bị chiếm đổi được câu `lenh.sh` in ra cho root và việc có thử bật lại hay không. Đo: không đường nào dẫn tới đọc, ghi bằng quyền root. Khi `nq04` đã bị chiếm thì dữ liệu vốn đã nằm trong tay kẻ đó.
+- **INFO-131 (`backend`).** `lenh.sh` ghim đường dẫn `du-lieu/nq04.db` để chọn câu "chưa có tệp cơ sở dữ liệu". Bản cài không đặt đường dẫn khác; nếu người quản trị tự đổi `DATABASE_URL` thì câu chọn có thể lệch.
+- **INFO-132 (`backend`).** Tệp cập nhật gặp lượt phục hồi dở: sau bốn dòng chỉ cách gỡ vẫn kết bằng "Phần mềm đang tắt từ trước lượt cập nhật này. Bật bằng: sudo systemctl start nq04"; bật thì không lên (bốn dòng trước đã chỉ đúng việc phải làm).
+- **INFO-133 (`backend`).** Vòng chờ "Lệnh phục hồi vẫn đang chạy" của `lenh.sh` không có giới hạn thời gian. Đo được nó kết thúc đúng trong các ca đã thử; chưa có ca tiến trình phục hồi treo vô hạn.
+- **INFO-134 (`backend`; Leader đã chấp nhận).** Mỗi lần chạy lại tệp cài mà `Caddyfile` khác mẫu thì thêm một bản `Caddyfile.truoc-<ngày giờ>`, không dọn.
+- **INFO-135 (`backend`; Leader đã chấp nhận).** Bước dựng chạy bằng root: 481 gói, 5 gói có mã cài đặt (3 gói dùng lúc chạy). Môi trường dựng sạch, thư mục dựng thuộc root; rủi ro còn lại là chuỗi cung ứng.
+- **INFO-136 (`backend`, `ops-docs`; Leader đã chấp nhận).** Qua Caddy, thân JSON từ 24 MiB nhận 502 thân rỗng thay cho câu 413 của phần mềm (tới 5 MB vẫn là 413 đúng câu). Tệp tải lên quá cỡ luôn nhận 413 đúng câu.
+- **INFO-137 (`ops-docs`).** Qua Caddy, yêu cầu mang tên máy lạ nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm; phép thử "tên máy lạ bị từ chối 400" là của phần mềm khi nhận thẳng. Người đọc nhật ký của Caddy nên biết để khỏi hiểu nhầm mã 200 đó.
+- **INFO-138 (`ops-docs`).** Bốn chỗ chữ nhỏ: hướng dẫn A viết "có hai dạng" rồi kể ba; bản hướng dẫn sao lưu, phục hồi viết "kèm bốn dòng" rồi trích ba câu, và trích đuôi tên tệp là `(giờ)` trong khi màn hình in `<giờ>`; hai câu dừng sớm của lệnh phục hồi được trích không có tiền tố `LỖI: ` mà màn hình có; đầu trang hướng dẫn C còn dòng "Bản nháp theo thiết kế ... chưa đối chiếu với mã đã viết" dù các câu trích nay đã khớp mã.
+- **INFO-139 (`frontend`).** Ô chọn tệp gốc của trình duyệt nằm trong suốt trên nút của ứng dụng ở hai trang nhập từ Excel; chữ gốc của nó (phông máy, 13,3 px) không ai nhìn thấy. Ghi để lần sau đo phông không coi là lỗi.
+- **INFO-140 (`backend`).** Phiếu giao tài khoản (tệp Word) dùng phông Courier New cho tên đăng nhập và mật khẩu tạm (chữ không dấu). Nằm ngoài quy tắc phông của trang; ghi để biết.
+- **INFO-141 (`security-qa`).** Leader báo `tests/dot7-che-do-internet.test.ts` đỏ một lần ở ca "HOST=0.0.0.0" khi chạy chung. Không tái hiện được: 12 lượt chạy tệp này dưới ba bộ test chạy song song đều đạt 27 trên 27. Người kiểm đã bỏ hai chỗ phụ thuộc tiến trình khác (dò cổng sau khi máy chủ đã thoát; chờ cố định 50 mili giây để đọc dòng lỗi). Không có thông báo lỗi của lượt đỏ nên nguyên nhân gốc chưa xác định.
+- **INFO-142 (`security-qa`).** Hai sai sót của chính người kiểm trong đợt này, đã sửa trước khi lấy số: một kịch bản đo tự tạo tệp cơ sở dữ liệu rỗng nên ba ca "thiếu tệp cơ sở dữ liệu" đầu tiên không đúng nhánh (đã đo lại bằng kịch bản khác, số ở 7.6 là số đo lại); phép đo đợt 6 không lấy phông vẽ thật nên bỏ sót D9-10.
+
+## 7.10 Test tự động, kiểm kiểu, dựng, `npm audit`, thử đột biến
+
+- **Trọn bộ trên `3d27b80` cộng ba tệp test:** 88 tệp, 2.760 test, 2.760 đạt, 806 giây, mã 0. Chạy trong bản chép tạm, không có thư mục `dist`, một tiến trình.
+- **Tệp test của đợt 7 (tám tệp, 147 test):** `dot7-che-do-internet` (27), `dot7-gioi-han` (27), `dot7-tai-tep` (13), `dot7-robots` (8), `dot7-mui-gio` (13), `dot7-cho-may-chu` (35), `dot7-phuc-hoi-do` (13), `dot7-chu-kieu-ma` (11). Tệp cũ đã cập nhật theo hợp đồng mới, không nới lỏng ý nghĩa: `dot2-giao-dien`, `dot2-tep`, `dot2-viec`, `dot3-giao-dien`, `dot4-phan-2`, `header`, `phan-quyen`, `quet-tinh` (thêm phép canh tên miền), `du-lieu-vao`, `setup/moi-truong.ts`.
+- **Ba tệp đổi sau commit test gần nhất (`4fe7e12`), chưa nằm trong `3d27b80`:**
+  - `tests/dot7-phuc-hoi-do.test.ts` (12 thành 13 test): thêm ca "cửa sổ đã đóng đúng lúc đang bận giữa hai lần đổi tên, kèm HUP và TERM" (đỏ trên mã `4fe7e12`, xanh từ `efa804a`); lệnh sao lưu vào danh sách lệnh phải từ chối khi phục hồi dở; ghim lại nguyên văn các câu mới của `lenh.sh` và thứ tự "kiểm chỗ của dấu, tạo dấu, rồi mới tắt phần mềm".
+  - `tests/dot7-che-do-internet.test.ts` (27 test): gia cố theo INFO-141, không đổi điều phải giữ.
+  - `tests/dot7-chu-kieu-ma.test.ts` (mới, 11 test): bốn thẻ kiểu mã dùng `var(--sans)`, cỡ 16 px, ngắt được dòng; mọi khai báo phông trong `src/styles` đều về hai biến phông đã nạp; không tên phông mono nào; hai biến phông bắt đầu bằng phông có tệp trong kho và có mặt cho chữ tiếng Việt; thẻ kiểu mã chỉ sinh ra ở bộ hiển thị hướng dẫn, không kèm `style`; năm bản hướng dẫn thật có 42 thẻ kiểu mã, 15 thẻ mang dấu, chữ nguồn ở dạng dựng sẵn.
+- **Thử đột biến trên bản chép tạm của cây chốt:** 42 đột biến, cả 42 bị bắt (mỗi đột biến làm đỏ từ 1 đến 7 test); ba lượt đối chứng không đột biến đều xanh. Nhóm phục hồi dở (26 đột biến, trên `dot7-phuc-hoi-do`): bỏ chốt chặn ở máy chủ, ở bước cập nhật cơ sở dữ liệu, ở các lệnh khác, ở lệnh sao lưu; bỏ bộ bỏ qua tín hiệu, bỏ `SIGQUIT`, bỏ bộ nghe lỗi của ba luồng vào ra; chốt chặn nhận sai tệp hoặc bật cả khi còn tệp cơ sở dữ liệu; `lenh.sh` gọi lại qua `npm run`, bật lại theo mã 130, bỏ bước kiểm chỗ của dấu, tạo dấu sau khi tắt phần mềm, đổi từng nhóm câu. Nhóm chế độ Internet (2, trên `dot7-che-do-internet`): không còn từ chối `HOST` mở cho máy khác; không còn từ chối `ALLOWED_HOSTS` trống. Nhóm chữ kiểu mã (14, trên `dot7-chu-kieu-ma`): bỏ dòng phông, dùng `monospace`, một luật khác đặt lại phông mono, cỡ 14 px, không xuống dòng, bảng kiểu chung không nạp tệp chứa quy tắc, gắn `style` vào thẻ, biến phông không còn bắt đầu bằng phông đã nạp, một lớp khác gọi thẳng phông của máy, một trang khác tự sinh thẻ `kbd`, bỏ mặt phông tiếng Việt, `font-family: sans-serif` cho ô nhập, thẻ `pre` giữ một dòng, thẻ kiểu mã trong tiêu đề.
+- **Kiểm kiểu:** mã 0. **Dựng:** mã 0; trang gốc đã dựng có thẻ `<meta name="robots" content="noindex, nofollow" />`. **`npm audit`:** 0 lỗ hổng (481 gói). Từ `d2b13f8` tới cây chốt `package-lock.json` không đổi; `package.json` đổi một dòng (lệnh `phuc-hoi` gọi `node --import tsx`).
+- **Sau khi ghi báo cáo này:** lượt chạy trọn bộ ở trên làm trước khi tệp báo cáo đổi, nên người kiểm chạy lại tám tệp test của đợt 7 và hai tệp quét kho (`quet-tinh`, `bi-mat`) trên cây chốt có báo cáo mới: 10 tệp, 203 test, 203 đạt. Đối chứng: thêm vào bản chép tạm của báo cáo một dòng có đường dẫn nội bộ và một địa chỉ thư thì phép quét đỏ.
+
+## 7.11 Những gì chưa kiểm (ghi thật)
+
+- **Máy thật:** máy chủ thuê thật; tên miền thật và chứng chỉ thật do Caddy tự lấy; đường hầm thật và việc nó có chuyển địa chỉ mạng thật của người dùng hay không (`ARCHITECTURE.md` mục 22.9 điểm 2); mạng của Văn phòng Tỉnh ủy; tốc độ đường truyền ở xã.
+- **Windows thật:** toàn bộ cách B; các tệp `.bat`; lệnh phục hồi gọi `node --import tsx` trên Windows; năm test về tín hiệu trong `dot7-phuc-hoi-do` tự bỏ qua trên Windows; phông chữ và dấu tiếng Việt trên máy Windows thật.
+- **`systemd` thật:** giới hạn số lần khởi động lại (`StartLimitBurst`), `journalctl` thật (lệnh giả của người kiểm chỉ ghi lại lời gọi), các khóa bảo vệ của tệp dịch vụ (`ProtectSystem`, `PrivateTmp`, `NoNewPrivileges`) lúc chạy thật; chỉ có `systemd-analyze verify`.
+- **Tệp cài:** `apt-get install` thật, `ufw` và `iptables` thật (lệnh giả in như lệnh thật), `shellcheck` (máy thử không có), máy arm64, bảng mã và ngôn ngữ máy khác mặc định, đăng nhập SSH thật bằng một người dùng có `sudo`.
+- **Phục hồi:** cơ sở dữ liệu lớn (các ca cắt ngang dùng dữ liệu mẫu, khoảng 0,5 MB, và điểm dừng do người kiểm chèn); mất điện thật; ổ đĩa đầy đúng lúc đổi tên; ca thư mục dữ liệu không đọc được vì quyền.
+- **Tải nặng:** tấn công dội yêu cầu cỡ lớn (cần lớp chắn của nhà mạng hoặc của bộ phận công nghệ thông tin); nhiều người dùng thật cùng lúc qua Internet.
+- **Trình duyệt và thiết bị:** chỉ đo trên Chromium không màn hình; chưa có Firefox, Safari, điện thoại thật, trình đọc màn hình, máy in.
+- **Đo lại trên cây chốt:** phép đo kết nối rảnh 100 lượt và độ nặng sau nén làm trên `cd00ec0`; phép đo giao diện về D9-04, khóa biểu, khung báo làm trên `d2b13f8`; các ca cắt ngang phục hồi làm trên `c67673f` và `630b74c`. Người kiểm đã đối chiếu rằng các tệp liên quan không đổi từ các mốc đó tới `3d27b80` (nêu ở từng mục) chứ không chạy lại toàn bộ; riêng đầu cuối HTTPS, D9-01, quyền thư mục cài, D9-10 và trọn bộ test đã chạy lại trên chính cây chốt.
+
+## 7.12 Phạm vi ghi, vệ sinh, mã băm
+
+- Người kiểm chỉ ghi vào `nq04/tests/` và `nq04/AUDIT.md`. Không sửa mã tính năng, tài liệu, cấu hình. Không chạy `git add`, `commit`, `push`, không đổi nhánh; các commit trong lúc kiểm do Leader tạo, có gom các tệp test của người kiểm. Không cài gói vào kho hay vào máy.
+- Mọi bản chép của kho, bản cài, cơ sở dữ liệu, kho tệp, bản sao lưu, lớp ghi của vùng gắn kết riêng, gói Caddy, kịch bản trình duyệt và ảnh chụp đều nằm trong thư mục tạm ngoài kho. Thư mục `du-lieu`, `sao-luu`, `dist` của kho: không ghi gì vào. Các thư mục `/etc`, `/opt`, `/usr`, `/var/lib` của máy thử: không ghi gì vào (mọi lượt ghi rơi vào lớp phủ trong thư mục tạm); không tạo người dùng hệ thống trên máy thử.
+- Cổng 3104 và tiến trình của các agent khác: không đụng. Dịch vụ thử của người kiểm chạy ở cổng 3110, Caddy ở ba cổng cao; đã tắt đúng các tiến trình mình bật và kiểm các cổng đã trống.
+- Ra ngoài mạng: `npm audit`, một lần tải gói Caddy của Ubuntu, và chín trang tài liệu chính thức của nhà cung cấp để đối chiếu bảng nguồn. Không gửi tên dự án, tên người hay dữ liệu nào ra ngoài.
+- Mật khẩu của các lượt thử sinh ngẫu nhiên, chỉ nằm trong tệp nháp ngoài kho; không in ra màn hình, không ghi vào báo cáo hay tệp test. Báo cáo này không có tên đơn vị thật, tên đăng nhập thật, tên miền thật; mọi ví dụ dùng đơn vị, tài khoản và tên miền mẫu.
+- Mã băm SHA-256 (12 ký tự đầu) của danh sách `sha256sum` xếp theo tên, ở commit `3d27b80`: cây `src` (286 tệp): `dd3f913fbaf2`; mã phía máy chủ (146 tệp trong `src/core`, `src/services`, `src/api`, `src/controllers`, `src/models`, `src/auth`, `scripts`, `prisma/schema.prisma`, `prisma/migrations`): `08648332b642`; cây `app` (13 tệp): `5602d1f5870b`. Các tệp chính của đợt 7 đã đọc:
+
+| Tệp | Số dòng | Mã băm |
+|---|---|---|
+| `scripts/may-chu/cai-may-chu.sh` | 452 | `3978bda57464` |
+| `scripts/may-chu/cap-nhat-may-chu.sh` | 203 | `22db62f760f9` |
+| `scripts/may-chu/lenh.sh` | 127 | `3b169c11af73` |
+| `scripts/may-chu/nq04.service` | 25 | `9dc5476658ce` |
+| `scripts/may-chu/Caddyfile.mau` | 13 | `e1178f2d4f73` |
+| `scripts/phuc-hoi.ts` | 148 | `435280696c02` |
+| `scripts/sao-luu.ts` | 53 | `2c0a17f4a609` |
+| `scripts/chung.ts` | 120 | `d26badba9236` |
+| `scripts/cap-nhat-csdl.ts` | 192 | `f26f6ec871bc` |
+| `src/models/duong-dan.ts` | 134 | `be1c3b56e8e7` |
+| `src/models/env.ts` | 161 | `141078d1a348` |
+| `src/api/server.ts` | 154 | `62b83f6ec902` |
+| `src/api/app.ts` | 119 | `8294092b39a9` |
+| `src/services/phuc-hoi-service.ts` | 390 | `a79359d55cd3` |
+| `src/styles/dot-6.css` | 248 | `954360f1b427` |
+| `src/components/huong-dan/markdown.tsx` | 115 | `900dc983a2e7` |
+| `app/lib/api-client.ts` | 286 | `aa410ec416c1` |
+| `src/hooks/use-ban-nhap.ts` | 228 | `971f6eb7ed71` |
+| `.env.example` | 134 | `aed3b3901d6f` |
+| `docs/dua-len-internet/00-chon-cach-nao.md` | 44 | `970d1c096e68` |
+| `docs/dua-len-internet/A-may-chu-thue-mien-phi.md` | 592 | `75941cd8aa66` |
+| `docs/dua-len-internet/B-may-cua-ban-qua-duong-ham.md` | 276 | `b6615713d3d2` |
+| `docs/dua-len-internet/C-van-phong-tinh-uy.md` | 211 | `0edf10e17be6` |
+| `docs/dua-len-internet/nguon.md` | 113 | `99d9b32706ce` |
+| `docs/dua-len-internet/truoc-khi-chay-chinh-thuc.md` | 87 | `b373f13f36cd` |
+| `docs/dua-len-internet/cau-hoi-gui-bo-phan-cntt.md` | 137 | `7fa09d630822` |
+| `docs/huong-dan/sao-luu-phuc-hoi.md` | 212 | `6a411fd7e8eb` |
+| `GIAO-DIEN.md` | 1144 | `d0f6fd04b762` |
+| `ARCHITECTURE.md` | 2643 | `ba06f9d85d2f` |
+
+Ba tệp test chưa nằm trong `3d27b80`: `tests/dot7-phuc-hoi-do.test.ts` 605 dòng `594fe24edc40`; `tests/dot7-che-do-internet.test.ts` 435 dòng `0c202e4aabfa`; `tests/dot7-chu-kieu-ma.test.ts` 211 dòng `7dbe511b8c32`.
+
+---
+
+# HỒ SƠ ĐỢT 6, PHẦN 2 (giữ nguyên văn)
+
+Từ đây trở xuống là báo cáo kiểm toán đợt 6 phần 2 và, sau nó, báo cáo đợt 6 phần 1 cùng toàn bộ hồ sơ đợt 5, đợt 4, đợt 3, đợt 2, đợt 1, giữ nguyên từng byte như trước khi ghi phần đợt 7. Các số và dòng trạng thái trong phần này là của thời điểm đó: dòng `PASSED` ngay dưới đây là kết luận của đợt 6 ở commit `31568df`; kết luận hiện hành là dòng đầu tệp.
+
 Trạng thái: `PASSED` (đợt 6, kết luận sau phần 2, ở commit `31568df` cộng hai tệp test và báo cáo này, nay là commit `9d8db17`: bảy phát hiện của đợt 6, D8-01 đến D8-07, gồm một mức Trung bình và sáu mức Thấp, đã sửa và người kiểm đo lại đạt; không còn phát hiện từ mức Thấp trở lên; `npm test` trọn bộ một lượt xanh hết. Sau khi chốt, commit `056c857` chỉ sửa năm tệp tài liệu `.md`; người kiểm đã xem lại toàn bộ phần khác biệt và chạy lại 16 tệp test có đọc tài liệu: không có phát hiện mới, xem 6.2.14). Đợt 5: `PASSED` ở commit `484d139`.
 
 # BÁO CÁO KIỂM TOÁN: NQ04, đợt 6 (quản trị danh mục, ngưỡng, sửa đơn vị, sao lưu và phục hồi), phần 2: trang trên trình duyệt thật, bộ hiển thị hướng dẫn, năm bản hướng dẫn, bài dùng thử, hướng dẫn cập nhật; kết luận của đợt 6
