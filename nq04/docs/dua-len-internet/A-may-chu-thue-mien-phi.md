@@ -409,7 +409,7 @@ Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lện
 
 Khối trên là **ví dụ**: ngày giờ và tên thư mục đều thay theo màn hình của anh. **Chép đúng các dòng máy in ra, không chép từ hướng dẫn.** Tên thư mục bản hỏng `nq04.hong-<ngày>-<giờ>` và tên bản cũ `nq04.truoc-<ngày>-<giờ>` dùng giờ Việt Nam; nếu trùng tên có sẵn thì thêm `-2`, `-3`. Hai dòng `mv -T` không làm thư mục chui vào trong nhau, kể cả khi dán lại lần nữa.
 
-Thư mục `nq04.hong-<ngày>-<giờ>` và `nq04.truoc-<ngày>-<giờ>` **không tự bị dọn**. Khi bản đang chạy đã ổn, người quản trị xóa chúng.
+Thư mục `nq04.hong-<ngày>-<giờ>` **không tự bị dọn**. Khi bản đang chạy đã ổn, người quản trị xóa thư mục đó. Thư mục `nq04.truoc-<ngày>-<giờ>` chỉ giữ 2 bản gần nhất: sau mỗi lần cập nhật xong, bản cũ hơn tự được xóa, trừ khi trong đó còn `du-lieu` hoặc `.env`; khi đó máy in `CHÚ Ý: <thư mục> còn dữ liệu hoặc tệp cấu hình nên không xóa. Báo người hỗ trợ.`
 
 Nếu máy báo `Không đặt được tên cho thư mục bản hỏng nên không in cách lùi. Bản cũ còn nguyên ở <thư mục bản cũ>. Báo người hỗ trợ.`, **không tự làm tay**; báo người hỗ trợ. Giờ và tên bản trong khối là thật khi máy in ra; nếu máy ghi `lúc không rõ` hoặc không có tên bản, **dừng và báo người hỗ trợ**, không tự chọn bản. Cách phục hồi bản sao lưu chi tiết ở Phần 5.3.
 
@@ -532,7 +532,7 @@ Thứ tự làm, khi thấy các câu này:
 
 - **Nhật ký:** trang Quản trị, mục Nhật ký, có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước máy chủ chuyển địa chỉ thật của người dùng. Caddy 2.6.2 (bản của Ubuntu 24.04, đúng bản tệp cài dùng) đã được thử trong máy thử: nhật ký ghi đúng địa chỉ nguồn, và `X-Forwarded-For` do người ngoài tự gửi bị bỏ qua. Trên máy chủ thật vẫn nên kiểm lại bằng điện thoại: sau khi đăng nhập từ điện thoại dùng dữ liệu di động, xem cột này có ghi địa chỉ khác `127.0.0.1` không.
 - **Lượt đăng nhập bị chặn vì quá nhanh** (thông báo `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.`) không vào nhật ký.
-- **Nhật ký của Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm. Đo trên máy thử với Caddy 2.6.2. Người đọc nhật ký Caddy đừng hiểu mã 200 đó là phần mềm đã trả lời.
+- **Tên máy lạ qua Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) nhận trang rỗng mã 200 của chính Caddy, không tới phần mềm. Đo trên máy thử với Caddy 2.6.2. Tệp cấu hình mẫu không bật nhật ký truy cập của Caddy (để không ghi cookie ra tệp), nên bản cài mặc định không có dòng nhật ký nào mang mã 200 đó. Nếu người quản máy tự bật nhật ký truy cập, đừng hiểu mã 200 đó là phần mềm đã trả lời.
 - **Giới hạn mặc định** (`.env.example` là nguồn đúng): số yêu cầu mỗi địa chỉ mạng trong 5 phút là 3000; số lần đăng nhập sai mỗi địa chỉ trong 15 phút là 100; số tệp tải lên cùng lúc cả hệ thống là 20. Người quản trị có thể đổi các giá trị này trong `.env`. Không tắt chúng ở bản chạy thật.
 - **Kiểm sau khi đưa lên, xuất tệp:** đăng nhập bằng tài khoản Thẩm định (Phòng 2) hoặc Lãnh đạo, xuất một tệp Excel và một tệp Word. Mở được là đạt. Đã thử trong máy thử với Caddy 2.6.2; trên máy thật chưa thử.
 
