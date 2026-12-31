@@ -352,11 +352,15 @@ cai_caddy() {
 
 mo_cong() {
   if [[ "$THU" == 1 ]]; then bao "[CHẾ ĐỘ THỬ] bỏ qua: mở cổng 80 và 443 ở tường lửa (ufw hoặc iptables)."; return; fi
-  local cong da_them=0
-  if command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
+  local cong da_them=0 ufw_in="" ip_in=""
+  # Đọc hết vào biến rồi mới so. Không nối ống vào grep -q: grep thoát ở dòng khớp đầu, lệnh bên trái chết vì ống đóng
+  # và dưới pipefail cả ống thành hỏng.
+  if command -v ufw >/dev/null 2>&1; then ufw_in="$(ufw status)" || ufw_in=""; fi
+  if command -v iptables >/dev/null 2>&1; then ip_in="$(iptables -S INPUT)" || ip_in=""; fi
+  if grep -q '^Status: active' <<<"$ufw_in"; then
     ufw allow 80/tcp
     ufw allow 443/tcp
-  elif command -v iptables >/dev/null 2>&1 && iptables -S INPUT | grep -Eq '^-P INPUT DROP|-j (REJECT|DROP)'; then
+  elif grep -Eq '^-P INPUT DROP|-j (REJECT|DROP)' <<<"$ip_in"; then
     for cong in 80 443; do
       iptables -C INPUT -p tcp --dport "$cong" -j ACCEPT 2>/dev/null || { iptables -I INPUT 1 -p tcp --dport "$cong" -j ACCEPT; da_them=1; }
     done

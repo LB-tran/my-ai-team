@@ -73,11 +73,20 @@ chay_lai_ban_cu() {
 }
 
 cach_lui() {
+  # Mỗi lần in một tên mới cho thư mục bản hỏng: tên đã có thì mv sẽ chuyển vào TRONG nó.
+  local goc_ten so=1 hong
+  goc_ten="$DICH.hong-$(gio_ten)"
+  hong="$goc_ten"
+  while [[ -e "$hong" || -L "$hong" ]]; do so=$((so + 1)); hong="$goc_ten-$so"; done
+  if [[ ! "${hong#"$DICH.hong-"}" =~ ^[0-9]{8}-[0-9]{6}(-[0-9]+)?$ ]]; then
+    bao "Không đặt được tên cho thư mục bản hỏng nên không in cách lùi. Bản cũ còn nguyên ở $CU. Báo người hỗ trợ."
+    return
+  fi
   bao "CÁCH LÙI VỀ BẢN CŨ (chạy lần lượt từng dòng):"
   bao "  sudo systemctl stop nq04"
-  bao "  sudo mv $DICH $DICH.hong"
-  bao "  sudo mv $CU $DICH"
-  bao "  sudo mv $DICH.hong/du-lieu $DICH.hong/sao-luu $DICH.hong/.env $DICH/"
+  bao "  sudo mv -T $DICH $hong"
+  bao "  sudo mv -T $CU $DICH"
+  bao "  sudo mv $hong/du-lieu $hong/sao-luu $hong/.env $DICH/"
   bao "Nếu cơ sở dữ liệu đã đổi, phục hồi đúng bản sao lưu lệnh cập nhật vừa làm (lúc ${LUC_BAN:-không rõ}):"
   bao "  sudo bash $DICH/scripts/may-chu/lenh.sh phuc-hoi $TEN_BAN"
   bao "  sudo systemctl start nq04"
@@ -175,10 +184,12 @@ thu_muc_du_lieu
 quyen_env
 
 buoc "Cập nhật cơ sở dữ liệu"
+# Từ đây không tự lùi được, nên đứt phiên hay lệnh dừng không được cắt ngang: làm cho xong rồi bật phần mềm.
+trap '' HUP INT TERM PIPE
 DA_CSDL=1
 nhu_nq04 npm run --silent db:migrate
 
-buoc "Chạy lại phần mềm"
+buoc "Chạy lại phần mềm" || true # cửa sổ có thể đã đóng: in không được vẫn phải bật lại
 cai_dich_vu
 may systemctl restart "$TEN_DICH_VU"
 cho_chay || dung "$CAU_KHONG_CHAY"

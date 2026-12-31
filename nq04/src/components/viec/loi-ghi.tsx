@@ -2,14 +2,17 @@
 import { ApiError } from '@app/lib/api-client';
 import { BaoLoi } from '@/components/chung/bao-loi';
 import { Nut } from '@/components/ui';
+import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 
 export function LoiGhi({ loi, onTaiLai }: { loi: unknown; onTaiLai: () => void }) {
+  // Nút gửi có thể ở dải dính đáy còn câu báo ở cuối biểu: đưa người dùng tới câu báo.
+  const vung = useGiuTieuDiem<HTMLDivElement>(loi, { tuNut: true });
   if (loi === null || loi === undefined) return null;
   return (
-    <>
+    <div ref={vung} tabIndex={-1} className="chong-khoi">
       <BaoLoi loi={loi} />
       {loi instanceof ApiError && loi.code === 'CONFLICT' && <Nut onClick={onTaiLai}>Tải lại dữ liệu</Nut>}
-    </>
+    </div>
   );
 }
 

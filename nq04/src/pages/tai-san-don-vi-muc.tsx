@@ -11,7 +11,7 @@ import { dongLichSu, GOC_DON_VI, laLoai } from '@/components/tai-san/chung';
 import { MinhChungTaiSan } from '@/components/tai-san/minh-chung-tai-san';
 import { XemMuc } from '@/components/tai-san/xem-muc';
 import { LichSuTaiSan, NhanTinhTrangTaiSan, Nut, ThongBao, ThongBaoTrungTaiSan, TieuDeTrang } from '@/components/ui';
-import type { KetQuaLuuTaiSan, NhacTrung, TaiSanChiTiet, TaiSanCuaDonVi } from '@/core/kieu';
+import type { KetQuaLuuTaiSan, LoaiTaiSan, NhacTrung, TaiSanChiTiet, TaiSanCuaDonVi } from '@/core/kieu';
 import { TEN_LOAI_TAI_SAN } from '@/core/nhan';
 import { useGiuTieuDiem } from '@/hooks/use-giu-tieu-diem';
 import { useGui } from '@/hooks/use-gui';
@@ -20,6 +20,7 @@ import { TrangKhongTimThayPage } from './trang-loi';
 
 interface TrangThaiToi {
   thongBao?: string;
+  loaiCu?: LoaiTaiSan;
   coTheTrung?: NhacTrung[];
   coTheTrungConNua?: boolean;
   coTheTrungChuaDoHet?: boolean;
@@ -73,8 +74,11 @@ export function TaiSanDonViThemPage() {
             donVi={d.donVi}
             homNay={d.homNay}
             banDauThem={state?.bieu}
+            loaiCu={state?.loaiCu}
+            // Đã xóa nháp loại cũ thì bỏ dấu, để tải lại trang không xóa thêm lần nữa.
+            daBoLoaiCu={() => void navigate(`${GOC_DON_VI}/them?loai=${loai}`, { replace: true, state: { bieu: state?.bieu } satisfies TrangThaiToi })}
             onDoiLoai={(moi, bieu) =>
-              void navigate(`${GOC_DON_VI}/them?loai=${moi}`, { replace: true, state: { bieu } satisfies TrangThaiToi })
+              void navigate(`${GOC_DON_VI}/them?loai=${moi}`, { replace: true, state: { bieu, loaiCu: loai } satisfies TrangThaiToi })
             }
             onLuuXong={xong}
             onTaiLai={() => void q.refetch()}

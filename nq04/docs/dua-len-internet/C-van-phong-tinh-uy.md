@@ -186,7 +186,9 @@ Xem danh sách đầy đủ trong `cau-hoi-gui-bo-phan-cntt.md`.
   - Sửa bằng `sudo nano /opt/nq04/.env` (tệp thuộc `root`), rồi chạy lại lệnh cài.
 - `LỖI: Đang có một lệnh cài đặt, cập nhật hoặc lệnh hằng ngày khác chạy trên máy này. Chờ lệnh đó xong rồi chạy lại. Lượt này chưa đổi gì.` Ba lệnh (cài, cập nhật, lệnh hằng ngày) không chạy chồng nhau. Chờ lệnh kia xong, không mở cửa sổ thứ hai.
 - `LỖI: Đã có thư mục <...>. Chưa đổi gì. Chờ một phút rồi chạy lại.` Đợi một phút, chạy lại.
-- `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>.truoc-<ngày-giờ>`: không phải lỗi. Chạy lại bộ cài không làm mất tệp Caddyfile đã sửa tay; bản đang có nằm cạnh, tên có giờ Việt Nam.
+- `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>.truoc-<ngày-giờ>`: không phải lỗi. Chạy lại bộ cài không làm mất tệp Caddyfile đã sửa tay; bản đang có nằm cạnh, tên có giờ Việt Nam. Mỗi lần chạy lại bộ cài mà `Caddyfile` khác thì có thêm một tệp `Caddyfile.truoc-<ngày giờ>`. Các tệp này không tự dọn; người quản trị xóa bản cũ khi không còn cần.
+- `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.` Dừng: không chạy lại lệnh cài, không xóa thư mục nào, gọi người hỗ trợ. Đoạn cho người hỗ trợ kỹ thuật nằm ở Phần 4 của `A-may-chu-thue-mien-phi.md`.
+- Đứt phiên SSH giữa lúc cập nhật: đăng nhập lại, xem `sudo systemctl is-active nq04`. Nếu đứt đúng lúc đang cập nhật cơ sở dữ liệu, phần mềm có thể đang tắt mà không có câu báo nào; khi đó chạy lại đúng lệnh cập nhật.
 - Lỗi khác: máy in `LỖI ở bước: <tên bước>. Cài đặt CHƯA xong.` Chụp màn hình, gửi người hỗ trợ.
 
 (Các câu trên lấy từ tệp cài trong kho; chưa thử trên máy Ubuntu thật.)

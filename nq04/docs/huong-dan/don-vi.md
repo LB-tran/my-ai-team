@@ -192,8 +192,6 @@ Trang nào có ô nhập hoặc nút tải tệp đều có câu nhắc: "Không
 | `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Trong một lúc, hệ thống nhận quá nhiều thao tác từ máy này. | Chờ đúng số phút máy báo (N), rồi thử lại. |
 | `Tài khoản này đang tải một tệp khác lên. Chờ xong rồi tải tiếp.` | Tệp trước của tài khoản này vẫn đang tải. | Chờ tệp đó xong, rồi tải tệp sau. |
 | `Hệ thống đang nhận nhiều tệp cùng lúc. Chờ ít phút rồi tải lại.` | Nhiều đơn vị đang tải tệp cùng lúc. | Chờ vài phút, rồi tải lại. |
-| `Đường truyền ngừng quá 30 giây nên đã hủy lượt tải. Kiểm tra mạng rồi tải lại.` | Mạng chậm hoặc bị ngắt giữa chừng. | Kiểm tra mạng, rồi tải lại tệp đó. |
-| `Tải tệp quá 15 phút chưa xong nên đã hủy. Kiểm tra mạng rồi tải lại.` | Tệp lớn so với tốc độ mạng hiện tại. | Thử lại lúc mạng tốt hơn. Tệp PDF không quá 20 MB. |
 
 Câu chờ hiện trong **khung vàng có nhãn "Chờ một lát"**. Đây **không phải lỗi của anh** và **không mất dữ liệu**. Chờ hết khoảng thời gian ghi trong câu, rồi bấm **Thử lại** hoặc làm lại thao tác. Khung màu đỏ là chuyện khác, ví dụ câu về tạm khóa khi nhập sai mật khẩu nhiều lần.
 
@@ -204,6 +202,15 @@ Khi mở một biểu (báo cáo quý, việc, số liệu nền, dự án và n
 > Chưa đọc được bản nháp đã lưu. Bấm Thử lại trước khi nhập tiếp, để không mất phần đã lưu.
 
 Làm như sau: bấm **Thử lại**. Đừng tải lại trang nhiều lần liên tiếp. Phần đã lưu trước đó vẫn còn nguyên trên máy chủ.
+
+### Khi tải tệp bị hủy giữa chừng
+
+Đây là **lỗi**. Câu hiện trong **khung đỏ có nhãn "Lỗi"**, không phải câu chờ. Tệp **chưa được nhận** vào hệ thống, nên không có gì phải hoàn tác. Hai câu máy có thể báo:
+
+- `Đường truyền ngừng quá 30 giây nên đã hủy lượt tải. Kiểm tra mạng rồi tải lại.`: mạng bị ngắt hoặc quá chậm trong lúc tải.
+- `Tải tệp quá 15 phút chưa xong nên đã hủy. Kiểm tra mạng rồi tải lại.`: tệp quá lớn so với tốc độ mạng hiện tại.
+
+Làm như sau: kiểm tra mạng, rồi tải lại tệp đó. Với tệp báo quá 15 phút, thử lúc mạng tốt hơn. Tệp PDF không quá 20 MB.
 
 ## Cần giúp thì báo ai
 

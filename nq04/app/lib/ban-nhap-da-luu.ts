@@ -37,7 +37,8 @@ export async function luuNhapNgay(): Promise<void> {
   const quaLau = new Promise<boolean>((xong) => {
     hen = setTimeout(() => xong(true), CHO_TOI_DA);
   });
-  chuaKip = await Promise.race([Promise.all([...bieuDangMo].map((f) => f())).then(() => false), quaLau]);
+  // Biểu trả về false: còn nội dung chưa lên được máy chủ (đang khóa vì chưa đọc được bản nháp, hay lưu hỏng).
+  chuaKip = await Promise.race([Promise.all([...bieuDangMo].map((f) => f())).then((kq) => kq.includes(false)), quaLau]);
   clearTimeout(hen);
 }
 

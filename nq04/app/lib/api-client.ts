@@ -27,6 +27,17 @@ export class ApiError extends Error {
 
 /** Khi máy chủ không nói rõ phải chờ bao lâu. */
 const CHO_MAC_DINH_MS = 60_000;
+/* `Retry-After` có thể do lớp đứng trước gửi: kẹp lại, để không hẹn giờ quá sức chứa của trình duyệt (thì chạy ngay)
+   và không im nhiều ngày. */
+const CHO_IT_NHAT_MS = 1_000;
+const CHO_LAU_NHAT_MS = 15 * 60_000;
+
+/** Số giây của `Retry-After` → mili giây đã kẹp; undefined khi không phải số hữu hạn lớn hơn 0. */
+function choTuHeader(header: string | null): number | undefined {
+  const giay = Number(header ?? '');
+  if (!Number.isFinite(giay) || giay <= 0) return undefined;
+  return Math.min(Math.max(giay * 1000, CHO_IT_NHAT_MS), CHO_LAU_NHAT_MS);
+}
 
 /** Máy chủ từ chối vì gọi quá nhiều hay đang bận (429): không phải lỗi, chờ rồi làm lại. */
 export const biGioiHan = (loi: unknown): boolean => loi instanceof ApiError && loi.status === 429;
@@ -108,8 +119,7 @@ async function docLoi(res: Response): Promise<ApiError> {
   } catch {
     /* thân không phải JSON: giữ câu mặc định */
   }
-  const giay = Number(res.headers?.get('Retry-After') ?? '');
-  return new ApiError(res.status, code, message, details, giay > 0 ? giay * 1000 : undefined);
+  return new ApiError(res.status, code, message, details, choTuHeader(res.headers?.get('Retry-After') ?? null));
 }
 
 /** Hết phiên, phải đổi mật khẩu: xử lý một chỗ cho mọi lệnh gọi. */

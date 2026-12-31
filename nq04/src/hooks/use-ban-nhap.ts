@@ -20,9 +20,18 @@ interface TuyChon<T> {
   khoiPhuc: (duLieu: Record<string, unknown>) => void;
   /** Thời điểm gửi chính thức gần nhất: bản nháp cũ hơn thì bỏ. */
   guiLuc?: string | null;
+  /** Nội dung vừa mang sang từ khóa này (đổi "Loại"): chỉ xóa bản nháp cũ sau khi đã ghi được sang khóa mới. */
+  khoaCu?: string;
+  daBoKhoaCu?: () => void;
 }
 
-export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiPhuc, guiLuc }: TuyChon<T>) {
+/** Trả lời 200 nhưng thân không đúng dạng (lớp đứng trước trả sai) cũng là chưa đọc được. */
+function laBanNhap(b: unknown): b is BanNhap {
+  const x = b as Partial<BanNhap> | null | undefined;
+  return typeof x?.capNhatLuc === 'string' && !Number.isNaN(Date.parse(x.capNhatLuc)) && typeof x.duLieu === 'object' && x.duLieu !== null;
+}
+
+export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiPhuc, guiLuc, khoaCu, daBoKhoaCu }: TuyChon<T>) {
   const [gioLuu, setGioLuu] = useState<string | null>(null);
   const [gioKhoiPhuc, setGioKhoiPhuc] = useState<string | null>(null);
   const [ketQuaDoc, setKetQuaDoc] = useState<{ khoa: string; loi: unknown } | null>(null);
@@ -44,6 +53,27 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     moi.current = { khoiPhuc, chuoi };
   });
 
+  const conKhoaCu = useRef(khoaCu === khoa ? undefined : khoaCu);
+  const baoDaBo = useRef(daBoKhoaCu);
+  useEffect(() => {
+    baoDaBo.current = daBoKhoaCu;
+  });
+  /** Xếp vào hàng ghi: xóa bản nháp ở khóa cũ, khi nội dung mang sang đã nằm ở khóa mới hoặc không còn cần. */
+  const boKhoaCu = useCallback(() => {
+    hang.current = hang.current.then(async () => {
+      const cu = conKhoaCu.current;
+      if (cu === undefined) return;
+      try {
+        await api.xoa(`/ban-nhap/${encodeURIComponent(cu)}`, IM_LANG);
+        conKhoaCu.current = undefined;
+        boNhoBanNhap(cu);
+        baoDaBo.current?.();
+      } catch {
+        /* còn lại thì thử ở lượt ghi sau */
+      }
+    });
+  }, []);
+
   const gui = useCallback(
     (s: string) => {
       chuaGui.current = null;
@@ -55,13 +85,14 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
           coTrenMayChu.current = true;
           ghiNhoBanNhap(khoa);
           setGioLuu(dinhDangGio(b.capNhatLuc));
+          boKhoaCu();
         } catch (e) {
           choDen.current = Date.now() + choTheoMayChu(e);
           ghiNhoLuuLoi(khoa); // lần gõ sau thử lại
         }
       });
     },
-    [duong, khoa],
+    [duong, khoa, boKhoaCu],
   );
 
   const xoa = useCallback(() => {
@@ -80,7 +111,8 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
         /* bản nháp còn lại sẽ được ghi đè hoặc xóa ở lần sau */
       }
     });
-  }, [duong, khoa]);
+    boKhoaCu();
+  }, [duong, khoa, boKhoaCu]);
 
   /** Máy chủ đã tự xóa bản nháp: chỉ quên nó ở trình duyệt, không gọi xóa, không gửi nốt. */
   const quen = useCallback(() => {
@@ -109,6 +141,7 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
       .get<BanNhap>(duong, { ...IM_LANG, signal: bo.signal })
       .then((b) => {
         if (!conDung) return;
+        if (!laBanNhap(b)) throw new Error('thân bản nháp không đúng dạng');
         docDuoc();
         coTrenMayChu.current = true;
         if (guiLuc && b.capNhatLuc <= guiLuc) return xoa();
@@ -120,7 +153,10 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
       .catch((e: unknown) => {
         if (!conDung) return;
         if (e instanceof ApiError && e.status === 404 && e.code === 'NOT_FOUND') docDuoc();
-        else setKetQuaDoc({ khoa, loi: e });
+        else {
+          daDoc.current = null; // "Thử lại" phải đọc lại thật
+          setKetQuaDoc({ khoa, loi: e });
+        }
       })
       .finally(() => clearTimeout(quaGio));
     return () => {
@@ -163,8 +199,22 @@ export function useBanNhap<T extends object>(khoa: string, { bat, noiDung, khoiP
     return s !== null && daGui.current === s;
   }, [gui]);
 
-  // Ngay trước khi tự đăng xuất: gửi nốt phần chưa lưu.
-  useEffect(() => dangKyLuuNgay(luuNgay), [luuNgay]);
+  // Đọc xong khóa mới thì ghi ngay phần mang sang (hoặc không còn gì để mang thì bỏ khóa cũ).
+  useEffect(() => {
+    if (chuaDoc || conKhoaCu.current === undefined) return;
+    if (moi.current.chuoi === null) boKhoaCu();
+    else void luuNgay();
+  }, [chuaDoc, boKhoaCu, luuNgay]);
+
+  // Ngay trước khi tự đăng xuất: gửi nốt phần chưa lưu. Trả về false khi còn nội dung chưa lên được máy chủ.
+  useEffect(
+    () =>
+      dangKyLuuNgay(async () => {
+        const conGo = moi.current.chuoi !== null;
+        return (await luuNgay()) || !conGo;
+      }),
+    [luuNgay],
+  );
 
   // Rời biểu khi chưa đủ 20 giây: gửi nốt để nội dung không mất.
   useEffect(

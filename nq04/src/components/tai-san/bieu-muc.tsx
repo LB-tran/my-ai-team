@@ -102,6 +102,9 @@ interface Props {
   muc?: TaiSanChiTiet;
   banDauThem?: BieuTaiSan;
   onDoiLoai?: (loai: LoaiTaiSan, bieu: BieuTaiSan) => void;
+  /** Loại vừa đổi từ đó sang: bản nháp của nó còn giữ tới khi ghi được sang loại này. */
+  loaiCu?: LoaiTaiSan;
+  daBoLoaiCu?: () => void;
   onLuuXong: (kq: KetQuaLuuTaiSan) => void;
   onTaiLai: () => void;
   /** Người dùng vừa bấm Lưu hoặc Bỏ mục: trang xóa câu báo thành công của lần trước. */
@@ -111,7 +114,7 @@ interface Props {
   minhChung: ReactNode;
 }
 
-export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuuXong, onTaiLai, onBatDau, onBo, minhChung }: Props) {
+export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, loaiCu, daBoLoaiCu, onLuuXong, onTaiLai, onBatDau, onBo, minhChung }: Props) {
   const goc = muc ? tuMuc(muc) : BIEU_TRONG;
   const [sua, setSua] = useState<BieuTaiSan | null>(muc ? null : (banDauThem ?? null));
   const bieu = sua ?? goc;
@@ -140,6 +143,8 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
     noiDung: thayDoi ? bieu : null,
     guiLuc: muc ? lucLuuNoiDung(muc) : null,
     khoiPhuc: (x) => setSua(ghepNhap(x, goc)),
+    khoaCu: loaiCu ? khoaNhapTaiSanMoi(loaiCu) : undefined,
+    daBoKhoaCu: daBoLoaiCu,
   });
 
   function doi<K extends keyof BieuTaiSan>(k: K, v: BieuTaiSan[K]) {
@@ -288,7 +293,7 @@ export function BieuMuc({ loai, donVi, homNay, muc, banDauThem, onDoiLoai, onLuu
         )}
         {onDoiLoai && (
           <OChon nhan="Loại" value={loai} onChange={(e) => {
-            nhap.xoa();
+            // Không xóa bản nháp ở đây: biểu của loại mới ghi được rồi mới xóa.
             onDoiLoai(e.target.value as LoaiTaiSan, { ...bieu, diaBanIds: [] });
           }}>
             <option value="NHA_DAT">Nhà, đất dôi dư</option>

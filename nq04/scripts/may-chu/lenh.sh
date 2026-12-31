@@ -48,14 +48,25 @@ fi
 doc_cau_hinh
 dang_chay=0
 if dich_vu_dang_chay; then dang_chay=1; fi
-if ((dang_chay)); then bao "Tạm tắt phần mềm để phục hồi ..."; fi
+# Từ đây phần mềm có thể đang tắt vì lệnh này, nên tệp lệnh không được chết giữa chừng. Đứt phiên (HUP): bỏ qua, lệnh
+# phục hồi thấy hết đầu vào thì tự thôi và trả mã thật. Ctrl+C, TERM: chờ lệnh phục hồi kết thúc rồi xử theo mã.
+trap '' HUP PIPE
+trap : INT TERM
+if ((dang_chay)); then bao "Tạm tắt phần mềm để phục hồi ..." || true; fi
 dung_dich_vu
+set +e # cửa sổ có thể đã đóng: in không được vẫn phải bật lại phần mềm
 
 # Mã thoát của phuc-hoi: 0 xong; 1 hoặc 130 chưa thay gì; mã khác là hỏng sau khi đã bắt đầu thay dữ liệu.
+# Riêng 129, 143 (bị HUP, TERM) không cho biết đã thay hay chưa: chỉ coi là chưa khi dấu "chưa thay" còn đó
+# (scripts/phuc-hoi.ts tạo lúc bắt đầu, xóa ngay trước khi thay). Dấu chỉ quyết định có bật lại phần mềm hay không.
+DAU=du-lieu/.phuc-hoi-chua-thay
+nhu_nq04 rm -f -- "$DAU"
 ma=0
 nhu_nq04 npm run --silent phuc-hoi -- "$BAN" || ma=$?
+xet="$ma"
+if [[ "$ma" == 129 || "$ma" == 143 ]] && nhu_nq04 test -f "$DAU"; then xet=1; fi
 
-case "$ma" in
+case "$xet" in
   0 | 1 | 130)
     if ((dang_chay)); then
       if may systemctl start "$TEN_DICH_VU" && cho_chay; then

@@ -259,7 +259,7 @@ Nếu máy báo lỗi về tệp cấu hình, đọc đúng dòng máy chỉ ra 
 
 Nếu bước "Cài dịch vụ tự chạy" không chạy được phần mềm, máy in: `Phần mềm chưa chạy. Xem lý do bằng lệnh: sudo journalctl -u nq04 -n 50`. Gõ đúng lệnh đó để xem lý do.
 
-Nếu tệp `/etc/caddy/Caddyfile` đang có nội dung khác bản sắp ghi (ví dụ anh đã sửa tay), tệp cài giữ bản đang có thành một tệp cạnh nó, tên có giờ Việt Nam, và in `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>`. Ví dụ: `/etc/caddy/Caddyfile.truoc-20261230-225600`. Chạy lại bộ cài không làm mất phần `Caddyfile` đã sửa tay; bản cũ nằm cạnh để anh so sánh.
+Nếu tệp `/etc/caddy/Caddyfile` đang có nội dung khác bản sắp ghi (ví dụ anh đã sửa tay), tệp cài giữ bản đang có thành một tệp cạnh nó, tên có giờ Việt Nam, và in `Tệp Caddyfile đang có khác bản sắp ghi. Đã giữ bản đang có thành <đường dẫn>`. Ví dụ: `/etc/caddy/Caddyfile.truoc-20261230-225600`. Chạy lại bộ cài không làm mất phần `Caddyfile` đã sửa tay; bản cũ nằm cạnh để anh so sánh. Mỗi lần chạy lại bộ cài mà `Caddyfile` khác thì có thêm một tệp `Caddyfile.truoc-<ngày giờ>`. Các tệp này không tự dọn; người quản trị xóa bản cũ khi không còn cần.
 
 **Thời gian chạy:** chưa đo. Tệp cài tải Node.js và thư viện từ Internet nên có thể mất nhiều phút (chưa thử).
 
@@ -340,6 +340,33 @@ Bản cũ giữ ở /opt/nq04.truoc-<ngày-giờ> (chỉ giữ 2 bản gần nh�
 ```
 
 Tệp giữ tối đa 2 bản cũ gần nhất. Nếu máy báo `CHÚ Ý: ... còn dữ liệu hoặc tệp cấu hình nên không xóa. Báo người hỗ trợ.`, báo người hỗ trợ.
+
+### Nếu đứt phiên SSH hoặc máy bị ngắt giữa chừng
+
+**Đứt phiên SSH đang chạy lệnh cập nhật:**
+
+1. Đăng nhập lại bằng SSH (Bước 5.2).
+2. Xem phần mềm có đang chạy không:
+
+   ```
+   sudo systemctl is-active nq04
+   ```
+
+   Máy trả `active` nếu phần mềm đang chạy, `inactive` nếu đang tắt.
+3. Nếu đứt trước khi đổi cơ sở dữ liệu, máy tự trả lại bản cũ và bản cũ chạy. Nếu thấy `active`, không cần làm gì thêm.
+4. Nếu đứt lúc đang cập nhật cơ sở dữ liệu, phần mềm có thể đang **tắt mà không có câu báo nào** trên màn hình. Khi đó chạy lại đúng lệnh cập nhật (Phần 4, bước 2) trong thư mục bản mới. Lệnh chạy lại làm xong việc cập nhật. (Kiểm toán đo trên máy thử; chưa thử trên máy Ubuntu thật.)
+
+**Máy báo `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.`** (câu này có ở cả lệnh cài và lệnh cập nhật):
+
+1. **Dừng.** Không chạy lại lệnh cài, không chạy lại lệnh cập nhật.
+2. **Không xóa thư mục nào**, kể cả `/opt/nq04.moi`, `/opt/nq04` và các thư mục `nq04.truoc-...`.
+3. Chụp màn hình và gọi người hỗ trợ kỹ thuật.
+
+**Đoạn cho người hỗ trợ kỹ thuật.** Theo kiểm toán đo trên máy thử: khi tiến trình bị giết cả nhóm, hoặc mất điện đúng lúc đổi thư mục, thì `du-lieu` nằm ở `/opt/nq04.moi`, và phần mềm không tự tạo cơ sở dữ liệu rỗng. Việc cần làm:
+
+- Xác định dữ liệu đang nằm ở đâu: có `du-lieu` và `.env` trong `/opt/nq04.moi` không, và `/opt/nq04` còn mã không.
+- Không xóa thư mục nào.
+- Chuyển tay dữ liệu về đúng chỗ, rồi chạy lại đúng lệnh cài hoặc cập nhật. **Mã không nêu lệnh chuyển tay này**; thao tác chưa thử trên máy Ubuntu thật, người hỗ trợ tự làm và ghi lại từng bước.
 
 ### Nếu cập nhật bị lỗi giữa chừng
 
@@ -494,6 +521,8 @@ Sau khi phục hồi xong, lệnh tự bật lại phần mềm và máy báo `�
 | `LỖI: Dòng <n> (ALLOWED_HOSTS) trong tệp /opt/nq04/.env chưa đúng: ...` | Mở tệp bằng `sudo nano /opt/nq04/.env`, sửa đúng dòng đó, rồi chạy lại lệnh cài |
 | `LỖI: Dòng <n> (PORT) trong tệp /opt/nq04/.env chưa đúng: ...` | Mở tệp bằng `sudo nano /opt/nq04/.env`, sửa dòng `PORT` thành số cổng từ 1 đến 65535, rồi chạy lại lệnh cài |
 | `Đã có bản phần mềm ở /opt/nq04: giữ nguyên mã, chỉ làm lại phần cấu hình.` | Không phải lỗi. Máy chỉ làm lại phần cấu hình. Muốn đổi bản thì làm theo Phần 4 |
+| `Lần cập nhật trước bị ngắt giữa chừng: dữ liệu đang nằm một phần ở /opt/nq04.moi. Đừng xóa thư mục nào. Chụp màn hình này và gửi người hỗ trợ.` | Dừng. Không chạy lại lệnh cài, không xóa thư mục nào. Gọi người hỗ trợ (xem Phần 4) |
+| Đứt phiên SSH giữa lúc cập nhật | Đăng nhập lại, xem `sudo systemctl is-active nq04`, rồi làm theo Phần 4 |
 | `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.` | Chờ đúng số phút màn hình báo, rồi thử lại |
 | Trình duyệt không mở được tên miền | Kiểm `nslookup`, kiểm cổng 80 và 443 ở cả hai nơi (Bước 3) |
 | Trình duyệt báo không an toàn hoặc không có ổ khóa | Chờ vài phút rồi thử lại; nếu vẫn lỗi, báo đội kỹ thuật |

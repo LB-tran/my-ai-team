@@ -1,5 +1,7 @@
 // npm run phuc-hoi -- <tên bản> (phuc-hoi.bat): thay dữ liệu bằng một bản sao lưu khi máy chủ đã tắt
 // (ARCHITECTURE.md mục 21.7). Không mở Prisma trước khi phục hồi xong.
+import { rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Interface } from 'node:readline';
 import { invalidState, isAppError } from '@/core/errors';
@@ -20,6 +22,8 @@ const phucHoi = taoPhucHoiService(cauHinh);
 const phien: { rl: Interface | null } = { rl: null };
 /** Bật khi đã bắt đầu thay dữ liệu: hỏng từ đây thì thoát mã 3, để tệp lệnh máy chủ không tự bật lại phần mềm. */
 let daBatDauThay = false;
+/** Còn tệp này nghĩa là chưa thay gì: tệp lệnh máy chủ xem khi lệnh bị dừng ngang (lenh.sh). */
+const dauChuaThay = path.join(path.dirname(cauHinh.tepCsdl), '.phuc-hoi-chua-thay');
 let dong: AsyncIterator<string>;
 
 /** null khi hết đầu vào (đóng cửa sổ, Ctrl+Z, Ctrl+D). Đọc được cả khi đầu vào không phải bàn phím. */
@@ -111,6 +115,7 @@ async function chay(thamSo: string[]): Promise<void> {
   const boQua = (): void => console.log('Đang phục hồi, không dừng được. Chờ cho xong.');
   for (const tinHieu of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) process.on(tinHieu, boQua);
   console.log('Đang phục hồi. Đừng đóng cửa sổ này ...');
+  rmSync(dauChuaThay, { force: true });
   daBatDauThay = true;
   const kq = await phucHoi.thucHien(ten);
 
@@ -126,6 +131,11 @@ async function chay(thamSo: string[]): Promise<void> {
 }
 
 try {
+  try {
+    writeFileSync(dauChuaThay, '');
+  } catch {
+    // Chưa có thư mục dữ liệu: không có dấu thì tệp lệnh máy chủ coi như đã có thể thay.
+  }
   // Tệp .bat truyền "" khi không có tên bản.
   await chay(process.argv.slice(2).filter((a) => a.trim() !== ''));
 } catch (e) {
@@ -133,5 +143,6 @@ try {
   else console.error('PHỤC HỒI KHÔNG THÀNH CÔNG. Chụp màn hình này và gửi người hỗ trợ.');
   process.exitCode = daBatDauThay ? 3 : 1;
 } finally {
+  rmSync(dauChuaThay, { force: true });
   phien.rl?.close();
 }
