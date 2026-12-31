@@ -17,7 +17,7 @@ Chuẩn bị sẵn:
 
 - Một máy tính chạy Windows 10 hoặc 11.
 - Một địa chỉ thư điện tử và một số điện thoại dùng được (để nhận mã xác nhận).
-- Một thẻ tín dụng. Trang chính thức ghi: để tạo tài khoản thường cần số điện thoại và thẻ tín dụng, và thẻ không bị trừ tiền nếu không nâng cấp tài khoản. Loại thẻ (Visa hoặc Mastercard) chưa đối chiếu.
+- Một thẻ tín dụng. Trang chính thức ghi: để tạo tài khoản thường cần số điện thoại và thẻ tín dụng, và thẻ không bị trừ tiền nếu không nâng cấp tài khoản. Loại thẻ (Visa hoặc Mastercard) chưa xác minh.
 - Một cuốn sổ hoặc tệp ghi chú **riêng, cất ở chỗ an toàn**, để ghi các thông tin làm trong hướng dẫn này: tên đăng nhập, IP của máy, tên miền. **Không ghi mật khẩu vào tệp chung hay gửi qua thư điện tử.**
 - Khoảng một ngày làm việc, chia ra nhiều buổi được.
 - Gói phần mềm NQ 04 do đội kỹ thuật gửi, là một tệp nén `.tar.gz`. Tên tạm là `nq04-dot-7.tar.gz`. **Tên thật có thể khác: lấy đúng tên trong gói được giao.**
@@ -37,10 +37,10 @@ Ghi sẵn các giá trị sẽ dùng (thay bằng giá trị của anh):
 
 ### Bước 1. Đăng ký tài khoản miễn phí
 
-1. Mở trình duyệt, vào trang Oracle Cloud Free Tier (tìm bằng từ khóa "Oracle Cloud Free Tier"). Trang chính thức có mục "Start for Free" về đăng ký. Tên nút đăng ký trên màn hình chưa đối chiếu (chưa xác minh tên nút).
+1. Mở trình duyệt, vào trang Oracle Cloud Free Tier (tìm bằng từ khóa "Oracle Cloud Free Tier"). Trang chính thức có mục "Start for Free" về đăng ký. Tên nút đăng ký trên màn hình chưa xác minh.
 2. Điền tên, địa chỉ thư điện tử, số điện thoại và tạo mật khẩu cho tài khoản Oracle. **Ghi mật khẩu vào sổ riêng, không lưu trên máy dùng chung.**
-3. Chọn **vùng chính** (home region), tức là nơi đặt tài khoản. Chọn vùng gần nhất trong danh sách. Trang chính thức khuyên chọn vùng chính cẩn thận, vì máy miễn phí chỉ tạo được trong vùng chính. Việc vùng có đổi được sau khi đăng ký hay không chưa đối chiếu.
-4. Nhập thẻ để xác minh. Trang chính thức ghi thẻ không bị trừ tiền nếu không nâng cấp tài khoản. Chuyện khoản ủy quyền (tiền tạm giữ) trên thẻ chưa đối chiếu, nên **đọc kỹ dòng chữ bên cạnh ô thẻ** trước khi nhập.
+3. Chọn **vùng chính** (home region), tức là nơi đặt tài khoản. Chọn vùng gần nhất trong danh sách. Trang chính thức khuyên chọn vùng chính cẩn thận, vì máy miễn phí chỉ tạo được trong vùng chính. Việc vùng có đổi được sau khi đăng ký hay không chưa xác minh.
+4. Nhập thẻ để xác minh. Trang chính thức ghi thẻ không bị trừ tiền nếu không nâng cấp tài khoản. Chuyện khoản ủy quyền (tiền tạm giữ) trên thẻ chưa xác minh, nên **đọc kỹ dòng chữ bên cạnh ô thẻ** trước khi nhập.
 5. Nếu không đồng ý với điều kiện thẻ, **dừng lại** và hỏi lãnh đạo Ban trước khi làm tiếp.
 6. Làm theo hướng dẫn xác minh qua thư điện tử và điện thoại. Khi thấy trang chủ của bảng điều khiển (console), bước này xong.
 
@@ -49,7 +49,7 @@ Ghi sẵn các giá trị sẽ dùng (thay bằng giá trị của anh):
 1. Trong bảng điều khiển, mở menu (biểu tượng ba gạch ngang) rồi vào **Compute**, chọn **Instances** (chưa xác minh đường dẫn menu).
 2. Bấm **Create instance**.
 3. Ô **Name**: gõ tên máy, ví dụ `nq04-thu`.
-4. Mục **Image**: bấm **Change image**. Chọn **Canonical Ubuntu**, phiên bản **24.04**. Nếu trong danh sách không có 24.04 thì **dừng lại** và báo đội kỹ thuật (trang chính thức ghi có ảnh "Ubuntu" trong danh sách miễn phí, nhưng không nêu phiên bản; phiên bản 24.04 chưa đối chiếu).
+4. Mục **Image**: bấm **Change image**. Chọn **Canonical Ubuntu**, phiên bản **24.04**. Nếu trong danh sách không có 24.04 thì **dừng lại** và báo đội kỹ thuật (trang chính thức ghi có ảnh "Ubuntu" trong danh sách miễn phí, nhưng không nêu phiên bản; phiên bản 24.04 chưa xác minh).
 5. Mục **Shape**: bấm **Change shape**. Chọn **VM.Standard.E2.1.Micro**, là kiểu máy thuộc nhóm "Always Free" theo trang chính thức (1/8 OCPU, 1 GB bộ nhớ, tối đa hai máy). Nếu không chọn được vì hết chỗ, thử lại sau hoặc chọn vùng khác. Không chọn kiểu máy trả phí.
 6. Mục **Networking**: để mặc định là tạo mạng ảo mới. Đảm bảo có chọn **Assign a public IPv4 address** (gán địa chỉ IP công cộng) (chưa xác minh tên mục).
 7. Mục **SSH keys** (khóa đăng nhập): chọn **Generate a key pair for me** (tự tạo cặp khóa). Bấm **Save private key** để tải tệp khóa về máy. Tệp có đuôi `.key`.
@@ -122,7 +122,7 @@ SSH là cách gõ lệnh từ xa vào máy Ubuntu. Windows 10 và 11 thường c
 
 5. Kiểm: mở Command Prompt, gõ `ssh -V`. Nếu hiện số phiên bản là được.
 
-(Các bước này lấy từ tóm tắt tài liệu và chưa thử trên máy Windows thật. Trang chính thức của Microsoft chưa đối chiếu được trong bản nháp.)
+(Các lệnh này đã đối chiếu với trang chính thức của Microsoft ngày 31/12/2026, khớp về lệnh và về tên tính năng. Chưa thử trên máy Windows thật.)
 
 **5.2. Vào máy**
 

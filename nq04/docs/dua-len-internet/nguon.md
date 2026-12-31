@@ -33,6 +33,7 @@ Ngày đọc: 31/12/2026.
 | Thẻ tiền tạm giữ (ủy quyền thẻ) khi xác minh | `freetier.htm` nhắc "credit card authorizations" nhưng không nói chi tiết | 31/12/2026 | **Giữ dấu.** Trang chỉ nhắc đến ủy quyền thẻ và dẫn sang trang nâng cấp; chi tiết không đối chiếu được. |
 | Loại thẻ Visa hoặc Mastercard, "thẻ quốc tế" | Không có trong trang | 31/12/2026 | **Giữ dấu.** Trang không nêu loại thẻ. |
 | Chọn vùng chính cẩn thận; máy miễn phí chỉ tạo trong vùng chính | `freetier.htm`, `freetier_topic-Always_Free_Resources.htm` | 31/12/2026 | **Khớp** phần "chọn cẩn thận" và "tạo trong vùng chính". |
+| Nút đăng ký trên màn hình Oracle (tên nút; hướng dẫn ghi "Start for Free" là mục trên trang) | `freetier.htm` ghi mục "Start for Free" | 31/12/2026 | **Chưa xác minh** tên nút: trang chỉ có tiêu đề mục, không nêu tên nút trên màn hình. |
 | Vùng chính không đổi được sau khi đăng ký | Không có trong trang | 31/12/2026 | **Giữ dấu.** Trang khuyên chọn cẩn thận nhưng không nói có đổi được hay không. |
 | Máy có thể bị thu hồi khi nhàn rỗi: 7 ngày, CPU (phần trăm 95), mạng và bộ nhớ (máy Arm) đều dưới 20% | `freetier_topic-Always_Free_Resources.htm` | 31/12/2026 | **Đã sửa.** Trước ghi "xét 7 ngày, CPU phần trăm 95 dưới 20%" và có mâu thuẫn 10% (bài cộng đồng). Nay trang chính thức ghi 20% cho cả CPU, mạng và bộ nhớ (riêng bộ nhớ chỉ áp dụng máy Arm). Mâu thuẫn 10% không còn. |
 | Cảnh báo trước khi dừng máy nhàn rỗi qua thư điện tử | Không có trong trang | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
@@ -42,7 +43,9 @@ Ngày đọc: 31/12/2026.
 | Tên nút và đường dẫn menu trong bảng điều khiển (Compute, Instances, Change image, Change shape, Add Ingress Rules, Security List, Stop, Terminate, Generate a key pair...) | Trang tài liệu không mô tả giao diện console; `www.oracle.com` từ chối máy tự động | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. Cần soát trên giao diện thật. |
 | Gán địa chỉ IP công cộng (Assign a public IPv4 address) khi tạo máy | Trang nói không bắt buộc gán IP công cộng cho mọi máy; tên mục không có trong trang | 31/12/2026 | **Giữ dấu** cho tên mục. Việc có thể không gán IP công cộng là khớp. |
 | Mở cổng 80 và 443 ở Security List của mạng ảo và tường lửa trong máy Ubuntu | Không có trong trang | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
-| Tên đăng nhập `ubuntu` là mặc định của ảnh Ubuntu trên Oracle | Không có trong trang | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
+| Tên đăng nhập `ubuntu` là mặc định của ảnh Ubuntu trên Oracle | Không có trong trang | 31/12/2026 | **Chưa xác minh.** Trang không nêu tên đăng nhập mặc định. |
+| Trạng thái máy chuyển sang "Running" sau vài phút khi tạo máy | Không có trong trang | 31/12/2026 | **Chưa xác minh.** Trang không nêu thời gian tạo máy. |
+| Hỏi mật khẩu của tài khoản `ubuntu` khi chạy lệnh có `sudo` trên ảnh Oracle | Không có trong trang | 31/12/2026 | **Chưa xác minh.** Trang không mô tả việc hỏi mật khẩu sudo. |
 
 ## DuckDNS (Cách A)
 
@@ -70,11 +73,16 @@ Ngày đọc: 31/12/2026.
 | Xem trạng thái: `tailscale funnel status` | `funnel` (CLI) | 31/12/2026 | **Khớp.** |
 | Tắt: thêm `off` vào lệnh đã bật, giữ các cờ gốc (đích có thể bỏ); xóa toàn bộ: `tailscale funnel reset` | `funnel` (CLI) | 31/12/2026 | **Khớp.** Trước ghi "chưa xác minh cú pháp". |
 | Sau khi khởi động lại: Funnel có `--bg` tự tiếp tục chia sẻ; không có `--bg` thì phải chạy lại tay | `funnel` (CLI), mục "Effects of rebooting" | 31/12/2026 | **Khớp.** Trước ghi "chưa xác minh là có được giữ không". |
-| Tailscale trên Windows tự chạy khi đăng nhập | Không có trong các trang đã đọc | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
+| Tailscale trên Windows tự chạy khi đăng nhập | Không có trong các trang đã đọc | 31/12/2026 | **Chưa xác minh.** Trang không nêu hành vi khởi động của ứng dụng Windows. |
+| Tên mục tắt chế độ ngủ của máy Windows (để máy không ngủ khi thử) | Không có trong các trang đã đọc (trang Microsoft chỉ về OpenSSH) | 31/12/2026 | **Chưa xác minh.** Không đối chiếu được. |
 | Lần đầu bật Funnel: lệnh mở trang web hỏi xác nhận; xác nhận thì tự tạo chứng chỉ và thêm thuộc tính `funnel` | `tailscale-funnel` | 31/12/2026 | **Khớp.** Trước không có trong hướng dẫn; nay đã thêm vào Phần 4.3 của cách B. |
 | Giới hạn băng thông | `tailscale-funnel` | 31/12/2026 | **Khớp** một phần: trang ghi "non-configurable bandwidth limits" và không nêu con số. Hướng dẫn không ghi con số nào. |
 | Funnel có gửi kèm `X-Forwarded-For`, `X-Forwarded-Proto` cho phần mềm phía sau; địa chỉ người dùng thật có giữ không | `tailscale-funnel` | 31/12/2026 | **Giữ dấu.** Trang mô tả relay tạo TCP proxy, máy kết thúc TLS rồi chuyển yêu cầu đã giải mã tới dịch vụ cục bộ, và địa chỉ IP của máy không bị lộ. Trang **không nói về header** nào được thêm. Phải thử trước khi dùng. |
-| Gói miễn phí dùng được Funnel không | Không có trong các trang đã đọc | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
+| Gói miễn phí dùng được Funnel không | `tailscale-funnel`, dòng ghi "Tailscale Funnel is available for all plans." | 31/12/2026 | **Khớp.** Funnel dùng được cho mọi gói; giá và hạn mức của gói có thể đổi, xem lại trên trang. |
+| Danh sách tài khoản dùng để đăng nhập Tailscale (thư điện tử, tài khoản khác) | Trang đăng ký không liệt kê | 31/12/2026 | **Chưa xác minh.** Trang không liệt kê các cách đăng nhập. |
+| Nút "Save" khi lưu chính sách Funnel | Trang chính sách không có trong các trang đã đọc | 31/12/2026 | **Chưa xác minh.** Trang Funnel chỉ ghi bước thêm vào chính sách, không nêu tên nút lưu. |
+| Tên tệp bộ cài Windows (đuôi `.exe`) tải từ trang Tailscale | Không có trong các trang đã đọc | 31/12/2026 | **Chưa xác minh.** Trang không nêu tên tệp bộ cài. |
+| Chạy lệnh Funnel bằng Command Prompt hoặc PowerShell trên Windows, không cần quyền quản trị | Trang CLI ghi việc chuyển tiếp cổng không cần root, và trên Linux và macOS phải dùng `sudo` khi cần. Không nêu cách làm trên Windows | 31/12/2026 | **Chưa xác minh** trên Windows. Trang không nêu Windows. |
 | Đường dẫn `C:\Program Files\Tailscale\tailscale.exe` | Trang CLI chỉ mô tả lệnh, không nêu đường dẫn Windows | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
 
 ## Windows (Cách A và B)

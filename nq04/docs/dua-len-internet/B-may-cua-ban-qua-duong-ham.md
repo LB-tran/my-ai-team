@@ -91,7 +91,7 @@ Nếu sau khi sửa mà vẫn báo lỗi, chụp màn hình gửi người hỗ 
 1. Mở trình duyệt, vào trang chính của Tailscale (tìm bằng từ khóa "Tailscale download"). Bấm **Get started** (trang chính thức có chữ này).
 2. Đăng nhập bằng một tài khoản có sẵn (thư điện tử, hoặc tài khoản đăng nhập khác nếu trang cho phép). Chưa xác minh danh sách tài khoản được hỗ trợ.
 3. Nên dùng một tài khoản thư điện tử của cơ quan (không dùng tài khoản cá nhân), nếu cơ quan cho phép. Ghi tên tài khoản vào sổ riêng. **Không ghi mật khẩu vào tệp chung.**
-4. Chưa xác minh gói miễn phí có dùng được Funnel hay không. Nếu trang yêu cầu nâng gói, dừng lại và báo lãnh đạo Ban.
+4. Trang chính thức ghi Funnel dùng được cho mọi gói. Nếu khi làm, tài khoản đòi nâng gói, dừng lại và báo lãnh đạo Ban.
 
 ---
 
@@ -111,7 +111,7 @@ Nếu sau khi sửa mà vẫn báo lỗi, chụp màn hình gửi người hỗ 
 Trên trang quản lý của Tailscale (admin console):
 
 1. Vào mục **DNS**.
-2. Bật **MagicDNS** nếu chưa bật (tên tính năng khớp trang chính thức; vị trí mục DNS trên giao diện chưa đối chiếu).
+2. Bật **MagicDNS** nếu chưa bật (tên tính năng khớp trang chính thức; vị trí mục DNS trên giao diện chưa xác minh).
 3. Trong phần **HTTPS Certificates**, bấm **Enable HTTPS** (bật HTTPS). Trang chính thức có đúng hai mục này.
 
 Đây là điều kiện bắt buộc để Funnel hoạt động. Người quản trị tài khoản Tailscale phải làm bước này. Nếu không có quyền, nhờ người có quyền.
@@ -141,8 +141,8 @@ Lần đầu chạy lệnh `tailscale funnel` (ở Phần 5), Tailscale mở m�
 
 Đường hầm nối cổng `3004` của máy (nơi `chay.bat` đang chạy) ra địa chỉ HTTPS công khai.
 
-1. Mở **Command Prompt** hoặc **PowerShell**. Trang chính thức ghi chuyển tiếp cổng không cần quyền root; cách làm trên Windows chưa đối chiếu.
-2. Gõ lệnh sau (cú pháp khớp trang lệnh chính thức `tailscale funnel [flags] <cổng>`; đường dẫn tệp `.exe` trên Windows chưa đối chiếu):
+1. Mở **Command Prompt** hoặc **PowerShell**. Trang chính thức ghi chuyển tiếp cổng không cần quyền root; cách làm trên Windows chưa xác minh.
+2. Gõ lệnh sau (cú pháp khớp trang lệnh chính thức `tailscale funnel [flags] <cổng>`; đường dẫn tệp `.exe` trên Windows chưa xác minh):
 
    ```
    "C:\Program Files\Tailscale\tailscale.exe" funnel --bg 3004
@@ -251,11 +251,11 @@ Bấm đúp **go-tu-khoi-dong.bat**. Màn hình báo `DA TAT. He thong khong tu 
 
 ## Điều cần biết (rủi ro)
 
-- **Địa chỉ mạng thật của người dùng có thể không được giữ lại.** Trang chính thức của Funnel mô tả: relay tạo một TCP proxy tới máy, và địa chỉ IP của máy không bị lộ. Trang không nói có gửi kèm `X-Forwarded-For` (cho biết địa chỉ mạng thật) đến phần mềm phía sau không, nên chưa đối chiếu được. Tóm tắt từ kết quả tra cứu gợi ý nó có thể không giữ địa chỉ thật. Hệ quả: nhật ký ghi sai địa chỉ, và giới hạn theo địa chỉ mạng sẽ gộp tất cả người dùng vào một. Cách xử lý: Phần 2 bước 4 và Phần 7 bước 5. **Phải thử trước khi dùng.**
+- **Địa chỉ mạng thật của người dùng có thể không được giữ lại.** Trang chính thức của Funnel mô tả: relay tạo một TCP proxy tới máy, và địa chỉ IP của máy không bị lộ. Trang không nói có gửi kèm `X-Forwarded-For` (cho biết địa chỉ mạng thật) đến phần mềm phía sau không, nên chưa xác minh. Tóm tắt từ kết quả tra cứu gợi ý nó có thể không giữ địa chỉ thật. Hệ quả: nhật ký ghi sai địa chỉ, và giới hạn theo địa chỉ mạng sẽ gộp tất cả người dùng vào một. Cách xử lý: Phần 2 bước 4 và Phần 7 bước 5. **Phải thử trước khi dùng.**
 - **Đường hầm thuộc bên thứ ba.** Dữ liệu đi qua hạ tầng của Tailscale. Dùng cho dữ liệu mẫu.
 - **Máy của Ban là điểm yếu.** Máy tắt, mất mạng, hoặc ngủ thì hệ thống ngừng. Không có người trực khi máy này hỏng. Hệ thống chỉ tự mở lại sau khi có người đăng nhập Windows.
 - **Cửa sổ đen phải để mở.** Đóng cửa sổ `chay.bat` là tắt hệ thống.
-- **Có thể đổi quy định.** Gói miễn phí và điều kiện dùng Funnel có thể đã đổi (chưa xác minh).
+- **Có thể đổi quy định.** Trang chính thức ghi Funnel dùng được cho mọi gói. Giá và hạn mức có thể đã đổi; xem lại trên trang của Tailscale trước khi làm.
 - **Tên máy có thể lộ.** Xem mục 4.1.
 
 ---
