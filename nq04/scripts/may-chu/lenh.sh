@@ -78,6 +78,9 @@ if nhu_nq04 test -f "$DAU"; then chua_thay=1; fi
 nhu_nq04 rm -f -- "$DAU"
 
 CAU_TEP_CU="KHÔNG chạy cài đặt. Dữ liệu cũ, nếu đã đổi tên, nằm trong $DICH/du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>."
+# Chạy lại phục hồi gỡ được lượt bị cắt ở mọi bước; lệnh chạy được cả khi chưa có tệp cơ sở dữ liệu.
+CAU_XU_LY="Cách xử lý: chạy lại lệnh  sudo bash $DICH/scripts/may-chu/lenh.sh phuc-hoi  rồi chọn lại bản sao lưu. Máy báo phần mềm đang tắt thì bật bằng: sudo systemctl start nq04"
+CAU_HO_TRO="Vẫn không được thì chụp màn hình này và gửi người hỗ trợ."
 if ((ma == 0 || chua_thay)); then
   if ((dang_chay)); then
     if may systemctl start "$TEN_DICH_VU" && cho_chay; then
@@ -85,7 +88,13 @@ if ((ma == 0 || chua_thay)); then
     else
       bao "Đã bật lại nhưng phần mềm CHƯA chạy. Lượt phục hồi có thể đã bị cắt giữa chừng." >&2
       bao "$CAU_TEP_CU" >&2
-      bao "Chụp màn hình này và gửi người hỗ trợ." >&2
+      # Còn dấu "chưa thay" thì dữ liệu vẫn nguyên: không bảo phục hồi để khỏi đè bằng bản cũ hơn.
+      if ((chua_thay)); then
+        bao "Chụp màn hình này và gửi người hỗ trợ." >&2
+      else
+        bao "$CAU_XU_LY" >&2
+        bao "$CAU_HO_TRO" >&2
+      fi
       if ((ma == 0)); then ma=1; fi
     fi
   else
@@ -94,6 +103,7 @@ if ((ma == 0 || chua_thay)); then
 else
   bao "Phục hồi bị cắt hoặc hỏng sau khi đã bắt đầu thay dữ liệu nên phần mềm ĐANG TẮT. Đừng bật." >&2
   bao "$CAU_TEP_CU" >&2
-  bao "Chụp màn hình này và gửi người hỗ trợ." >&2
+  bao "$CAU_XU_LY" >&2
+  bao "$CAU_HO_TRO" >&2
 fi
 exit "$ma"

@@ -106,7 +106,8 @@ export function thieuTepCsdl(url: string): boolean {
 export const CAU_PHUC_HOI_DO = [
   'Có một lượt phục hồi đang dở: chưa có tệp cơ sở dữ liệu, nhưng thư mục dữ liệu còn tệp của lượt phục hồi đó.',
   'ĐỪNG cài đặt lại (sẽ ra hệ thống trống) và đừng xóa tệp nào. Dữ liệu cũ vẫn ở thư mục du-lieu, tên có đuôi truoc-phuc-hoi-<giờ>.',
-  'Chụp màn hình này và gửi người hỗ trợ.',
+  'Cách xử lý: chạy lại lệnh phục hồi rồi chọn lại bản sao lưu. Windows: phuc-hoi.bat. Máy chủ: sudo bash /opt/nq04/scripts/may-chu/lenh.sh phuc-hoi (xong mà máy báo phần mềm đang tắt thì: sudo systemctl start nq04).',
+  'Vẫn không được thì chụp màn hình này và gửi người hỗ trợ.',
 ].join('\n');
 
 /** Chưa có tệp CSDL mà cạnh đó còn tệp đã đổi tên hoặc tệp .tam của lệnh phục hồi (ARCHITECTURE.md mục 21.7). */
