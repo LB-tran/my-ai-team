@@ -288,7 +288,11 @@ describe('Quét tĩnh mã máy chủ', () => {
       'src/api/app.ts': ['existsSync'],
       'src/api/server.ts': ['existsSync'],
       // mkdirSync: thư mục chứa tệp CSDL. realpathSync (17.11 điểm 20): chỉ đọc, phân giải liên kết tượng trưng của THU_MUC_TEP.
-      'src/models/duong-dan.ts': ['existsSync', 'mkdirSync', 'readFileSync', 'realpathSync'],
+      // readdirSync (đợt 7, D9-06, đã rà ở lượt kiểm toán đợt 7): chỉ trong dangPhucHoiDo, chỉ khi tệp CSDL chưa có, chỉ
+      // liệt kê TÊN trong đúng thư mục chứa tệp CSDL đang cấu hình (không đọc nội dung, không stat, không đi theo mục nào
+      // trong thư mục), kết quả chỉ là đúng hoặc sai. Tên trong thư mục đó do người chạy phần mềm đặt, không tuyến web nào
+      // đặt được; câu báo là hằng chữ, không in lại tên tệp. Ghim từng điểm ngay dưới danh sách này.
+      'src/models/duong-dan.ts': ['existsSync', 'mkdirSync', 'readFileSync', 'readdirSync', 'realpathSync'],
       'src/models/migration.ts': ['readdirSync'],
       'src/services/danh-muc-service.ts': ['readFile'], // tệp danh mục gốc, đường dẫn cố định
       // Đợt 6 (mục 21.7, 21.14 điểm 1). Đã rà từng lệnh ở lượt kiểm toán đợt 6 phần 1:
@@ -303,6 +307,18 @@ describe('Quét tĩnh mã máy chủ', () => {
       'src/services/sao-luu-service.ts': ['FileHandle', 'Stats', 'chmod', 'constants', 'lstat', 'mkdir', 'open', 'readFile', 'readdir', 'realpathSync', 'rename', 'rm', 'stat', 'statfs'],
       'src/services/tep-service.ts': ['mkdir', 'open', 'readdir', 'rename', 'rm'],
     });
+    // Chốt chặn "phục hồi dở" (D9-06): đúng MỘT lệnh liệt kê thư mục, đúng thư mục chứa tệp CSDL; hỏi tệp CSDL trước rồi
+    // mới liệt kê; câu báo không ghép chuỗi; trong src/ chỉ tệp khởi động máy chủ gọi, không tuyến hay dịch vụ web nào gọi.
+    const duongDan = boChuThich(doc(path.join(GOC, 'src/models/duong-dan.ts')));
+    expect(duongDan.split('\n').map((d) => d.trim()).filter((d) => /\breaddirSync\(/.test(d))).toEqual(['ds = readdirSync(dirname(duongDan));']);
+    const thanChot = /export function dangPhucHoiDo\(url: string\): boolean \{([\s\S]*?)\n\}/.exec(duongDan)?.[1] ?? '';
+    expect(thanChot.trim().startsWith('if (!thieuTepCsdl(url)) return false;')).toBe(true);
+    expect(thanChot).not.toMatch(/readFile|statSync|lstat|realpath|open\(|console\.|process\.std/);
+    const cauChot = /export const CAU_PHUC_HOI_DO = \[([\s\S]*?)\]\.join\('\\n'\);/.exec(duongDan)?.[1] ?? '';
+    expect(cauChot).toContain('Có một lượt phục hồi đang dở');
+    expect(cauChot).not.toMatch(/\$\{|`|\+/);
+    const goiChot = maApi.filter((p) => /dangPhucHoiDo/.test(boChuThich(doc(p)))).map(tuongDoi).sort();
+    expect(goiChot).toEqual(['src/api/server.ts', 'src/models/duong-dan.ts']);
     // Không tuyến web nào nạp dịch vụ phục hồi: phục hồi chỉ chạy từ dòng lệnh (mục 21.7 "không phục hồi qua trang web").
     const napPhucHoi = ['src/api', 'src/controllers'].flatMap((t) => tepTrong(path.join(GOC, t))).filter((p) => /phuc-hoi-service/.test(boChuThich(doc(p)))).map(tuongDoi);
     expect(napPhucHoi).toEqual([]);

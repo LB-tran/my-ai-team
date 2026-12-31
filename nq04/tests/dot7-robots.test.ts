@@ -1,9 +1,9 @@
 // Đợt 7: không cho máy tìm kiếm ghi nhận (ARCHITECTURE.md mục 22.3 điểm 4). Hệ thống không có trang công khai nào.
 //   1. MỌI phản hồi mang X-Robots-Tag: noindex, nofollow, noarchive: trang, tệp tĩnh, API (kể cả lỗi), 404, tệp tải về.
 //   2. GET /robots.txt trả đúng hai dòng "User-agent: *" và "Disallow: /", không cần đăng nhập, không bị tệp tĩnh che.
-//   3. Trang gốc (app/index.html) có thẻ meta robots; bản đã dựng (nếu có) cũng vậy.
+//   3. Trang gốc (app/index.html) có thẻ meta robots; cấu hình dựng không viết lại trang gốc (không đọc dist/ của kho).
 // Ở chế độ Internet, tên máy lạ hỏi /robots.txt vẫn bị từ chối 400: xem tests/dot7-che-do-internet.test.ts.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import request from 'supertest';
 import type { Response } from 'supertest';
@@ -131,9 +131,15 @@ describe('Thẻ meta robots trong trang gốc', () => {
     expect(html).not.toMatch(/content="[^"]*\b(?<!no)index\b/);
   });
 
-  it('trang do máy chủ trả (kể cả đường dẫn sâu) mang thẻ đó; bản đã dựng trong dist/client (nếu có) cũng vậy', async () => {
+  // Test KHÔNG đọc dist/ của kho: kho không lưu dist, bản dựng nằm đó có thể là bản cũ của một lượt dựng trước và làm
+  // test đỏ hoặc xanh sai. Bản dựng thật được người kiểm đo riêng trên bản sao tạm của commit cuối (ghi ở AUDIT.md).
+  it('trang do máy chủ trả (kể cả đường dẫn sâu) mang thẻ đó; cấu hình dựng không có bước nào viết lại trang gốc', async () => {
     for (const url of ['/', '/dang-nhap', '/bao-cao/quy/1']) expect(coThe((await request(bo.app).get(url)).text), url).toBe(true);
-    const daDung = path.join(GOC, 'dist', 'client', 'index.html');
-    if (existsSync(daDung)) expect(coThe(readFileSync(daDung, 'utf8'))).toBe(true);
+    // Bản dựng lấy trang gốc từ đúng app/index.html (root của cấu hình) và không có bộ biến đổi HTML nào của dự án.
+    const cauHinhDung = readFileSync(path.join(GOC, 'app', 'vite.config.ts'), 'utf8');
+    expect(cauHinhDung).toMatch(/root:\s*appDir/);
+    expect(cauHinhDung).not.toMatch(/transformIndexHtml|html-transform|createHtmlPlugin/);
+    const lenhDung = (JSON.parse(readFileSync(path.join(GOC, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts['build:client'];
+    expect(lenhDung).toBe('vite build --config app/vite.config.ts');
   });
 });
