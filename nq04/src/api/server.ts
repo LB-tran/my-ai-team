@@ -107,9 +107,21 @@ function inDiaChi(): void {
         .map((d) => d.address)
     : [];
   console.log('');
-  console.log('Hệ thống đã chạy. Mở trình duyệt và vào địa chỉ:');
-  console.log(`  Trên máy này:  http://${moiGiaoDien ? 'localhost' : env.HOST}:${env.PORT}`);
-  for (const ip of may) console.log(`  Máy khác trong mạng nội bộ:  http://${ip}:${env.PORT}`);
+  if (env.CHAY_TREN_INTERNET) {
+    // Chế độ Internet từ chối mọi Host ngoài danh sách: in địa chỉ trên máy này là chỉ vào chỗ không vào được.
+    console.log('Hệ thống đã chạy ở chế độ Internet. Phần mềm chỉ nhận yêu cầu gửi tới địa chỉ sau, qua lớp HTTPS đứng trước:');
+    for (const muc of env.ALLOWED_HOSTS) console.log(`  https://${muc}`);
+    const nhanTrenMay = env.ALLOWED_HOSTS.some((muc) => muc === 'localhost' || muc === `localhost:${env.PORT}`);
+    console.log(
+      nhanTrenMay
+        ? 'Mọi địa chỉ khác đều bị từ chối.'
+        : `Mọi địa chỉ khác đều bị từ chối, kể cả http://localhost:${env.PORT} mở ngay trên máy này.`,
+    );
+  } else {
+    console.log('Hệ thống đã chạy. Mở trình duyệt và vào địa chỉ:');
+    console.log(`  Trên máy này:  http://${moiGiaoDien ? 'localhost' : env.HOST}:${env.PORT}`);
+    for (const ip of may) console.log(`  Máy khác trong mạng nội bộ:  http://${ip}:${env.PORT}`);
+  }
   if (!existsSync(path.join(THU_MUC_GOC, 'dist', 'client', 'index.html'))) {
     console.log('Chưa dựng giao diện, chỉ có API. Chạy: npm run build');
   }

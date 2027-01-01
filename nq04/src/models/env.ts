@@ -148,9 +148,20 @@ export function loiCheDoInternet(
   if (c.ALLOWED_HOSTS.length === 0) {
     loi.push('ALLOWED_HOSTS đang để trống. Ghi tên miền mà người dùng gõ, ví dụ ALLOWED_HOSTS=nq04.vi-du.vn');
   }
+  // Mục ghi kèm http://, dấu / hay dấu * không bao giờ khớp tiêu đề Host: máy chủ sẽ từ chối chính tên đúng.
+  for (const muc of c.ALLOWED_HOSTS) {
+    if (!/^[a-z0-9.-]+(:[0-9]{1,5})?$/.test(muc)) {
+      loi.push(
+        `ALLOWED_HOSTS có mục ghi sai dạng: "${muc.slice(0, 80)}". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn`,
+      );
+    } else if (muc.endsWith(':443')) {
+      // Ở cổng mặc định, tiêu đề Host không mang cổng: mục "ten:443" sẽ từ chối chính tên đúng.
+      loi.push(`ALLOWED_HOSTS có mục ghi kèm cổng 443: "${muc.slice(0, 80)}". Bỏ phần :443, chỉ ghi tên miền. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn`);
+    }
+  }
   if (c.TRUST_PROXY === 0) {
     loi.push(
-      'TRUST_PROXY đang là 0. Ở chế độ Internet luôn có một lớp chuyển tiếp đứng trước: đặt TRUST_PROXY bằng số lớp đó (thường là 1). Nếu lớp đứng trước không chuyển địa chỉ mạng thật của người dùng thì vẫn đặt TRUST_PROXY=1 và đặt thêm API_GIOI_HAN_IP=0, LOGIN_SAI_GIOI_HAN_IP=0.',
+      'TRUST_PROXY đang là 0. Ở chế độ Internet luôn có một lớp chuyển tiếp đứng trước: đặt TRUST_PROXY bằng số lớp đó (thường là 1). Nếu lớp đứng trước không chuyển địa chỉ mạng thật của người dùng thì vẫn đặt TRUST_PROXY=1 và đặt thêm API_GIOI_HAN_IP=0, LOGIN_SAI_GIOI_HAN_IP=0. Giới hạn số lần gọi đăng nhập theo địa chỉ mạng (LOGIN_RATE_LIMIT, mặc định 300 lần mỗi 15 phút) vẫn còn và không đặt về 0 được.',
     );
   }
   if (c.COOKIE_SECURE === false) loi.push('COOKIE_SECURE đang là false. Xóa dòng COOKIE_SECURE trong tệp .env.');

@@ -1,6 +1,7 @@
 // Nhập hàng loạt dự án, nhà đất từ Excel: tải mẫu, xem trước, thực hiện (ARCHITECTURE.md mục 19.3.9).
 // Mọi câu báo cho đơn vị chỉ dựa trên tệp, danh sách xã, phường và các mục của chính đơn vị.
 import { createHash, randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import type { NguoiThucHien } from '@/auth/context';
 import { conflict, invalidState, notFound } from '@/core/errors';
 import { CAC_LOAI_TAI_SAN, CAC_PHUONG_AN } from '@/core/kieu';
@@ -21,6 +22,7 @@ import {
   kiemBieuTaiSan,
   kiemDiaBan,
   kiemTepTaiSan,
+  thieuMinhChungKhiXong,
 } from '@/core/tai-san';
 import type { KhoaCotTaiSan } from '@/core/tai-san';
 import { gioThat } from '@/core/thoi-gian';
@@ -40,6 +42,7 @@ import { doiHoiDonVi } from './viec-service';
 
 const LOAI_LO = 'TAI_SAN';
 const KHONG_CO_LO = 'Không tìm thấy lần nhập này.';
+const DA_THAY_DOI = 'Dữ liệu đã thay đổi so với lúc xem trước. Tải tệp lên lại.';
 
 /** Cột `duLieu` của lô: kết quả lúc xem trước, không có dòng thô. */
 interface DuLieuLo {
@@ -51,6 +54,22 @@ interface DuLieuLo {
   vuotSoMuc: string | null;
 }
 const duLieuCua = (lo: LoNhap): DuLieuLo => lo.duLieu as unknown as DuLieuLo;
+
+/** Hình dạng nội dung lô, kiểm lại lúc thực hiện. `muc` xét riêng bằng khuonMuc, sau khi đã biết tệp không còn dòng lỗi. */
+const khuonLo = z.object({ dem: z.object({ loi: z.int().min(0), seTao: z.int().min(0) }), muc: z.unknown().optional() });
+/** Một mục đúng như xemTruoc() ghi vào lô: đủ mọi trường. Quy tắc nghiệp vụ do kiemBieuTaiSan() và kiemDiaBan() xét. */
+const khuonMuc = z.array(
+  z.strictObject({
+    loai: z.enum(CAC_LOAI_TAI_SAN),
+    ten: z.string(),
+    hienTrang: z.string(),
+    phuongAn: z.enum(CAC_PHUONG_AN),
+    phuongAnKhac: z.string().nullable(),
+    hanXuLy: z.string().nullable(),
+    ngayXuLyXong: z.string().nullable(),
+    diaBanIds: z.array(z.int()),
+  }),
+);
 
 export function taoNhapTaiSanService(db: Db) {
   const donViCua = (nguoi: NguoiThucHien) => doiHoiDonVi(nguoi, 'tai_san.cua_minh');
@@ -195,9 +214,13 @@ export function taoNhapTaiSanService(db: Db) {
     if (lo.trangThai === 'DA_THUC_HIEN') throw invalidState('Các mục trong tệp này đã được thêm rồi.');
     if (lo.trangThai !== 'CHO_XAC_NHAN') throw invalidState('Lần nhập này đã bị hủy. Tải tệp lên lại.');
     if (lo.hetHanLuc <= gioThat()) throw invalidState('Bản xem trước đã quá 30 phút. Tải tệp lên lại.');
-    const { muc = [], dem } = duLieuCua(lo);
+    const noiDungLo = khuonLo.safeParse(lo.duLieu);
+    if (!noiDungLo.success) throw conflict(DA_THAY_DOI);
+    const { dem } = noiDungLo.data;
     if (dem.loi > 0) throw invalidState(`Tệp còn ${dem.loi} dòng lỗi. Sửa trong tệp Excel rồi tải lên lại.`);
     if (dem.seTao === 0) throw invalidState('Tệp không có mục nào để thêm.');
+    const mucLo = khuonMuc.safeParse(noiDungLo.data.muc);
+    if (!mucLo.success || mucLo.data.length !== dem.seTao) throw conflict(DA_THAY_DOI);
     return giaoDichCapMa(db, async (tx) => {
       // Giành lô trước: bấm hai lần liền thì lần sau dừng ở đây.
       const { count } = await tx.loNhap.updateMany({ where: { id, trangThai: 'CHO_XAC_NHAN' }, data: { trangThai: 'DA_THUC_HIEN' } });
@@ -205,13 +228,16 @@ export function taoNhapTaiSanService(db: Db) {
       // Loại đơn vị hay danh sách xã, phường có thể vừa đổi.
       const { donVi, diaBan } = await docNoiKhai(tx, donViId);
       const duocGhi = new Set(donVi.loai === 'XA_PHUONG' ? [donViId] : diaBan.map((d) => d.id));
-      const conDung = (m: MucMoi): boolean =>
-        kiemBieuTaiSan(m, homNay()).giaTri !== null &&
-        kiemDiaBan(m.loai, donVi, m.diaBanIds).giaTri !== null &&
-        m.diaBanIds.every((d) => duocGhi.has(d));
-      if (muc.length !== dem.seTao || !muc.every(conDung)) {
-        throw conflict('Dữ liệu đã thay đổi so với lúc xem trước. Tải tệp lên lại.');
-      }
+      const hn = homNay();
+      // Ghi giá trị mà phép kiểm trả về, như đường thêm từng mục; không ghi thẳng nội dung của lô.
+      const muc = mucLo.data.map((m): MucMoi => {
+        const noiDung = kiemBieuTaiSan(m, hn).giaTri;
+        const diaBanIds = kiemDiaBan(m.loai, donVi, m.diaBanIds).giaTri;
+        // Mục mới chưa thể có minh chứng.
+        if (noiDung === null || thieuMinhChungKhiXong(noiDung.ngayXuLyXong, 0)) throw conflict(DA_THAY_DOI);
+        if (diaBanIds === null || !diaBanIds.every((d) => duocGhi.has(d))) throw conflict(DA_THAY_DOI);
+        return { ...noiDung, loai: m.loai, diaBanIds };
+      });
       const vuot = await kiemSoMuc(tx, donViId, muc.length);
       if (vuot) throw invalidState(vuot);
       await ghiMucMoi(tx, donVi, muc, await docNguoiGhi(tx, nguoi), GHI_CHU_NHAP_EXCEL);
