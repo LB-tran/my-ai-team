@@ -16,8 +16,12 @@
 //      mức mặc định và khoảng giá trị ghi trong tài liệu khớp src/models/env.ts.
 //   8. K2b, K2c, K3: bảng "Nếu cấu hình còn thiếu" đủ SÁU câu; các dòng cửa sổ in ở chế độ Internet trích đúng mã.
 //   9. Mục 4.4: các chữ của lệnh `tailscale cert` là một nhóm khai báo riêng (nguồn ngoài kho), chỉ được dùng ở mục 4.4.
+// Thêm ở lượt soát lại thứ hai (AUDIT.md mục 7.19; ARCHITECTURE.md mục 22.10 điểm 33):
+//  10. D12-01: dòng lệnh nào bắt đầu bằng một đường dẫn Windows đặt trong dấu nháy kép thì phải đứng sau chỉ dẫn mở
+//      Command Prompt trong cùng mục, và mục đó không được cho phép PowerShell. Luật này quét mọi tệp hướng dẫn.
+//  11. Các chỗ sửa theo ghi chú của mục 7.18 (INFO-163 đến INFO-166, INFO-168, INFO-174) không quay lại dạng cũ.
 // Tên máy trong tệp này chỉ là tên ví dụ. Không có mật khẩu hay tên thật nào.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loiCheDoInternet } from '@/models/env';
@@ -117,6 +121,53 @@ const CHU_TAILSCALE_CERT = [
 ];
 const MUC_4_4 = B.slice(B.indexOf('\n### 4.4. '), B.indexOf('\n## Phần 5. '));
 
+// Mọi tệp hướng dẫn cho người dùng: README.md và mọi tệp .md dưới docs/ (đường dẫn tính từ gốc nq04, dấu gạch chéo xuôi).
+const TEP_HUONG_DAN = (readdirSync(path.join(GOC, 'docs'), { recursive: true }) as string[])
+  .map((t) => `docs/${t.split(path.sep).join('/')}`)
+  .filter((t) => t.endsWith('.md'))
+  .concat(['README.md'])
+  .sort();
+const NGUON = doc('docs', 'dua-len-internet', 'nguon.md');
+
+// D12-01. Dòng lệnh bắt đầu bằng một đường dẫn Windows đặt trong dấu nháy kép, ví dụ "C:\Program Files\...\x.exe" cert.
+// Nguồn của luật (ngoài kho): trang about_Operators của Microsoft, mục "Call operator &": PowerShell không chạy một đường
+// dẫn đặt trong dấu nháy nếu thiếu toán tử `&`. Đoạn đó viết về tệp kịch bản; áp dụng cho tệp .exe là suy luận.
+// Mức nguồn: đọc trang, chưa chạy trên Windows.
+const LENH_BAT_DAU_BANG_NHAY = /^"[A-Za-z]:\\/;
+const CHI_DAN_COMMAND_PROMPT = /(?:Mở|mở|gõ trong|trong) \*{0,2}Command Prompt\*{0,2}/;
+// Câu cho phép PowerShell: một động từ, hoặc chữ "hoặc", "hay", đứng ngay trước chữ PowerShell mà trước nó không có chữ "không".
+// "không mở PowerShell", "không dùng PowerShell", "không trong PowerShell", "PowerShell không chạy", "của PowerShell": không khớp.
+const CHO_PHEP_POWERSHELL = /(?<!không )(?<!\p{L})(?:mở|dùng|gõ vào|gõ trong|trong|bằng|hoặc|hay) \*{0,2}(?:cửa sổ )?PowerShell/iu;
+
+/** Các dòng lệnh bắt đầu bằng đường dẫn trong dấu nháy kép của một tệp, kèm phần của mục đứng trước nó và cả mục chứa nó. */
+function lenhBatDauBangNhay(noiDung: string): { dong: number; lenh: string; truoc: string; caMuc: string }[] {
+  const dong = noiDung.split('\n');
+  const ketQua: { dong: number; lenh: string; truoc: string; caMuc: string }[] = [];
+  let trongKhoi = false;
+  let dauMuc = 0;
+  dong.forEach((d, i) => {
+    if (/^[ \t]*```/.test(d)) {
+      trongKhoi = !trongKhoi;
+      return;
+    }
+    if (!trongKhoi && /^#{1,6} /.test(d)) dauMuc = i;
+    if (!trongKhoi || !LENH_BAT_DAU_BANG_NHAY.test(d.trim())) return;
+    // Hết mục: tiêu đề kế tiếp nằm ngoài khối mã (khối mã đang mở thì dòng đóng khối luôn tới trước tiêu đề đó).
+    let cuoiMuc = dong.length;
+    let trong = true;
+    for (let j = i + 1; j < dong.length; j++) {
+      const sau = dong[j] ?? '';
+      if (/^[ \t]*```/.test(sau)) trong = !trong;
+      else if (!trong && /^#{1,6} /.test(sau)) {
+        cuoiMuc = j;
+        break;
+      }
+    }
+    ketQua.push({ dong: i + 1, lenh: d.trim(), truoc: dong.slice(dauMuc, i).join('\n'), caMuc: dong.slice(dauMuc, cuoiMuc).join('\n') });
+  });
+  return ketQua;
+}
+
 describe('Bản B: một tình huống, đúng cổng và thư mục của bản thử', () => {
   it('cổng bản thử (tệp nạp dữ liệu mẫu ghi vào .env) khác cổng mặc định; hướng dẫn cài đặt ghi cùng hai số và hai thư mục đó', () => {
     expect(CONG_THU).not.toBe(CONG_CHINH);
@@ -125,8 +176,10 @@ describe('Bản B: một tình huống, đúng cổng và thư mục của bản
   });
 
   it('mọi lệnh mở đường hầm và mọi địa chỉ localhost trong bản B dùng cổng của bản thử; cổng bản chính chỉ có ở câu "không đưa bản chính"', () => {
+    // Mọi chỗ bản B viết lệnh mở đường hầm, kể cả chỗ gọi tắt ngoài khối lệnh, phải dùng cổng của bản thử. Khối lệnh thì
+    // ghim đúng một dòng ở phép so ngay dưới. Không đòi phải có chỗ gọi tắt: bản B được phép trỏ về Phần 6 thay vì lặp lại lệnh.
     const lenhHam = [...B.matchAll(/funnel --bg (\d+)/g)].map((m) => m[1]);
-    expect(lenhHam.length).toBeGreaterThanOrEqual(2);
+    expect(lenhHam.length).toBeGreaterThanOrEqual(1);
     expect([...new Set(lenhHam)]).toEqual([CONG_THU]);
     expect(DONG_KHOI_MA.filter((d) => d.includes('funnel --bg'))).toEqual([`"C:\\Program Files\\Tailscale\\tailscale.exe" funnel --bg ${CONG_THU}`]);
 
@@ -500,6 +553,173 @@ describe('Bản B mục 4.4: lấy địa chỉ bằng lệnh tailscale cert kh�
     const dongNguon = nguon.split('\n').filter((d) => d.startsWith('|') && d.includes('cmd/tailscale/cli/cert.go'));
     expect(dongNguon).toHaveLength(1);
     expect(dongNguon[0]).toContain('**Đọc mã, chưa chạy.**');
+  });
+});
+
+describe('Lệnh bắt đầu bằng đường dẫn trong dấu nháy kép: gõ trong Command Prompt, không gõ trong PowerShell (D12-01)', () => {
+  // Bản trước viết "Mở Command Prompt hoặc PowerShell" ở mục 4.4 và Phần 6, trong khi cả năm lệnh người đọc phải gõ đều bắt
+  // đầu bằng một đường dẫn đặt trong dấu nháy kép: người chọn PowerShell gõ đúng lệnh thì lệnh không chạy.
+  it('phép thử của chính luật: câu cũ "Mở Command Prompt hoặc PowerShell" bị bắt; các câu cấm và câu giải thích thì không', () => {
+    for (const cau of [
+      '1. Mở **Command Prompt** hoặc **PowerShell**.',
+      'Mở Command Prompt hay PowerShell đều được.',
+      'Chạy trên Windows, trong PowerShell (chưa thử):',
+      'Gõ lệnh sau bằng PowerShell.',
+      'mở cửa sổ PowerShell rồi gõ',
+    ]) {
+      expect(CHO_PHEP_POWERSHELL.test(cau), cau).toBe(true);
+    }
+    for (const cau of [
+      '1. Mở **Command Prompt** (Dấu nhắc lệnh), không mở PowerShell.',
+      'Lý do không dùng PowerShell: mỗi lệnh bắt đầu bằng một đường dẫn đặt trong dấu nháy kép.',
+      'PowerShell không chạy đường dẫn như vậy nếu không có toán tử `&` đứng trước.',
+      'Dòng nhắc của PowerShell có chữ `PS` ở đầu.',
+      'Lệnh của cách B gõ trong Command Prompt, không trong PowerShell.',
+    ]) {
+      expect(CHO_PHEP_POWERSHELL.test(cau), cau).toBe(false);
+    }
+  });
+
+  it('mọi tệp hướng dẫn: dòng lệnh nào bắt đầu bằng đường dẫn trong dấu nháy kép cũng đứng sau chỉ dẫn mở Command Prompt trong cùng mục, và mục đó không cho phép PowerShell', () => {
+    expect(TEP_HUONG_DAN.length).toBeGreaterThanOrEqual(15);
+    expect(TEP_HUONG_DAN).toContain('docs/dua-len-internet/B-may-cua-ban-qua-duong-ham.md');
+    let soLenh = 0;
+    for (const tep of TEP_HUONG_DAN) {
+      for (const l of lenhBatDauBangNhay(doc(tep))) {
+        soLenh++;
+        const cho = `${tep}, dòng ${l.dong}: ${l.lenh}`;
+        expect(CHI_DAN_COMMAND_PROMPT.test(l.truoc), `thiếu chỉ dẫn mở Command Prompt phía trên lệnh. ${cho}`).toBe(true);
+        expect(CHO_PHEP_POWERSHELL.test(l.caMuc), `mục chứa lệnh còn cho phép PowerShell. ${cho}`).toBe(false);
+      }
+    }
+    // Bản B hiện có năm lệnh như vậy (lấy địa chỉ, mở đường hầm, xem trạng thái, hai cách tắt); đoạn chính sách JSON không tính.
+    const cuaB = lenhBatDauBangNhay(B);
+    expect(cuaB.length).toBeGreaterThanOrEqual(5);
+    expect(soLenh).toBeGreaterThanOrEqual(cuaB.length);
+    for (const l of cuaB) expect(l.lenh.startsWith('"C:\\Program Files\\Tailscale\\tailscale.exe" '), l.lenh).toBe(true);
+    expect(cuaB.some((l) => l.lenh.includes('"nodeAttrs"'))).toBe(false);
+  });
+
+  it('bản B không có câu nào cho phép PowerShell; chỗ duy nhất nói tới việc gõ vào PowerShell là một dòng của bảng trục trặc, và dòng đó bảo mở Command Prompt', () => {
+    const dongNhac = B.split('\n').filter((d) => d.includes('PowerShell'));
+    expect(dongNhac.length).toBeGreaterThanOrEqual(3);
+    const khop = dongNhac.filter((d) => CHO_PHEP_POWERSHELL.test(d));
+    expect(khop).toHaveLength(1);
+    const dong = khop[0] ?? '';
+    expect(B.indexOf(dong)).toBeGreaterThan(viTri('## Khi gặp trục trặc'));
+    const o = dong.split('|').map((s) => s.trim());
+    expect(o).toHaveLength(4);
+    expect(o[1]).toContain('có chữ `PS` ở đầu');
+    expect(o[1]).toContain('(đã gõ vào PowerShell)');
+    expect(o[2]).toMatch(/mở \*\*Command Prompt\*\* theo Phần 4\.4 bước 1/);
+    expect(o[2]).toContain('gõ lại lệnh');
+    expect(o[2]).toContain('Chưa thử trên Windows thật');
+  });
+
+  it('mục 4.4 bước 1 chỉ cách mở Command Prompt và nêu lý do kèm nguồn; Phần 6, mục 8.2 và Phần 9 trỏ về đúng cửa sổ đó', () => {
+    const buoc1 = MUC_4_4.split('\n').find((d) => d.startsWith('1. ')) ?? '';
+    expect(buoc1).toMatch(/^1\. Mở \*\*Command Prompt\*\*/);
+    for (const chu of [
+      'không mở PowerShell',
+      'Cách mở:',
+      'gõ `cmd`',
+      '(chưa thử trên Windows thật)',
+      'theo trang chính thức của Microsoft về toán tử',
+      'toán tử `&`',
+      'có chữ `PS` ở đầu',
+    ]) {
+      expect(buoc1, chu).toContain(chu);
+    }
+    // Bước gõ lệnh của mục 4.4 nhắc lại cửa sổ.
+    expect(MUC_4_4.split('\n').find((d) => d.startsWith('2. ')) ?? '').toContain('trong Command Prompt');
+    const buoc1Phan6 = thanPhan(soPhan('Mở đường hầm')).split('\n').find((d) => d.startsWith('1. ')) ?? '';
+    expect(buoc1Phan6).toMatch(/^1\. Mở \*\*Command Prompt\*\*/);
+    expect(buoc1Phan6).toContain('không dùng PowerShell');
+    expect(buoc1Phan6).toContain('Phần 4.4 bước 1');
+    expect(thanPhan(soPhan('Tắt đường hầm'))).toMatch(/gõ trong \*\*Command Prompt\*\* như ở Phần 6 bước 1/);
+    // Mục 8.2: bước xem trạng thái đường hầm sau khi khởi động lại trỏ rõ lệnh và cửa sổ (INFO-165).
+    const muc82 = B.slice(B.indexOf('\n### 8.2. '), B.indexOf('\n### 8.3. '));
+    const buocTrangThai = muc82.split('\n').filter((d) => d.includes('`funnel status`'));
+    expect(buocTrangThai).toHaveLength(1);
+    expect(buocTrangThai[0]).toContain('bằng lệnh ở Phần 6 bước 3');
+    expect(buocTrangThai[0]).toContain('trong Command Prompt');
+  });
+
+  it('bảng nguồn: dòng về Command Prompt không còn chữ "hoặc PowerShell"; dòng nguồn Microsoft ghi đúng mức (khớp trang, chưa chạy, áp dụng cho tệp .exe là suy luận)', () => {
+    const dongBang = NGUON.split('\n').filter((d) => d.startsWith('|'));
+    const dongCmd = dongBang.filter((d) => d.includes('Command Prompt'));
+    expect(dongCmd.length).toBeGreaterThanOrEqual(2);
+    for (const d of dongCmd) expect(CHO_PHEP_POWERSHELL.test(d), d).toBe(false);
+    const dongMs = dongBang.filter((d) => d.includes('about_Operators'));
+    expect(dongMs).toHaveLength(1);
+    for (const chu of [
+      '`about_Prompts`',
+      '**Khớp trang; chưa chạy.**',
+      'Trang về toán tử nói về tệp kịch bản; áp dụng cho tệp `.exe` là suy luận.',
+      'Chưa thử trên Windows thật.',
+      'chưa đọc trang chính thức',
+    ]) {
+      expect(dongMs[0], chu).toContain(chu);
+    }
+    // Đầu tệp có đúng một dòng ghi ngày đọc hai trang đó.
+    const dau = NGUON.split('\n').filter((d) => d.startsWith('- ') && d.includes('`about_Operators`') && d.includes('`about_Prompts`'));
+    expect(dau).toHaveLength(1);
+    expect(dau[0]).toMatch(/ngày \d{2}\/\d{2}\/\d{4}/);
+  });
+});
+
+describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.18 không quay lại dạng cũ', () => {
+  it('Phần 7 bước 4: thêm hai dòng xong thì làm tiếp bước 5, không quay lại bước 4 (INFO-163); mục theo dõi dùng cùng điều kiện với bước 4 (INFO-164)', () => {
+    const phan7 = thanPhan(soPhan('Kiểm trước khi dùng')).split('\n');
+    const buoc4 = phan7.find((d) => d.startsWith('4. ')) ?? '';
+    expect(buoc4).toContain('Nếu hai dòng ghi cùng một địa chỉ, hoặc có dòng ghi `127.0.0.1`');
+    // Bản trước: "rồi làm lại bước này". Làm lại thì nhật ký vẫn ghi như cũ và bước này lại bảo thêm hai dòng: một vòng lặp.
+    expect(buoc4).not.toMatch(/làm lại bước này/);
+    expect(buoc4).toMatch(/rồi làm tiếp bước 5; không cần làm lại bước 4:$/);
+    expect(phan7.some((d) => d.startsWith('5. '))).toBe(true);
+    const theoDoi = B.slice(viTri('## Theo dõi sau khi đưa lên'), viTri('## Điều cần biết (rủi ro)'));
+    const dongNhatKy = theoDoi.split('\n').find((d) => d.startsWith('- **Nhật ký:**')) ?? '';
+    expect(dongNhatKy).toContain('Nếu bước kiểm ở Phần 7 bước 4 cho thấy hai dòng cùng một địa chỉ, hoặc có dòng `127.0.0.1`');
+    expect(dongNhatKy).not.toMatch(/cột chỉ ghi `127\.0\.0\.1`/);
+  });
+
+  it('mục 8.3: chạy tệp gỡ ở thư mục nào cũng gỡ cùng một việc, có cảnh báo; khớp tệp lệnh gỡ theo tên việc, không theo thư mục (INFO-165)', () => {
+    const go = doc('go-tu-khoi-dong.bat');
+    expect([...new Set([...go.matchAll(/-TaskName '([^']+)'/g)].map((m) => m[1]))]).toEqual(['NQ04 tu khoi dong']);
+    // Tệp gỡ không dùng thư mục của chính nó để chọn việc cần gỡ.
+    expect(go).not.toContain('%~dp0');
+    const muc83 = B.slice(B.indexOf('\n### 8.3. '), B.indexOf('\n### 8.4. '));
+    for (const chu of [
+      '**go-tu-khoi-dong.bat**',
+      `\`${THU_MUC_THU}\``,
+      `\`${THU_MUC_CHINH}\``,
+      'chạy ở thư mục nào cũng gỡ cùng một việc',
+      '**Cảnh báo:**',
+      'kể cả khi việc đó đang mở bản chính',
+      'chưa chạy trên Windows thật',
+    ]) {
+      expect(muc83, chu).toContain(chu);
+    }
+  });
+
+  it('mục 4.4 có nhánh cho ca chỉ thấy dòng Usage; bản B và bảng nguồn nêu đủ hai dạng tên mạng mặc định (INFO-166); bảng nguồn ghi đúng khoảng dòng của reverseproxy.go (INFO-168)', () => {
+    const nhanh = MUC_4_4.split('\n').filter((d) => d.trimStart().startsWith('- '));
+    expect(nhanh.some((d) => d.includes('`Usage`') && d.includes('không có dòng gợi ý'))).toBe(true);
+    expect(nhanh.some((d) => d.includes('`Valid domain options`') && d.includes('máy này có nhiều tên chứng chỉ'))).toBe(true);
+    const dongTenMang = NGUON.split('\n').filter((d) => d.startsWith('|') && d.includes('tailnet DNS name'));
+    expect(dongTenMang).toHaveLength(1);
+    for (const noi of [MUC_4_4, dongTenMang[0] ?? '']) {
+      expect(noi).toContain('`tailNNNN.ts.net`');
+      expect(noi).toContain('`tailnet-NNNN.ts.net`');
+      expect(noi).toMatch(/tên ngẫu nhiên/);
+    }
+    // Khối xóa tiêu đề của reverseproxy.go (bản 31.937 byte ghi trong bảng nguồn): từ dòng 523 đến dòng 530.
+    expect(NGUON).toContain('`reverseproxy.go` dòng 523 đến 530');
+    expect(NGUON).not.toContain('dòng 523 đến 529');
+  });
+
+  it('tài liệu cho người dùng (README.md và mọi tệp dưới docs/) không dùng chữ "Leader" (INFO-174)', () => {
+    for (const tep of TEP_HUONG_DAN) expect(/\bLeader\b/.test(doc(tep)), tep).toBe(false);
   });
 });
 
