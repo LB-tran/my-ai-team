@@ -272,7 +272,7 @@ Bấm đúp **go-tu-khoi-dong.bat** trong `C:\nq04-thu` hoặc trong `C:\nq04` (
 ### 8.4. Các mục khác cần biết (chưa xác minh)
 
 - **Tailscale**: chưa xác minh là có tự chạy khi đăng nhập Windows không. Kiểm bằng cách khởi động lại máy, xem biểu tượng Tailscale có tự hiện không.
-- **Cấu hình Funnel `--bg`**: trang lệnh chính thức ghi lệnh có `--bg` chạy nền đến khi tắt, và Funnel tự tiếp tục chia sẻ sau khi khởi động lại máy. Lệnh không có `--bg` thì phải chạy lại tay. Vẫn kiểm bằng `funnel status` sau khi khởi động lại máy.
+- **Cấu hình Funnel `--bg`**: trang lệnh chính thức ghi lệnh có `--bg` chạy nền đến khi tắt, và Funnel tự tiếp tục chia sẻ sau khi khởi động lại máy. Lệnh không có `--bg` thì phải chạy lại tay. Vẫn kiểm bằng lệnh `funnel status` (Phần 6 bước 3) sau khi khởi động lại máy, như ở mục 8.2 bước 4.
 
 **Ngăn máy ngủ:** nếu máy ngủ, đường hầm và hệ thống đều ngừng. Vào **Cài đặt** → **Hệ thống** → **Nguồn và pin** (Power & battery) và đặt "Khi máy không hoạt động" là không bao giờ ngủ, trong suốt thời gian thử (chưa xác minh tên mục trên từng phiên bản Windows).
 
