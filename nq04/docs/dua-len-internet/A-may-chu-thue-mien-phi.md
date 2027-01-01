@@ -553,6 +553,7 @@ Thứ tự làm, khi thấy các câu này:
 
 | Thấy gì | Làm gì |
 |---|---|
+| Đăng ký Oracle báo lỗi, hoặc báo thông tin chưa đầy đủ, sau khi nhập thẻ | Kiểm loại thẻ. Theo kết quả tra cứu ngày 01/01/2027, chưa đọc trực tiếp trang chính thức: Oracle nhận thẻ tín dụng và thẻ ghi nợ dùng được như thẻ tín dụng; không nhận thẻ ghi nợ cần mã PIN, thẻ ảo, thẻ dùng một lần, thẻ trả trước; có thể có khoản tạm giữ để kiểm thẻ; mỗi người một tài khoản. Không thử lại nhiều lần. Vẫn không được thì chuyển sang cách B (`B-may-cua-ban-qua-duong-ham.md`) |
 | Không tạo được máy, báo hết chỗ | Thử lại sau vài giờ hoặc vài ngày; hoặc báo đội kỹ thuật |
 | Không vào được máy bằng SSH | Kiểm địa chỉ IP, đường dẫn tệp khóa, quy tắc cổng 22 |
 | `Cần chạy bằng sudo` hoặc `Tệp cài này chỉ dùng cho Ubuntu 24.04` | Chạy đúng lệnh có `sudo`, trên đúng Ubuntu 24.04 |

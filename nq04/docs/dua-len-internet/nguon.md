@@ -11,6 +11,7 @@
   - Tailscale: `https://tailscale.com/docs/features/tailscale-funnel`, `https://tailscale.com/docs/reference/tailscale-cli/funnel`, `https://tailscale.com/docs/how-to/set-up-https-certificates`, `https://tailscale.com/docs/how-to/run-unattended`
   - DuckDNS: `https://www.duckdns.org/about.jsp`
   - Microsoft: `https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse`
+- Mã nguồn công khai, chỉ đọc mã, chưa chạy: `https://raw.githubusercontent.com/tailscale/tailscale/main/ipn/ipnlocal/serve.go` (nhánh chính, tải ngày 01/01/2027, 75.448 byte). Xem dòng mới của mục Tailscale Funnel.
 - `www.oracle.com` từ chối máy tự động (403 của chính trang đó), nên không đọc được. Các trang khác chưa mở và không dò thêm.
 - Kết quả đối chiếu của từng dòng ghi ở cột "Kết quả":
   - **Khớp**: trang chính thức nói đúng điều đã viết.
@@ -78,6 +79,7 @@ Ngày đọc: 31/12/2026.
 | Lần đầu bật Funnel: lệnh mở trang web hỏi xác nhận; xác nhận thì tự tạo chứng chỉ và thêm thuộc tính `funnel` | `tailscale-funnel` | 31/12/2026 | **Khớp.** Trước không có trong hướng dẫn; nay đã thêm vào Phần 4.3 của cách B. |
 | Giới hạn băng thông | `tailscale-funnel` | 31/12/2026 | **Khớp** một phần: trang ghi "non-configurable bandwidth limits" và không nêu con số. Hướng dẫn không ghi con số nào. |
 | Funnel có gửi kèm `X-Forwarded-For`, `X-Forwarded-Proto` cho phần mềm phía sau; địa chỉ người dùng thật có giữ không | `tailscale-funnel` | 31/12/2026 | **Giữ dấu.** Trang mô tả relay tạo TCP proxy, máy kết thúc TLS rồi chuyển yêu cầu đã giải mã tới dịch vụ cục bộ, và địa chỉ IP của máy không bị lộ. Trang **không nói về header** nào được thêm. Phải thử trước khi dùng. |
+| Tên máy gửi vào phần mềm; `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` do lớp chuyển tiếp đặt; địa chỉ nguồn của Funnel | `serve.go` (mã nguồn công khai, nhánh chính, 75.448 byte; chỉ đọc mã) | 01/01/2027 | **Đọc mã, chưa chạy.** Tên máy: `r.Out.Host = r.In.Host`, tức tên người dùng gõ, khớp `ALLOWED_HOSTS`. `X-Forwarded-Host` và `X-Forwarded-Proto` được đặt vô điều kiện; `X-Forwarded-For` được đặt bằng địa chỉ nguồn, ghi đè giá trị người gửi. Địa chỉ nguồn của Funnel lấy từ tiêu đề `Tailscale-Ingress-Src`; tệp này không cho biết lớp Funnel điền tiêu đề đó thế nào. Bản cài trên Windows có thể khác nhánh chính. Vẫn phải thử ở Phần 7 bước 4 của cách B. |
 | Gói miễn phí dùng được Funnel không | `tailscale-funnel`, dòng ghi "Tailscale Funnel is available for all plans." | 31/12/2026 | **Khớp.** Funnel dùng được cho mọi gói; giá và hạn mức của gói có thể đổi, xem lại trên trang. |
 | Danh sách tài khoản dùng để đăng nhập Tailscale (thư điện tử, tài khoản khác) | Trang đăng ký không liệt kê | 31/12/2026 | **Chưa xác minh.** Trang không liệt kê các cách đăng nhập. |
 | Nút "Save" khi lưu chính sách Funnel | Trang chính sách không có trong các trang đã đọc | 31/12/2026 | **Chưa xác minh.** Trang Funnel chỉ ghi bước thêm vào chính sách, không nêu tên nút lưu. |
@@ -100,7 +102,7 @@ Ngày đọc: 31/12/2026.
 | Điều đã viết | Trang đã đọc | Ngày đọc | Kết quả |
 |---|---|---|---|
 | Caddy tự lấy chứng chỉ HTTPS (automatic HTTPS) | Trang chính thức của Caddy chưa mở | 31/12/2026 | **Giữ dấu.** Không đối chiếu được. |
-| Gói `caddy` có trong kho Ubuntu 24.04, phiên bản 2.6.2 | Thiết kế đợt 7, mục 22.4 (Leader tự thử tải gói) | 31/12/2026 | **Giữ dấu** theo thiết kế. Trang chính thức của Caddy chưa đối chiếu. |
+| Gói `caddy` có trong kho Ubuntu 24.04, phiên bản 2.6.2 | Thiết kế đợt 7, mục 22.4 (đội kỹ thuật tự thử tải gói) | 31/12/2026 | **Giữ dấu** theo thiết kế. Trang chính thức của Caddy chưa đối chiếu. |
 | Caddy 2.6.2 ghi đúng địa chỉ nguồn trong nhật ký; `X-Forwarded-For` do người ngoài gửi bị bỏ qua | Thử trong máy thử của đợt 7 (backend), không phải trang chính thức | 30/12/2026 | Đã thử trong máy thử với Caddy 2.6.2. Trên máy chủ thật vẫn kiểm lại bằng điện thoại (cột Địa chỉ mạng). |
 
 ---
