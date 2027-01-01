@@ -136,6 +136,16 @@ export const env = {
 
 export type Env = typeof env;
 
+// Một nhãn của tên máy: chữ, số, gạch ngang; không mở đầu và không kết thúc bằng gạch ngang.
+const NHAN = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?';
+const DANG_MUC_HOST = new RegExp(`^${NHAN}(?:\\.${NHAN})*(?::([1-9][0-9]{0,4}))?$`);
+
+/** Đúng dạng "tên" hoặc "tên:cổng", cổng từ 1 đến 65535 và không có số 0 đứng đầu. */
+function dungDangMucHost(muc: string): boolean {
+  const khop = DANG_MUC_HOST.exec(muc);
+  return khop !== null && Number(khop[1] ?? 1) <= 65535;
+}
+
 /**
  * Những chỗ cấu hình chưa đủ an toàn để mở ra Internet (mục 22.2); rỗng khi được chạy hoặc chế độ Internet đang tắt.
  * Chỉ máy chủ gọi: các lệnh cài đặt, sao lưu, đặt lại mật khẩu vẫn chạy được khi cấu hình còn thiếu.
@@ -150,9 +160,11 @@ export function loiCheDoInternet(
   }
   // Mục ghi kèm http://, dấu / hay dấu * không bao giờ khớp tiêu đề Host: máy chủ sẽ từ chối chính tên đúng.
   for (const muc of c.ALLOWED_HOSTS) {
-    if (!/^[a-z0-9.-]+(:[0-9]{1,5})?$/.test(muc)) {
+    if (!dungDangMucHost(muc)) {
+      // Mục có thể chứa xuống dòng hay ký tự điều khiển: chỉ in ASCII in được để khung báo không vỡ.
+      const inLai = muc.slice(0, 80).replace(/[^\x20-\x7e]/g, '?');
       loi.push(
-        `ALLOWED_HOSTS có mục ghi sai dạng: "${muc.slice(0, 80)}". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn`,
+        `ALLOWED_HOSTS có mục ghi sai dạng: "${inLai}". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn`,
       );
     } else if (muc.endsWith(':443')) {
       // Ở cổng mặc định, tiêu đề Host không mang cổng: mục "ten:443" sẽ từ chối chính tên đúng.

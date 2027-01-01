@@ -292,7 +292,7 @@ hoặc:
 "C:\Program Files\Tailscale\tailscale.exe" funnel reset
 ```
 
-Sau khi tắt, kiểm lại bằng `funnel status`. Địa chỉ không còn mở được từ điện thoại.
+Sau khi tắt, kiểm lại bằng lệnh `funnel status` ở Phần 6 bước 3. Địa chỉ không còn mở được từ điện thoại.
 
 ---
 
@@ -327,14 +327,14 @@ Sau khi tắt, kiểm lại bằng `funnel status`. Địa chỉ không còn m�
 | `localhost:3005` không mở được ở bước kiểm Phần 3 | Kiểm cửa sổ `chay.bat` còn chạy; gõ đúng `http://localhost:3005`; xem HUONG-DAN-CAI-DAT Phần 10 |
 | `chay.bat` không in dòng `Chế độ Internet: bật` sau khi sửa `.env` | Kiểm dòng `CHAY_TREN_INTERNET=1` trong `.env`. Thiếu dòng này thì máy chạy ở chế độ thường và không báo lỗi. Thêm dòng, đóng và mở lại **chay.bat** |
 | `localhost:3005` báo `Địa chỉ truy cập này không được phép` sau khi bật Internet | Bình thường. Kiểm trên máy dùng địa chỉ HTTPS (Phần 6) |
-| `funnel status` báo chưa bật HTTPS | Bật HTTPS ở trang DNS (Phần 4.3 bước 2) |
-| `funnel status` báo chưa có quyền Funnel | Kiểm thuộc tính funnel trong chính sách (Phần 4.3 bước 3) |
-| Lệnh không chạy, hoặc dòng nhắc của cửa sổ có chữ `PS` ở đầu (đã gõ vào PowerShell) | Đóng cửa sổ đó; mở **Command Prompt** theo Phần 4.4 bước 1; gõ lại lệnh. (Chưa thử trên Windows thật.) |
-| Địa chỉ HTTPS không mở được từ ngoài | Kiểm `chay.bat` còn chạy; kiểm `funnel status`; kiểm máy không ngủ |
-| Từ điện thoại, địa chỉ HTTPS báo `Địa chỉ truy cập này không được phép. Dùng địa chỉ do quản trị cung cấp.` | So lại dòng `ALLOWED_HOSTS` với kết quả `funnel status` (Phần 6). Vẫn không được thì chụp màn hình gửi người hỗ trợ |
+| Lệnh `funnel status` (Phần 6 bước 3) báo chưa bật HTTPS | Bật HTTPS ở trang DNS (Phần 4.3 bước 2) |
+| Lệnh `funnel status` (Phần 6 bước 3) báo chưa có quyền Funnel | Kiểm thuộc tính funnel trong chính sách (Phần 4.3 bước 3) |
+| Lệnh không chạy, hoặc dòng nhắc của cửa sổ có chữ `PS` ở đầu (đã gõ vào PowerShell) | Nếu dòng nhắc có chữ `PS`: đóng cửa sổ đó; mở **Command Prompt** theo Phần 4.4 bước 1; gõ lại lệnh. Nếu đã ở Command Prompt mà lệnh vẫn không chạy: chụp màn hình gửi người hỗ trợ. (Chưa thử trên Windows thật.) |
+| Địa chỉ HTTPS không mở được từ ngoài | Kiểm `chay.bat` còn chạy; kiểm `funnel status` (lệnh ở Phần 6 bước 3); kiểm máy không ngủ |
+| Từ điện thoại, địa chỉ HTTPS báo `Địa chỉ truy cập này không được phép. Dùng địa chỉ do quản trị cung cấp.` | So lại dòng `ALLOWED_HOSTS` với kết quả lệnh `funnel status` ở Phần 6 bước 3. Vẫn không được thì chụp màn hình gửi người hỗ trợ |
 | `Chưa mở được hệ thống ở chế độ Internet` | Đọc từng dòng `-` trong câu báo, sửa đúng dòng `.env` theo bảng ở Phần 5 |
 | `LOI: He thong da dung o buoc khoi dong (npm start)` | Đọc các dòng báo ngay phía trên, sửa theo đó; nếu không rõ, chụp màn hình gửi người hỗ trợ |
-| Sau khi khởi động lại máy, `chay.bat` không tự mở | Đăng nhập Windows rồi chờ; kiểm đã làm Phần 8.1 chưa; nếu vẫn không mở, bấm đúp `chay.bat` và chạy lại `funnel --bg 3005` |
+| Sau khi khởi động lại máy, `chay.bat` không tự mở | Đăng nhập Windows rồi chờ; kiểm đã làm Phần 8.1 chưa; nếu vẫn không mở, bấm đúp `chay.bat` và chạy lại lệnh `funnel --bg 3005` ở Phần 6 bước 2 |
 
 ---
 
