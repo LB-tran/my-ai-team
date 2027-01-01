@@ -739,8 +739,8 @@ describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.18 không quay l
   });
 });
 
-describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.19 không quay lại dạng cũ', () => {
-  // INFO-176: chỗ gọi tắt một lệnh đường hầm (chỉ ghi `funnel status` hay `funnel --bg <cổng>`, không ghi đường dẫn tệp
+describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.19 và mục 7.20 không quay lại dạng cũ', () => {
+  // INFO-176 (7.19) và INFO-181 (7.20): chỗ gọi tắt một lệnh đường hầm (chỉ ghi `funnel status` hay `funnel --bg <cổng>`, không ghi đường dẫn tệp
   // .exe) phải dẫn người đọc tới lệnh đầy đủ. Lệnh đầy đủ nằm ở Phần 6: bước 2 (mở), bước 3 (xem trạng thái).
   const dongB = B.split('\n');
   const dauPhan6 = dongB.indexOf('## Phần 6. Mở đường hầm của bản thử');
@@ -768,7 +768,7 @@ describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.19 không quay l
     expect(lenhXem).toBeLessThan(buoc(4));
   });
 
-  it('ngoài Phần 6, dòng nào gọi tắt lệnh đường hầm cũng ghi chỗ có lệnh đầy đủ ngay trên dòng đó (INFO-176); riêng mục 8.4 nhắc lại việc của mục 8.2 bước 4, bước đó có chỗ trỏ', () => {
+  it('ngoài Phần 6, dòng nào gọi tắt lệnh đường hầm cũng ghi chỗ có lệnh đầy đủ ngay trên dòng đó, không có ngoại lệ (INFO-176, INFO-181); chỗ của mục 8.4 trỏ thêm về mục 8.2 bước 4', () => {
     const thieu: string[] = [];
     let soChoTro = 0;
     dongB.forEach((d, i) => {
@@ -776,32 +776,50 @@ describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.19 không quay l
       for (const [goiTat, choTro] of GOI_TAT) {
         if (!d.includes(goiTat)) continue;
         if (d.includes(choTro)) soChoTro++;
-        else if (!(i > dau84 && i < dauPhan9)) thieu.push(`dòng ${i + 1}: ${goiTat} thiếu "${choTro}"`);
+        else thieu.push(`dòng ${i + 1}: ${goiTat} thiếu "${choTro}"`);
       }
     });
     expect(thieu).toEqual([]);
-    // Ba chỗ của INFO-176 (Phần 9, hai dòng bảng trục trặc), mục 8.2 bước 4, và ba dòng bảng trục trặc sửa thêm cùng lượt.
-    expect(soChoTro).toBeGreaterThanOrEqual(7);
+    // Ba chỗ của INFO-176 (Phần 9, hai dòng bảng trục trặc), mục 8.2 bước 4, ba dòng bảng trục trặc sửa thêm cùng lượt,
+    // và chỗ của mục 8.4 (INFO-181, sửa ở lượt 7.21): tám chỗ.
+    expect(soChoTro).toBeGreaterThanOrEqual(8);
     // Ba câu người kiểm đề nghị ở 7.19, nguyên văn.
     expect(B).toContain('Sau khi tắt, kiểm lại bằng lệnh `funnel status` ở Phần 6 bước 3. Địa chỉ không còn mở được từ điện thoại.');
     expect(B).toContain('Kiểm `chay.bat` còn chạy; kiểm `funnel status` (lệnh ở Phần 6 bước 3); kiểm máy không ngủ');
     expect(B).toContain(`bấm đúp \`chay.bat\` và chạy lại lệnh \`funnel --bg ${CONG_THU}\` ở Phần 6 bước 2`);
-    // Mục 8.4 (ngoại lệ ở trên, xem INFO-181 của AUDIT.md mục 7.20): dòng gọi tắt trong mục này đứng sau bước 4 của
-    // mục 8.2, là bước có chỗ trỏ và tên cửa sổ. Ngoại lệ chỉ phủ mục 8.4, không phủ mục 8.3.
+    // Mục 8.4 (INFO-181 của AUDIT.md mục 7.20, sửa ở lượt 7.21): trước đây mục này được miễn; nay không còn ngoại lệ nào.
+    // Câu người kiểm đề nghị, nguyên văn, nằm đúng một lần, trong mục 8.4.
+    const CAU_84 = 'Vẫn kiểm bằng lệnh `funnel status` (Phần 6 bước 3) sau khi khởi động lại máy, như ở mục 8.2 bước 4.';
+    const dong84 = dongB.map((d, i) => (d.includes(CAU_84) ? i : -1)).filter((i) => i >= 0);
+    expect(dong84).toHaveLength(1);
+    expect(dong84[0]).toBeGreaterThan(dau84);
+    expect(dong84[0]).toBeLessThan(dauPhan9);
+    expect(B).not.toContain('Vẫn kiểm bằng `funnel status` sau khi khởi động lại máy.');
+    // Chỗ mà câu đó trỏ thêm, mục 8.2 bước 4: đúng là bước 4, có chỗ trỏ về lệnh đầy đủ và tên cửa sổ nhận lệnh.
     const dau82 = dongB.findIndex((d) => d.startsWith('### 8.2. '));
     const buoc4 = dongB.findIndex((d, i) => i > dau82 && i < dau83 && d.includes('`funnel status`'));
     expect(buoc4).toBeGreaterThan(dau82);
+    expect(dongB[buoc4]).toMatch(/^4\. /);
     expect(dongB[buoc4]).toContain('Phần 6 bước 3');
     expect(dongB[buoc4]).toContain('trong Command Prompt');
   });
 
-  it('phép thử của chính luật: bỏ chỗ trỏ ở một dòng của bảng trục trặc thì luật bắt được', () => {
+  it('phép thử của chính luật: bỏ chỗ trỏ ở một dòng của bảng trục trặc, hoặc ở dòng của mục 8.4, thì luật bắt được đúng dòng đó', () => {
     const cu = 'kiểm `funnel status` (lệnh ở Phần 6 bước 3)';
     expect(B.split(cu)).toHaveLength(2);
     const hong = B.replace(cu, 'kiểm `funnel status`').split('\n');
-    const thieu = hong.filter((d, i) => !(i >= dauPhan6 && i < dauPhan7) && !(i > dau84 && i < dauPhan9) && d.includes('`funnel status`') && !d.includes('Phần 6 bước 3'));
+    const thieuTro = (dong: string[]): string[] => dong.filter((d, i) => !(i >= dauPhan6 && i < dauPhan7) && d.includes('`funnel status`') && !d.includes('Phần 6 bước 3'));
+    // Bản đang có: không dòng nào thiếu (cùng phép lọc với luật ở trên, không ngoại lệ).
+    expect(thieuTro(dongB)).toEqual([]);
+    const thieu = thieuTro(hong);
     expect(thieu).toHaveLength(1);
     expect(thieu[0]).toContain('Địa chỉ HTTPS không mở được từ ngoài');
+    // Mục 8.4 không còn được miễn: đưa câu của mục này về dạng trước lượt 7.21 thì luật bắt được đúng dòng đó.
+    const moi84 = 'Vẫn kiểm bằng lệnh `funnel status` (Phần 6 bước 3) sau khi khởi động lại máy, như ở mục 8.2 bước 4.';
+    expect(B.split(moi84)).toHaveLength(2);
+    const thieu84 = thieuTro(B.replace(moi84, 'Vẫn kiểm bằng `funnel status` sau khi khởi động lại máy.').split('\n'));
+    expect(thieu84).toHaveLength(1);
+    expect(thieu84[0]).toContain('**Cấu hình Funnel `--bg`**');
   });
 });
 
