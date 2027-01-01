@@ -208,7 +208,7 @@ Máy hỏi lại cho đến khi đúng.
 
 Nếu đã có tệp cấu hình từ lần chạy trước, máy không hỏi nữa mà báo `Đã có tệp cấu hình, giữ nguyên (tên miền: ...)`. Tệp cấu hình được giữ nguyên.
 
-Với máy mới, máy ghi tệp `/opt/nq04/.env` có các dòng chính: bật chế độ Internet (`CHAY_TREN_INTERNET=1`), tên miền vừa gõ (`ALLOWED_HOSTS`), `TRUST_PROXY=1`, `HOST=127.0.0.1` và `PORT=3004`. Màn hình báo `Đã ghi tệp cấu hình /opt/nq04/.env`.
+Với máy mới, máy ghi tệp `/opt/nq04/.env` có các dòng chính: bật chế độ Internet (`CHAY_TREN_INTERNET=1`), tên miền vừa gõ (`ALLOWED_HOSTS`), `TRUST_PROXY=1`, `HOST=127.0.0.1` và `PORT=3004`. Màn hình báo `Đã ghi tệp cấu hình /opt/nq04/.env`. Ở dòng `ALLOWED_HOSTS`, chỉ ghi tên miền: không ghi `https://`, không ghi dấu `/`, không ghi `:443`. (Suy từ mã và từ cách trình duyệt gửi tiêu đề Host; chưa thử qua lớp HTTPS thật.)
 
 Tệp `/opt/nq04/.env` thuộc `root`, nhóm `nq04`, quyền `640`. Phần mềm (người dùng `nq04`) chỉ đọc được, không sửa được tệp cấu hình. Vì vậy **mọi lần sửa `.env` trên máy chủ đều phải dùng `sudo`**, ví dụ `sudo nano /opt/nq04/.env`, rồi chạy `sudo systemctl restart nq04`. (Chưa thử trên máy Ubuntu thật.)
 
@@ -533,7 +533,7 @@ Thứ tự làm, khi thấy các câu này:
 - **Nhật ký:** trang Quản trị, mục Nhật ký, có cột **Địa chỉ mạng**. Cột này đúng khi lớp đứng trước máy chủ chuyển địa chỉ thật của người dùng. Caddy 2.6.2 (bản của Ubuntu 24.04, đúng bản tệp cài dùng) đã được thử trong máy thử: nhật ký ghi đúng địa chỉ nguồn, và `X-Forwarded-For` do người ngoài tự gửi bị bỏ qua. Trên máy chủ thật vẫn nên kiểm lại bằng điện thoại: sau khi đăng nhập từ điện thoại dùng dữ liệu di động, xem cột này có ghi địa chỉ khác `127.0.0.1` không.
 - **Lượt đăng nhập bị chặn vì quá nhanh** (thông báo `Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.`) không vào nhật ký.
 - **Tên máy lạ qua Caddy:** yêu cầu mang tên máy lạ (không phải tên miền của hệ thống) không tới phần mềm. Đo trên máy thử với Caddy 2.6.2 và chứng chỉ nội bộ; với chứng chỉ thật thì chưa đo. Tệp cấu hình mẫu không bật nhật ký truy cập của Caddy (để không ghi cookie ra tệp), nên bản cài mặc định không ghi dòng nhật ký nào cho các yêu cầu này. Chi tiết từng cách gọi: xem `C-van-phong-tinh-uy.md`, mục 2.6.
-- **Giới hạn mặc định** (`.env.example` là nguồn đúng): số yêu cầu mỗi địa chỉ mạng trong 5 phút là 3000; số lần đăng nhập sai mỗi địa chỉ trong 15 phút là 100; số tệp tải lên cùng lúc cả hệ thống là 20. Người quản trị có thể đổi các giá trị này trong `.env`. Không tắt chúng ở bản chạy thật.
+- **Giới hạn mặc định** (`.env.example` là nguồn đúng): số yêu cầu mỗi địa chỉ mạng trong 5 phút là 3000; số lần đăng nhập sai mỗi địa chỉ trong 15 phút là 100; số lần gọi đăng nhập mỗi địa chỉ mạng trong 15 phút là 300 (`LOGIN_RATE_LIMIT`, không đặt về 0 được); số tệp tải lên cùng lúc cả hệ thống là 20. Người quản trị có thể đổi các giá trị này trong `.env`. Không tắt chúng ở bản chạy thật.
 - **Kiểm sau khi đưa lên, xuất tệp:** đăng nhập bằng tài khoản Thẩm định (Phòng 2) hoặc Lãnh đạo, xuất một tệp Excel và một tệp Word. Mở được là đạt. Đã thử trong máy thử với Caddy 2.6.2; trên máy thật chưa thử.
 
 ---
@@ -553,7 +553,7 @@ Thứ tự làm, khi thấy các câu này:
 
 | Thấy gì | Làm gì |
 |---|---|
-| Đăng ký Oracle báo lỗi, hoặc báo thông tin chưa đầy đủ, sau khi nhập thẻ | Kiểm loại thẻ. Theo kết quả tra cứu ngày 01/01/2027, chưa đọc trực tiếp trang chính thức: Oracle nhận thẻ tín dụng và thẻ ghi nợ dùng được như thẻ tín dụng; không nhận thẻ ghi nợ cần mã PIN, thẻ ảo, thẻ dùng một lần, thẻ trả trước; có thể có khoản tạm giữ để kiểm thẻ; mỗi người một tài khoản. Không thử lại nhiều lần. Vẫn không được thì chuyển sang cách B (`B-may-cua-ban-qua-duong-ham.md`) |
+| Đăng ký Oracle báo lỗi, hoặc báo thông tin chưa đầy đủ, sau khi nhập thẻ | Kiểm loại thẻ. Theo kết quả tra cứu ngày 01/01/2027, chưa đọc trực tiếp trang chính thức: Oracle nhận thẻ tín dụng và thẻ ghi nợ dùng được như thẻ tín dụng; không nhận thẻ ghi nợ cần mã PIN, thẻ ảo, thẻ dùng một lần, thẻ trả trước; có thể có khoản tạm giữ để kiểm thẻ; mỗi người một tài khoản. **Chưa xác minh.** Không thử lại nhiều lần. Vẫn không được thì chuyển sang cách B (`B-may-cua-ban-qua-duong-ham.md`) |
 | Không tạo được máy, báo hết chỗ | Thử lại sau vài giờ hoặc vài ngày; hoặc báo đội kỹ thuật |
 | Không vào được máy bằng SSH | Kiểm địa chỉ IP, đường dẫn tệp khóa, quy tắc cổng 22 |
 | `Cần chạy bằng sudo` hoặc `Tệp cài này chỉ dùng cho Ubuntu 24.04` | Chạy đúng lệnh có `sudo`, trên đúng Ubuntu 24.04 |

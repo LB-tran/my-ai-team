@@ -13,6 +13,7 @@ Hiện tại phần mềm đang ở **bản dùng thử nội bộ, đợt 7**, 
 - **Tệp cài cho máy chủ Ubuntu 24.04** (`scripts/may-chu/`): cài, cập nhật, lệnh hằng ngày (sao lưu, phục hồi, đặt lại quản trị, dữ liệu mẫu), dịch vụ tự chạy và lớp HTTPS Caddy.
 - **Tự mở trên Windows** khi đăng nhập Windows (`tu-khoi-dong.bat`, `go-tu-khoi-dong.bat`). Dùng khi đưa lên Internet.
 - **Ba cách đặt máy** để đưa lên Internet, trong [docs/dua-len-internet/00-chon-cach-nao.md](docs/dua-len-internet/00-chon-cach-nao.md). Cách A (máy ảo Ubuntu miễn phí) và cách B (máy Windows của Ban qua đường hầm) chỉ dùng dữ liệu mẫu. Cách C (hạ tầng Văn phòng Tỉnh ủy) cần ý kiến của bộ phận công nghệ thông tin.
+- Lượt sửa sau kiểm toán (chưa kiểm toán lại): các chỗ nhỏ của phần mềm (thông báo khi `ALLOWED_HOSTS` ghi sai dạng hoặc kèm `:443`; dòng địa chỉ in khi bật chế độ Internet; bổ sung phép kiểm lại ở bước nhập Excel nhà đất), hướng dẫn cách B viết lại, và giới hạn `LOGIN_RATE_LIMIT` được ghi vào các hướng dẫn.
 - Đợt 7 không đổi cấu trúc cơ sở dữ liệu. Các biến `.env` mới đều có giá trị mặc định.
 
 ## Đợt 6 có gì

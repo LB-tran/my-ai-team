@@ -81,7 +81,7 @@ Lớp này phải:
 
 Nếu CNTT đặt một lớp chuyển tiếp hoặc tường lửa ứng dụng (WAF) phía trước, **phải hỏi** nó có chuyển địa chỉ mạng thật của người dùng vào `X-Forwarded-For` không. Nếu không chuyển, giới hạn đăng nhập theo địa chỉ mạng sẽ gộp mọi người vào một (xem 2.8).
 
-Nên gửi `X-Forwarded-For` để nhật ký và giới hạn theo địa chỉ mạng chạy đúng. Không gửi được thì đặt `API_GIOI_HAN_IP=0` và `LOGIN_SAI_GIOI_HAN_IP=0` (đánh đổi: không còn giới hạn theo địa chỉ mạng; xem 2.8). Ở chế độ Internet, `TRUST_PROXY` không được để `0`, vì phần mềm từ chối chạy.
+Nên gửi `X-Forwarded-For` để nhật ký và giới hạn theo địa chỉ mạng chạy đúng. Không gửi được thì đặt `API_GIOI_HAN_IP=0` và `LOGIN_SAI_GIOI_HAN_IP=0` (đánh đổi: hai giới hạn theo địa chỉ mạng đó bị tắt; giới hạn số lần gọi đăng nhập theo địa chỉ mạng, `LOGIN_RATE_LIMIT`, mặc định 300 lần mỗi 15 phút, vẫn còn và không đặt về 0 được; xem 2.8). Ở chế độ Internet, `TRUST_PROXY` không được để `0`, vì phần mềm từ chối chạy.
 
 ### 2.4. Biến cấu hình
 
@@ -90,13 +90,14 @@ Tên biến và mức mặc định đã đối chiếu với `src/models/env.ts
 | Biến | Giá trị khuyến nghị | Ý nghĩa |
 |---|---|---|
 | `CHAY_TREN_INTERNET` | `1` | Bật chế độ Internet. Khi bật, phần mềm từ chối chạy nếu thiếu cấu hình, và báo rõ thiếu gì |
-| `ALLOWED_HOSTS` | `nq04.vi-du.vn` (tên ví dụ; thay bằng tên miền thật) | Bắt buộc khi bật. Không ghi cổng |
+| `ALLOWED_HOSTS` | `nq04.vi-du.vn` (tên ví dụ; thay bằng tên miền thật) | Bắt buộc khi bật. Chỉ ghi tên miền: không ghi `https://`, dấu `/`, cổng hay `:443`. Chế độ Internet không nhận địa chỉ IPv6 trong ngoặc vuông hay tên có dấu gạch dưới |
 | `TRUST_PROXY` | `1` | Số lớp chuyển tiếp đứng trước. Ở chế độ Internet, để `0` thì phần mềm từ chối chạy |
 | `COOKIE_SECURE` | `true` | Khi bật chế độ Internet, không được `false` |
 | `HOST` | `127.0.0.1` | Không nghe từ ngoài. Khi bật chế độ Internet mặc định là `127.0.0.1` |
 | `API_GIOI_HAN_IP` | `3000` (mặc định) | Số yêu cầu tối đa mỗi địa chỉ mạng trong 5 phút. Để rộng, vì nhiều đơn vị có thể dùng chung một địa chỉ. 0 là tắt |
 | `API_GIOI_HAN_TAI_KHOAN` | `600` (mặc định) | Số yêu cầu tối đa mỗi tài khoản trong 5 phút. 0 là tắt |
 | `LOGIN_SAI_GIOI_HAN_IP` | `100` (mặc định) | Số lần đăng nhập **sai** tối đa mỗi địa chỉ mạng trong 15 phút (lần đúng không tính). Mức 100 khoảng 20 tài khoản mỗi 15 phút. 0 là tắt |
+| `LOGIN_RATE_LIMIT` | `300` (mặc định, từ 1 đến 100000) | Số lần gọi đăng nhập tối đa mỗi địa chỉ mạng trong 15 phút, tính cả lần đăng nhập đúng. Không đặt về 0 được (máy chủ không khởi động). Nâng được bằng dòng `LOGIN_RATE_LIMIT=<số>`; việc nâng là việc cần hỏi bộ phận công nghệ thông tin khi nhiều đơn vị đi chung một địa chỉ |
 | `TEP_TAI_CUNG_LUC` | `20` (mặc định, từ 1 đến 200) | Số tệp PDF tải lên cùng lúc cả hệ thống. Mỗi tài khoản vẫn chỉ một lượt. Lúc cao điểm thư mục tạm có thể chiếm tới 20 × 20 MB = 400 MB đĩa; đặt 200 thì tới 4 GB |
 | `THU_MUC_TEP` | `./du-lieu/tep` | Nơi lưu tệp PDF. Không đặt trong thư mục mã hoặc thư mục công khai |
 | `THU_MUC_SAO_LUU` | đường dẫn ổ khác | Nơi lưu bản sao lưu. Không trùng hoặc nằm trong thư mục tệp PDF |
@@ -106,7 +107,7 @@ Tên biến và mức mặc định đã đối chiếu với `src/models/env.ts
 Ghi chú:
 
 - Giá trị `0` của giới hạn nghĩa là tắt giới hạn đó. **Không nên tắt ở bản chạy thật.**
-- **Mức giới hạn có cần đổi không.** Một người làm việc bình thường không chạm 600 lượt mỗi 5 phút (`API_GIOI_HAN_TAI_KHOAN`, mặc định 600). Giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút) cần để ý nếu nhiều đơn vị ra Internet chung một địa chỉ, nhất là những ngày gần hạn nộp. Khi đó người quản máy nâng mức này trong `.env`. Trang Sao lưu đang chờ gọi khoảng 20 lượt mỗi phút, nằm trong giới hạn theo tài khoản. Con số này tính từ nhịp hỏi lại 3 giây đặt trong mã của trang Sao lưu (`src/pages/quan-tri/sao-luu.tsx`): trang chỉ hỏi lại khi phần mềm đang có một lượt sao lưu chạy (lượt tự động hoặc lượt bấm trên trang), còn phục hồi không tính. Chưa đo trên máy chủ thật.
+- **Mức giới hạn có cần đổi không.** Một người làm việc bình thường không chạm 600 lượt mỗi 5 phút (`API_GIOI_HAN_TAI_KHOAN`, mặc định 600). Giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút) cần để ý nếu nhiều đơn vị ra Internet chung một địa chỉ, nhất là những ngày gần hạn nộp. Khi đó người quản máy nâng mức này trong `.env`. Giới hạn số lần gọi đăng nhập theo địa chỉ mạng (`LOGIN_RATE_LIMIT`, mặc định 300 mỗi 15 phút, tính cả lần đúng) cũng cần để ý: khi nhiều đơn vị đi chung một địa chỉ, lần gọi đăng nhập thứ 301 trong 15 phút bị chặn với tất cả người đi chung địa chỉ đó, kể cả người gõ đúng mật khẩu. Mức này nâng được trong `.env`, không đặt về 0 được; việc nâng là việc cần hỏi bộ phận công nghệ thông tin. Trang Sao lưu đang chờ gọi khoảng 20 lượt mỗi phút, nằm trong giới hạn theo tài khoản. Con số này tính từ nhịp hỏi lại 3 giây đặt trong mã của trang Sao lưu (`src/pages/quan-tri/sao-luu.tsx`): trang chỉ hỏi lại khi phần mềm đang có một lượt sao lưu chạy (lượt tự động hoặc lượt bấm trên trang), còn phục hồi không tính. Chưa đo trên máy chủ thật.
 - Sáu đường tổng hợp (tổng quan, số liệu, bảng đơn vị, thông tin một đơn vị, khu khó khăn và đề xuất, hồ sơ một đơn vị) có mức riêng là 120 lượt mỗi 5 phút cho mỗi tài khoản; mức này không đổi được trong `.env` và chỉ tắt khi đặt `API_GIOI_HAN_TAI_KHOAN=0`.
 - **Tệp `.env` trên máy chủ thuộc `root`, nhóm `nq04`, quyền `640`.** Lý do: phần mềm chỉ đọc được, không sửa được tệp cấu hình. Mọi lần sửa phải dùng `sudo` (ví dụ `sudo nano /opt/nq04/.env`), rồi `sudo systemctl restart nq04`. (Chưa thử trên máy Ubuntu thật.)
 - `NGAY_GIA_LAP` **không đặt** ở bản chính. Biến này chỉ dùng cho bản thử có dữ liệu mẫu.
@@ -142,7 +143,7 @@ Ghi chú:
 
 | Vấn đề | Cách xử lý | Đánh đổi |
 |---|---|---|
-| Dò mật khẩu | Sai 5 lần khóa tài khoản 15 phút (giữ quy tắc cũ). Thêm giới hạn 100 lần sai mỗi địa chỉ mạng mỗi 15 phút (mặc định) | Thông báo tạm khóa cho biết tên đăng nhập có tồn tại. Tên đăng nhập suy ra được từ tên đơn vị, nên không lộ thêm gì |
+| Dò mật khẩu | Sai 5 lần khóa tài khoản 15 phút (giữ quy tắc cũ). Thêm giới hạn 100 lần sai mỗi địa chỉ mạng mỗi 15 phút (mặc định); thêm giới hạn 300 lần gọi đăng nhập mỗi địa chỉ mạng mỗi 15 phút (`LOGIN_RATE_LIMIT`, mặc định; không đặt về 0 được) | Thông báo tạm khóa cho biết tên đăng nhập có tồn tại. Tên đăng nhập suy ra được từ tên đơn vị, nên không lộ thêm gì |
 | Dội yêu cầu | Giới hạn theo địa chỉ mạng và theo tài khoản | Không chặn được tấn công dội lớn; cần lớp chắn của nhà mạng hoặc CNTT |
 | Mã xác nhận hình ảnh | Không có | Không có dịch vụ ngoài; tự làm thì không an toàn hơn |
 | Tệp PDF độc hại | Chỉ nhận PDF (kiểm chữ ký tệp), tối đa 20 MB, không hiện công khai, tải về luôn ở dạng tệp đính kèm | **Phần mềm không quét vi-rút.** CNTT nên đặt phần mềm diệt vi-rút quét thư mục tệp PDF |

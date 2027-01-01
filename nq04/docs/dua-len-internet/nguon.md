@@ -1,17 +1,20 @@
 # Nguồn và trạng thái kiểm chứng
 
-**Viết ngày 30/12/2026, đối chiếu lại ngày 31/12/2026.** Bảng này ghi mọi điều các bản hướng dẫn nói về nhà cung cấp bên ngoài, kèm trang đã đọc, ngày đọc và kết quả đối chiếu.
+**Viết ngày 30/12/2026, đối chiếu lại ngày 31/12/2026, sửa ngày 01/01/2027.** Bảng này ghi mọi điều các bản hướng dẫn nói về nhà cung cấp bên ngoài, kèm trang đã đọc, ngày đọc và kết quả đối chiếu.
 
 > Giá, hạn mức miễn phí và giao diện trang của nhà cung cấp có thể đã đổi; xem lại trên trang của họ trước khi làm.
 
-## Tình trạng đối chiếu (ngày 31/12/2026)
+## Tình trạng đối chiếu (ngày 31/12/2026; có lần sửa ngày 01/01/2027)
 
 - Đã đọc trực tiếp các trang chính thức sau (tải về thư mục tạm, đọc như dữ liệu, không làm theo chỉ dẫn nào trong trang):
   - Oracle: `https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm`, `https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm`, `https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm`
   - Tailscale: `https://tailscale.com/docs/features/tailscale-funnel`, `https://tailscale.com/docs/reference/tailscale-cli/funnel`, `https://tailscale.com/docs/how-to/set-up-https-certificates`, `https://tailscale.com/docs/how-to/run-unattended`
   - DuckDNS: `https://www.duckdns.org/about.jsp`
   - Microsoft: `https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse`
+- Đọc lại ngày 01/01/2027: `https://tailscale.com/docs/how-to/set-up-https-certificates` (trang về chứng chỉ HTTPS; các dòng mới của mục Tailscale Funnel ghi trang này).
 - Mã nguồn công khai, chỉ đọc mã, chưa chạy: `https://raw.githubusercontent.com/tailscale/tailscale/main/ipn/ipnlocal/serve.go` (nhánh chính, tải ngày 01/01/2027, 75.448 byte). Xem dòng mới của mục Tailscale Funnel.
+- Mã nguồn công khai, chỉ đọc mã, chưa chạy: `https://raw.githubusercontent.com/tailscale/tailscale/main/cmd/tailscale/cli/cert.go` (nhánh chính, tải ngày 01/01/2027, 7.209 byte).
+- Mã nguồn công khai thư viện chuẩn Go, chỉ đọc mã, chưa chạy: `https://raw.githubusercontent.com/golang/go/master/src/net/http/httputil/reverseproxy.go` (nhánh chính, tải ngày 01/01/2027, 31.937 byte).
 - `www.oracle.com` từ chối máy tự động (403 của chính trang đó), nên không đọc được. Các trang khác chưa mở và không dò thêm.
 - Kết quả đối chiếu của từng dòng ghi ở cột "Kết quả":
   - **Khớp**: trang chính thức nói đúng điều đã viết.
@@ -33,6 +36,7 @@ Ngày đọc: 31/12/2026.
 | Để tạo tài khoản thường cần số điện thoại và thẻ tín dụng; thẻ không bị trừ tiền nếu không nâng cấp | `freetier.htm` (mục Start for Free) | 31/12/2026 | **Khớp.** Trang ghi "most users need a mobile phone number and a credit card" và "Your credit card will not be charged unless you upgrade your account". |
 | Thẻ tiền tạm giữ (ủy quyền thẻ) khi xác minh | `freetier.htm` nhắc "credit card authorizations" nhưng không nói chi tiết | 31/12/2026 | **Giữ dấu.** Trang chỉ nhắc đến ủy quyền thẻ và dẫn sang trang nâng cấp; chi tiết không đối chiếu được. |
 | Loại thẻ Visa hoặc Mastercard, "thẻ quốc tế" | Không có trong trang | 31/12/2026 | **Giữ dấu.** Trang không nêu loại thẻ. |
+| Đăng ký báo lỗi sau khi nhập thẻ: thẻ tín dụng và thẻ ghi nợ dùng được như thẻ tín dụng; không nhận thẻ ghi nợ cần mã PIN, thẻ ảo, thẻ dùng một lần, thẻ trả trước; có thể có khoản tạm giữ để kiểm thẻ; mỗi người một tài khoản | Chưa đọc trang nào; nguồn là bản tóm tắt kết quả tìm kiếm, tra cứu ngày 01/01/2027 | 01/01/2027 | **Chưa xác minh.** Chưa ai đọc trực tiếp trang chính thức của Oracle. |
 | Chọn vùng chính cẩn thận; máy miễn phí chỉ tạo trong vùng chính | `freetier.htm`, `freetier_topic-Always_Free_Resources.htm` | 31/12/2026 | **Khớp** phần "chọn cẩn thận" và "tạo trong vùng chính". |
 | Nút đăng ký trên màn hình Oracle (tên nút; hướng dẫn ghi "Start for Free" là mục trên trang) | `freetier.htm` ghi mục "Start for Free" | 31/12/2026 | **Chưa xác minh** tên nút: trang chỉ có tiêu đề mục, không nêu tên nút trên màn hình. |
 | Vùng chính không đổi được sau khi đăng ký | Không có trong trang | 31/12/2026 | **Giữ dấu.** Trang khuyên chọn cẩn thận nhưng không nói có đổi được hay không. |
@@ -79,7 +83,12 @@ Ngày đọc: 31/12/2026.
 | Lần đầu bật Funnel: lệnh mở trang web hỏi xác nhận; xác nhận thì tự tạo chứng chỉ và thêm thuộc tính `funnel` | `tailscale-funnel` | 31/12/2026 | **Khớp.** Trước không có trong hướng dẫn; nay đã thêm vào Phần 4.3 của cách B. |
 | Giới hạn băng thông | `tailscale-funnel` | 31/12/2026 | **Khớp** một phần: trang ghi "non-configurable bandwidth limits" và không nêu con số. Hướng dẫn không ghi con số nào. |
 | Funnel có gửi kèm `X-Forwarded-For`, `X-Forwarded-Proto` cho phần mềm phía sau; địa chỉ người dùng thật có giữ không | `tailscale-funnel` | 31/12/2026 | **Giữ dấu.** Trang mô tả relay tạo TCP proxy, máy kết thúc TLS rồi chuyển yêu cầu đã giải mã tới dịch vụ cục bộ, và địa chỉ IP của máy không bị lộ. Trang **không nói về header** nào được thêm. Phải thử trước khi dùng. |
-| Tên máy gửi vào phần mềm; `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` do lớp chuyển tiếp đặt; địa chỉ nguồn của Funnel | `serve.go` (mã nguồn công khai, nhánh chính, 75.448 byte; chỉ đọc mã) | 01/01/2027 | **Đọc mã, chưa chạy.** Tên máy: `r.Out.Host = r.In.Host`, tức tên người dùng gõ, khớp `ALLOWED_HOSTS`. `X-Forwarded-Host` và `X-Forwarded-Proto` được đặt vô điều kiện; `X-Forwarded-For` được đặt bằng địa chỉ nguồn, ghi đè giá trị người gửi. Địa chỉ nguồn của Funnel lấy từ tiêu đề `Tailscale-Ingress-Src`; tệp này không cho biết lớp Funnel điền tiêu đề đó thế nào. Bản cài trên Windows có thể khác nhánh chính. Vẫn phải thử ở Phần 7 bước 4 của cách B. |
+| Tên máy gửi vào phần mềm; `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` do lớp chuyển tiếp đặt; địa chỉ nguồn của Funnel | `serve.go` (mã nguồn công khai, nhánh chính, 75.448 byte) và `reverseproxy.go` của thư viện chuẩn Go (31.937 byte); chỉ đọc mã | 01/01/2027 | **Đọc mã, chưa chạy.** Tên máy: `r.Out.Host = r.In.Host`, tức tên người dùng gõ, khớp `ALLOWED_HOSTS`. `X-Forwarded-Host` và `X-Forwarded-Proto` được đặt vô điều kiện. `X-Forwarded-For` được đặt bằng địa chỉ nguồn và ghi đè giá trị người gửi, nhưng lệnh đặt nằm trong nhánh có ngữ cảnh serve; đường tới được lớp chuyển tiếp luôn có ngữ cảnh đó. Thư viện chuẩn Go xóa `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` của người gửi trước khi hàm viết lại chạy (`reverseproxy.go` dòng 523 đến 529). Người đọc chỉ xét nhánh chính của Go; không biết bản Go dùng để dựng Tailscale. Địa chỉ nguồn của Funnel lấy từ tiêu đề `Tailscale-Ingress-Src`; tệp không cho biết lớp Funnel điền tiêu đề đó thế nào. Bản cài trên Windows có thể khác nhánh chính. Vẫn phải thử ở Phần 7 bước 4 của cách B. |
+| Mở trang DNS của trang quản lý, bật MagicDNS, bấm Enable HTTPS trong HTTPS Certificates | `set-up-https-certificates` (đọc lại) | 01/01/2027 | **Khớp.** Trang ghi đúng các bước này và gọi trang là "DNS page of the admin console". |
+| Tên máy và tên mạng được công bố trên sổ công khai; có thể sửa tên máy trước khi lấy chứng chỉ; tên mạng không đổi được, trừ giữa tên mặc định và tên ngẫu nhiên | `set-up-https-certificates` (đọc lại) | 01/01/2027 | **Khớp.** Trang ghi "You can edit your machine name before obtaining a certificate" và không cho đổi tên mạng, trừ giữa tên mặc định và tên ngẫu nhiên. |
+| Tên mạng (tailnet DNS name) có dạng `tailNNNN.ts.net` hoặc tên ngẫu nhiên; vị trí hiện tên mạng trên trang quản lý | `set-up-https-certificates` (đọc lại) | 01/01/2027 | **Dạng tên khớp.** **Chưa xác minh** vị trí trên giao diện: trang không nêu. |
+| Cách đổi tên máy trên giao diện | `set-up-https-certificates` (đọc lại) | 01/01/2027 | **Chưa xác minh.** Trang cho phép sửa tên máy trước khi lấy chứng chỉ, nhưng không nêu mục nào của giao diện. |
+| Lệnh `tailscale cert` không kèm tên in dòng gợi ý: `For domain, use "<tên>".` khi tài khoản đã bật HTTPS và có đúng một tên; dòng khác khi chưa chạy, chưa bật HTTPS hoặc có nhiều tên | `cmd/tailscale/cli/cert.go` của `tailscale/tailscale` (nhánh chính, 7.209 byte; chỉ đọc mã) | 01/01/2027 | **Đọc mã, chưa chạy.** Hàm `runCert`, nhánh không có tham số, in dòng Usage rồi gợi ý theo trạng thái. Trên máy Windows chưa kiểm. |
 | Gói miễn phí dùng được Funnel không | `tailscale-funnel`, dòng ghi "Tailscale Funnel is available for all plans." | 31/12/2026 | **Khớp.** Funnel dùng được cho mọi gói; giá và hạn mức của gói có thể đổi, xem lại trên trang. |
 | Danh sách tài khoản dùng để đăng nhập Tailscale (thư điện tử, tài khoản khác) | Trang đăng ký không liệt kê | 31/12/2026 | **Chưa xác minh.** Trang không liệt kê các cách đăng nhập. |
 | Nút "Save" khi lưu chính sách Funnel | Trang chính sách không có trong các trang đã đọc | 31/12/2026 | **Chưa xác minh.** Trang Funnel chỉ ghi bước thêm vào chính sách, không nêu tên nút lưu. |

@@ -41,7 +41,7 @@
 - [ ] Có ít nhất hai người quản trị.
 - [ ] Mọi tài khoản thử đã khóa hoặc xóa.
 - [ ] Thử đăng nhập sai để kiểm tạm khóa hoạt động đúng.
-- [ ] Đã xem mức giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút). Nếu nhiều đơn vị ra Internet chung một địa chỉ, đặc biệt ngày gần hạn nộp, đã quyết có nâng mức này trong `.env` hay không. Một người làm việc bình thường không chạm giới hạn theo tài khoản (600 mỗi 5 phút, mặc định).
+- [ ] Đã xem mức giới hạn theo địa chỉ mạng (`API_GIOI_HAN_IP`, mặc định 3000 mỗi 5 phút). Nếu nhiều đơn vị ra Internet chung một địa chỉ, đặc biệt ngày gần hạn nộp, đã quyết có nâng mức này trong `.env` hay không. Một người làm việc bình thường không chạm giới hạn theo tài khoản (600 mỗi 5 phút, mặc định). Giới hạn số lần gọi đăng nhập theo địa chỉ mạng (`LOGIN_RATE_LIMIT`, mặc định 300 mỗi 15 phút) vẫn còn, kể cả khi đã tắt hai giới hạn kia; khi nhiều đơn vị đi chung một địa chỉ, đã hỏi bộ phận công nghệ thông tin có nâng mức này không.
 
 ## 5. Sao lưu và phục hồi
 
