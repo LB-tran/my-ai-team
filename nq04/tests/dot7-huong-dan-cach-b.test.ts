@@ -10,6 +10,12 @@
 //   4. Câu màn hình trích trong bản B có nguyên văn trong tệp .bat và trong mã.
 //   5. Cấu hình của bản B sau bước tắt hai giới hạn theo địa chỉ mạng, đo trên ứng dụng thật (CSDL tạm, không mở cổng):
 //      khóa theo tài khoản còn, và giới hạn số lần GỌI đăng nhập theo địa chỉ mạng VẪN CÒN.
+// Thêm ở lượt soát lại (AUDIT.md mục 7.18; ARCHITECTURE.md mục 22.10 điểm 32):
+//   6. D11-01: bước kiểm tự mở lại chỉ đứng sau bước bật tự mở; trước đó không có bước nào bảo khởi động lại máy.
+//   7. D11-02: chỗ nào khuyên tắt hai giới hạn theo địa chỉ mạng thì phải nêu giới hạn thứ ba (LOGIN_RATE_LIMIT) còn đó;
+//      mức mặc định và khoảng giá trị ghi trong tài liệu khớp src/models/env.ts.
+//   8. K2b, K2c, K3: bảng "Nếu cấu hình còn thiếu" đủ SÁU câu; các dòng cửa sổ in ở chế độ Internet trích đúng mã.
+//   9. Mục 4.4: các chữ của lệnh `tailscale cert` là một nhóm khai báo riêng (nguồn ngoài kho), chỉ được dùng ở mục 4.4.
 // Tên máy trong tệp này chỉ là tên ví dụ. Không có mật khẩu hay tên thật nào.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -31,10 +37,24 @@ const CAI_DAT = doc('docs', 'HUONG-DAN-CAI-DAT.md');
 const NAP = doc('nap-du-lieu-mau.bat');
 const MA_ENV = doc('src', 'models', 'env.ts');
 const MA_MAY_CHU = doc('src', 'api', 'server.ts');
+const MA_LOI = doc('src', 'core', 'errors.ts');
+const TU_KHOI_DONG = doc('tu-khoi-dong.bat');
+/** Các tệp có thể khuyên tắt giới hạn theo địa chỉ mạng (D11-02). */
+const TAI_LIEU_GIOI_HAN: [string, string][] = [
+  ['cách A', doc('docs', 'dua-len-internet', 'A-may-chu-thue-mien-phi.md')],
+  ['cách B', B],
+  ['cách C', doc('docs', 'dua-len-internet', 'C-van-phong-tinh-uy.md')],
+  ['tệp chọn cách', CHON_CACH],
+  ['bảng kiểm trước khi chạy chính thức', doc('docs', 'dua-len-internet', 'truoc-khi-chay-chinh-thuc.md')],
+  ['câu hỏi gửi bộ phận CNTT', doc('docs', 'dua-len-internet', 'cau-hoi-gui-bo-phan-cntt.md')],
+  ['hướng dẫn cài đặt', CAI_DAT],
+  ['.env.example', doc('.env.example')],
+  ['README.md', doc('README.md')],
+];
 const CAC_TEP_BAT = ['cai-dat.bat', 'nap-du-lieu-mau.bat', 'chay.bat', 'tu-khoi-dong.bat', 'go-tu-khoi-dong.bat'].map((t) => doc(t)).join('\n');
 // Mã có các câu máy chủ in hoặc trả về mà bản B trích: cấu hình, khởi động, kiểm tên máy, hai giới hạn "quá nhanh",
 // và bảng câu lỗi chung (câu của giới hạn số lần gọi đăng nhập nằm ở đó).
-const MA = [MA_ENV, MA_MAY_CHU, doc('src', 'auth', 'middleware.ts'), doc('src', 'api', 'middleware', 'rate-limit.ts'), doc('src', 'core', 'errors.ts')].join('\n');
+const MA = [MA_ENV, MA_MAY_CHU, doc('src', 'auth', 'middleware.ts'), doc('src', 'api', 'middleware', 'rate-limit.ts'), MA_LOI].join('\n');
 
 /** Nhóm bắt đầu tiên của mẫu; không khớp thì dừng ngay với tên thứ đang tìm. */
 function mot(mau: RegExp, nguon: string, ten: string): string {
@@ -82,6 +102,20 @@ const DONG_KHOI_MA = [...B.matchAll(KHOI_MA)].flatMap((m) => (m[1] ?? '').split(
 const CHU_TRONG_NHAY = [...B.replace(KHOI_MA, '').matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? '');
 const CAC_CHO_TRICH = [...new Set([...CHU_TRONG_NHAY, ...DONG_KHOI_MA])];
 const KHONG_DAU = (s: string): boolean => /^[\x20-\x7e]+$/.test(s);
+
+// Nhóm chữ của lệnh `tailscale cert` (phần mềm của bên khác, không có trong kho nên không so được với tệp nào của kho).
+// Khai báo ở đây kèm nguồn để bản B được viết các chữ này trong dấu mã như mọi câu màn hình khác, không phải viết né.
+// Nguồn: kho công khai tailscale/tailscale, nhánh chính, tệp cmd/tailscale/cli/cert.go (7.209 byte, tải ngày 01/01/2027),
+// hàm runCert, nhánh không có tham số. Mỗi chuỗi dưới là một đoạn liền, nguyên văn, của tệp đó. Mức nguồn: đọc mã, chưa chạy.
+// Luật đi kèm (xem describe "mục 4.4" bên dưới): các chữ này chỉ được có trong mục 4.4, và không trùng câu nào của tệp .bat.
+const CHU_TAILSCALE_CERT = [
+  'Usage: tailscale cert [flags] <domain>',
+  'For domain, use',
+  'Valid domain options',
+  'Tailscale is not running',
+  'not enabled',
+];
+const MUC_4_4 = B.slice(B.indexOf('\n### 4.4. '), B.indexOf('\n## Phần 5. '));
 
 describe('Bản B: một tình huống, đúng cổng và thư mục của bản thử', () => {
   it('cổng bản thử (tệp nạp dữ liệu mẫu ghi vào .env) khác cổng mặc định; hướng dẫn cài đặt ghi cùng hai số và hai thư mục đó', () => {
@@ -169,14 +203,28 @@ describe('Bản B: thứ tự các bước', () => {
     for (const tieuDe of ['## Phần 1. Chuẩn bị', '## Phần 2. Cài đặt', '## Phần 6. Bản thử và bản chính', '## Phần 10. Khi gặp trục trặc']) {
       expect(CAI_DAT, tieuDe).toContain(`\n${tieuDe}`);
     }
-    // "Phần 6 bước 1 đến 4" của bản B là bốn việc đầu của mục tạo bản thử.
-    const mucTaoBanThu = CAI_DAT.slice(CAI_DAT.indexOf('### Tạo bản thử và nạp dữ liệu mẫu'), CAI_DAT.indexOf('### Nếu lỡ chạy nap-du-lieu-mau.bat ở bản chính'));
+    // "Phần 6, bước 1 đến 4" của bản B là bốn việc đầu của mục tạo bản thử.
+    const TEN_MUC = 'Tạo bản thử và nạp dữ liệu mẫu';
+    const mucTaoBanThu = CAI_DAT.slice(CAI_DAT.indexOf(`### ${TEN_MUC}`), CAI_DAT.indexOf('### Nếu lỡ chạy nap-du-lieu-mau.bat ở bản chính'));
     const viec = [...mucTaoBanThu.matchAll(/^(\d+)\. \*\*([^*]+)\*\*/gm)].map((m) => `${m[1]} ${m[2]}`);
     expect(viec.slice(0, 4)).toEqual(['1 Chép thư mục.', '2 Cài đặt bản thử.', '3 Nạp dữ liệu mẫu.', '4 Ghi lại mật khẩu ngay.']);
-    expect(B).toContain('HUONG-DAN-CAI-DAT Phần 6 bước 1: **không chép** thư mục `du-lieu` và tệp `.env`');
     expect(mucTaoBanThu).toContain('**không chép** thư mục `du-lieu` và **không chép** tệp `.env`');
-    expect(B).toContain('(HUONG-DAN-CAI-DAT Phần 6 bước 2)');
-    expect(B).toContain('**HUONG-DAN-CAI-DAT Phần 6 bước 3 và bước 4**');
+    // Sửa ở lượt soát lại (AUDIT.md INFO-152, mục 7.18): hướng dẫn cài đặt đánh số "Bước 1" đến "Bước 12" xuyên suốt,
+    // nên "Phần 6 bước 1" dễ bị đọc thành "Bước 1" (cài Node.js). Nay mỗi chỗ bản B trỏ tới một bước của Phần 6 phải
+    // nêu tên mục con chứa các bước đó, ngay trong cùng câu.
+    expect(B).toContain(`theo mục "${TEN_MUC}" của HUONG-DAN-CAI-DAT Phần 6, bước 1. Không chép thư mục \`du-lieu\` và tệp \`.env\`.`);
+    expect(B).toContain(`Xem mục "${TEN_MUC}" của HUONG-DAN-CAI-DAT Phần 6, bước 2.`);
+    expect(B).toContain(`Làm theo mục **"${TEN_MUC}"** của HUONG-DAN-CAI-DAT Phần 6, bước 3 và bước 4`);
+    const troBuocPhan6 = B.split('\n').flatMap((d) => d.split(/(?<=\.) /)).filter((cau) => /HUONG-DAN-CAI-DAT Phần 6,? bước/.test(cau));
+    expect(troBuocPhan6.length).toBeGreaterThanOrEqual(3);
+    for (const cau of troBuocPhan6) expect(cau, cau).toContain(TEN_MUC);
+    // Máy chưa có bản chính: bản B thay Bước 2 của hướng dẫn cài đặt (bước đó đòi thư mục bản chính). Tiêu đề phải có thật.
+    expect(B).toContain('Việc này thay cho Bước 2 (Đặt thư mục hệ thống vào ổ đĩa) của hướng dẫn cài đặt');
+    expect(CAI_DAT).toContain('\n### Bước 2. Đặt thư mục hệ thống vào ổ đĩa\n');
+    expect(CAI_DAT).toContain(`Sau khi giải nén, phải có thư mục \`${THU_MUC_CHINH}\`.`);
+    const phan1 = thanPhan(1);
+    expect(phan1).toContain('Đổi tên thư mục đó thành `nq04-thu`');
+    expect(phan1.indexOf('Máy **chưa có** bản chính')).toBeLessThan(phan1.indexOf('Máy **đã có** bản chính'));
     expect(B).toContain('HUONG-DAN-CAI-DAT Phần 10');
   });
 });
@@ -207,12 +255,27 @@ describe('Bản B: bật chế độ Internet', () => {
     expect(DONG_KHOI_MA).toContain('Chế độ Internet: bật. Tên miền cho phép: <ten-may>.<ten-mang>.ts.net.');
   });
 
-  it('bảng "Nếu cấu hình còn thiếu": đủ bốn câu máy chủ có thể in, mỗi câu trích đúng phần đầu nguyên văn; khung trên và dưới trích nguyên văn', () => {
-    const cauThat = loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: [], TRUST_PROXY: 0, COOKIE_SECURE: false, HOST: '0.0.0.0' });
-    expect(cauThat).toHaveLength(4);
+  it('bảng "Nếu cấu hình còn thiếu": đủ sáu câu máy chủ có thể in, mỗi câu trích đúng phần đầu nguyên văn; khung trên và dưới trích nguyên văn', () => {
+    // Sửa ở lượt soát lại (K2b, K2c): hàm kiểm nay có sáu câu, trước là bốn. Bốn câu cũ lấy từ cấu hình thiếu mọi thứ;
+    // hai câu mới lấy từ hai mục ALLOWED_HOSTS ghi sai. Bản B viết chỗ in lại mục là "<mục>": câu sai dạng tạo thẳng bằng
+    // mục "<mục>" (mục này sai dạng thật); câu cổng 443 phải là mục đúng dạng nên thay chỗ in lại bằng "<mục>".
+    const MUC_443 = `${TEN_MAY}:443`;
+    const cauThat = [
+      ...loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: [], TRUST_PROXY: 0, COOKIE_SECURE: false, HOST: '0.0.0.0' }),
+      ...loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: ['<mục>', MUC_443], TRUST_PROXY: 1, COOKIE_SECURE: true, HOST: '127.0.0.1' }).map((c) =>
+        c.replace(`"${MUC_443}"`, '"<mục>"'),
+      ),
+    ];
+    expect(cauThat).toHaveLength(6);
+    expect(new Set(cauThat).size).toBe(6);
+    // Không còn câu thứ bảy: mọi câu hàm kiểm có trong mã đều đã nằm trong sáu câu trên.
+    expect([...MA_ENV.slice(MA_ENV.indexOf('export function loiCheDoInternet')).matchAll(/loi\.push\(/g)]).toHaveLength(6);
     const muc = B.slice(viTri('### Nếu cấu hình còn thiếu'), viTri('## Phần 6.'));
     const cauTrich = [...muc.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1] ?? '');
-    expect(cauTrich).toHaveLength(4);
+    expect(cauTrich).toHaveLength(6);
+    // Hai câu mới phải trích tới hết câu chỉ dẫn đầu tiên, không chỉ vài chữ đầu.
+    expect(cauTrich).toContain('ALLOWED_HOSTS có mục ghi sai dạng: "<mục>". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *.');
+    expect(cauTrich.some((t) => t.startsWith('ALLOWED_HOSTS có mục ghi kèm cổng 443: "<mục>". Bỏ phần :443, chỉ ghi tên miền.'))).toBe(true);
     // Bảng ghi rõ: phần đầu là nguyên văn, phần ví dụ hoặc chỉ dẫn dài ở cuối được bỏ bớt (dấu chấm cuối có thể là của bản B).
     for (const that of cauThat) {
       expect(cauTrich.filter((t) => that.startsWith(t.replace(/\.$/, ''))), that).toHaveLength(1);
@@ -227,7 +290,12 @@ describe('Bản B: bật chế độ Internet', () => {
 describe('Bản B: câu màn hình trích nguyên văn', () => {
   it('câu không dấu của các tệp .bat: từng câu bản B trích đều có nguyên văn trong tệp lệnh', () => {
     // Chữ không dấu, từ ba từ trở lên, mở đầu bằng chữ hoa, không phải lệnh, đường dẫn hay dòng cấu hình.
-    const cau = CAC_CHO_TRICH.filter((s) => KHONG_DAU(s) && s.split(' ').length >= 3 && /^[A-Z]/.test(s) && !/[{}[\]=\\<>]/.test(s));
+    // Riêng nhóm chữ của lệnh `tailscale cert` đã khai báo ở đầu tệp thì không phải câu của tệp .bat: bỏ ra khỏi phép so này.
+    // Chỉ bỏ đúng chuỗi đã khai báo (có hay không có dấu chấm cuối); câu tiếng Anh nào khác trong dấu mã vẫn bị so.
+    const laChuTailscale = (s: string): boolean => CHU_TAILSCALE_CERT.includes(s.replace(/\.$/, ''));
+    const cau = CAC_CHO_TRICH.filter(
+      (s) => KHONG_DAU(s) && s.split(' ').length >= 3 && /^[A-Z]/.test(s) && !/[{}[\]=\\<>]/.test(s) && !laChuTailscale(s),
+    );
     expect(cau.length).toBeGreaterThanOrEqual(15);
     for (const c of cau) expect(CAC_TEP_BAT.includes(c), c).toBe(true);
     // Vài câu mốc của luồng phải nằm trong số đó.
@@ -246,6 +314,192 @@ describe('Bản B: câu màn hình trích nguyên văn', () => {
       for (const m of manh) expect(MA.includes(m.trimEnd()), c).toBe(true);
     }
     expect(cau).toContain('Địa chỉ truy cập này không được phép. Dùng địa chỉ do quản trị cung cấp.');
+  });
+});
+
+describe('Bản B: bước kiểm tự mở lại chỉ đứng sau bước bật tự mở (D11-01)', () => {
+  // Bản trước bảo khởi động lại máy và kiểm Phần 8.2 ngay ở Phần 7, khi Phần 8.1 (bật tự mở) chưa làm: bước đó chắc chắn
+  // không đạt, và bảng trục trặc lại bảo chạy lại lệnh mở đường hầm.
+  const o81 = B.indexOf('\n### 8.1. ');
+  const o82 = B.indexOf('\n### 8.2. ');
+  const LA_BUOC = /^\s*(?:\d+\.|-) /;
+
+  it('mục 8.1 là bật tự mở, mục 8.2 là kiểm tự mở, theo đúng thứ tự đó; bước khởi động lại máy đầu tiên nằm trong 8.2', () => {
+    expect(o81).toBeGreaterThan(0);
+    expect(o82).toBeGreaterThan(o81);
+    expect(B.slice(o81, o82)).toContain('bấm đúp **tu-khoi-dong.bat**');
+    expect(B.slice(o81).split('\n')[1]).toBe('### 8.1. Bật tự mở');
+    expect(B.slice(o82).split('\n')[1]).toBe('### 8.2. Kiểm tự mở');
+    const buocKhoiDongLai = [...B.matchAll(/^\s*\d+\. Khởi động lại máy\.$/gm)].map((m) => m.index);
+    expect(buocKhoiDongLai).toHaveLength(1);
+    expect(buocKhoiDongLai[0]).toBeGreaterThan(o82);
+  });
+
+  it('trước mục 8.1 không có bước nào bảo khởi động lại máy hay bảo làm Phần 8.2; chỗ nhắc Phần 8.2 phải nói rõ là sau Phần 8.1', () => {
+    const truoc81 = B.slice(0, o81).split('\n');
+    const buocNhacKhoiDongLai = truoc81.filter((d) => LA_BUOC.test(d) && /khởi động lại máy/i.test(d));
+    // Chỉ còn đúng một bước nhắc việc này trước 8.1, và bước đó bảo CHƯA làm.
+    expect(buocNhacKhoiDongLai).toEqual(['5. Chưa khởi động lại máy ở bước này. Việc kiểm tự mở lại làm ở Phần 8.2, sau khi đã bật tự mở ở Phần 8.1.']);
+    const nhac82 = truoc81.filter((d) => d.includes('Phần 8.2'));
+    expect(nhac82.length).toBeGreaterThanOrEqual(1);
+    for (const d of nhac82) expect(d, d).toMatch(/Phần 8\.2, sau khi đã bật tự mở ở Phần 8\.1/);
+    // Phần kiểm trước khi dùng không còn bước nào mở đầu bằng lệnh khởi động lại.
+    expect(thanPhan(soPhan('Kiểm trước khi dùng'))).not.toMatch(/^\s*\d+\. \**Khởi động lại/m);
+  });
+
+  it('cảnh báo "mỗi máy chỉ bật tự mở cho một bản" đứng trước mục 8.1 và đúng với tệp lệnh: một tên việc duy nhất, lần sau ghi đè lần trước', () => {
+    const tenViec = [...new Set([...TU_KHOI_DONG.matchAll(/-TaskName '([^']+)'/g)].map((m) => m[1]))];
+    expect(tenViec).toEqual(['NQ04 tu khoi dong']);
+    // Ghi đè: lệnh đăng ký có -Force, và không có chỗ nào đặt tên việc theo thư mục.
+    expect(TU_KHOI_DONG).toMatch(/Register-ScheduledTask -TaskName 'NQ04 tu khoi dong' [^\n]*-Force/);
+    expect(TU_KHOI_DONG).not.toMatch(/-TaskName "/);
+    expect(doc('go-tu-khoi-dong.bat')).toContain("Unregister-ScheduledTask -TaskName 'NQ04 tu khoi dong'");
+    const canhBao = B.indexOf('**Mỗi máy chỉ bật tự mở cho một bản.**');
+    expect(canhBao).toBeGreaterThan(B.indexOf('\n## Phần 8. '));
+    expect(canhBao).toBeLessThan(o81);
+    const doan = B.slice(canhBao, B.indexOf('\n', canhBao));
+    for (const chu of ['`NQ04 tu khoi dong`', 'lần chạy sau ghi đè lần trước', `\`${THU_MUC_CHINH}\``, `\`${THU_MUC_THU}\``, 'chưa chạy trên Windows thật']) {
+      expect(doan, chu).toContain(chu);
+    }
+  });
+});
+
+describe('Ba giới hạn đăng nhập: tài liệu nào khuyên tắt hai giới hạn theo địa chỉ mạng thì phải nêu giới hạn thứ ba còn đó (D11-02)', () => {
+  // Gốc của mọi con số: src/models/env.ts (mặc định, nhỏ nhất, lớn nhất) và src/api/middleware/rate-limit.ts (cửa sổ 15 phút).
+  const [MAC_DINH, NHO_NHAT, LON_NHAT] = (/^\s*LOGIN_RATE_LIMIT: soNguyen\((\d+), (\d+), (\d+)\),$/m.exec(MA_ENV) ?? []).slice(1).map(Number);
+  const MA_GIOI_HAN = doc('src', 'api', 'middleware', 'rate-limit.ts');
+  const CAU_BI_CHAN = mot(/^\s*RATE_LIMITED: '([^']+)',$/m, MA_LOI, 'câu RATE_LIMITED trong src/core/errors.ts');
+
+  it('gốc trong mã: mặc định 300, nhỏ nhất 1 (không nhận 0), lớn nhất 100000, cửa sổ 15 phút, đếm mọi lần gọi', () => {
+    expect([MAC_DINH, NHO_NHAT, LON_NHAT]).toEqual([300, 1, 100000]);
+    const ham = MA_GIOI_HAN.slice(MA_GIOI_HAN.indexOf('export const loginRateLimit'), MA_GIOI_HAN.indexOf('export const gioiHanTepExcel'));
+    expect(ham).toContain('windowMs: 15 * 60_000');
+    // Không có tùy chọn bỏ qua lần thành công: lần đăng nhập đúng cũng bị đếm (phần đo ở describe cuối tệp).
+    expect(ham).not.toMatch(/skipSuccessfulRequests|requestWasSuccessful|skip:/);
+  });
+
+  it('mỗi chỗ ghi API_GIOI_HAN_IP=0 trong tài liệu: trong cùng đoạn (hoặc đoạn giải thích liền sau khối lệnh) có nêu LOGIN_RATE_LIMIT và chữ "không đặt về 0 được" hoặc "không tắt được"', () => {
+    let soCho = 0;
+    for (const [ten, noiDung] of TAI_LIEU_GIOI_HAN) {
+      const dong = noiDung.split('\n');
+      dong.forEach((d, i) => {
+        if (!/API_GIOI_HAN_IP=0/.test(d)) return;
+        soCho++;
+        // Đoạn đang xét: dòng này và tối đa sáu dòng sau (khối lệnh hai dòng, dòng đóng khối, dòng trống, đoạn "Đánh đổi").
+        const doan = dong.slice(i, i + 7).join('\n');
+        expect(doan, `${ten}, dòng ${i + 1}`).toContain('LOGIN_RATE_LIMIT');
+        expect(doan, `${ten}, dòng ${i + 1}`).toMatch(/không đặt về 0 được|không tắt được/);
+      });
+    }
+    // Đang có: bản B (khối lệnh ở Phần 7 bước 4), cách C (mục 2.3), .env.example (đoạn về CHAY_TREN_INTERNET).
+    expect(soCho).toBeGreaterThanOrEqual(3);
+    // Câu máy chủ in khi TRUST_PROXY=0 cũng khuyên tắt hai giới hạn kia, nên cũng phải nêu giới hạn thứ ba.
+    const cauProxy = loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: [TEN_MAY], TRUST_PROXY: 0, COOKIE_SECURE: true, HOST: '127.0.0.1' });
+    expect(cauProxy).toHaveLength(1);
+    expect(cauProxy[0]).toContain('API_GIOI_HAN_IP=0, LOGIN_SAI_GIOI_HAN_IP=0');
+    expect(cauProxy[0]).toContain(`LOGIN_RATE_LIMIT, mặc định ${MAC_DINH} lần mỗi 15 phút) vẫn còn và không đặt về 0 được.`);
+  });
+
+  it('mọi con số tài liệu ghi cho LOGIN_RATE_LIMIT khớp mã: mặc định, khoảng giá trị, cửa sổ 15 phút, lần gọi bị chặn đầu tiên', () => {
+    let soCau = 0;
+    for (const [ten, noiDung] of TAI_LIEU_GIOI_HAN) {
+      // Tách câu ở dấu chấm có khoảng trắng theo sau; ô của bảng tách ở dấu |.
+      const cau = noiDung.split('\n').flatMap((d) => d.split(/(?<=\.) |\|/)).filter((c) => c.includes('LOGIN_RATE_LIMIT'));
+      for (const c of cau) {
+        soCau++;
+        for (const m of c.matchAll(/mặc định:? (\d+)/g)) expect(Number(m[1]), `${ten}: ${c}`).toBe(MAC_DINH);
+        for (const m of c.matchAll(/(\d+) lần (?:gọi đăng nhập )?(?:mỗi|trong) (\d+) phút/g)) {
+          expect([Number(m[1]), Number(m[2])], `${ten}: ${c}`).toEqual([MAC_DINH, 15]);
+        }
+        for (const m of c.matchAll(/từ (\d+) đến (\d+)/g)) expect([Number(m[1]), Number(m[2])], `${ten}: ${c}`).toEqual([NHO_NHAT, LON_NHAT]);
+      }
+    }
+    expect(soCau).toBeGreaterThanOrEqual(9);
+    // "Lần gọi thứ 301": đúng một số, bằng mặc định cộng 1, ở mọi tệp có nêu.
+    const thu = TAI_LIEU_GIOI_HAN.flatMap(([, noiDung]) => [...noiDung.matchAll(/lần gọi đăng nhập thứ (\d+)/g)].map((m) => Number(m[1])));
+    expect(thu.length).toBeGreaterThanOrEqual(3);
+    expect([...new Set(thu)]).toEqual([MAC_DINH + 1]);
+    // .env.example ghi đúng mặc định ở dòng mẫu.
+    expect(doc('.env.example')).toContain(`\n# Mặc định: ${MAC_DINH}\n# LOGIN_RATE_LIMIT=${MAC_DINH}\n`);
+  });
+
+  it('bản B nêu đủ ba giới hạn ở bước tắt (Phần 7 bước 4) và ở mục theo dõi; câu người dùng sẽ thấy trích nguyên văn từ mã', () => {
+    const phan7 = thanPhan(soPhan('Kiểm trước khi dùng'));
+    const danhDoi = phan7.split('\n').find((d) => d.trimStart().startsWith('Đánh đổi:')) ?? '';
+    for (const chu of [
+      'Giới hạn theo tài khoản (sai 5 lần thì khóa 15 phút) vẫn còn.',
+      'Còn một giới hạn theo địa chỉ mạng không tắt được',
+      `mỗi địa chỉ được gọi đăng nhập ${MAC_DINH} lần trong 15 phút (dòng \`LOGIN_RATE_LIMIT\`, mặc định ${MAC_DINH})`,
+      `từ lần gọi đăng nhập thứ ${MAC_DINH + 1} trong 15 phút`,
+      `\`${CAU_BI_CHAN}\``,
+      'kể cả người gõ đúng mật khẩu',
+      `\`LOGIN_RATE_LIMIT=<số>\` (từ ${NHO_NHAT} đến ${LON_NHAT}), nhưng không đặt về 0 được`,
+    ]) {
+      expect(danhDoi, chu).toContain(chu);
+    }
+    // Số lần sai và số phút khóa theo tài khoản trong câu trên là mặc định của mã.
+    expect(MA_ENV).toMatch(/^\s*LOGIN_MAX_FAILURES: soNguyen\(5, /m);
+    expect(MA_ENV).toMatch(/^\s*LOGIN_LOCK_MINUTES: soNguyen\(15, /m);
+    const theoDoi = B.slice(viTri('## Theo dõi sau khi đưa lên'), viTri('## Điều cần biết (rủi ro)'));
+    expect(theoDoi).toContain('Còn một giới hạn theo địa chỉ mạng không tắt được');
+    expect(theoDoi).toContain(`\`${CAU_BI_CHAN}\``);
+    // Không tài liệu nào còn nói "chỉ còn" giới hạn theo tài khoản sau khi tắt hai giới hạn kia.
+    for (const [ten, noiDung] of TAI_LIEU_GIOI_HAN) expect(noiDung, ten).not.toMatch(/chỉ còn (?:lại )?giới hạn theo tài khoản/i);
+  });
+});
+
+describe('Bản B: các dòng cửa sổ in khi chế độ Internet đã bật (K3) trích đúng mã', () => {
+  it('khối ba dòng ở Phần 5 bước 5 là ba dòng máy chủ in, chỉ thay tên máy và số cổng bằng chỗ điền', () => {
+    const khoi = mot(/Cửa sổ cũng in các dòng sau:\n\n[ \t]*```\n([\s\S]*?)\n[ \t]*```/, B, 'khối "Cửa sổ cũng in các dòng sau" của bản B');
+    const dong = khoi.split('\n').map((d) => d.replace(/^ {3}/, ''));
+    expect(dong).toEqual([
+      'Hệ thống đã chạy ở chế độ Internet. Phần mềm chỉ nhận yêu cầu gửi tới địa chỉ sau, qua lớp HTTPS đứng trước:',
+      '  https://<ten-may>.<ten-mang>.ts.net',
+      'Mọi địa chỉ khác đều bị từ chối, kể cả http://localhost:<PORT> mở ngay trên máy này.',
+    ]);
+    const nhanh = MA_MAY_CHU.slice(MA_MAY_CHU.indexOf('if (env.CHAY_TREN_INTERNET) {', MA_MAY_CHU.indexOf('function inDiaChi')), MA_MAY_CHU.indexOf("console.log('Hệ thống đã chạy. Mở trình duyệt"));
+    expect(nhanh).toContain(`console.log('${dong[0]}');`);
+    expect(nhanh).toContain('console.log(`  https://${muc}`)');
+    expect(nhanh).toContain(`\`${(dong[2] ?? '').replace('<PORT>', '${env.PORT}')}\``);
+    // Bản B giải thích chỗ điền <PORT> bằng đúng cổng của bản thử.
+    expect(B).toContain(`\`<PORT>\` là số cổng của bản, ở bản thử là \`${CONG_THU}\`.`);
+  });
+
+  it('bản B không còn bảo tìm dòng "Trên máy này" sau khi bật chế độ Internet; dòng đó chỉ có ở chế độ thường', () => {
+    expect(B.slice(viTri('## Phần 5.'))).not.toContain('Trên máy này');
+    expect(MA_MAY_CHU).toContain('console.log(`  Trên máy này:  http://${moiGiaoDien ? \'localhost\' : env.HOST}:${env.PORT}`);');
+    // Ở chế độ Internet, bản B nói thẳng localhost bị từ chối và trích đúng câu người dùng thấy.
+    const buoc6 = B.split('\n').find((d) => d.startsWith('6. Từ lúc này')) ?? '';
+    expect(buoc6).toContain(`\`http://localhost:${CONG_THU}\``);
+    expect(buoc6).toContain('`Địa chỉ truy cập này không được phép. Dùng địa chỉ do quản trị cung cấp.`');
+  });
+});
+
+describe('Bản B mục 4.4: lấy địa chỉ bằng lệnh tailscale cert không kèm tên (nguồn ngoài kho, khai báo ở đầu tệp)', () => {
+  it('mục 4.4 có đủ các chữ đã khai báo, trong dấu mã hoặc trong dấu nháy kép; các chữ đó không có ở phần nào khác của bản B', () => {
+    expect(MUC_4_4.length).toBeGreaterThan(500);
+    for (const chu of CHU_TAILSCALE_CERT) {
+      const trongMuc = MUC_4_4.includes(`\`${chu}\``) || MUC_4_4.includes(`\`${chu}.\``) || MUC_4_4.includes(`"${chu}"`);
+      expect(trongMuc, `mục 4.4 thiếu chữ: ${chu}`).toBe(true);
+      expect(B.replace(MUC_4_4, '').includes(chu), `chữ của lệnh tailscale cert dùng ngoài mục 4.4: ${chu}`).toBe(false);
+      // Nhóm khai báo không che câu nào của tệp .bat.
+      expect(CAC_TEP_BAT.includes(chu), chu).toBe(false);
+    }
+  });
+
+  it('lệnh trong mục 4.4 là lệnh cert không kèm tên; mục ghi mức nguồn "đọc mã, chưa chạy thử" và nói lệnh không tạo chứng chỉ', () => {
+    const lenh = [...MUC_4_4.matchAll(KHOI_MA)].flatMap((m) => (m[1] ?? '').split('\n').map((d) => d.trim())).filter((d) => d !== '');
+    expect(lenh).toEqual(['"C:\\Program Files\\Tailscale\\tailscale.exe" cert']);
+    expect(MUC_4_4).toContain('(đọc mã, chưa chạy thử)');
+    expect(MUC_4_4).toContain('Lệnh này khi không kèm tên chỉ in hướng dẫn, không tạo chứng chỉ.');
+    // Địa chỉ lấy ở đây là thứ điền vào ALLOWED_HOSTS ở Phần 5; Phần 6 có bước so lại với kết quả funnel status.
+    expect(MUC_4_4).toContain('Phần này sẽ điền vào dòng `ALLOWED_HOSTS` ở Phần 5.');
+    expect(thanPhan(soPhan('Mở đường hầm'))).toMatch(/So địa chỉ vừa ghi với dòng `ALLOWED_HOSTS`/);
+    // Bảng nguồn có dòng cho tệp mã đã đọc, ghi đúng mức.
+    const nguon = doc('docs', 'dua-len-internet', 'nguon.md');
+    const dongNguon = nguon.split('\n').filter((d) => d.startsWith('|') && d.includes('cmd/tailscale/cli/cert.go'));
+    expect(dongNguon).toHaveLength(1);
+    expect(dongNguon[0]).toContain('**Đọc mã, chưa chạy.**');
   });
 });
 
@@ -299,11 +553,17 @@ describe('Cấu hình của bản B sau bước tắt hai giới hạn theo đ�
     expect(cauLoi(biKhoa)).toContain('tạm khóa');
 
     // Tài khoản khác, cùng địa chỉ: vẫn vào được cho tới khi địa chỉ đó hết mức gọi đăng nhập.
+    let soLanDung = 0;
     while (soLanGoi < MUC_GOI_DANG_NHAP) {
       const res = await goi(dc.thamDinh);
       soLanGoi++;
+      soLanDung++;
       expect(res.status, `lần gọi ${soLanGoi}`).toBe(200);
     }
+    // Tài liệu ghi "tính cả lần đăng nhập đúng" và "lần gọi thứ <mức + 1> bị chặn": trong đủ <mức> lần gọi vừa rồi có cả
+    // lần sai, lần bị khóa và nhiều lần ĐÚNG; lần kế tiếp (thứ mức + 1) là lần đầu bị chặn, dù gõ đúng mật khẩu.
+    expect(soLanDung).toBeGreaterThanOrEqual(5);
+    expect(soLanGoi).toBe(MUC_GOI_DANG_NHAP);
     const quaMuc = await goi(dc.thamDinh);
     expect(quaMuc.status).toBe(429);
     expect(maLoi(quaMuc)).toBe('RATE_LIMITED');

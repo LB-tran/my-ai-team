@@ -359,4 +359,133 @@ describe('D6-03 sau khi sửa: trần của tệp và của lô xem trước', (
     expect([res.status, maLoi(res)]).toEqual([409, 'CONFLICT']);
     expect(await bo.db.mucTaiSan.count({ where: { donViId: xa.donViId } })).toBe(0);
   });
+
+  // Ghi chú ngày 01/01/2027 (AUDIT.md mục 7.18): test D11-05 ở trên đã tự xanh từ lượt sửa K1 (ARCHITECTURE.md mục 22.10
+  // điểm 32), không sửa chữ nào của test. Lời "giữ đỏ có chủ đích" ở trên là của lúc mã chưa sửa, để nguyên làm dấu vết.
+  //
+  // K1b cùng lượt đó: bước thực hiện lô nay đọc nội dung lô qua một khuôn (đủ tám trường của mỗi mục, không trường lạ,
+  // đúng kiểu; `dem.loi` và `dem.seTao` là số nguyên không âm) rồi kiểm lại từng mục bằng chính hàm kiểm của biểu, và ghi
+  // giá trị ĐÃ CHUẨN HÓA. Trước lượt sửa, nhiều ca dưới đây ra 500 (lỗi không lường) hoặc 200 (ghi nguyên giá trị thô).
+  // Kiểm toán đo 100 ca cho mỗi loại đơn vị; các test dưới giữ lại những ca đổi kết quả, cho cả đơn vị xã VÀ đơn vị sở.
+  // Muốn tới được đây phải ghi được thẳng vào CSDL; đường dùng thường (tệp Excel) không tạo ra lô như vậy.
+  const CAU_DA_THAY_DOI = 'Dữ liệu đã thay đổi so với lúc xem trước. Tải tệp lên lại.';
+  type NoiDungLo = { muc: Record<string, unknown>[]; dem: Record<string, unknown>; [k: string]: unknown };
+  type SuaLo = (dl: NoiDungLo) => unknown;
+  type LoaiDv = 'xã' | 'sở';
+  /** Sửa mục đầu tiên của lô. */
+  const mucDau = (f: SuaMuc): SuaLo => (dl) => ({ ...dl, muc: [f({ ...dl.muc[0] })] });
+  const boTruong = (k: string): SuaLo => mucDau((m) => Object.fromEntries(Object.entries(m).filter(([khoa]) => khoa !== k)));
+  const CO_PHUONG_AN = { phuongAn: 'CHUYEN_CONG_NANG', hanXuLy: ngayCachHomNay(400) };
+
+  /** Xem trước một mục hợp lệ, ghi đè NGUYÊN nội dung lô (kể cả nội dung không đúng khuôn), rồi gọi thực hiện. */
+  async function thucHienLoGhiDe(dv: DonViThu, loai: LoaiDv, ten: string, sua: SuaLo): Promise<{ res: Response; loId: string; tenMuc: string }> {
+    const tenMuc = `Trụ sở cũ Mẫu H ghi đè (${ten})`;
+    // Đơn vị sở phải ghi xã, phường của mục; đơn vị xã thì không ghi (mục tự thuộc chính xã đó).
+    const lo = await xemTruocOk(dv.k, [{ ten: tenMuc, ...(loai === 'sở' ? { diaBan: dc.xaA.tenDonVi } : {}) }]);
+    const goc = (await bo.db.loNhap.findUniqueOrThrow({ where: { id: lo.id } })).duLieu as NoiDungLo;
+    expect(goc.muc.length, ten).toBe(1);
+    // Ghi thẳng chuỗi JSON: đường ghi của Prisma không nhận được nội dung là null hay không phải đối tượng.
+    await bo.db.$executeRawUnsafe('UPDATE lo_nhap SET duLieu = ? WHERE id = ?', JSON.stringify(sua(structuredClone(goc))), lo.id);
+    return { res: await thucHienLo(dv.k, lo.id), loId: lo.id, tenMuc };
+  }
+  const trangThaiLo = async (id: string): Promise<string | undefined> =>
+    ((await bo.db.$queryRawUnsafe('SELECT trangThai FROM lo_nhap WHERE id = ?', id)) as { trangThai: string }[])[0]?.trangThai;
+
+  // Cột ghi chú: kết quả ĐO ĐƯỢC ở bản trước lượt sửa (commit 73d52a6), để biết ca nào canh điều gì.
+  const LO_SAI_DANG: [string, SuaLo][] = [
+    ['loại lạ', mucDau((m) => ({ ...m, loai: 'XE_CO' }))], // trước: 500
+    ['loại là null', mucDau((m) => ({ ...m, loai: null }))], // trước: 500
+    ['phương án lạ kèm hạn hợp lệ', mucDau((m) => ({ ...m, phuongAn: 'XOA_HET', hanXuLy: ngayCachHomNay(400) }))], // trước: 500
+    ['diaBanIds là null', mucDau((m) => ({ ...m, diaBanIds: null }))], // trước: xã 500, sở 409
+    ['diaBanIds thiếu', boTruong('diaBanIds')], // trước: xã 500, sở 409
+    ['diaBanIds là chuỗi', mucDau((m) => ({ ...m, diaBanIds: 'abc' }))], // trước: 409
+    ['diaBanIds là đối tượng', mucDau((m) => ({ ...m, diaBanIds: {} }))], // trước: xã 409, sở 500
+    ['diaBanIds chứa chuỗi số', mucDau((m) => ({ ...m, diaBanIds: (m.diaBanIds as number[]).map(String) }))], // trước: 409
+    ['hạn là chuỗi rỗng, có phương án', mucDau((m) => ({ ...m, phuongAn: 'CHUYEN_CONG_NANG', hanXuLy: '' }))], // trước: 409
+    ['ngày xử lý xong là hôm nay', mucDau((m) => ({ ...m, ...CO_PHUONG_AN, ngayXuLyXong: ngayCachHomNay(0) }))], // trước: 200, thêm mục (D11-05)
+    ['thiếu trường phuongAnKhac', boTruong('phuongAnKhac')], // trước: 200, thêm mục
+    ['thiếu trường hanXuLy', boTruong('hanXuLy')], // trước: 200, thêm mục
+    ['thiếu trường ngayXuLyXong', boTruong('ngayXuLyXong')], // trước: 200, thêm mục
+    ['thiếu trường loai', boTruong('loai')], // trước: 500
+    ['trường lạ ma', mucDau((m) => ({ ...m, ma: 'ND-9999' }))], // trước: 200, thêm mục
+    ['trường lạ tinhTrang', mucDau((m) => ({ ...m, tinhTrang: 'DA_XU_LY_XONG' }))], // trước: 200, thêm mục
+    ['trường lạ laMau', mucDau((m) => ({ ...m, laMau: true }))], // trước: 200, thêm mục
+    ['mục là null', (dl) => ({ ...dl, muc: [null] })], // trước: 500
+    ['mục là chuỗi', (dl) => ({ ...dl, muc: ['abc'] })], // trước: 409
+    ['muc là null', (dl) => ({ ...dl, muc: null })], // trước: 500
+    ['dem là null', (dl) => ({ ...dl, dem: null })], // trước: 500
+    ['dem thiếu', (dl) => Object.fromEntries(Object.entries(dl).filter(([k]) => k !== 'dem'))], // trước: 500
+    ['dem.seTao là chuỗi', (dl) => ({ ...dl, dem: { ...dl.dem, seTao: '1' } })], // trước: 409
+    ['dem.loi là null', (dl) => ({ ...dl, dem: { ...dl.dem, loi: null } })], // trước: 200, thêm mục
+    ['dem.loi âm', (dl) => ({ ...dl, dem: { ...dl.dem, loi: -1 } })], // trước: 200, thêm mục
+    ['cả nội dung là null', () => null], // trước: 500
+    ['cả nội dung là mảng', () => []], // trước: 500
+    ['tên là số', mucDau((m) => ({ ...m, ten: 123 }))], // trước: 500
+  ];
+
+  for (const loai of ['xã', 'sở'] as const) {
+    it(`K1b, đơn vị ${loai}: ${LO_SAI_DANG.length} ca lô sai dạng trong CSDL đều 409 đúng câu, không ca nào 500; không thêm mục nào; lô vẫn chờ xác nhận`, async () => {
+      // Một đơn vị mới cho cả loạt: mỗi ca một lượt xem trước, dưới mức 30 lượt mỗi 15 phút của một tài khoản.
+      expect(LO_SAI_DANG.length).toBeLessThan(30);
+      const dv = loai === 'xã' ? await xaMoi() : await soMoi();
+      for (const [ten, sua] of LO_SAI_DANG) {
+        const { res, loId } = await thucHienLoGhiDe(dv, loai, ten, sua);
+        expect(loi(res), `${loai}: ${ten}`).toEqual([409, 'CONFLICT', CAU_DA_THAY_DOI]);
+        expect(await trangThaiLo(loId), `${loai}: ${ten}`).toBe('CHO_XAC_NHAN');
+      }
+      expect(await bo.db.mucTaiSan.count({ where: { donViId: dv.donViId } })).toBe(0);
+    }, 60_000);
+
+    it(`K1b, đơn vị ${loai}: lô bị sửa nhưng còn đúng nghiệp vụ thì được nhận, và giá trị ghi xuống là giá trị đã chuẩn hóa (không ghi nguyên chuỗi thô)`, async () => {
+      const dv = loai === 'xã' ? await xaMoi() : await soMoi();
+      const diaBanDung = [loai === 'xã' ? dv.donViId : dc.xaA.donViId];
+      const mucCua = async (ten: string) => bo.db.mucTaiSan.findFirstOrThrow({ where: { donViId: dv.donViId, ten }, include: { diaBan: true } });
+
+      // Hạn, ngày xử lý xong và phương án khác là chuỗi rỗng khi chưa có phương án: ghi xuống là null (trước lượt sửa ghi '').
+      const rong = await thucHienLoGhiDe(dv, loai, 'ba chuỗi rỗng', mucDau((m) => ({ ...m, hanXuLy: '', ngayXuLyXong: '', phuongAnKhac: '' })));
+      expect(rong.res.status, 'ba chuỗi rỗng').toBe(200);
+      const mucRong = await mucCua(rong.tenMuc);
+      expect([mucRong.hanXuLy, mucRong.ngayXuLyXong, mucRong.phuongAnKhac, mucRong.tinhTrang]).toEqual([null, null, null, 'CHUA_CO_PHUONG_AN']);
+      expect(mucRong.diaBan.map((d) => d.diaBanId)).toEqual(diaBanDung);
+
+      // Tên thừa khoảng trắng, viết rời dấu, có ký tự vô hình: ghi xuống gọn, liền dấu (trước lượt sửa ghi nguyên chuỗi thô).
+      const tenGon = 'Trụ sở cũ Mẫu H ghi đè thô';
+      const tenTho = `  ${tenGon.replace(/ /g, '   ')}\u200B  `.normalize('NFD');
+      expect(tenTho).not.toBe(tenGon);
+      const tho = await thucHienLoGhiDe(dv, loai, 'tên thô', mucDau((m) => ({ ...m, ten: tenTho })));
+      expect(tho.res.status, 'tên thô').toBe(200);
+      expect(await bo.db.mucTaiSan.count({ where: { donViId: dv.donViId, ten: tenTho } })).toBe(0);
+      const mucTho = await mucCua(tenGon);
+      expect(mucTho.ten).toBe(tenGon.normalize('NFC'));
+      expect(mucTho.diaBan.map((d) => d.diaBanId)).toEqual(diaBanDung);
+
+      // Hiện trạng có ký tự điều khiển và xuống dòng kiểu Windows: ký tự điều khiển bị bỏ, xuống dòng về một dạng.
+      const dieuKhien = await thucHienLoGhiDe(dv, loai, 'hiện trạng có ký tự điều khiển', mucDau((m) => ({ ...m, hienTrang: 'Bỏ trống\u0001 (mẫu).\r\nDòng hai.' })));
+      expect(dieuKhien.res.status, 'hiện trạng có ký tự điều khiển').toBe(200);
+      expect((await mucCua(dieuKhien.tenMuc)).hienTrang).toBe('Bỏ trống (mẫu).\nDòng hai.');
+
+      // Lô không bị sửa: vẫn nhận như trước.
+      const nguyen = await thucHienLoGhiDe(dv, loai, 'không sửa gì', (dl) => dl);
+      expect(nguyen.res.status, 'không sửa gì').toBe(200);
+      expect(await trangThaiLo(nguyen.loId)).toBe('DA_THUC_HIEN');
+      expect(await bo.db.mucTaiSan.count({ where: { donViId: dv.donViId } })).toBe(4);
+    }, 60_000);
+  }
+
+  it('K1b, điều biết mà giữ (AUDIT.md mục 7.18): nội dung lô không phải JSON thì Prisma không đọc được dòng đó, trả 500 với câu chung, không lộ chi tiết, không thêm mục', async () => {
+    // Ghi ở đây để ai sửa chỗ này sau thì thấy ngay: hai ca này hỏng TRƯỚC khi tới khuôn của K1b (ở bước đọc lô).
+    const xa = await xaMoi();
+    for (const tho of ['{', '']) {
+      const lo = await xemTruocOk(xa.k, [{ ten: `Trụ sở cũ Mẫu H nội dung hỏng ${tho.length}` }]);
+      await bo.db.$executeRawUnsafe('UPDATE lo_nhap SET duLieu = ? WHERE id = ?', tho, lo.id);
+      const res = await thucHienLo(xa.k, lo.id);
+      expect([res.status, maLoi(res)], JSON.stringify(tho)).toEqual([500, 'INTERNAL_ERROR']);
+      // Câu trả về là câu chung của hệ thống: không tên bảng, không câu lệnh, không đường dẫn.
+      expect(cauLoi(res) ?? '').toMatch(/^Hệ thống gặp lỗi\./);
+      expect(JSON.stringify(res.body)).not.toMatch(/lo_nhap|duLieu|prisma|SELECT|\/home\/|node_modules|at .*\(/i);
+      // Dòng hỏng phải dọn bằng tay: đưa về nội dung đọc được để các lượt xem trước sau của test không vướng.
+      await bo.db.$executeRawUnsafe("UPDATE lo_nhap SET duLieu = '{}' WHERE id = ?", lo.id);
+    }
+    expect(await bo.db.mucTaiSan.count({ where: { donViId: xa.donViId } })).toBe(0);
+  });
 });
