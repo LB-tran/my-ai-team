@@ -91,20 +91,21 @@ Lần đầu chạy lệnh `tailscale funnel` ở Phần 6, Tailscale có thể 
 
 ### 4.4. Ghi địa chỉ của máy
 
-Trên trang quản lý, mục **Machines** (máy), máy Windows hiện ra với tên đã đặt ở Phần 4.2. Địa chỉ có dạng `<ten-may>.<ten-mang>.ts.net`. `<ten-mang>` là tên mạng của tài khoản, trang chính thức gọi là **tailnet DNS name**; tên này có dạng `tailNNNN.ts.net` hoặc một tên ngẫu nhiên do Tailscale tạo (đọc ngày 01/01/2027). Vị trí hiện tên mạng trên trang quản lý: chưa xác minh. Cách lấy đủ tên ngay trên máy, không cần vào trang quản lý (đọc mã, chưa chạy thử):
+Trên trang quản lý, mục **Machines** (máy), máy Windows hiện ra với tên đã đặt ở Phần 4.2. Địa chỉ có dạng `<ten-may>.<ten-mang>.ts.net`. `<ten-mang>` là tên mạng của tài khoản, trang chính thức gọi là **tailnet DNS name**; hai dạng mặc định là `tailNNNN.ts.net` và `tailnet-NNNN.ts.net`, hoặc một tên ngẫu nhiên do Tailscale tạo (đọc ngày 01/01/2027). Vị trí hiện tên mạng trên trang quản lý: chưa xác minh. Cách lấy đủ tên ngay trên máy, không cần vào trang quản lý (đọc mã, chưa chạy thử):
 
-1. Mở **Command Prompt** hoặc **PowerShell**.
-2. Gõ lệnh sau (không kèm tên nào sau chữ `cert`):
+1. Mở **Command Prompt** (Dấu nhắc lệnh), không mở PowerShell. Cách mở: bấm nút **Start** (nút có biểu tượng Windows trên thanh tác vụ ở cuối màn hình), hoặc bấm phím có hình cửa sổ Windows trên bàn phím; gõ `cmd`, rồi bấm **Command Prompt** trong kết quả (chưa thử trên Windows thật). Lý do không dùng PowerShell: mỗi lệnh của hướng dẫn này bắt đầu bằng một đường dẫn đặt trong dấu nháy kép, và theo trang chính thức của Microsoft về toán tử (đọc ngày 01/01/2027), PowerShell không chạy đường dẫn như vậy nếu không có toán tử `&` đứng trước. Dòng nhắc của PowerShell có chữ `PS` ở đầu, ví dụ `PS C:\>`; nếu thấy chữ đó, đóng cửa sổ và mở Command Prompt.
+2. Gõ lệnh sau (không kèm tên nào sau chữ `cert`), trong Command Prompt:
 
    ```
    "C:\Program Files\Tailscale\tailscale.exe" cert
    ```
 
 3. Lệnh in dòng `Usage: tailscale cert [flags] <domain>`, rồi một dòng gợi ý tùy tình trạng. Đọc dòng đó:
-   - Dòng có chữ tiếng Anh "For domain, use", kèm tên trong dấu nháy kép: đó là địa chỉ cần ghi. Chỉ lấy phần tên trong dấu nháy kép, bỏ dấu nháy, không kèm `https://`.
-   - Dòng có chữ "not enabled" (HTTPS chưa được bật cho tên mạng): chưa bật HTTPS. Quay lại Phần 4.3 bước 2.
-   - Dòng có chữ "Tailscale is not running": mở Tailscale từ khay hệ thống, đăng nhập, rồi gõ lại lệnh.
-   - Dòng có chữ "Valid domain options" kèm nhiều tên: tài khoản có nhiều tên. Chọn tên có tên máy đã đặt ở Phần 4.2.
+   - Dòng có chữ `For domain, use`, kèm tên trong dấu nháy kép: đó là địa chỉ cần ghi. Chỉ lấy phần tên trong dấu nháy kép, bỏ dấu nháy, không kèm `https://`.
+   - Dòng có chữ `not enabled` (HTTPS chưa được bật cho tên mạng): chưa bật HTTPS. Quay lại Phần 4.3 bước 2.
+   - Dòng có chữ `Tailscale is not running`: mở Tailscale từ khay hệ thống, đăng nhập, rồi gõ lại lệnh.
+   - Nếu chỉ có dòng `Usage` mà không có dòng gợi ý nào: mở Tailscale từ khay hệ thống, đăng nhập, rồi gõ lại lệnh.
+   - Dòng có chữ `Valid domain options` kèm nhiều tên: máy này có nhiều tên chứng chỉ. Chọn tên có tên máy đã đặt ở Phần 4.2.
 
 Lệnh này khi không kèm tên chỉ in hướng dẫn, không tạo chứng chỉ. Nếu các cách trên vẫn không ra địa chỉ, chụp màn hình gửi người hỗ trợ.
 
@@ -184,7 +185,7 @@ Sau khi sửa, đóng **chay.bat** và bấm đúp lại. Nếu sau khi sửa m�
 
 Chỉ làm phần này khi chế độ Internet đã bật (Phần 5 bước 5 đã in dòng `Chế độ Internet: bật`).
 
-1. Mở **Command Prompt** hoặc **PowerShell**. Trang chính thức ghi chuyển tiếp cổng không cần quyền root; cách làm trên Windows chưa xác minh.
+1. Mở **Command Prompt** (không dùng PowerShell, lý do ở Phần 4.4 bước 1). Trang chính thức ghi chuyển tiếp cổng không cần quyền root; cách làm trên Windows chưa xác minh.
 2. Gõ lệnh sau. Cú pháp khớp trang lệnh chính thức `tailscale funnel [flags] <cổng>`; đường dẫn tệp `.exe` trên Windows chưa xác minh. Cổng `3005` là cổng của bản thử:
 
    ```
@@ -214,7 +215,7 @@ Theo mã nguồn Tailscale đã đọc (đọc mã, chưa chạy thử), phần 
 1. Từ điện thoại dùng dữ liệu di động, mở địa chỉ HTTPS ở Phần 6. Trang đăng nhập phải hiện, có ổ khóa.
 2. Đăng nhập bằng một tài khoản thử đã đổi mật khẩu ở Phần 3. Đầu trang có dòng **"Số liệu minh họa."**.
 3. Thử đăng nhập sai nhiều lần để xem máy có báo đúng không (sai đủ số lần sẽ tạm khóa tài khoản thử, rồi mở lại từ quản trị).
-4. **Kiểm địa chỉ người truy cập, từ hai mạng khác nhau.** Đăng nhập từ điện thoại dùng dữ liệu di động, rồi đăng nhập từ một máy ở mạng khác (ví dụ máy ở nhà, hoặc máy dùng Wi-Fi khác). Trang Quản trị → **Nhật ký**, xem cột **Địa chỉ mạng** của hai lần đăng nhập đó. Hai dòng phải ghi **hai địa chỉ khác nhau**, và không dòng nào là `127.0.0.1`. Nếu hai dòng ghi cùng một địa chỉ, hoặc có dòng ghi `127.0.0.1`, coi là đường hầm không chuyển địa chỉ thật. Khi đó thêm hai dòng sau vào cuối `C:\nq04-thu\.env`, đóng và mở lại **chay.bat**, rồi làm lại bước này:
+4. **Kiểm địa chỉ người truy cập, từ hai mạng khác nhau.** Đăng nhập từ điện thoại dùng dữ liệu di động, rồi đăng nhập từ một máy ở mạng khác (ví dụ máy ở nhà, hoặc máy dùng Wi-Fi khác). Trang Quản trị → **Nhật ký**, xem cột **Địa chỉ mạng** của hai lần đăng nhập đó. Hai dòng phải ghi **hai địa chỉ khác nhau**, và không dòng nào là `127.0.0.1`. Nếu hai dòng ghi cùng một địa chỉ, hoặc có dòng ghi `127.0.0.1`, coi là đường hầm không chuyển địa chỉ thật. Khi đó thêm hai dòng sau vào cuối `C:\nq04-thu\.env`, đóng và mở lại **chay.bat**, ghi vào sổ việc đã tắt hai giới hạn (xem cuối bước này), rồi làm tiếp bước 5; không cần làm lại bước 4:
 
    ```
    API_GIOI_HAN_IP=0
@@ -260,13 +261,13 @@ Hệ quả: nếu máy khởi động lại (mất điện, cập nhật Windows
 1. Khởi động lại máy.
 2. Đăng nhập Windows.
 3. Chờ vài giây. Cửa sổ `chay.bat` phải tự hiện, có dòng `DANG CHAY HE THONG. Giu cua so nay mo. Dong cua so la tat he thong.`
-4. Mở `funnel status`. Địa chỉ HTTPS phải còn.
+4. Mở `funnel status` bằng lệnh ở Phần 6 bước 3, trong Command Prompt. Địa chỉ HTTPS phải còn.
 
 Nếu bước 3 hoặc 4 không đúng, xem bảng "Khi gặp trục trặc".
 
 ### 8.3. Tắt tự mở
 
-Bấm đúp **go-tu-khoi-dong.bat**. Màn hình báo `DA TAT. He thong khong tu mo nua. Cua so dang chay van chay tiep cho toi khi ban dong.` Nếu chưa bật từ trước, màn hình báo `Tu mo chua duoc bat. Khong co gi de go.`
+Bấm đúp **go-tu-khoi-dong.bat** trong `C:\nq04-thu` hoặc trong `C:\nq04` (chạy ở thư mục nào cũng gỡ cùng một việc). **Cảnh báo:** tệp này gỡ việc tự mở duy nhất của máy, dù chạy ở bản nào, kể cả khi việc đó đang mở bản chính. (Đọc từ tệp lệnh, chưa chạy trên Windows thật.) Màn hình báo `DA TAT. He thong khong tu mo nua. Cua so dang chay van chay tiep cho toi khi ban dong.` Nếu chưa bật từ trước, màn hình báo `Tu mo chua duoc bat. Khong co gi de go.`
 
 ### 8.4. Các mục khác cần biết (chưa xác minh)
 
@@ -279,7 +280,7 @@ Bấm đúp **go-tu-khoi-dong.bat**. Màn hình báo `DA TAT. He thong khong tu 
 
 ## Phần 9. Tắt đường hầm
 
-Khi thử xong, tắt đường hầm bằng một trong hai lệnh (cú pháp khớp trang lệnh chính thức: thêm `off` vào lệnh đã bật, hoặc `reset` để xóa toàn bộ cấu hình Funnel):
+Khi thử xong, tắt đường hầm bằng một trong hai lệnh, gõ trong **Command Prompt** như ở Phần 6 bước 1 (cú pháp khớp trang lệnh chính thức: thêm `off` vào lệnh đã bật, hoặc `reset` để xóa toàn bộ cấu hình Funnel):
 
 ```
 "C:\Program Files\Tailscale\tailscale.exe" funnel --https=443 off
@@ -297,7 +298,7 @@ Sau khi tắt, kiểm lại bằng `funnel status`. Địa chỉ không còn m�
 
 ## Theo dõi sau khi đưa lên
 
-- **Nhật ký:** trang Quản trị → **Nhật ký** có cột **Địa chỉ mạng**. Theo mã nguồn của Tailscale (đọc mã, chưa chạy thử), lớp chuyển tiếp của Tailscale trên máy này ghi vào tiêu đề `X-Forwarded-For` địa chỉ nguồn mà nó nhận được, và phần mềm lấy địa chỉ đó khi `TRUST_PROXY=1`. Với Funnel, địa chỉ nguồn đó do lớp Funnel báo sang; tệp mã đã đọc không cho biết lớp Funnel điền thế nào, nên chưa biết đó có phải địa chỉ thật của người dùng không. Nếu bước kiểm ở Phần 7 bước 4 cho thấy cột chỉ ghi `127.0.0.1`, thêm hai dòng giới hạn theo Phần 7 bước 4, và ghi vào sổ rằng nhật ký không ghi địa chỉ người dùng. Khi đó nhật ký vẫn ghi được việc gì xảy ra, nhưng không biết ai ở đâu.
+- **Nhật ký:** trang Quản trị → **Nhật ký** có cột **Địa chỉ mạng**. Theo mã nguồn của Tailscale (đọc mã, chưa chạy thử), lớp chuyển tiếp của Tailscale trên máy này ghi vào tiêu đề `X-Forwarded-For` địa chỉ nguồn mà nó nhận được, và phần mềm lấy địa chỉ đó khi `TRUST_PROXY=1`. Với Funnel, địa chỉ nguồn đó do lớp Funnel báo sang; tệp mã đã đọc không cho biết lớp Funnel điền thế nào, nên chưa biết đó có phải địa chỉ thật của người dùng không. Nếu bước kiểm ở Phần 7 bước 4 cho thấy hai dòng cùng một địa chỉ, hoặc có dòng `127.0.0.1`, thì thêm hai dòng giới hạn theo Phần 7 bước 4, và ghi vào sổ rằng nhật ký không ghi địa chỉ người dùng. Khi đó nhật ký vẫn ghi được việc gì xảy ra, nhưng không biết ai ở đâu.
 - **Lượt đăng nhập bị chặn vì quá nhanh** (`Thao tác quá nhanh. Chờ khoảng N phút rồi thử lại.`) không vào nhật ký.
 - **Giới hạn đăng nhập theo tài khoản** (sai 5 lần thì khóa 15 phút) luôn có, kể cả khi hai giới hạn theo địa chỉ mạng đã tắt. Còn một giới hạn theo địa chỉ mạng không tắt được: mỗi địa chỉ được gọi đăng nhập 300 lần trong 15 phút (dòng `LOGIN_RATE_LIMIT`, mặc định 300). Khi tất cả người dùng bị tính là một địa chỉ, từ lần gọi đăng nhập thứ 301 trong 15 phút thì ai đăng nhập cũng nhận câu `Thao tác quá nhiều lần trong thời gian ngắn. Thử lại sau.`, kể cả người gõ đúng mật khẩu.
 - Mỗi ngày, kiểm trang Quản trị có báo cảnh báo chưa sao lưu hay không (cách sao lưu: `docs/huong-dan/sao-luu-phuc-hoi.md`).
@@ -328,6 +329,7 @@ Sau khi tắt, kiểm lại bằng `funnel status`. Địa chỉ không còn m�
 | `localhost:3005` báo `Địa chỉ truy cập này không được phép` sau khi bật Internet | Bình thường. Kiểm trên máy dùng địa chỉ HTTPS (Phần 6) |
 | `funnel status` báo chưa bật HTTPS | Bật HTTPS ở trang DNS (Phần 4.3 bước 2) |
 | `funnel status` báo chưa có quyền Funnel | Kiểm thuộc tính funnel trong chính sách (Phần 4.3 bước 3) |
+| Lệnh không chạy, hoặc dòng nhắc của cửa sổ có chữ `PS` ở đầu (đã gõ vào PowerShell) | Đóng cửa sổ đó; mở **Command Prompt** theo Phần 4.4 bước 1; gõ lại lệnh. (Chưa thử trên Windows thật.) |
 | Địa chỉ HTTPS không mở được từ ngoài | Kiểm `chay.bat` còn chạy; kiểm `funnel status`; kiểm máy không ngủ |
 | Từ điện thoại, địa chỉ HTTPS báo `Địa chỉ truy cập này không được phép. Dùng địa chỉ do quản trị cung cấp.` | So lại dòng `ALLOWED_HOSTS` với kết quả `funnel status` (Phần 6). Vẫn không được thì chụp màn hình gửi người hỗ trợ |
 | `Chưa mở được hệ thống ở chế độ Internet` | Đọc từng dòng `-` trong câu báo, sửa đúng dòng `.env` theo bảng ở Phần 5 |

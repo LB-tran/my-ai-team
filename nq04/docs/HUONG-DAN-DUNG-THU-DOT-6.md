@@ -80,7 +80,7 @@ Kiểm tra:
 | Số liệu của Phòng 2 (`canbo_mau1`), Quý II/2027 | Mở **Số liệu** | Có S13, dòng **Số liệu tổng hợp đang tính trên 1 / 22 đơn vị đã xác nhận** và dòng **Chỉ tính các đơn vị phải nhập 13 số chung** |
 | Số liệu của Phòng 2, Quý I/2027 | Chọn kỳ **Quý I/2027** | **Không** có S13. Dòng **Chỉ tính các đơn vị phải nhập 12 số chung**. Tổng hợp vẫn **8 / 22** |
 | Báo cáo quý của `phuong_mau01` (chưa nộp quý II) | Mở **Báo cáo quý**, mở quý II/2027 | Ô **S13** có **Đơn vị tính: Lần · Căn cứ: Thử nghiệm · Ai báo: Cơ quan chủ trì**, ô trống để nhập |
-| Báo cáo quý của `xa_mau01` (đã xác nhận quý II) | Mở quý II/2027 | Ô S13 có mặt, ghi "Chưa nhập" (số đo của Leader; chưa đối chiếu lại ở bản này) |
+| Báo cáo quý của `xa_mau01` (đã xác nhận quý II) | Mở quý II/2027 | Ô S13 có mặt, ghi "Chưa nhập" (số đo của đội kỹ thuật; chưa đối chiếu lại ở bản này) |
 
 **Thấy gì là đúng:** S13 chỉ hiện từ quý II trở đi, các số quý I không đổi. Nếu chọn Quý III ở bước 3, S13 sẽ không hiện ở Quý II.
 
