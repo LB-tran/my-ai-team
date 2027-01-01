@@ -157,12 +157,18 @@ describe('Qua API: có hiệu lực khi và chỉ khi có dữ liệu mẫu (18.
     const k = new Khach(bo.app);
     const dn = await k.dangNhap(mau.tenDangNhap, mau.matKhau);
     expect(dn.status).toBe(200);
-    // Cookie phiên không mang hạn tuyệt đối tính theo đồng hồ giả lập (18.3.7): không có năm 2027 trong dòng Set-Cookie.
+    // Cookie phiên không mang hạn tuyệt đối tính theo đồng hồ giả lập (18.3.7): hạn ghi trong dòng Set-Cookie tính từ GIỜ THẬT.
+    // Sửa ngày 01/01/2027 (AUDIT.md mục 7.17, INFO-162): trước đây dòng này đòi "không có năm 2027 trong dòng Set-Cookie",
+    // lấy năm của ngày giả lập làm dấu hiệu. Từ 01/01/2027 giờ thật cũng ở năm 2027 nên phép so theo năm báo đỏ sai.
+    // Nay so thẳng hạn của cookie với giờ thật cộng thời hạn phiên, và đòi hạn đó cách xa mốc của đồng hồ giả lập.
     const dongCookie = setCookiePhien(dn)!;
     expect(dongCookie).toMatch(/HttpOnly/i);
-    expect(dongCookie).not.toMatch(/2027/);
+    const hanCookie = Date.parse(/Expires=([^;]+)/i.exec(dongCookie)?.[1] ?? '');
+    const hanTheoGioThat = Date.now() + bo.env.SESSION_ABSOLUTE_HOURS * 60 * PHUT;
+    expect(Math.abs(hanCookie - hanTheoGioThat)).toBeLessThan(60_000);
+    expect(dongCookie).toMatch(new RegExp(`Max-Age=${bo.env.SESSION_ABSOLUTE_HOURS * 3600}(;|$)`));
     const phien = await bo.db.phienDangNhap.findFirstOrThrow({ where: { taiKhoanId: mau.id }, orderBy: { taoLuc: 'desc' } });
-    // Mọi mốc của phiên là giờ thật (không phải năm 2027).
+    // Mọi mốc của phiên là giờ thật (không phải giờ của đồng hồ giả lập).
     for (const moc of [phien.taoLuc, phien.hoatDongCuoiLuc]) expect(Math.abs(moc.getTime() - Date.now())).toBeLessThan(60_000);
     expect(phien.hetHanLuc.getTime() - Date.now()).toBeLessThanOrEqual(bo.env.SESSION_ABSOLUTE_HOURS * 60 * PHUT);
     expect(phien.hetHanLuc.getTime() - Date.now()).toBeGreaterThan(bo.env.SESSION_ABSOLUTE_HOURS * 60 * PHUT - 60_000);

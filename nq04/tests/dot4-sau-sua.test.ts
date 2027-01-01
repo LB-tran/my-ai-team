@@ -309,22 +309,54 @@ describe('D6-03 sau khi sửa: trần của tệp và của lô xem trước', (
     expect(await bo.db.mucTaiSan.count({ where: { donViId: xa.donViId } })).toBe(0);
   });
 
-  it('nội dung lô bị sửa trong CSDL (tên quá dài, xã không được ghi, phương án lạ): lúc thực hiện kiểm lại từng mục, 409, không thêm mục nào', async () => {
+  // Ngày tính từ GIỜ THẬT lúc chạy test, cách hôm nay vài ngày để không lệch theo múi giờ.
+  // Sửa ngày 01/01/2027 (AUDIT.md mục 7.17, INFO-162 và D11-05): ca thứ tư của test dưới đây từng ghi cứng
+  // `ngayXuLyXong: '2027-01-01'` với tên "đã xử lý xong không qua minh chứng". Cho tới hết 31/12/2026 ca đó nhận 409
+  // chỉ vì ngày ấy còn ở TƯƠNG LAI (quy tắc "không được sau hôm nay" của biểu), không phải vì thiếu minh chứng. Từ
+  // 01/01/2027 ngày ấy không còn ở tương lai, máy chủ trả 200 và thêm mục. Nay tách làm hai: ca "ngày ở tương lai" (đúng
+  // điều mã đang kiểm) ở test này, và ca "không ở tương lai, không có minh chứng" ở test D11-05 ngay dưới.
+  const ngayCachHomNay = (soNgay: number): string => new Date(Date.now() + soNgay * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  type SuaMuc = (m: Record<string, unknown>) => Record<string, unknown>;
+
+  /** Xem trước một mục hợp lệ, sửa thẳng nội dung lô trong CSDL, rồi gọi thực hiện. */
+  async function thucHienLoBiSua(xa: DonViThu, ten: string, doiMuc: SuaMuc): Promise<Response> {
+    const lo = await xemTruocOk(xa.k, [{ ten: `Trụ sở cũ Mẫu H bị sửa (${ten})` }]);
+    const dl = (await bo.db.loNhap.findUniqueOrThrow({ where: { id: lo.id } })).duLieu as { muc: Record<string, unknown>[] };
+    expect(dl.muc.length, ten).toBe(1);
+    await bo.db.loNhap.update({ where: { id: lo.id }, data: { duLieu: { ...dl, muc: dl.muc.map(doiMuc) } as object } });
+    return thucHienLo(xa.k, lo.id);
+  }
+
+  it('nội dung lô bị sửa trong CSDL (tên quá dài, xã không được ghi, phương án lạ, ngày xử lý xong ở tương lai): lúc thực hiện kiểm lại từng mục, 409, không thêm mục nào', async () => {
     const xa = await xaMoi();
-    const hong: [string, (m: Record<string, unknown>) => Record<string, unknown>][] = [
+    const hong: [string, SuaMuc][] = [
       ['tên 301 ký tự', (m) => ({ ...m, ten: 'M'.repeat(301) })],
       ['địa bàn là xã khác', (m) => ({ ...m, diaBanIds: [dc.xaB.donViId] })],
       ['phương án lạ', (m) => ({ ...m, phuongAn: 'XOA_HET' })],
-      ['đã xử lý xong không qua minh chứng', (m) => ({ ...m, phuongAn: 'CHUYEN_CONG_NANG', hanXuLy: '2027-12-31', ngayXuLyXong: '2027-01-01' })],
+      ['ngày xử lý xong sau hôm nay', (m) => ({ ...m, phuongAn: 'CHUYEN_CONG_NANG', hanXuLy: ngayCachHomNay(400), ngayXuLyXong: ngayCachHomNay(3) })],
     ];
     for (const [ten, doiMuc] of hong) {
-      const lo = await xemTruocOk(xa.k, [{ ten: `Trụ sở cũ Mẫu H bị sửa (${ten})` }]);
-      const dl = (await bo.db.loNhap.findUniqueOrThrow({ where: { id: lo.id } })).duLieu as { muc: Record<string, unknown>[] };
-      expect(dl.muc.length, ten).toBe(1);
-      await bo.db.loNhap.update({ where: { id: lo.id }, data: { duLieu: { ...dl, muc: dl.muc.map(doiMuc) } as object } });
-      const res = await thucHienLo(xa.k, lo.id);
+      const res = await thucHienLoBiSua(xa, ten, doiMuc);
       expect([res.status, maLoi(res)], ten).toEqual([409, 'CONFLICT']);
     }
+    expect(await bo.db.mucTaiSan.count({ where: { donViId: xa.donViId } })).toBe(0);
+  });
+
+  // D11-05 (Thấp, `backend`; AUDIT.md mục 7.17). TEST GIỮ ĐỎ CÓ CHỦ ĐÍCH cho tới khi mã được sửa.
+  // Quy tắc của phần mềm: mục "đã xử lý xong" phải có minh chứng. Đường thêm từng mục giữ quy tắc này (mục mới chưa thể có
+  // minh chứng nên ghi ngày xử lý xong là bị từ chối), và tệp Excel không có cột ngày xử lý xong. Nhưng bước thực hiện lô
+  // chỉ kiểm lại quy tắc của biểu và địa bàn, không kiểm quy tắc minh chứng: lô bị sửa trong CSDL để mang ngày xử lý xong
+  // không ở tương lai thì được nhận, và mục ra đời ở tình trạng đã xử lý xong mà không có minh chứng nào.
+  // Muốn tới được đây phải ghi được thẳng vào CSDL; đường dùng thường (tệp Excel) không tạo ra lô như vậy.
+  it('D11-05: lô bị sửa trong CSDL để ghi ngày xử lý xong (không ở tương lai) mà không có minh chứng: lúc thực hiện phải 409, không thêm mục nào', async () => {
+    const xa = await xaMoi();
+    const res = await thucHienLoBiSua(xa, 'đã xử lý xong không qua minh chứng', (m) => ({
+      ...m,
+      phuongAn: 'CHUYEN_CONG_NANG',
+      hanXuLy: ngayCachHomNay(400),
+      ngayXuLyXong: ngayCachHomNay(-3),
+    }));
+    expect([res.status, maLoi(res)]).toEqual([409, 'CONFLICT']);
     expect(await bo.db.mucTaiSan.count({ where: { donViId: xa.donViId } })).toBe(0);
   });
 });
