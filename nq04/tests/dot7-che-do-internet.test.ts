@@ -5,7 +5,7 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { networkInterfaces } from 'node:os';
@@ -38,8 +38,20 @@ const CAU = {
   cong: 'HOST đang cho máy khác vào thẳng cổng của phần mềm. Xóa dòng HOST trong tệp .env, hoặc ghi HOST=127.0.0.1',
 } as const;
 // K2b, K2c (điểm 32): mục của ALLOWED_HOSTS sai dạng, hoặc kèm cổng 443. Mục được in lại, cắt ở 80 ký tự.
-const cauSaiDang = (muc: string): string =>
-  `ALLOWED_HOSTS có mục ghi sai dạng: "${muc.slice(0, 80)}". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn`;
+// K4 (a) (ARCHITECTURE.md mục 22.10 điểm 34; AUDIT.md INFO-169, mục 7.20): trong câu "ghi sai dạng", 80 ký tự đầu của mục
+// được in lại với mọi ký tự nằm ngoài khoảng ASCII in được (mã 0x20 đến 0x7E) thay bằng dấu "?". Hàm dưới đây tự tính theo
+// từng đơn vị mã, không dùng lại biểu thức của mã nguồn; các ca chính còn được ghim bằng chữ viết sẵn trong từng test.
+const inLaiK4 = (muc: string): string => {
+  let ra = '';
+  for (let i = 0; i < Math.min(muc.length, 80); i++) {
+    const ma = muc.charCodeAt(i);
+    ra += ma >= 0x20 && ma <= 0x7e ? muc.charAt(i) : '?';
+  }
+  return ra;
+};
+const CAU_SAI_DANG_DAU = 'ALLOWED_HOSTS có mục ghi sai dạng: "';
+const CAU_SAI_DANG_DUOI = '". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn';
+const cauSaiDang = (muc: string): string => `${CAU_SAI_DANG_DAU}${inLaiK4(muc)}${CAU_SAI_DANG_DUOI}`;
 const cau443 = (muc: string): string =>
   `ALLOWED_HOSTS có mục ghi kèm cổng 443: "${muc.slice(0, 80)}". Bỏ phần :443, chỉ ghi tên miền. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn`;
 // K3 (điểm 32): các dòng cửa sổ in khi đã chạy.
@@ -118,14 +130,40 @@ describe('loiCheDoInternet: bảng điều kiện (mục 22.2)', () => {
   ];
   /** K2d, chủ ý của Leader (biết mà giữ): hai dạng này `kiemHost` khớp được nhưng chế độ Internet không nhận. */
   const MUC_K2D = ['[::1]', '[2001:db8::1]:8443', 'ten_may.vi-du.vn'];
+  // ----- K4 (ARCHITECTURE.md mục 22.10 điểm 34; AUDIT.md INFO-170, mục 7.20) -----
+  /** K4 (b): trước lượt sửa, các mục này được nhận lúc khởi động rồi máy chủ từ chối chính tên đúng lúc chạy. */
+  const MUC_K4_TU_CHOI = [
+    // dấu chấm thừa
+    'ten.', '.ten', 'a..b', 'a.b.', '.', '..', 'ten.vi-du.vn.',
+    // nhãn bắt đầu hoặc kết thúc bằng dấu gạch ngang
+    '-a.b', 'a-.b', 'a.-b', 'a.b-', '-', 'a.-.b',
+    // cổng: số 0 đứng đầu, số 0, ngoài khoảng 1 đến 65535
+    'ten:0443', 'ten:0', 'ten:00', 'ten:01', 'ten:065535', 'ten:65536', 'ten:70000', 'ten:99999', 'ten:100000',
+    // cổng đặt sai chỗ
+    'ten.:80', 'ten:80.', 'ten::80', 'ten:80:80', ':80', 'ten:', 'ten:+80', 'ten:-1', 'ten:8e1', 'ten: 80',
+  ];
+  /** K4 (b): các mục này vẫn phải được nhận. */
+  const MUC_K4_NHAN = [
+    TEN_MIEN, 'may-thu-01.ten-mang-vi-du.ts.net', 'localhost', 'localhost:3005', '127.0.0.1', '127.0.0.1:3005',
+    'ten:8443', 'ten:1', 'ten:9', 'ten:10', 'ten:65534', 'ten:65535', 'a', '0', 'a-b', 'a--b', 'xn--vi-du-abc.vi-du.vn',
+  ];
 
   it('K2b: mỗi mục ALLOWED_HOSTS đúng dạng tên máy (kèm cổng khác 443 cũng được) thì không báo gì', () => {
     for (const muc of MUC_NHAN) expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] }), muc).toEqual([]);
     expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: MUC_NHAN })).toEqual([]);
   });
 
-  it('K2b: mục sai dạng (http://, https://, dấu /, dấu *, khoảng trắng, chữ có dấu) cho đúng một câu, in lại đúng mục đó, cắt ở 80 ký tự', () => {
+  it('K2b: mục sai dạng (http://, https://, dấu /, dấu *, khoảng trắng, chữ có dấu) cho đúng một câu, in lại mục đó, cắt ở 80 ký tự; K4 (a): dấu tab và chữ có dấu trong mục được in thành dấu ?', () => {
+    // Sửa ở lượt 7.20: trước K4 (a), test này ghim "in lại đúng mục đó" cho cả mục có dấu tab và mục có chữ có dấu. Nay hai
+    // mục đó được in với dấu "?" ở chỗ ký tự ngoài ASCII in được (chủ ý của điểm 34); mục chỉ gồm ASCII in được vẫn in nguyên.
     for (const muc of MUC_SAI_DANG) expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] }), muc).toEqual([cauSaiDang(muc)]);
+    // Ghim bằng chữ viết sẵn, không qua hàm tính của test.
+    const inLai = (muc: string): string => loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] })[0] ?? '';
+    expect(inLai('*.vi-du.vn')).toBe(`${CAU_SAI_DANG_DAU}*.vi-du.vn${CAU_SAI_DANG_DUOI}`);
+    expect(inLai('a.vi-du.vn b.vi-du.vn')).toBe(`${CAU_SAI_DANG_DAU}a.vi-du.vn b.vi-du.vn${CAU_SAI_DANG_DUOI}`);
+    expect(inLai(`https://${TEN_MIEN}`)).toBe(`${CAU_SAI_DANG_DAU}https://nq04.vi-du.vn${CAU_SAI_DANG_DUOI}`);
+    expect(inLai('a.vi-du.vn\tb.vi-du.vn')).toBe(`${CAU_SAI_DANG_DAU}a.vi-du.vn?b.vi-du.vn${CAU_SAI_DANG_DUOI}`);
+    expect(inLai('tên-miền.vi-du.vn'.normalize('NFC'))).toBe(`${CAU_SAI_DANG_DAU}t?n-mi?n.vi-du.vn${CAU_SAI_DANG_DUOI}`);
     // Mục dài: phần in lại đúng 80 ký tự đầu, không hơn.
     const dai = `https://${TEN_DAI}`;
     expect(dai.length).toBeGreaterThan(80);
@@ -146,6 +184,93 @@ describe('loiCheDoInternet: bảng điều kiện (mục 22.2)', () => {
     for (const muc of MUC_K2D) expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] }), muc).toEqual([cauSaiDang(muc)]);
   });
 
+  it('K4 (b): dấu chấm thừa, nhãn bắt đầu hoặc kết thúc bằng gạch ngang, cổng ngoài 1 đến 65535 hoặc có số 0 đứng đầu: báo bằng chính câu "ghi sai dạng", in lại đúng mục', () => {
+    for (const muc of MUC_K4_TU_CHOI) expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] }), muc).toEqual([cauSaiDang(muc)]);
+    // Hai mục của AUDIT.md INFO-170, ghim bằng chữ viết sẵn; mục đúng đứng cạnh không bị nêu.
+    expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: ['ten.', 'ten', 'ten:0443'] })).toEqual([
+      'ALLOWED_HOSTS có mục ghi sai dạng: "ten.". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn',
+      'ALLOWED_HOSTS có mục ghi sai dạng: "ten:0443". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn',
+    ]);
+  });
+
+  it('K4 (b): tên đúng dạng, kèm hay không kèm cổng từ 1 đến 65535 viết không có số 0 đứng đầu, vẫn được nhận; mục kèm :443 vẫn ra câu riêng về cổng 443', () => {
+    for (const muc of [...MUC_K4_NHAN, ...MUC_NHAN]) expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] }), muc).toEqual([]);
+    expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: MUC_K4_NHAN })).toEqual([]);
+    expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: ['ten:443'] })).toEqual([
+      'ALLOWED_HOSTS có mục ghi kèm cổng 443: "ten:443". Bỏ phần :443, chỉ ghi tên miền. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn',
+    ]);
+    // K2c xét với mục đã đúng dạng: mục vừa sai dạng vừa kết thúc bằng :443 thì ra câu sai dạng, một câu thôi.
+    for (const muc of ['ten.:443', '-ten:443', `https://${TEN_MIEN}:443`, 'ten:0443']) {
+      expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] }), muc).toEqual([cauSaiDang(muc)]);
+    }
+  });
+
+  it('K4 (a): phần in lại của câu "ghi sai dạng" chỉ còn ASCII in được, không quá 80 ký tự: dấu xuống dòng, ESC, tab, chữ có dấu, emoji vắt qua mốc 80, ký tự đổi chiều chữ đều thành dấu ?', () => {
+    const A79 = 'a'.repeat(79);
+    const A78 = 'a'.repeat(78);
+    // [mục, phần in lại mong đợi viết sẵn]
+    const CA_IN: [string, string][] = [
+      ['a.vi-du.vn\nHệ thống đã chạy.'.normalize('NFC'), 'a.vi-du.vn?H? th?ng ?? ch?y.'],
+      ['a\r\nb', 'a??b'],
+      ['a\u001b[2J\u001b[Hb', 'a?[2J?[Hb'],
+      ['a\u001b]0;x\u0007b', 'a?]0;x?b'],
+      ['a\tb', 'a?b'],
+      ['a\u0000b\u0008c\u007fd\u009be\u0085f', 'a?b?c?d?e?f'],
+      ['a\u2028b\u2029c', 'a?b?c'],
+      ['a\u202eb\u2066c\u2069d\u200fe', 'a?b?c?d?e'],
+      // Emoji là hai đơn vị mã: nằm vắt qua mốc 80 thì chỉ nửa đầu lọt vào, và nửa đó cũng thành "?".
+      [`${A79}\u{1F600}zzz`, `${A79}?`],
+      [`${A78}\u{1F600}zzz`, `${A78}??`],
+      ['\u{1F600}'.repeat(50), '?'.repeat(80)],
+      // Dấu xuống dòng nằm ngay sau mốc 80 thì bị cắt bỏ, không in.
+      [`${'a'.repeat(80)}\nb`, 'a'.repeat(80)],
+      // Hai đầu khoảng: 0x1F thành "?", 0x20 và 0x7E giữ, 0x7F thành "?". Dấu nháy kép là ASCII in được nên giữ.
+      ['\u001f \u007e\u007f*', '? ~?*'],
+      ['a"b', 'a"b'],
+    ];
+    for (const [muc, mong] of CA_IN) {
+      const cau = loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] });
+      expect(cau, JSON.stringify(muc)).toEqual([`${CAU_SAI_DANG_DAU}${mong}${CAU_SAI_DANG_DUOI}`]);
+      expect(mong.length).toBeLessThanOrEqual(80);
+      // Cả câu nằm trên một dòng, không có ký tự điều khiển hay ký tự đổi chiều chữ.
+      // eslint-disable-next-line no-control-regex
+      expect(cau[0], JSON.stringify(muc)).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/);
+    }
+  });
+
+  it('K4 (b): mục rất dài (một triệu ký tự; đúng dạng, hoặc gần đúng rồi sai ở cuối) không làm phép kiểm chậm bất thường; câu báo không dài theo mục', () => {
+    // Đo ở AUDIT.md mục 7.20: mỗi ca dưới 10 mili giây với một triệu ký tự. Mốc 2.000 mili giây là để bắt ca biểu thức quay
+    // lui theo cấp số nhân (khi đó thời gian tính bằng phút), không phải để đo tốc độ máy.
+    const N = 1_000_000;
+    const CA_DAI: [string, string, 'nhan' | 'sai' | '443'][] = [
+      ['một nhãn dài, đúng dạng', 'a'.repeat(N), 'nhan'],
+      ['nhiều nhãn, đúng dạng', `${'a.'.repeat(N / 2)}a`, 'nhan'],
+      ['nhãn có gạch ngang, đúng dạng', `${'a-'.repeat(N / 2)}a`, 'nhan'],
+      ['một nhãn dài rồi dấu !', `${'a'.repeat(N)}!`, 'sai'],
+      ['nhiều nhãn rồi dấu !', `${'a.'.repeat(N / 2)}a!`, 'sai'],
+      ['nhiều nhãn rồi dấu chấm cuối', 'a.'.repeat(N / 2), 'sai'],
+      ['kết thúc bằng gạch ngang', 'a-'.repeat(N / 2), 'sai'],
+      ['chữ a rồi toàn gạch ngang', `a${'-'.repeat(N)}`, 'sai'],
+      ['nhãn aa-aa lặp rồi gạch ngang', `${'aa-aa.'.repeat(N / 5)}-`, 'sai'],
+      ['toàn dấu chấm', '.'.repeat(N), 'sai'],
+      ['nhiều nhãn rồi cổng 0443', `${'a.'.repeat(N / 2)}a:0443`, 'sai'],
+      ['nhiều nhãn rồi cổng 70000', `${'a.'.repeat(N / 2)}a:70000`, 'sai'],
+      ['nhiều nhãn rồi :443', `${'a.'.repeat(N / 2)}a:443`, '443'],
+    ];
+    for (const [ten, muc, mong] of CA_DAI) {
+      const t0 = performance.now();
+      const cau = loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [muc] });
+      const ms = performance.now() - t0;
+      expect(ms, ten).toBeLessThan(2000);
+      if (mong === 'nhan') expect(cau, ten).toEqual([]);
+      else {
+        expect(cau, ten).toHaveLength(1);
+        expect(cau[0]?.startsWith(mong === 'sai' ? CAU_SAI_DANG_DAU : 'ALLOWED_HOSTS có mục ghi kèm cổng 443: "'), ten).toBe(true);
+        expect(cau[0]?.length, ten).toBeLessThan(250);
+      }
+    }
+  });
+
   it('K2b, K2c: nhiều mục thì mỗi mục sai một dòng, theo thứ tự ghi, mục đúng không bị nêu; các câu này đứng sau câu ALLOWED_HOSTS trống và trước câu TRUST_PROXY', () => {
     const ds = ['a.vi-du.vn', 'https://b.vi-du.vn', 'c.vi-du.vn:443', 'd.vi-du.vn/x', 'e.vi-du.vn:8443'];
     expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: ds })).toEqual([cauSaiDang('https://b.vi-du.vn'), cau443('c.vi-du.vn:443'), cauSaiDang('d.vi-du.vn/x')]);
@@ -162,6 +287,11 @@ describe('loiCheDoInternet: bảng điều kiện (mục 22.2)', () => {
     for (const muc of [...MUC_SAI_DANG, ...MUC_K2D, `${TEN_MIEN}:443`]) {
       expect(loiCheDoInternet({ ...DU, CHAY_TREN_INTERNET: false, ALLOWED_HOSTS: [muc] }), muc).toEqual([]);
     }
+    // K4 cũng chỉ áp ở chế độ Internet (điểm 34): các mục K4 từ chối, kể cả mục có ký tự điều khiển, không bị báo khi chế độ này tắt.
+    for (const muc of [...MUC_K4_TU_CHOI, 'a\nb', 'a\u001b[2Jb']) {
+      expect(loiCheDoInternet({ ...DU, CHAY_TREN_INTERNET: false, ALLOWED_HOSTS: [muc] }), JSON.stringify(muc)).toEqual([]);
+    }
+    expect(loiCheDoInternet({ ...DU, CHAY_TREN_INTERNET: false, ALLOWED_HOSTS: MUC_K4_TU_CHOI })).toEqual([]);
   });
 });
 
@@ -280,6 +410,12 @@ describe('Máy chủ thật: bật chế độ Internet mà cấu hình thiếu 
       cau: [cauSaiDang('https://b.vi-du.vn'), cau443('c.vi-du.vn:443'), cauSaiDang('d.vi-du.vn/x')],
     },
     { ten: 'K2d (chủ ý): ALLOWED_HOSTS là địa chỉ IPv6 trong ngoặc vuông', bien: { ...DU, ALLOWED_HOSTS: '[::1]' }, cau: [cauSaiDang('[::1]')] },
+    // K4 (điểm 34; AUDIT.md INFO-169, INFO-170, mục 7.20). Trước lượt sửa, ba mục đầu được nhận lúc khởi động rồi máy chủ
+    // từ chối chính tên đúng lúc chạy; mục có ESC thì được in nguyên ký tự ra cửa sổ.
+    { ten: 'K4 (b): ALLOWED_HOSTS có dấu chấm cuối (viết hoa)', bien: { ...DU, ALLOWED_HOSTS: 'NQ04.Vi-Du.vn.' }, cau: [`${CAU_SAI_DANG_DAU}nq04.vi-du.vn.${CAU_SAI_DANG_DUOI}`] },
+    { ten: 'K4 (b): cổng viết có số 0 đứng đầu (0443)', bien: { ...DU, ALLOWED_HOSTS: `${TEN_MIEN}:0443` }, cau: [`${CAU_SAI_DANG_DAU}nq04.vi-du.vn:0443${CAU_SAI_DANG_DUOI}`] },
+    { ten: 'K4 (b): cổng 65536 và nhãn bắt đầu bằng gạch ngang, mục đúng đứng giữa không bị nêu', bien: { ...DU, ALLOWED_HOSTS: `${TEN_MIEN}:65536,${TEN_MIEN}:65535,-a.vi-du.vn` }, cau: [`${CAU_SAI_DANG_DAU}nq04.vi-du.vn:65536${CAU_SAI_DANG_DUOI}`, `${CAU_SAI_DANG_DAU}-a.vi-du.vn${CAU_SAI_DANG_DUOI}`] },
+    { ten: 'K4 (a): mục có ESC, tab và chữ có dấu', bien: { ...DU, ALLOWED_HOSTS: 'A\u001b[2J\tb,tên.vi-du.vn'.normalize('NFC') }, cau: [`${CAU_SAI_DANG_DAU}a?[2j?b${CAU_SAI_DANG_DUOI}`, `${CAU_SAI_DANG_DAU}t?n.vi-du.vn${CAU_SAI_DANG_DUOI}`] },
     {
       ten: 'K2b cùng các điều kiện khác: mục sai dạng, TRUST_PROXY=0, HOST=0.0.0.0',
       bien: { CHAY_TREN_INTERNET: '1', ALLOWED_HOSTS: `https://${TEN_MIEN}`, TRUST_PROXY: '0', HOST: '0.0.0.0' },
@@ -402,16 +538,26 @@ describe('Máy chủ thật: bật chế độ Internet mà cấu hình thiếu 
     expect(c.khoi).toHaveLength(5);
   });
 
-  it('mục ALLOWED_HOSTS có dấu xuống dòng (chèn dòng giả): máy chủ vẫn KHÔNG khởi động, thoát mã 1, không in gì ra đầu ra chuẩn; khung đầu và cuối còn nguyên', async () => {
-    // AUDIT.md mục 7.18: mục sai dạng được in lại nguyên ký tự, nên dấu xuống dòng trong mục tạo thêm dòng trong cửa sổ.
-    // Test này không ghim cách in đó; chỉ giữ điều quan trọng: dòng giả không làm máy chủ chạy và không ra đầu ra chuẩn.
-    const may = await batMayChu({ ...DU, ALLOWED_HOSTS: `a.vi-du.vn\n${DONG_CHAY_THUONG}\n  Trên máy này:  http://localhost:1` });
+  it('mục ALLOWED_HOSTS có dấu xuống dòng (chèn dòng giả): máy chủ vẫn KHÔNG khởi động, thoát mã 1, không in gì ra đầu ra chuẩn; K4 (a): khung còn đúng ba dòng, không có dòng giả', async () => {
+    // AUDIT.md mục 7.18 (INFO-169): trước K4, mục sai dạng được in lại nguyên ký tự, nên dấu xuống dòng trong mục tạo thêm
+    // dòng trong cửa sổ; khi đó test này chỉ giữ điều quan trọng (dòng giả không làm máy chủ chạy, không ra đầu ra chuẩn) và
+    // ghim rằng dòng thứ hai bị gãy ngay sau "a.vi-du.vn". Sửa ở lượt 7.20 theo K4 (a) (điểm 34): dấu xuống dòng và chữ có
+    // dấu trong mục nay in thành dấu "?", cả câu nằm trên một dòng; test ghim thêm điều đó, điều cũ vẫn giữ.
+    const muc = `a.vi-du.vn\n${DONG_CHAY_THUONG}\n  Trên máy này:  http://localhost:1`;
+    const may = await batMayChu({ ...DU, ALLOWED_HOSTS: muc });
     expect([may.daLen, may.ma]).toEqual([false, 1]);
     expect(may.ra).toBe('');
     const dong = may.loi.trimEnd().split('\n');
     expect(dong[0]).toBe(DONG_DAU);
     expect(dong.at(-1)).toBe(DONG_CUOI);
-    expect(dong[1]).toMatch(/^ {2}- ALLOWED_HOSTS có mục ghi sai dạng: "a\.vi-du\.vn$/);
+    expect(dong).toHaveLength(3);
+    // Ghim bằng chữ viết sẵn: 80 ký tự đầu của mục (đã đổi về chữ thường), ký tự ngoài ASCII in được thành "?".
+    expect(dong[1]).toBe(
+      '  - ALLOWED_HOSTS có mục ghi sai dạng: "a.vi-du.vn?h? th?ng ?? ch?y. m? tr?nh duy?t v? v?o ??a ch?:?  tr?n m?y n?y:  htt". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn',
+    );
+    expect(dong[1]).toBe(`  - ${cauSaiDang(muc.toLowerCase())}`);
+    // Không dòng nào của đầu ra lỗi là dòng "đã chạy" hay dòng địa chỉ giả.
+    expect(dong.some((d) => d === DONG_CHAY_THUONG || d.startsWith('  Trên máy này:'))).toBe(false);
   });
 });
 
@@ -641,5 +787,56 @@ describe('Chế độ Internet tắt: không HSTS trên http, cookie không Secu
     expect(setCookiePhien(res)!.toLowerCase()).not.toMatch(/;\s*secure/);
     const lech = await new Khach(bo.app).dangNhap(dc.donViA.tenDangNhap, dc.donViA.matKhau, { Host: '192.168.1.10:3004', Origin: 'https://192.168.1.10:3004' });
     expect([lech.status, maLoi(lech)]).toEqual([403, 'CSRF_INVALID']);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// K4 và tài liệu: ví dụ ALLOWED_HOSTS trong tài liệu, tên miền bộ cài máy chủ nhận (điểm 34; AUDIT.md mục 7.20)
+// ---------------------------------------------------------------------------------------------------------------------
+describe('K4: phép kiểm chặt hơn vẫn nhận mọi ví dụ ALLOWED_HOSTS của tài liệu và mọi tên miền bộ cài máy chủ nhận', () => {
+  const DU = { CHAY_TREN_INTERNET: true, TRUST_PROXY: 1, COOKIE_SECURE: true, HOST: '127.0.0.1' } as const;
+  const doc = (...p: string[]): string => readFileSync(path.join(GOC, ...p), 'utf8');
+  /** Cách bước đọc cấu hình tách danh sách (src/models/env.ts): cắt theo dấu phẩy, bỏ khoảng trắng hai đầu, đổi về chữ thường. */
+  const tach = (giaTri: string): string[] =>
+    giaTri
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter((h) => h !== '');
+  const CHO_DIEN = '<ten-may>.<ten-mang>.ts.net';
+
+  it('mọi giá trị đứng sau "ALLOWED_HOSTS=" trong README.md, .env.example và các tệp dưới docs/: từng mục đúng dạng; chỗ điền tên máy thì thay bằng tên ví dụ rồi mới xét', () => {
+    const tep = ['README.md', '.env.example', ...(readdirSync(path.join(GOC, 'docs'), { recursive: true }) as string[]).filter((t) => t.endsWith('.md')).map((t) => path.join('docs', t))];
+    const giaTri = new Set<string>();
+    for (const t of tep) for (const m of doc(t).matchAll(/ALLOWED_HOSTS=([^\s`"'|)]+)/g)) giaTri.add((m[1] ?? '').replace(/[.,;:]$/, ''));
+    // Lúc viết test có ba giá trị khác nhau: tên miền ví dụ, cặp địa chỉ trong mạng nội bộ kèm cổng, và chỗ điền của cách B.
+    expect(giaTri.size).toBeGreaterThanOrEqual(3);
+    expect(giaTri.has(TEN_MIEN)).toBe(true);
+    expect(giaTri.has(CHO_DIEN)).toBe(true);
+    for (const g of giaTri) {
+      const muc = tach(g.replace(CHO_DIEN, 'may-thu-01.ten-mang-vi-du.ts.net'));
+      expect(muc.length, g).toBeGreaterThanOrEqual(1);
+      expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: muc }), g).toEqual([]);
+    }
+    // Chép nguyên chỗ điền vào tệp .env thì máy chủ dừng ngay với câu sai dạng, không nhận rồi từ chối lúc chạy.
+    expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: tach(CHO_DIEN) })).toEqual([cauSaiDang(CHO_DIEN)]);
+  });
+
+  it('tên miền mà bộ cài máy chủ nhận (MAU_TEN_MIEN trong scripts/may-chu/cai-may-chu.sh) thì phép kiểm của máy chủ cũng nhận', () => {
+    // Bộ cài ghi thẳng tên miền người cài gõ vào dòng ALLOWED_HOSTS của tệp .env. Nếu bộ cài nhận một tên mà máy chủ coi là
+    // sai dạng thì cài xong máy chủ không khởi động. Mẫu được ghim nguyên văn: mẫu đổi thì phải xét lại điều này.
+    const mau = /^MAU_TEN_MIEN='([^']+)'$/m.exec(doc('scripts', 'may-chu', 'cai-may-chu.sh'))?.[1] ?? '';
+    expect(mau).toBe('^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$');
+    const bieuThuc = new RegExp(mau);
+    // Mọi tên dưới đây là tên ví dụ (thuộc vi-du.vn hoặc đuôi dành cho ví dụ), theo luật quét tên miền của kho.
+    const X63 = 'x'.repeat(63);
+    const UNG_VIEN = [
+      // bộ cài nhận
+      TEN_MIEN, 'a.vi-du.vn', 'a-b.c-d.vi-du.vn', '0a.1b.vi-du.vn', `${X63}.vi-du.vn`, 'a--b.vi-du.vn', 'may-thu-01.ten-mang-vi-du.ts.net', `a.${'b'.repeat(63)}`,
+      // bộ cài không nhận (không xét tiếp)
+      'ten.', '-a.vi-du.vn', 'a-.vi-du.vn', 'a..vi-du.vn', 'a.vi-du.vn.', 'a.v', 'a.vi-du.vn:8443', 'A.vi-du.vn', 'a_b.vi-du.vn', 'ten', '*.vi-du.vn', 'a.123', `${X63}x.vi-du.vn`,
+    ];
+    const duocBoCaiNhan = UNG_VIEN.filter((ten) => bieuThuc.test(ten));
+    expect(duocBoCaiNhan).toHaveLength(8);
+    for (const ten of duocBoCaiNhan) expect(loiCheDoInternet({ ...DU, ALLOWED_HOSTS: [ten] }), ten).toEqual([]);
   });
 });

@@ -67,6 +67,13 @@ const biMat: string[] = [];
 
 beforeAll(async () => {
   bo = await dungUngDung();
+  // Sửa ở lượt 7.20 (AUDIT.md INFO-162, lượt chạy với đồng hồ dời): nhật ký ghi thời điểm theo đồng hồ nghiệp vụ. Trước
+  // đây phần chuẩn bị dưới đây (tạo tài khoản, sáu lượt đăng nhập, đặt số liệu nền) chạy theo ngày thật của máy chạy test,
+  // còn kịch bản chạy ở ngày nghiệp vụ 05/04/2027 và 25/04/2027. Hai phép thử ở cuối tệp vì thế phụ thuộc ngày thật:
+  // "cán bộ thứ hai đăng nhập rồi xác nhận, mới nhất trước" chỉ đúng khi ngày thật đứng trước 05/04/2027; phép lọc theo
+  // ngày 25/04/2027 thì thừa dòng nếu chạy đúng ngày đó. Nay phần chuẩn bị cũng chạy ở một ngày nghiệp vụ cố định, đứng
+  // trước kịch bản. Phiên đăng nhập tính theo giờ thật (gioThat) nên không bị ảnh hưởng.
+  datNgayNghiepVu('2027-04-01');
   danCu = await dungDanCu(bo);
   ky = await khoiTaoDot3(bo);
   ban = await taoDonViCoTaiKhoan(bo.db, 'Cơ quan Mẫu của Ban', 'dux_nk_ban', { loai: 'CO_QUAN_RIENG', mucViecRieng: 'IV.7' });

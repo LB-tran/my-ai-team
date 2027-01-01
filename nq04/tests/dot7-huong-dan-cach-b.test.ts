@@ -310,14 +310,26 @@ describe('Bản B: bật chế độ Internet', () => {
 
   it('bảng "Nếu cấu hình còn thiếu": đủ sáu câu máy chủ có thể in, mỗi câu trích đúng phần đầu nguyên văn; khung trên và dưới trích nguyên văn', () => {
     // Sửa ở lượt soát lại (K2b, K2c): hàm kiểm nay có sáu câu, trước là bốn. Bốn câu cũ lấy từ cấu hình thiếu mọi thứ;
-    // hai câu mới lấy từ hai mục ALLOWED_HOSTS ghi sai. Bản B viết chỗ in lại mục là "<mục>": câu sai dạng tạo thẳng bằng
-    // mục "<mục>" (mục này sai dạng thật); câu cổng 443 phải là mục đúng dạng nên thay chỗ in lại bằng "<mục>".
+    // hai câu mới lấy từ hai mục ALLOWED_HOSTS ghi sai. Bản B viết chỗ in lại mục là "<mục>".
+    // Sửa ở lượt 7.20 (K4 (a), ARCHITECTURE.md mục 22.10 điểm 34): trong câu sai dạng, ký tự ngoài ASCII in được của mục
+    // nay được in thành dấu "?", nên mục "<mục>" (có chữ "ụ") không còn được in lại nguyên như trước. Cả hai câu nay tạo
+    // từ mục thật chỉ gồm ASCII in được (một mục sai dạng, một mục đúng dạng kèm :443), rồi thay chỗ in lại bằng "<mục>".
+    // Điều test canh không đổi: phần bản B trích phải là phần đầu nguyên văn của câu máy chủ in.
+    const MUC_SAI = `https://${TEN_MAY}`;
     const MUC_443 = `${TEN_MAY}:443`;
+    expect(MUC_SAI.length).toBeLessThanOrEqual(80);
+    const haiCauMuc = loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: [MUC_SAI, MUC_443], TRUST_PROXY: 1, COOKIE_SECURE: true, HOST: '127.0.0.1' });
+    expect(haiCauMuc).toHaveLength(2);
+    // Mục chỉ gồm ASCII in được thì được in lại đúng từng ký tự, trong dấu nháy kép.
+    expect(haiCauMuc[0]).toContain(`"${MUC_SAI}"`);
+    expect(haiCauMuc[1]).toContain(`"${MUC_443}"`);
+    // K4 (a) đo thẳng: mục có chữ có dấu thì phần in lại không còn chữ đó (nên chỗ điền "<mục>" của bản B không phải là mục thật).
+    expect(loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: ['<mục>'], TRUST_PROXY: 1, COOKIE_SECURE: true, HOST: '127.0.0.1' })).toEqual([
+      'ALLOWED_HOSTS có mục ghi sai dạng: "<m?c>". Chỉ ghi tên miền, không ghi http://, https://, dấu / hay dấu *. Ví dụ ALLOWED_HOSTS=nq04.vi-du.vn',
+    ]);
     const cauThat = [
       ...loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: [], TRUST_PROXY: 0, COOKIE_SECURE: false, HOST: '0.0.0.0' }),
-      ...loiCheDoInternet({ CHAY_TREN_INTERNET: true, ALLOWED_HOSTS: ['<mục>', MUC_443], TRUST_PROXY: 1, COOKIE_SECURE: true, HOST: '127.0.0.1' }).map((c) =>
-        c.replace(`"${MUC_443}"`, '"<mục>"'),
-      ),
+      ...haiCauMuc.map((c) => c.replace(`"${MUC_SAI}"`, '"<mục>"').replace(`"${MUC_443}"`, '"<mục>"')),
     ];
     expect(cauThat).toHaveLength(6);
     expect(new Set(cauThat).size).toBe(6);
@@ -614,6 +626,10 @@ describe('Lệnh bắt đầu bằng đường dẫn trong dấu nháy kép: gõ
     expect(o[2]).toMatch(/mở \*\*Command Prompt\*\* theo Phần 4\.4 bước 1/);
     expect(o[2]).toContain('gõ lại lệnh');
     expect(o[2]).toContain('Chưa thử trên Windows thật');
+    // INFO-177 (AUDIT.md mục 7.19): dòng này có hai vế. Vế một cho ca dòng nhắc có chữ PS; vế hai là lối ra cho ca đã ở
+    // đúng Command Prompt mà lệnh vẫn không chạy (trước đó ca này bị bảo đóng cửa sổ đúng rồi mở lại, lặp mãi).
+    expect(o[2]).toMatch(/^Nếu dòng nhắc có chữ `PS`: đóng cửa sổ đó; mở \*\*Command Prompt\*\* theo Phần 4\.4 bước 1; gõ lại lệnh\./);
+    expect(o[2]).toContain('Nếu đã ở Command Prompt mà lệnh vẫn không chạy: chụp màn hình gửi người hỗ trợ.');
   });
 
   it('mục 4.4 bước 1 chỉ cách mở Command Prompt và nêu lý do kèm nguồn; Phần 6, mục 8.2 và Phần 9 trỏ về đúng cửa sổ đó', () => {
@@ -720,6 +736,72 @@ describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.18 không quay l
 
   it('tài liệu cho người dùng (README.md và mọi tệp dưới docs/) không dùng chữ "Leader" (INFO-174)', () => {
     for (const tep of TEP_HUONG_DAN) expect(/\bLeader\b/.test(doc(tep)), tep).toBe(false);
+  });
+});
+
+describe('Các chỗ sửa theo ghi chú của AUDIT.md mục 7.19 không quay lại dạng cũ', () => {
+  // INFO-176: chỗ gọi tắt một lệnh đường hầm (chỉ ghi `funnel status` hay `funnel --bg <cổng>`, không ghi đường dẫn tệp
+  // .exe) phải dẫn người đọc tới lệnh đầy đủ. Lệnh đầy đủ nằm ở Phần 6: bước 2 (mở), bước 3 (xem trạng thái).
+  const dongB = B.split('\n');
+  const dauPhan6 = dongB.indexOf('## Phần 6. Mở đường hầm của bản thử');
+  const dauPhan7 = dongB.findIndex((d) => d.startsWith('## Phần 7. '));
+  const dau83 = dongB.findIndex((d) => d.startsWith('### 8.3. '));
+  const dau84 = dongB.findIndex((d) => d.startsWith('### 8.4. '));
+  const dauPhan9 = dongB.findIndex((d) => d.startsWith('## Phần 9. '));
+  const GOI_TAT: [string, string][] = [
+    ['`funnel status`', 'Phần 6 bước 3'],
+    [`\`funnel --bg ${CONG_THU}\``, 'Phần 6 bước 2'],
+  ];
+
+  it('Phần 6 có đúng hai lệnh đầy đủ mà các chỗ gọi tắt trỏ tới: bước 2 là lệnh mở, bước 3 là lệnh xem trạng thái; bước 1 nêu cửa sổ', () => {
+    expect([dauPhan6, dauPhan7, dau83, dau84, dauPhan9].every((i) => i > 0)).toBe(true);
+    expect(dauPhan7 < dau83 && dau83 < dau84 && dau84 < dauPhan9).toBe(true);
+    const phan6 = dongB.slice(dauPhan6, dauPhan7);
+    const buoc = (so: number): number => phan6.findIndex((d) => d.startsWith(`${so}. `));
+    const lenhMo = phan6.findIndex((d) => d.trim() === `"C:\\Program Files\\Tailscale\\tailscale.exe" funnel --bg ${CONG_THU}`);
+    const lenhXem = phan6.findIndex((d) => d.trim() === '"C:\\Program Files\\Tailscale\\tailscale.exe" funnel status');
+    expect(phan6[buoc(1)]).toMatch(/^1\. Mở \*\*Command Prompt\*\*/);
+    // Lệnh mở nằm giữa bước 2 và bước 3; lệnh xem trạng thái nằm giữa bước 3 và bước 4.
+    expect(lenhMo).toBeGreaterThan(buoc(2));
+    expect(lenhMo).toBeLessThan(buoc(3));
+    expect(lenhXem).toBeGreaterThan(buoc(3));
+    expect(lenhXem).toBeLessThan(buoc(4));
+  });
+
+  it('ngoài Phần 6, dòng nào gọi tắt lệnh đường hầm cũng ghi chỗ có lệnh đầy đủ ngay trên dòng đó (INFO-176); riêng mục 8.4 nhắc lại việc của mục 8.2 bước 4, bước đó có chỗ trỏ', () => {
+    const thieu: string[] = [];
+    let soChoTro = 0;
+    dongB.forEach((d, i) => {
+      if (i >= dauPhan6 && i < dauPhan7) return;
+      for (const [goiTat, choTro] of GOI_TAT) {
+        if (!d.includes(goiTat)) continue;
+        if (d.includes(choTro)) soChoTro++;
+        else if (!(i > dau84 && i < dauPhan9)) thieu.push(`dòng ${i + 1}: ${goiTat} thiếu "${choTro}"`);
+      }
+    });
+    expect(thieu).toEqual([]);
+    // Ba chỗ của INFO-176 (Phần 9, hai dòng bảng trục trặc), mục 8.2 bước 4, và ba dòng bảng trục trặc sửa thêm cùng lượt.
+    expect(soChoTro).toBeGreaterThanOrEqual(7);
+    // Ba câu người kiểm đề nghị ở 7.19, nguyên văn.
+    expect(B).toContain('Sau khi tắt, kiểm lại bằng lệnh `funnel status` ở Phần 6 bước 3. Địa chỉ không còn mở được từ điện thoại.');
+    expect(B).toContain('Kiểm `chay.bat` còn chạy; kiểm `funnel status` (lệnh ở Phần 6 bước 3); kiểm máy không ngủ');
+    expect(B).toContain(`bấm đúp \`chay.bat\` và chạy lại lệnh \`funnel --bg ${CONG_THU}\` ở Phần 6 bước 2`);
+    // Mục 8.4 (ngoại lệ ở trên, xem INFO-181 của AUDIT.md mục 7.20): dòng gọi tắt trong mục này đứng sau bước 4 của
+    // mục 8.2, là bước có chỗ trỏ và tên cửa sổ. Ngoại lệ chỉ phủ mục 8.4, không phủ mục 8.3.
+    const dau82 = dongB.findIndex((d) => d.startsWith('### 8.2. '));
+    const buoc4 = dongB.findIndex((d, i) => i > dau82 && i < dau83 && d.includes('`funnel status`'));
+    expect(buoc4).toBeGreaterThan(dau82);
+    expect(dongB[buoc4]).toContain('Phần 6 bước 3');
+    expect(dongB[buoc4]).toContain('trong Command Prompt');
+  });
+
+  it('phép thử của chính luật: bỏ chỗ trỏ ở một dòng của bảng trục trặc thì luật bắt được', () => {
+    const cu = 'kiểm `funnel status` (lệnh ở Phần 6 bước 3)';
+    expect(B.split(cu)).toHaveLength(2);
+    const hong = B.replace(cu, 'kiểm `funnel status`').split('\n');
+    const thieu = hong.filter((d, i) => !(i >= dauPhan6 && i < dauPhan7) && !(i > dau84 && i < dauPhan9) && d.includes('`funnel status`') && !d.includes('Phần 6 bước 3'));
+    expect(thieu).toHaveLength(1);
+    expect(thieu[0]).toContain('Địa chỉ HTTPS không mở được từ ngoài');
   });
 });
 

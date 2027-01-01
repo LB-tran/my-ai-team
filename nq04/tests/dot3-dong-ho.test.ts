@@ -54,8 +54,12 @@ describe('Dịch vụ đồng hồ (18.3.7)', () => {
     const thatTruoc = gioThat().getTime();
     dh.dongBo(true);
     expect([dh.ngayGiaLap(), dh.biBoQua(), homNay()]).toEqual([NGAY_DAT, false, NGAY_DAT]);
-    expect(lechDongHo() % NGAY).toBe(0);
-    expect(lechDongHo()).not.toBe(0);
+    // Sửa ở lượt 7.20 (AUDIT.md INFO-162, lượt chạy với đồng hồ dời): hai dòng dưới từng phụ thuộc ngày thật của máy chạy test.
+    // (1) Ngày thật đứng sau ngày đặt thì độ lệch âm; phép chia lấy dư của số âm cho ra -0, và toBe(0) coi -0 khác 0,
+    //     nên test đỏ từ 16/07/2027 dù mã đúng. Nay so bằng phép bằng thường (-0 === 0).
+    // (2) Chạy đúng ngày đặt thì độ lệch bằng 0 là đúng. Nay chỉ đòi độ lệch khác 0 khi ngày thật khác ngày đặt.
+    expect(lechDongHo() % NGAY === 0).toBe(true);
+    expect(lechDongHo() !== 0).toBe(ngayThat() !== NGAY_DAT);
     expect(Math.abs(bayGio().getTime() - lechDongHo() - gioThat().getTime())).toBeLessThan(50);
     expect(Math.abs(gioThat().getTime() - thatTruoc)).toBeLessThan(5_000);
     // Đồng bộ lại khi đang bật: giữ nguyên độ lệch (đồng hồ chạy liền mạch).
